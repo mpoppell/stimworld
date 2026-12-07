@@ -29,9 +29,11 @@ def test_store_images_present():
         assert (APP_DIR / name).exists(), f"{name} missing"
 
 
-def test_companion_integration_version_matches():
+def test_companion_integration_has_a_version():
+    # The integration has its own version, bumped only when it changes: Home Assistant asks for a
+    # restart whenever it changes, so an app-only release shouldn't touch it.
     manifest = json.loads((APP_DIR / "integration" / "stimworld" / "manifest.json").read_text())
-    assert manifest["version"] == config_version(), "Bump integration/stimworld/manifest.json too"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"])
 
 
 def test_translations_match_strings():

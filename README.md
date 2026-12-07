@@ -15,7 +15,7 @@ How to use it: [stimworld/DOCS.md](stimworld/DOCS.md).
 
 ## Releasing a new version
 
-1. Bump `version` in `stimworld/config.yaml`, `__version__` in `stimworld/app/__init__.py` and `version` in `stimworld/integration/stimworld/manifest.json`.
+1. Bump `version` in `stimworld/config.yaml` and `__version__` in `stimworld/app/__init__.py`. Bump `version` in `stimworld/integration/stimworld/manifest.json` only when the integration itself changed: a new integration version makes Home Assistant ask for a restart.
 2. Add a `## <version>` entry to `stimworld/CHANGELOG.md`.
 3. Push to `master`. GitHub Actions runs the tests, then builds images for amd64 and aarch64 and publishes them to GitHub Container Registry. Home Assistant offers the update once the store refreshes.
 
