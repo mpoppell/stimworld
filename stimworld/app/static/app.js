@@ -10,6 +10,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 const ui = {
+  openRefs: new Set(),  // someone else's Asana tasks opened up in a task's connections
   view: "today",
   openId: null,
   drafts: {},                     // item id -> {field: value} not yet saved
@@ -1717,7 +1718,7 @@ function foldCard(card, id, summary) {
 /* ----- Asana: choose the slice, see what it brings in, then turn it on ----- */
 
 const MARKER_NAMES = [["", "Nothing"], ["in_progress", "In progress"], ["waiting", "Waiting"], ["watching", "Watching"], ["ongoing", "Ongoing"]];
-const WHY = { recent: "changed lately", due: "due soon", tag: "tagged", all: "as open tasks" };
+const WHY = { recent: "changed lately", due: "due soon", tag: "tagged", all: "as open tasks", dependency: "in the way of another" };
 
 /* ----- Asana: the fields that decide what you work on -----
    An ordered list: the first field sorts, the next settles ties. Tick to use, untick to keep it for later,
@@ -2403,12 +2404,16 @@ function upcomingEvent(c) { return c.kind === "leads_to" && c.event && c.event.s
 /* The one line a row shows: what's holding it up, then subtask progress, then the event it leads to. */
 function connectionHint(item) {
   const cs = item.connections || [];
-  if (!cs.length) return null;
+  const theirs = (item.source_depends_on || []).filter((d) => !d.here && !d.completed && !d.unavailable);
+  if (!cs.length && !theirs.length) return null;
   const blockers = cs.filter((c) => c.kind === "depends_on" && c.status === "open");
   const p = item.subtask_progress;
   const ev = cs.filter(upcomingEvent).sort((a, b) => (a.event.start < b.event.start ? -1 : 1))[0];
   let text, ic, used = 1;
   if (blockers.length && item.status === "open") { text = `Depends on ${blockers[0].title}`; ic = "hourglass_top"; }
+  else if (theirs.length && item.status === "open") {
+    text = `Depends on ${theirs[0].name}${theirs[0].assignee ? ` (${theirs[0].assignee})` : ""}`; ic = "hourglass_top";
+  }
   else if (p) { text = `${p.done} of ${p.total} subtasks`; ic = "account_tree"; used = cs.filter((c) => c.kind === "subtask").length; }
   else if (ev) { text = `Leads to ${ev.event.title}, ${eventWhen(ev.event)}`; ic = "event"; }
   else if (item.status === "open" && cs.some((c) => c.kind === "depends_on")) {
@@ -2418,7 +2423,7 @@ function connectionHint(item) {
     text = `${CONN_VERB[c.kind] || "Linked to"} ${c.event ? c.event.title : c.title}`;
     ic = c.kind === "linked" ? "link" : c.kind === "parent" ? "account_tree" : c.kind.includes("lead") ? "arrow_forward" : "hourglass_top";
   }
-  const more = cs.length - used;
+  const more = cs.length + theirs.length - used;
   return el("span", { class: "conn", title: "Connections: open the task to see them all" }, icon(ic), more > 0 ? `${text}, ${more} more` : text);
 }
 
@@ -2471,11 +2476,15 @@ function asanaNote(item, n) {
 
 /* Asana dependencies on tasks that aren't in Stimworld: listed, with a link to Asana. */
 function asanaOnly(item) {
-  const here = new Set((item.connections || []).map((c) => c.title));
-  const ref = (kind, d) => ({ kind, asana: true, title: d.name, status: d.completed ? "done" : "open",
-    href: `https://app.asana.com/0/0/${d.gid}` });
-  return [...(item.source_depends_on || []).filter((d) => !here.has(d.name)).map((d) => ref("depends_on", d)),
-    ...(item.source_needed_for || []).filter((d) => !here.has(d.name)).map((d) => ref("blocks", d))];
+  const ref = (kind, d) => ({ ...d, kind, asana: true, title: d.name, fieldStatus: d.status, status: d.completed ? "done" : "open" });
+  return [...(item.source_depends_on || []).filter((d) => !d.here).map((d) => ref("depends_on", d)),
+    ...(item.source_needed_for || []).filter((d) => !d.here).map((d) => ref("blocks", d))];
+}
+/* Someone else's task, in a line: who has it, when it's due, where it's at. */
+function refLine(d) {
+  if (d.unavailable) return "Not shared with you in Asana, or deleted";
+  if (d.completed) return `Done${d.assignee ? `, by ${d.assignee}` : ""}`;
+  return [d.assignee || "Not assigned", d.due ? `due ${dueText(d.due)}` : null, d.fieldStatus].filter(Boolean).join(", ");
 }
 function connectionsSection(item) {
   const cs = [...(item.connections || []), ...asanaOnly(item)];
@@ -2499,10 +2508,18 @@ function connectionsSection(item) {
 }
 function connRow(c, ic) {
   const done = c.status === "done" || c.status === "archived";
-  if (c.asana) {  // not in Stimworld: open it in Asana
-    return el("li", { class: done ? "done" : "", "data-kind": c.kind }, icon(done ? "check_circle_fill" : ic),
-      el("span", { class: "t" }, c.title, el("small", {}, done ? "Done, in Asana" : "In Asana, not in Stimworld")),
-      el("a", { class: "icon-btn state", href: c.href, target: "_blank", rel: "noopener", title: "Open in Asana", "aria-label": `Open ${c.title} in Asana` }, icon("open_in_new")));
+  if (c.asana) {  // someone else's task, read from Asana: tap to see more of it
+    const open = ui.openRefs.has(c.gid);
+    const toggle = () => { if (open) ui.openRefs.delete(c.gid); else ui.openRefs.add(c.gid); renderPanelForce(); };
+    return el("li", { class: `ref${done ? " done" : ""}${open ? " open" : ""}`, "data-kind": c.kind },
+      icon(done ? "check_circle_fill" : ic),
+      el("button", { type: "button", class: "t", "aria-expanded": String(open), onclick: toggle },
+        c.title, el("small", {}, refLine(c))),
+      el("a", { class: "icon-btn state", href: c.link, target: "_blank", rel: "noopener", title: "Open in Asana", "aria-label": `Open ${c.title} in Asana` }, icon("open_in_new")),
+      open ? el("div", { class: "ref-details" },
+        c.project || c.parent ? el("p", {}, [c.parent ? `Part of ${c.parent}` : null, c.project ? `In ${c.project}` : null].filter(Boolean).join(". ")) : null,
+        (c.notes || []).map((n) => el("div", { class: "ref-note" }, el("span", { class: "label" }, n.name), el("p", {}, n.text))),
+        el("small", {}, `${c.assignee ? `${c.assignee}'s task` : "Nobody's task yet"}, read from Asana${c.modified_at ? `. Last changed there ${ago(c.modified_at)}` : ""}.`)) : null);
   }
   const lead = c.event ? icon("event")
     : el("button", { type: "button", class: "icon-btn state tick", "aria-label": done ? `Restore ${c.title}` : `Complete ${c.title}`,
@@ -2638,6 +2655,7 @@ function openMap(rootId) {
   const dlg = connectDialog();
   const st = { open: new Set([rootId]), selected: rootId };
   const keyOf = (c) => (c.event ? `e:${c.event.title}|${c.event.start}` : `t:${c.other}`);
+  const refNodes = (it) => (it ? asanaOnly(it) : []);
   const info = (key) => {
     if (key.startsWith("t:")) {
       const id = Number(key.slice(2));
@@ -2657,6 +2675,14 @@ function openMap(rootId) {
       const k = queue.shift();
       const n = nodes.get(k);
       if (!n.id || !st.open.has(n.id)) continue;
+      for (const r of refNodes(n.item)) {  // someone else's tasks in the way
+        const rk = `a:${r.gid}`;
+        if (!nodes.has(rk)) {
+          nodes.set(rk, { key: rk, title: r.title, sub: r.unavailable ? "In Asana" : r.completed ? "Done" : r.assignee || "Not assigned",
+            ref: r, status: r.completed ? "done" : "open", conns: [], depth: n.depth + 1, parent: k });
+        }
+        edges.set(`${k}>${rk}`, r.kind === "depends_on" ? { from: rk, to: k, kind: "dependency" } : { from: k, to: rk, kind: "dependency" });
+      }
       for (const c of n.conns) {
         const ok = keyOf(c);
         if (!nodes.has(ok)) {
@@ -2735,7 +2761,7 @@ function openMap(rootId) {
     }
     for (const n of nodes.values()) {
       const more = n.id && !st.open.has(n.id) && n.conns.some((c) => !edges.has(c.link));  // opening it would show something new
-      const g = svgEl("g", { class: `node${n.key === `t:${st.selected}` ? " sel" : ""}${n.depth === 0 ? " root" : ""}${n.event ? " event" : ""}${n.status === "done" || n.status === "archived" ? " done" : ""}`,
+      const g = svgEl("g", { class: `node${n.key === `t:${st.selected}` || n.key === st.selected ? " sel" : ""}${n.depth === 0 ? " root" : ""}${n.event ? " event" : ""}${n.ref ? " ref" : ""}${n.status === "done" || n.status === "archived" ? " done" : ""}`,
         transform: `translate(${n.x} ${n.y})`, tabindex: n.id ? "0" : null, role: n.id ? "button" : null,
         "aria-label": n.id ? `${n.title}${more ? ", has more connections" : ""}` : n.title });
       const fit = narrow ? 19 : 22;
@@ -2743,6 +2769,15 @@ function openMap(rootId) {
       g.append(svgEl("rect", { x: -W / 2, y: -H / 2, width: W, height: H, rx: n.event ? 22 : 12 }),
         svgEl("text", { x: 0, y: n.event ? -2 : 5, "text-anchor": "middle" }, label));
       if (n.event) g.append(svgEl("text", { x: 0, y: 14, "text-anchor": "middle", class: "sub" }, eventWhen({ start: n.start, all_day: n.start.length <= 10 })));
+      if (n.ref) {
+        g.querySelector("text").setAttribute("y", "-2");
+        g.append(svgEl("text", { x: 0, y: 14, "text-anchor": "middle", class: "sub" }, n.sub.length > 24 ? `${n.sub.slice(0, 23)}…` : n.sub));
+        g.setAttribute("tabindex", "0");
+        g.setAttribute("role", "button");
+        const pick = () => { st.selected = n.key; draw(); };
+        g.addEventListener("click", pick);
+        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+      }
       if (more) g.append(svgEl("circle", { cx: W / 2 - 2, cy: -H / 2 + 2, r: 9, class: "more" }), svgEl("text", { x: W / 2 - 2, y: -H / 2 + 6, "text-anchor": "middle", class: "more-t" }, "+"));
       if (n.id) {
         const pick = () => { st.selected = n.id; if (st.open.has(n.id) && n.depth) st.open.delete(n.id); else st.open.add(n.id); draw(); };
@@ -2752,15 +2787,17 @@ function openMap(rootId) {
       }
       svg.append(g);
     }
-    const sel = nodes.get(`t:${st.selected}`);
+    const sel = nodes.get(`t:${st.selected}`) || nodes.get(st.selected);
     const legend = el("div", { class: "map-legend" },
       el("span", { class: "k subtask" }, "Subtask"), el("span", { class: "k dependency" }, "Dependency"),
       el("span", { class: "k leads_to" }, "Leads to"), el("span", { class: "k linked" }, "Linked"));
     dlg.replaceChildren(
       el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, "Connections map"), iconButton("close", "Close", closeConnect)),
       el("div", { class: "wizard-body map-body" }, el("p", { class: "conn-explain" }, "Tap a task to open out its own connections. Tap it again to fold them away."), el("div", { class: "map-wrap" }, svg), legend),
-      el("div", { class: "wizard-foot" }, el("span", { class: "spacer" }, sel ? sel.title : ""),
-        sel && sel.id ? button("filled", "Open the task", () => { closeConnect(); openPanel(sel.id); }) : null));
+      el("div", { class: "wizard-foot" },
+        el("span", { class: "spacer" }, sel ? (sel.ref ? `${sel.title}: ${refLine(sel.ref)}` : sel.title) : ""),
+        sel && sel.id ? button("filled", "Open the task", () => { closeConnect(); openPanel(sel.id); }) : null,
+        sel && sel.ref ? el("a", { class: "btn tonal state", href: sel.ref.link, target: "_blank", rel: "noopener" }, "Open in Asana") : null));
   };
   draw();
   dlg.classList.add("map");

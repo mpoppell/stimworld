@@ -151,6 +151,15 @@ MIGRATIONS: list[str] = [
     """,
     # 4: connections that come from Asana (its subtasks and dependencies) follow Asana; yours stay.
     "ALTER TABLE links ADD COLUMN origin TEXT;",
+    # 5: Asana tasks that yours depend on (or that depend on yours) but aren't yours: read for
+    # showing what's in the way, never brought in as tasks.
+    """
+    CREATE TABLE asana_refs (
+        gid         TEXT PRIMARY KEY,
+        data        TEXT NOT NULL,
+        fetched_at  TEXT NOT NULL
+    );
+    """,
 ]
 
 

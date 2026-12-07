@@ -89,8 +89,8 @@ class AsanaClient:
         log.warning("Stopped reading Asana after %s pages", MAX_PAGES)
         return out
 
-    async def task(self, gid: str) -> dict:
-        body = await self._call("GET", f"/tasks/{gid}", params={"opt_fields": TASK_FIELDS})
+    async def task(self, gid: str, extra_fields: str = "") -> dict:
+        body = await self._call("GET", f"/tasks/{gid}", params={"opt_fields": TASK_FIELDS + extra_fields})
         return body["data"]
 
     async def update(self, gid: str, data: dict) -> dict:

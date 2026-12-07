@@ -86,7 +86,11 @@ class FakeAsana:
         parts = path.split("/")
         stamp = NOW.isoformat().replace("+00:00", "Z")
         if len(parts) == 3 and parts[1] == "tasks" and request.method == "GET":
-            return httpx.Response(200, json={"data": self.tasks[parts[2]]})
+            t = self.tasks.get(parts[2]) or getattr(self, "others", {}).get(parts[2])
+            if t is None:
+                return httpx.Response(404, json={"errors": [{"message": "Unknown object"}]})
+            self.reads = getattr(self, "reads", []) + [parts[2]]
+            return httpx.Response(200, json={"data": t})
         if len(parts) == 3 and parts[1] == "tasks" and request.method == "PUT":
             gid = parts[2]
             body = json.loads(request.content)["data"]
@@ -397,8 +401,10 @@ def test_dependencies_and_subtasks_follow_asana(eng, fake):
     eng.asana.apply()
     items = {i["title"]: i for i in asana_items(eng)}
     vendor = items["Vendor contract"]
-    assert [(c["kind"], c["title"], c["origin"]) for c in vendor["connections"]] == [("depends_on", "Fix checkout bug", "asana")]
-    assert [d["name"] for d in vendor["source_depends_on"]] == ["Fix checkout bug", "Backlog item 5"]
+    # a task of yours in the way comes in too, even outside the slice, connected
+    assert sorted((c["kind"], c["title"], c["origin"]) for c in vendor["connections"]) == [
+        ("depends_on", "Backlog item 5", "asana"), ("depends_on", "Fix checkout bug", "asana")]
+    assert all(d["here"] for d in vendor["source_depends_on"])
     # one you make here stays when Asana changes
     eng.work.links.add("linked", vendor["id"], items["Plan Q1 roadmap"]["id"])
     # Asana drops the dependency, and the fix is done there
@@ -408,6 +414,7 @@ def test_dependencies_and_subtasks_follow_asana(eng, fake):
     run(eng.asana.refresh(full=True))
     vendor = next(i for i in asana_items(eng) if i["title"] == "Vendor contract")
     assert [c["kind"] for c in vendor["connections"]] == ["linked"]
+    assert "Backlog item 5" not in {i["title"] for i in asana_items(eng)}  # not in the way any more
 
 
 def test_ticked_off_in_asana_frees_what_waits_on_it(eng, fake, ha):
@@ -508,3 +515,38 @@ def test_notes_edited_here_go_to_asana(eng, fake):
     run(eng.asana_notes(fix["id"], "Description", "Background"))
     assert fake.tasks["a1"]["notes"] == "Background"
     assert eng.work.item(fix["id"])["source_notes"][0]["text"] == "Deploy Thursday"
+
+
+
+def test_other_peoples_tasks_in_the_way_are_shown(eng, fake):
+    """A task of someone else's that yours depends on: read from Asana, shown with who has it, when
+    it's due, its status and its notes. Never brought in as a task."""
+    other = make_task("x1", "Legal review of terms", "In progress", None, 0, 0, due="2026-12-10")
+    other["assignee"] = {"name": "Rachel Ng"}
+    other["custom_fields"].append({"gid": "f9", "name": "Notes / Next Steps", "resource_subtype": "text",
+                                   "display_value": "Waiting on the vendor's redlines", "number_value": None, "enum_value": None})
+    fake.others = {"x1": other}
+    fake.tasks["a3"]["dependencies"] = [{"gid": "x1", "name": "Legal review", "completed": False},
+                                        {"gid": "gone1", "name": "Old thing", "completed": False}]
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
+    eng.asana.apply()
+    vendor = next(i for i in asana_items(eng) if i["title"] == "Vendor contract")
+    legal, old = vendor["source_depends_on"]
+    assert legal["name"] == "Legal review of terms" and legal["assignee"] == "Rachel Ng"
+    assert legal["due"] == "2026-12-10" and legal["status"] == "In progress" and not legal["here"]
+    assert legal["notes"] == [{"name": "Notes / Next Steps", "text": "Waiting on the vendor's redlines"}]
+    assert old["unavailable"] and old["name"] == "Old thing"
+    assert "Legal review of terms" not in {i["title"] for i in eng.work.items_for_state({}, {})}
+    # read again only once it's 15 minutes old
+    fake.reads = []
+    run(eng.asana.refresh())
+    assert fake.reads == []
+    other["completed"] = True
+    fake.clock_ahead = True
+    eng.clock = lambda: NOW + timedelta(minutes=20)
+    eng.asana.clock = eng.clock
+    run(eng.asana.refresh())
+    assert "x1" in fake.reads
+    vendor = eng.work.item(vendor["id"])
+    assert vendor["source_depends_on"][0]["completed"]

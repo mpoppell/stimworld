@@ -44,6 +44,8 @@ ENUM_RANK = {"critical": 5, "urgent": 5, "highest": 5, "p0": 5, "high": 4, "p1":
 RULE_TYPES = ("number", "enum", "multi_enum")   # fields that can decide what you work on
 SORTS = ("high", "low", "first", "last", "none")  # numbers: high/low; dropdowns: first/last (Asana's option order)
 MAX_RULES = 12
+REF_FRESH = timedelta(minutes=15)  # someone else's task in the way: read again this often
+REF_MAX = 40                       # at most this many of them read in one go
 FEED_VERSION = 3  # bump when TASK_FIELDS changes, so the next read is a full one
 
 DEFAULT_ASANA: dict[str, Any] = {
@@ -462,8 +464,67 @@ class AsanaSync:
                 log.warning("Asana: %s", err)
                 self._set_status(ok=False, error=str(err), at=_iso(self.clock()))
                 return False
+            try:
+                await self._read_refs()
+            except AsanaError as err:
+                log.warning("Asana: reading tasks in the way: %s", err)
             self._set_status(ok=True, error=None, at=_iso(self.clock()))
             return self.apply() or pushed
+
+    # ----- other people's tasks in the way -----
+
+    def _ref_gids(self) -> set[str]:
+        """Tasks your open tasks depend on, or that depend on them, that aren't yours."""
+        mine = {r["gid"] for r in self.db.all("SELECT gid FROM asana_tasks")}
+        want = set()
+        for t in self.feed():
+            if t.get("completed"):
+                continue
+            for d in (t.get("dependencies") or []) + (t.get("dependents") or []):
+                if d.get("gid") and d["gid"] not in mine:
+                    want.add(d["gid"])
+        return want
+
+    async def _read_refs(self) -> None:
+        """Read them from Asana: who has it, when it's due, its status and notes. New ones first, then
+        the stalest, a few at a time."""
+        want = self._ref_gids()
+        now = self.clock()
+        with self.db.tx():
+            for r in self.db.all("SELECT gid FROM asana_refs"):
+                if r["gid"] not in want:
+                    self.db.run("DELETE FROM asana_refs WHERE gid = ?", (r["gid"],))
+        have = {r["gid"]: r["fetched_at"] for r in self.db.all("SELECT gid, fetched_at FROM asana_refs")}
+        due = sorted((g for g in want if g not in have or now - datetime.fromisoformat(have[g]) >= REF_FRESH),
+                     key=lambda g: have.get(g, ""))[:REF_MAX]
+        for gid in due:
+            try:
+                task = await self.client.task(gid, ",assignee.name,notes")
+            except AsanaError as err:
+                if "403" not in str(err) and "404" not in str(err):
+                    raise
+                task = {"gid": gid, "unavailable": True}  # deleted, or not shared with you
+            self.db.run("INSERT INTO asana_refs (gid, data, fetched_at) VALUES (?, ?, ?) ON CONFLICT(gid) DO UPDATE "
+                        "SET data = excluded.data, fetched_at = excluded.fetched_at", (gid, json.dumps(task), _iso(now)))
+
+    def _refs_map(self) -> dict[str, dict]:
+        return {r["gid"]: json.loads(r["data"]) for r in self.db.all("SELECT gid, data FROM asana_refs")}
+
+    def _ref_info(self, d: dict, cfg: dict, refs: dict, ids: dict) -> dict:
+        """What to show about a task in the way: here if it's yours and in Stimworld, else what Asana says."""
+        info = {"gid": d["gid"], "name": " ".join(str(d.get("name") or "").split())[:200], "completed": bool(d.get("completed")),
+                "here": ids.get(d["gid"]), "link": f"https://app.asana.com/0/0/{d['gid']}"}
+        t = refs.get(d["gid"])
+        if t and not t.get("unavailable"):
+            proj = next(((m.get("project") or {}).get("name") for m in t.get("memberships") or [] if (m.get("project") or {}).get("name")), None)
+            info.update(name=" ".join(str(t.get("name") or info["name"]).split())[:200], completed=bool(t.get("completed")),
+                        assignee=(t.get("assignee") or {}).get("name"), due=t.get("due_at") or t.get("due_on"),
+                        status=first_dropdown(t, cfg), project=proj, parent=(t.get("parent") or {}).get("name"),
+                        notes=[n for n in task_notes(t, cfg) if n["text"] and n["name"] != "Description"],
+                        modified_at=t.get("modified_at"), link=t.get("permalink_url") or info["link"])
+        elif t:
+            info["unavailable"] = True
+        return info
 
     def _store(self, tasks: list[dict], replace: bool) -> None:
         now = _iso(self.clock())
@@ -506,7 +567,23 @@ class AsanaSync:
             parent = (t.get("parent") or {}).get("gid")
             if parent:
                 nested.setdefault(parent, []).append(t)
-        return {"chosen": chosen, "over": over, "nested": nested, "reasons": {g: why for g, (_, why) in candidates.items()},
+        # your own open tasks that a chosen one depends on (or that depend on it) come in too, just
+        # under it, past the limit: what's in the way is part of the work
+        why = {g: w for g, (_, w) in candidates.items()}
+        picked = {t["gid"] for t in chosen}
+        for t in list(chosen):
+            for d in (t.get("dependencies") or []) + (t.get("dependents") or []):
+                o = by_gid.get(d.get("gid") or "")
+                if not o or o["gid"] in picked or o.get("completed"):
+                    continue
+                if (o.get("parent") or {}).get("gid") in picked:
+                    continue  # comes in as a subtask already
+                picked.add(o["gid"])
+                chosen.append(o)
+                rank[o["gid"]] = rank[t["gid"]] - 0.5
+                why[o["gid"]] = why.get(o["gid"]) or ["dependency"]
+        over = [t for t in over if t["gid"] not in picked]
+        return {"chosen": chosen, "over": over, "nested": nested, "reasons": why,
                 "by_gid": by_gid, "orders": orders, "rank": rank}
 
     def preview(self, draft: dict | None = None) -> dict:
@@ -642,17 +719,31 @@ class AsanaSync:
         chosen = {t["gid"]: t for t in sel["chosen"]}
         baseline = not self.db.kv_get("asana_baseline")
         changed = False
+        self._refs = self._refs_map()
+
+        def ids() -> dict[str, int]:
+            return {r["source_id"]: r["id"] for r in self.db.all(
+                "SELECT id, source_id FROM items WHERE source = 'asana' AND status IN ('open', 'done', 'archived')")}
+
+        self._ids = ids()
         with self.db.tx():
-            for gid, t in list(chosen.items()):
-                changed = self._upsert(t, cfg, sel, now, baseline) or changed
-                # your subtasks of it come in too, as its subtasks here, just under it in the order
-                for j, child in enumerate(sel["nested"].get(gid, [])):
-                    if child["gid"] in chosen:
-                        continue
-                    chosen[child["gid"]] = child
-                    rank = sel["rank"].get(gid)
-                    changed = self._upsert(child, cfg, sel, now, baseline, parent=t,
-                                           rank=None if rank is None else rank - 0.01 * (j + 1)) or changed
+            top = list(chosen.items())
+            top_gids = set(chosen)
+            for _ in range(2):  # again when tasks are new, so each knows which of the others are here
+                for gid, t in top:
+                    changed = self._upsert(t, cfg, sel, now, baseline) or changed
+                    # your subtasks of it come in too, as its subtasks here, just under it in the order
+                    for j, child in enumerate(sel["nested"].get(gid, [])):
+                        if child["gid"] in top_gids:
+                            continue
+                        chosen[child["gid"]] = child
+                        rank = sel["rank"].get(gid)
+                        changed = self._upsert(child, cfg, sel, now, baseline, parent=t,
+                                               rank=None if rank is None else rank - 0.01 * (j + 1)) or changed
+                fresh = ids()
+                if fresh == self._ids:
+                    break
+                self._ids = fresh
             # known items whose task left the slice, was completed or came back
             for row in self.db.all("SELECT * FROM items WHERE source = 'asana' AND status IN ('open', 'done', 'gone')"):
                 extra = json.loads(row["extra"] or "{}")
@@ -748,8 +839,9 @@ class AsanaSync:
                     if (m.get("project") or {}).get("name")]
         meta = {"status": status, "score": s, "score_field": score_field, "projects": projects,
                 "fields": {n: field_text(t, n) for n in cfg["show_fields"] if field_text(t, n)},
-                "notes": task_notes(t, cfg), "depends_on": _refs(t.get("dependencies")),
-                "needed_for": _refs(t.get("dependents")),
+                "notes": task_notes(t, cfg),
+                "depends_on": [self._ref_info(d, cfg, self._refs, self._ids) for d in _refs(t.get("dependencies"))],
+                "needed_for": [self._ref_info(d, cfg, self._refs, self._ids) for d in _refs(t.get("dependents"))],
                 "why": sel["reasons"].get(gid, []) or (["subtask"] if parent else [])}
         due = t.get("due_at") or t.get("due_on")
         importance = self._importance(s, cfg)

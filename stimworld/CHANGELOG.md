@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0
+
+**See what's in the way, in Stimworld.**
+
+- An open Asana task of yours that a task here depends on (or that depends on one) comes in too, even outside your slice, just under the task it's in the way of.
+- Someone else's task in the way is read from Asana and shown in the open task: who has it, when it's due, its status, and (tap it) its project and Notes / Next Steps. The row says who you're waiting on, and the map shows it.
+
 ## 0.15.0
 
 **Asana matches both ways for notes, subtasks and dependencies.**
