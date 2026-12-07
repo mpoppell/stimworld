@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18.0
+
+**Made for your phone.**
+
+- One slim top bar: a Home/Work/Both chip with its menu, search, and the pomodoro. It hides as you scroll down. The add box opens with +.
+- Swipe a task right to complete it, left to plan it (Today, At a time today, Tomorrow, Next week, a day). Press and hold to drag.
+- An open task is a sheet from the bottom: title and Complete, Pomodoro, Plan first; markers in one sliding row; streams folded to the ones it's in, with Change.
+- Week shows one day at a time under a strip of days; swipe across for the next.
+- Streams fold to their headers. Plan replaces Wall in the bottom bar.
+- Short choices (plan, connect) rise from the bottom. The Home/Work dot is easier to tap.
+
 ## 0.17.0
 
 **Plan the day around your meetings, and a calmer screen.**

@@ -36,6 +36,8 @@
         </div>
         <div id="switch" class="switch"></div>
         <div class="appbar-end">
+          <button type="button" id="ctx-chip" class="ctx-chip" aria-haspopup="menu"></button>
+          <button type="button" id="phone-search" class="icon-btn phone-only" data-icon="search" aria-label="Find a task or do something"></button>
           <div id="timer" class="timer" aria-live="polite"></div>
           <button type="button" id="undo" class="icon-btn" data-icon="undo" hidden></button>
           <button type="button" id="theme" class="icon-btn"></button>
@@ -72,7 +74,7 @@
       <a href="#/today" data-view="today"><span class="ind" data-icon="today"></span><span>Today</span></a>
       <a href="#/week" data-view="week"><span class="ind" data-icon="view_week"></span><span>Week</span></a>
       <a href="#/streams" data-view="streams"><span class="ind" data-icon="view_kanban"></span><span>Streams</span></a>
-      <a href="#/display" data-view="display"><span class="ind" data-icon="fullscreen"></span><span>Wall</span></a>
+      <a href="#/today" id="nav-plan" data-plan><span class="ind" data-icon="schedule"></span><span>Plan</span></a>
       <a href="#/settings" data-view="settings"><span class="ind" data-icon="settings"></span><span>Settings</span></a>
     </nav>
     <button type="button" class="fab fab-float" data-add aria-label="Add a task"></button>

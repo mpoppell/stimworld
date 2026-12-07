@@ -51,6 +51,17 @@ Stimworld keeps detail tucked away until you want it:
 
 Tasks with a time sit in the Schedule among your meetings, and their rows say "10:15 AM, 1h 30m". When one's time comes, **Start** begins a pomodoro on it.
 
+## On a phone
+
+Stimworld lays itself out for a phone's screen:
+
+- **One slim bar** at the top: a chip saying Home, Work or Both (tap it to change, see why, or go back to auto), search (the same box as Ctrl+K: find a task, or **Search and filter the list**), and the pomodoro. It slides away as you scroll down and back as you scroll up. The add box opens with **+**.
+- **Swipe a task right to complete it** (or restore a done one), **left to plan it**: Today, At a time today, Tomorrow, Next week, No day, or pick a day. A short swipe springs back. **Press and hold** a task to pick it up and drag it.
+- **An open task rises from the bottom**, half the screen to start: title, then Complete, Pomodoro and Plan, then the markers in one sliding row. Drag its top up for all of it, or down to close. Streams show the ones it's in, with **Change** for the rest.
+- **Week** shows one day at a time under a strip of days with their task counts. Tap a day, or swipe across it for the next. Holding a task and dragging it onto a day in the strip plans it there.
+- **Streams** fold to their headers; tap one to open it.
+- The bottom bar has **Plan** (your day) in place of Wall. Wall is still in Ctrl+K and on bigger screens.
+
 ## Adding tasks
 
 Type in the box under the tabs and press Enter.

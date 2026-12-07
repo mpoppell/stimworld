@@ -1034,3 +1034,121 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
 .pl-ev.short, .pl-task.short { flex-direction: row; align-items: center; gap: 8px; padding-top: 0; padding-bottom: 0; }
 .pl-ev.short small, .pl-task.short small { white-space: nowrap; flex: none; }
 .pl-task.short .icon-btn { height: 100%; max-height: 32px; }
+
+/* ---------- phones: the tasks get the screen ---------- */
+.ctx-chip, .phone-only { display: none; }
+.ctx-chip { align-items: center; gap: 6px; height: 40px; padding: 0 8px 0 12px; border-radius: var(--md-shape-full);
+  border: 1px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface); font: 500 14px/20px var(--md-ref-typeface); cursor: pointer; }
+.ctx-chip .ic { width: 18px; height: 18px; }
+.ctx-chip .mdot { width: 6px; height: 6px; border-radius: 50%; background: var(--md-sys-color-primary); }
+.ctx-menu { position: fixed; top: 60px; right: 12px; z-index: 30; min-width: 240px; max-width: calc(100vw - 24px); padding: 8px 0;
+  border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container); box-shadow: 0 4px 16px rgba(0,0,0,.22); }
+.ctx-menu p { margin: 4px 16px 8px; color: var(--md-sys-color-on-surface-variant); font: 400 13px/18px var(--md-ref-typeface); }
+.ctx-menu button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border: 0;
+  background: none; color: var(--md-sys-color-on-surface); font: 400 16px/24px var(--md-ref-typeface); text-align: left; cursor: pointer; }
+.ctx-menu button .tick { margin-left: auto; color: var(--md-sys-color-primary); }
+.ctx-menu button:hover, .ctx-menu button:focus-visible { background: var(--md-sys-color-surface-container-highest); }
+
+@media (max-width: 599px) {
+  .appbar { grid-template-columns: minmax(0, 1fr) auto; min-height: 56px; padding: 4px 4px 4px 16px;
+    transition: transform 0.25s var(--md-ease), background-color 0.2s; }
+  body.bar-hidden .appbar { transform: translateY(-100%); }
+  .switch { display: none !important; }
+  .ctx-chip { display: inline-flex; }
+  .phone-only { display: grid; }
+  #theme { display: none; }
+  .appbar-end { gap: 2px; }
+  .timer .tile .label, .timer .tile .what { display: none; }
+  /* the add box shows when + is pressed; search and filter when asked for (or while in use) */
+  .toolbar { display: none; }
+  body.quick-open .toolbar, body.tools-open .toolbar, body.finding .toolbar { display: grid; }
+  body.quick-open:not(.tools-open):not(.finding) .find, body.quick-open:not(.tools-open):not(.finding) .filter-panel { display: none; }
+  body:not(.quick-open) .quick { display: none; }
+  .day-head { gap: 0 10px; margin-top: 4px; }
+  .day-head h2 { font-size: 22px; line-height: 28px; flex-basis: 100%; }
+  .day-head .sub { font-size: 14px; line-height: 20px; }
+  .sched-head { padding-right: 4px; }
+  .sched-head .btn { display: none; }  /* the Plan tab does this on a phone */
+  .sched-sum { font-size: 13px; }
+}
+
+/* swiping a task: it slides over a coloured strip that says what letting go will do */
+.item.swiping { position: relative; z-index: 2; touch-action: pan-y; }
+.swipe-bg { position: fixed; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+  border-radius: var(--md-shape-sm); background: var(--md-sys-color-surface-container-highest); pointer-events: none;
+  font: 500 14px/20px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.swipe-bg span { display: inline-flex; align-items: center; gap: 8px; opacity: 0; transition: opacity 0.12s; }
+.swipe-bg.right .l, .swipe-bg.left .r { opacity: 1; }
+.swipe-bg.right.armed { background: var(--sw-done, #2e7d4f); color: #fff; }
+.swipe-bg.left.armed { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+@media (max-width: 599px) {
+  .item { touch-action: pan-y; }
+  .item .acts .go, .item .handle { display: none; }  /* hold to drag; the pomodoro is in the open task */
+}
+.connect.plan-menu { width: min(420px, calc(100vw - 32px)); }
+.plan-menu .wizard-head h2 small { display: block; font: 400 14px/20px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-menu .wizard-head .grab { display: none; }
+@media (max-width: 599px) {
+  /* short choices rise from the bottom, in reach of a thumb */
+  .wizard.connect.plan-menu, .wizard.connect:not(.planner):not(.map) {
+    margin: auto 0 0; top: auto; width: 100vw; max-width: 100vw; height: fit-content !important; max-height: 88dvh; border-radius: 28px 28px 0 0;
+    animation: rise 0.25s var(--md-ease-emph);
+  }
+  .plan-menu .wizard-head { flex-wrap: wrap; padding-top: 8px; }
+  .plan-menu .wizard-head .grab { display: flex; flex: 0 0 100%; height: 12px; justify-content: center; align-items: center; }
+  .plan-menu .wizard-head .grab::before { content: ""; width: 32px; height: 4px; border-radius: 2px; background: var(--md-sys-color-outline); }
+  .plan-menu .wizard-head h2 { min-width: 0; }
+  .plan-menu .wizard-body { padding-bottom: 24px; }
+}
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+
+/* the open task, on a phone: a sheet from the bottom */
+@media (max-width: 599px) {
+  .sheet { top: auto; left: 0; right: 0; bottom: 0; width: 100vw; height: 68dvh; border-left: 0;
+    border-radius: 28px 28px 0 0; box-shadow: 0 -4px 20px rgba(0,0,0,.18); animation: rise 0.25s var(--md-ease-emph);
+    transition: height 0.25s var(--md-ease); overscroll-behavior: contain; }
+  .sheet.full { height: calc(100dvh - 12px); }
+  .sheet .head { flex-wrap: wrap; padding: 6px 8px 4px 20px; touch-action: none; border-radius: 28px 28px 0 0; }
+  .sheet .head .grab { flex: 0 0 100%; height: 14px; display: flex; justify-content: center; align-items: center; }
+  .sheet .head .grab::before { content: ""; width: 32px; height: 4px; border-radius: 2px; background: var(--md-sys-color-outline); }
+  .sheet .head h2 { font-size: 16px; line-height: 24px; color: var(--md-sys-color-on-surface-variant); }
+  .sheet form { padding: 8px 20px 32px; gap: 20px; }
+  .sheet form .acts { padding: 0; }
+  .sheet .markers.scroll-row { flex-wrap: nowrap; overflow-x: auto; padding: 0 0 4px; border-bottom: 0; margin: 0 -20px; padding: 0 20px 4px;
+    scrollbar-width: none; }
+  .sheet .markers.scroll-row::-webkit-scrollbar { display: none; }
+  .sheet .markers.scroll-row .chip { flex: none; }
+}
+
+/* Week on a phone: a strip of days, one day below */
+.day-pills { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 8px 0 12px; }
+.day-pill { display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; border-radius: var(--md-shape-lg); cursor: pointer;
+  background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); min-height: 64px; }
+.day-pill .dow { font: 500 11px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.day-pill .dom { font: 500 18px/24px var(--md-ref-typeface); }
+.day-pill .n { min-width: 18px; height: 16px; padding: 0 5px; border-radius: 8px; font: 500 11px/16px var(--md-ref-typeface); text-align: center;
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.day-pill .n:empty { visibility: hidden; }
+.day-pill .list { display: none; }
+.day-pill.today .dom { color: var(--md-sys-color-primary); }
+.day-pill.past { opacity: 0.6; }
+.day-pill.on { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.day-pill.on .dow { color: inherit; }
+.day-pill.on.today .dom { color: inherit; }
+.day-pill:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+body.is-dragging .day-pill:has(.drop-gap) { outline: 2px dashed var(--md-sys-color-primary); }
+.week-board.one-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.week-board.one-day .wk-day { touch-action: pan-y; }
+
+@media (max-width: 599px) {
+  .week-title h2 { font-size: 22px; line-height: 28px; }
+  .week-help { font-size: 13px; line-height: 18px; }
+  .stream header[role=button] { cursor: pointer; min-height: 48px; }
+  .stream.folded { padding-bottom: 4px; }
+  .stream.folded > .list:not(:has(.drop-gap)) { display: none; }
+}
+/* the Home/Work dot: small to see, big enough to tap */
+.ctx-dot { width: 40px; height: 40px; }
+@media (max-width: 599px) { .stream.folded { padding-top: 0; padding-bottom: 0; } }

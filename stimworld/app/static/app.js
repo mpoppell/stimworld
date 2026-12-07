@@ -350,6 +350,24 @@ function renderSwitch() {
       ctx.manual ? button("text", "Back to auto", () => { ui.ctxOpen = false; act("POST", "api/context", { context: "auto" }); }) : null));
   }
   $("#switch").replaceChildren(...kids);
+  // on a phone: one chip in the top bar, its menu holds the choices and the why
+  const chipBtn = $("#ctx-chip");
+  const ic = { home: "home", work: "work", both: "join" }[ctx.context];
+  chipBtn.replaceChildren(icon(ic), el("span", {}, label(ctx.context)), ctx.manual ? el("span", { class: "mdot", "aria-hidden": "true" }) : null, icon("expand_more"));
+  chipBtn.setAttribute("aria-label", `Showing ${label(ctx.context)}${ctx.manual ? ", chosen by hand" : ", automatically"}. Change`);
+  chipBtn.setAttribute("aria-expanded", String(!!ui.ctxMenu));
+  chipBtn.onclick = (e) => { e.stopPropagation(); ui.ctxMenu = !ui.ctxMenu; renderSwitch(); };
+  let menu = $("#ctx-menu");
+  if (menu) menu.remove();
+  if (ui.ctxMenu) {
+    const pickCtx = (c) => { ui.ctxMenu = false; act("POST", "api/context", { context: c }); };
+    menu = el("div", { id: "ctx-menu", class: "ctx-menu", role: "menu" },
+      el("p", {}, why),
+      [["home", "Home", "home"], ["work", "Work", "work"], ["both", "Both", "join"], ["auto", "Auto", "autorenew"]].map(([v, text, i]) =>
+        el("button", { type: "button", role: "menuitemradio", "aria-checked": String(v === "auto" ? !ctx.manual : ctx.manual && ctx.context === v),
+          onclick: () => pickCtx(v) }, icon(i), el("span", {}, text), (v === "auto" ? !ctx.manual : ctx.manual && ctx.context === v) ? icon("check", "tick") : null)));
+    document.body.append(menu);
+  }
 }
 
 function timerItem() {
@@ -440,6 +458,7 @@ function renderToolbar() {
   // Filters and order fold into one button that says what's on; open it to change them
   const active = [ui.filter !== "all" ? FILTERS.find(([v]) => v === ui.filter)[1] : "", ui.sort !== "mine" ? `by ${SORTS.find(([v]) => v === ui.sort)[1].toLowerCase()}` : ""].filter(Boolean);
   const btn = $("#filter-btn");
+  document.body.classList.toggle("finding", active.length > 0 || !!ui.search || !!ui.filtersOpen);
   btn.classList.toggle("on", active.length > 0);
   btn.setAttribute("aria-expanded", String(!!ui.filtersOpen));
   btn.replaceChildren(icon("filter_list"), active.length ? active.join(", ") : "Filter and sort", icon(ui.filtersOpen ? "expand_less" : "expand_more"));
@@ -555,7 +574,10 @@ function row(item, opts = {}) {
   item.status === "open"
     ? el("span", { class: "handle", title: "Drag to reorder (or Alt + ↑ ↓)", "aria-hidden": "true" }, icon("drag_indicator"))
     : el("span"));
-  if (item.status === "open") li.addEventListener("pointerdown", (e) => dragStart(e, li, item));
+  li.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" && !e.target.closest(".handle")) touchRow(e, li, item);
+    else if (item.status === "open") dragStart(e, li, item);
+  });
   return li;
 }
 
@@ -968,8 +990,30 @@ function viewWeek() {
     longOnes.map((e) => el("span", { class: `chip sm ev-${e.context}`, title: `${label(e.context)}: ${shortDate(e.start)} to ${shortDate(e.end)}` },
       el("span", { class: "dot" }), e.title, el("small", {}, ` ${e.start < monday ? "until" : `${shortDate(e.start)} to`} ${shortDate(e.end)}`)))) : null;
 
-  const board = el("div", { class: "week-board", style: { "--cols": String(shownDays.length + 1) } });
+  // on a phone: one day at a time, chosen from a strip of days (each one a place to drop a task too)
+  const phone = isPhone();
+  let pills = null;
+  let sel = null;
+  if (phone) {
+    sel = shownDays.includes(ui.phoneDay) ? ui.phoneDay : shownDays.includes(todayIso()) ? todayIso() : shownDays[0];
+    ui.phoneDay = sel;
+    pills = el("div", { class: "day-pills", role: "tablist", "aria-label": "Days" }, shownDays.map((day) => {
+      const d = new Date(`${day}T12:00:00`);
+      const n = onDay(day).length;
+      return el("section", { class: `day-pill${day === sel ? " on" : ""}${day === todayIso() ? " today" : ""}${day < todayIso() ? " past" : ""}`,
+        "data-zone": `day:${day}`, role: "tab", "aria-selected": String(day === sel), tabindex: "0",
+        "aria-label": `${d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}, ${n} ${n === 1 ? "task" : "tasks"}`,
+        onclick: () => { ui.phoneDay = day; render(); },
+        onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ui.phoneDay = day; render(); } } },
+      el("span", { class: "dow" }, d.toLocaleDateString(undefined, { weekday: "narrow" })),
+      el("span", { class: "dom" }, String(d.getDate())),
+      el("span", { class: "n" }, n ? String(n) : ""),
+      el("ul", { class: "list" }));
+    }));
+  }
+  const board = el("div", { class: `week-board${phone ? " one-day" : ""}`, style: { "--cols": String(shownDays.length + 1) } });
   for (const day of shownDays) {
+    if (phone && day !== sel) continue;
     const d = new Date(`${day}T12:00:00`);
     const isToday = day === todayIso();
     const past = day < todayIso();
@@ -1003,13 +1047,15 @@ function viewWeek() {
     }
     col.append(el("ul", { class: "list" }, tasks.map((i) => row(i, { noTimer: true, noDay: true }))));
     if (!past) col.append(addOnDay(day));
+    if (phone) daySwipe(col, shownDays, day);
     board.append(col);
   }
   board.append(laneAnyDay(monday, anyDay));
 
   return el("div", { class: "week" }, head,
-    el("p", { class: "muted week-help" }, "Drag tasks onto a day to plan them, or back down to unplan them. Open a day for its full schedule."),
-    strip,
+    el("p", { class: "muted week-help" }, phone ? "Tap a day, or swipe across it for the next. Hold a task to drag it onto another day."
+      : "Drag tasks onto a day to plan them, or back down to unplan them. Open a day for its full schedule."),
+    strip, pills,
     !covered && Object.values(st.calendars || {}).some((v) => v !== "off") ? el("p", { class: "wk-note" }, "Calendars are read for this week and next only.") : null,
     hiddenTasks ? el("p", { class: "wk-note" }, `${hiddenTasks} ${hiddenTasks === 1 ? "task" : "tasks"} on ${hidden.filter((d) => onDay(d).length).map((d) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" })).join(" and ")}. `,
       el("button", { type: "button", class: "link-btn", onclick: () => setWeekShows("all") }, "Show all week")) : null,
@@ -1255,13 +1301,19 @@ function streamColumn(s, items) {
   const done = mine.filter((i) => i.status === "done");
   const all = ui.showAll[s.id];
   const shown = all ? open : open.slice(0, STREAM_LIMIT);
-  const col = el("section", { class: "stream", "aria-label": s.name, "data-zone": `stream:${s.id}`,
+  // on a phone each stream folds to its header; tap it to open (it stays a place to drop a task)
+  const folded = isPhone() && !(ui.openStreams || {})[s.id];
+  const toggle = () => { ui.openStreams = { ...(ui.openStreams || {}), [s.id]: folded }; render(); };
+  const col = el("section", { class: `stream${folded ? " folded" : ""}`, "aria-label": s.name, "data-zone": `stream:${s.id}`,
     oncontextmenu: (e) => { e.preventDefault(); addInStream(s); } },
-  el("header", {},
+  el("header", isPhone() ? { role: "button", tabindex: "0", "aria-expanded": String(!folded), onclick: (e) => { if (!e.target.closest("button")) toggle(); },
+    onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); toggle(); } } } : {},
     el("span", { class: "dot", style: { background: s.color } }),
     el("h3", {}, s.name),
     el("span", { class: "count" }, open.length ? `${open.length} open` : ""),
-    iconButton("add", `Add a task to ${s.name}`, () => addInStream(s))));
+    iconButton("add", `Add a task to ${s.name}`, () => addInStream(s)),
+    isPhone() ? icon(folded ? "expand_more" : "expand_less") : null));
+  if (folded) { col.append(el("ul", { class: "list" })); return col; }
   if (s.todo_entity) {
     const st = (S.todo_status || {})[s.todo_entity];
     col.append(el("div", { class: `linked${st && !st.ok ? " bad" : ""}` }, icon("sync"),
@@ -1282,8 +1334,12 @@ function addInStream(s) {
   focusQuick();
   previewQuick();
 }
+function isPhone() { return window.matchMedia("(max-width: 599px)").matches; }
+
 function focusQuick() {
   if (ui.view !== "today" && ui.view !== "streams" && ui.view !== "week") location.hash = "#/today";
+  document.body.classList.add("quick-open");  // on a phone, the add box only shows when asked for
+  document.body.classList.remove("bar-hidden");
   setTimeout(() => { window.scrollTo({ top: 0 }); $("#quick-input").focus(); }, 0);
 }
 
@@ -1330,6 +1386,8 @@ function closePanel() {
   if (ui.openId && dirty(ui.openId) && !confirm("Close without saving your changes?")) return;
   if (ui.openId) delete ui.drafts[ui.openId];
   ui.openId = null;
+  ui.sheetFull = false;
+  ui.streamsOpen = false;
   render();
 }
 function draft(id) { return ui.drafts[id] || (ui.drafts[id] = {}); }
@@ -1371,7 +1429,9 @@ function renderPanel() {
   const timing = S.timer.status !== "idle" && S.timer.item_id === item.id;
   const open = item.status === "open";
 
-  const head = el("div", { class: "head" }, el("h2", {}, open ? "Task" : "Completed task"),
+  const phone = isPhone();
+  const head = el("div", { class: "head" }, phone ? el("div", { class: "grab", "aria-hidden": "true" }) : null,
+    el("h2", {}, open ? "Task" : "Completed task"),
     item.link ? el("a", { href: item.link, target: "_blank", rel: "noopener", class: "icon-btn state",
       title: SOURCE_NAMES[item.source] ? `Open in ${SOURCE_NAMES[item.source]}` : "Open link",
       "aria-label": SOURCE_NAMES[item.source] ? `Open in ${SOURCE_NAMES[item.source]}` : "Open link" }, icon(item.kind === "email" ? "mail" : "open_in_new")) : null,
@@ -1380,9 +1440,10 @@ function renderPanel() {
     open ? button("filled", "Complete", () => completeItem(item), { icon: "check" })
       : button("filled", "Restore", () => act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`), { icon: "undo" }),
     open && !timing ? button("tonal", "Pomodoro", () => startTimer("pomodoro", item.id), { icon: "play_arrow" }) : null,
-    open && !timing ? button("outlined", "Timer", () => startTimer("timer", item.id), { icon: "timer" }) : null,
+    open && phone ? button("outlined", "Plan", () => openPlanMenu(item), { icon: "schedule" }) : null,
+    open && !timing && !phone ? button("outlined", "Timer", () => startTimer("timer", item.id), { icon: "timer" }) : null,
     timing ? button("tonal", "Stop timer", () => act("POST", "api/timer/stop", undefined, "Timer stopped"), { icon: "stop" }) : null);
-  const markers = el("div", { class: "chips markers" }, MARKERS.map(([m, text, ic]) => chip(text, {
+  const markers = el("div", { class: `chips markers${phone ? " scroll-row" : ""}` }, MARKERS.map(([m, text, ic]) => chip(text, {
     marker: m, pressed: !!item[m], disabled: !open, icon: ic,
     onclick: () => act("POST", `api/items/${item.id}/markers`, { [m]: !item[m] }),
   })));
@@ -1402,7 +1463,13 @@ function renderPanel() {
   const chosen = val(item, "streams");
   const primary = val(item, "primary_stream_id");
   const pick = el("div", { class: "group" }, el("span", { class: "label" }, "Streams"));
-  for (const ctx of ["home", "work"]) {
+  const allStreams = !phone || ui.streamsOpen;
+  if (!allStreams) {  // on a phone: just the ones it's in, and Change for the rest
+    pick.append(el("div", { class: "chips" },
+      chosen.map((sid) => streamById(sid)).filter(Boolean).map((s) => smallChip(`${s.name}${s.id === primary && chosen.length > 1 ? " (main)" : ""}`, s.color)),
+      button("text", "Change", () => { ui.streamsOpen = true; renderPanelForce(); }, { icon: "edit" })));
+  }
+  for (const ctx of allStreams ? ["home", "work"] : []) {
     pick.append(el("div", { class: "sub" }, label(ctx)), el("div", { class: "chips" },
       S.streams.filter((x) => x.context === ctx && !x.archived).map((s) => {
         const on = chosen.includes(s.id);
@@ -1479,7 +1546,12 @@ function renderPanel() {
     open ? button("text", "Archive", () => act("POST", `api/items/${item.id}/archive`, undefined, `Archived ${item.title}`), { icon: "archive" }) : el("span"),
     button("text", "Delete", () => act("POST", `api/items/${item.id}/delete`, undefined, `Deleted ${item.title}`).then(() => { delete ui.drafts[item.id]; ui.openId = null; render(); }), { icon: "delete", cls: "danger" })));
 
-  panel.replaceChildren(head, acts, markers, form);
+  if (phone) {
+    // title first, then what you'd tap: Complete, Pomodoro, Plan, and the markers in one sliding row
+    form.firstChild.after(acts, markers);
+    panel.replaceChildren(head, form);
+  } else panel.replaceChildren(head, acts, markers, form);
+  panel.classList.toggle("full", phone && !!ui.sheetFull);
   panel.scrollTop = scroll;
 }
 function renderPanelForce() {
@@ -2373,8 +2445,9 @@ function route() {
   render();
 }
 
-document.addEventListener("click", (e) => {  // a click elsewhere closes the Home/Work note
+document.addEventListener("click", (e) => {  // a click elsewhere closes the Home/Work note or menu
   if (ui.ctxOpen && !e.target.closest("#switch")) { ui.ctxOpen = false; renderSwitch(); }
+  if (ui.ctxMenu && !e.target.closest("#ctx-menu, #ctx-chip")) { ui.ctxMenu = false; renderSwitch(); }
 });
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !document.querySelector("dialog[open]:not(#palette)")) {
@@ -2417,7 +2490,24 @@ function start() {
   $("#search").addEventListener("input", (e) => { ui.search = e.target.value; render(); });
   $("#undo").addEventListener("click", () => act("POST", "api/undo"));
   $("#scrim").addEventListener("click", closePanel);
-  window.addEventListener("scroll", () => $(".appbar").classList.toggle("scrolled", window.scrollY > 4), { passive: true });
+  let lastY = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const yNow = window.scrollY;
+    $(".appbar").classList.toggle("scrolled", yNow > 4);
+    // on a phone the top bar slips away as you scroll down, and back as you scroll up
+    if (isPhone() && !ui.dragging) {
+      if (yNow > lastY + 6 && yNow > 120) document.body.classList.add("bar-hidden");
+      else if (yNow < lastY - 6 || yNow < 60) document.body.classList.remove("bar-hidden");
+    }
+    lastY = yNow;
+  }, { passive: true });
+  $("#phone-search").addEventListener("click", openPalette);
+  sheetGestures($("#panel"));
+  $("#nav-plan").addEventListener("click", (e) => { e.preventDefault(); if (ui.view !== "today") location.hash = "#/today"; openPlanner(); });
+  // the add box folds away again on a phone once it's empty and you've moved on
+  $("#quick-input").addEventListener("blur", () => setTimeout(() => {
+    if (!$("#quick-input").value && !document.activeElement.closest?.("#quick")) document.body.classList.remove("quick-open");
+  }, 200));
   window.addEventListener("hashchange", route);
   window.addEventListener("beforeunload", (e) => { if (ui.openId && dirty(ui.openId)) e.preventDefault(); });
   window.addEventListener("resize", () => { if (ui.openId) $("#scrim").hidden = window.innerWidth >= 840; });
@@ -2875,6 +2965,7 @@ function paletteActions(q) {
     t.status === "idle" ? ["Start a pomodoro", "play_arrow", () => startTimer("pomodoro"), "pomodoro focus timer start"]
       : ["Stop the timer", "stop", () => act("POST", "api/timer/stop"), "stop timer pomodoro"],
     ["Dark or light", "dark_mode", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"), "theme dark light"],
+    ["Search and filter the list", "filter_list", () => { document.body.classList.add("tools-open"); ui.filtersOpen = true; render(); setTimeout(() => $("#search").focus(), 50); }, "search filter sort order"],
   ];
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return acts.filter(([text, , , keys]) => words.every((w) => `${text} ${keys}`.toLowerCase().includes(w)));
@@ -3173,4 +3264,172 @@ function planDragStart(ev, item, from) {
   window.addEventListener("pointermove", move, { passive: false });
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", up);
+}
+
+
+/* ================= touch: swipe a task, or hold it to drag =================
+   Swipe right to complete (or restore a done one), left to plan it. A short swipe springs back.
+   Press and hold (still) to pick it up and drag it, as with the handle. Up and down scrolls. */
+const SWIPE_FIRE = 0.33;  // of the row's width
+const HOLD_MS = 450;
+
+function touchRow(e, li, item) {
+  if (drag || e.target.closest("button, a, input, select, textarea")) return;
+  const s = { x: e.clientX, y: e.clientY, id: e.pointerId, mode: null, dx: 0 };
+  const w = li.getBoundingClientRect().width;
+  let bg = null;
+  const cleanup = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+  };
+  const hold = item.status === "open" ? setTimeout(() => {
+    if (s.mode) return;
+    if (ui.sort !== "mine") { toast("Choose My order to drag tasks into your own order"); return; }
+    s.mode = "drag";
+    cleanup();
+    drag = { li, item, pointer: s.id, x: s.x, y: s.y, lastX: s.x, lastY: s.y, active: false, threshold: 0, touch: true };
+    window.addEventListener("pointermove", dragMove);
+    window.addEventListener("pointerup", dragEnd);
+    window.addEventListener("pointercancel", dragCancel);
+    window.addEventListener("keydown", dragKey, true);
+    dragActivate();
+    dragLayout();
+    if (navigator.vibrate) navigator.vibrate(12);
+  }, HOLD_MS) : null;
+  const move = (ev) => {
+    if (ev.pointerId !== s.id) return;
+    const dx = ev.clientX - s.x;
+    const dy = ev.clientY - s.y;
+    if (!s.mode) {
+      if (Math.hypot(dx, dy) < 10) return;
+      clearTimeout(hold);
+      if (Math.abs(dx) <= Math.abs(dy) * 1.3) { s.mode = "scroll"; cleanup(); return; }
+      s.mode = "swipe";
+      const r = li.getBoundingClientRect();
+      bg = el("div", { class: "swipe-bg", "aria-hidden": "true",
+        style: { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` } },
+      el("span", { class: "l" }, icon(item.status === "done" ? "undo" : "check"), item.status === "done" ? "Restore" : "Complete"),
+      el("span", { class: "r" }, "Plan", icon("schedule")));
+      document.body.append(bg);
+      li.classList.add("swiping");
+    }
+    if (s.mode !== "swipe") return;
+    s.dx = item.status === "done" ? Math.max(0, dx) : dx;  // a done task only swipes right, to restore
+    li.style.transform = `translateX(${s.dx}px)`;
+    bg.classList.toggle("right", s.dx > 0);
+    bg.classList.toggle("left", s.dx < 0);
+    bg.classList.toggle("armed", Math.abs(s.dx) > w * SWIPE_FIRE);
+  };
+  const up = (ev) => {
+    if (ev.pointerId !== s.id) return;
+    clearTimeout(hold);
+    cleanup();
+    if (s.mode !== "swipe") return;
+    li.dataset.dragged = "1";
+    setTimeout(() => { delete li.dataset.dragged; }, 60);
+    const fire = ev.type === "pointerup" && Math.abs(s.dx) > w * SWIPE_FIRE;
+    const settle = (to, then) => {
+      li.style.transition = "transform 0.18s var(--md-ease)";
+      li.style.transform = to ? `translateX(${to}px)` : "";
+      setTimeout(() => {
+        li.style.transition = "";
+        if (bg) bg.remove();
+        li.classList.remove("swiping");
+        if (then) then();
+      }, 180);
+    };
+    if (fire && s.dx > 0) {
+      settle(w, () => (item.status === "done"
+        ? act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`)
+        : completeItem(item)).finally(() => { li.style.transform = ""; }));
+    } else if (fire && s.dx < 0) {
+      settle(0, () => openPlanMenu(item));
+    } else settle(0);
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+}
+// while a held task is being dragged, the finger moves it, not the page
+document.addEventListener("touchmove", (e) => { if (drag && drag.active && drag.touch) e.preventDefault(); }, { passive: false });
+
+/* Plan a task in a tap: a day, next week, a date, or a time today. */
+function openPlanMenu(item) {
+  const dlg = connectDialog();
+  const set = (body, said) => { closeConnect(); act("PATCH", `api/items/${item.id}`, body, said); };
+  const t = todayIso();
+  const nextMonday = addDays(t, 7 - ((new Date(`${t}T12:00:00`).getDay() + 6) % 7));
+  const opt = (text, sub, ic, fn) => el("li", {}, el("button", { type: "button", class: "state", onclick: fn }, icon(ic),
+    el("span", { class: "t" }, text, sub ? el("small", {}, sub) : null)));
+  const date = el("input", { type: "date", value: item.planned_day || "", "aria-label": "Pick a day",
+    onchange: (e) => { if (e.target.value) set({ planned_day: e.target.value }, `${item.title}: ${dayName(e.target.value)}`); } });
+  dlg.classList.add("plan-menu");
+  dlg.addEventListener("close", () => dlg.classList.remove("plan-menu"), { once: true });
+  dlg.replaceChildren(
+    el("div", { class: "wizard-head" }, el("div", { class: "grab", "aria-hidden": "true" }),
+      el("h2", { id: "connect-title" }, "When?", el("small", {}, item.title)), iconButton("close", "Close", closeConnect)),
+    el("div", { class: "wizard-body" }, el("ul", { class: "pick-list choices" },
+      opt("Today", null, "today", () => set({ planned_day: t }, `${item.title}: today`)),
+      opt("At a time today", "Opens your day", "schedule", () => { closeConnect(); if (ui.view !== "today") location.hash = "#/today"; openPlanner(); ui.planPick = item.id; drawPlanner(); }),
+      opt("Tomorrow", null, "event", () => set({ planned_day: addDays(t, 1) }, `${item.title}: tomorrow`)),
+      opt("Next week", `Week of ${shortDate(nextMonday)}`, "view_week", () => set({ planned_week: nextMonday, planned_day: null }, `${item.title}: next week`)),
+      item.planned_day || item.planned_week ? opt("No day", "Take it off the plan", "close", () => set({ planned_day: null, planned_week: null }, `${item.title}: no day`)) : null),
+    outlined("Or pick a day", date)));
+  if (!dlg.open) dlg.showModal();
+}
+
+
+/* On a phone the open task is a sheet from the bottom: half the screen to start, drag its top up
+   for all of it, down to make it smaller or close it. Typing in it opens it fully. */
+function sheetGestures(panel) {
+  panel.addEventListener("focusin", (e) => {
+    if (isPhone() && e.target.matches("input, textarea, select") && !ui.sheetFull) { ui.sheetFull = true; panel.classList.add("full"); }
+  });
+  panel.addEventListener("pointerdown", (e) => {
+    if (!isPhone() || !e.target.closest(".head") || e.target.closest("button, a")) return;
+    const y0 = e.clientY;
+    const h0 = panel.getBoundingClientRect().height;
+    panel.style.transition = "none";
+    const move = (ev) => {
+      const dy = ev.clientY - y0;
+      panel.style.height = `${Math.max(120, Math.min(window.innerHeight, h0 - dy))}px`;
+    };
+    const up = (ev) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      panel.style.transition = "";
+      panel.style.height = "";
+      const dy = ev.clientY - y0;
+      if (dy < -50) ui.sheetFull = true;
+      else if (dy > 90 && ui.sheetFull && dy < h0 * 0.6) ui.sheetFull = false;
+      else if (dy > 90) { closePanel(); return; }
+      panel.classList.toggle("full", !!ui.sheetFull);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  });
+}
+
+
+/* Swipe across a day on a phone's Week for the day before or after. Tasks keep their own swipes. */
+function daySwipe(col, days, day) {
+  col.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch" || e.target.closest("li.item, button, a, input")) return;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const up = (ev) => {
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      const dx = ev.clientX - x0;
+      if (ev.type !== "pointerup" || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(ev.clientY - y0) * 1.5) return;
+      const next = days[days.indexOf(day) + (dx < 0 ? 1 : -1)];
+      if (next) { ui.phoneDay = next; render(); }
+      else { ui.weekStart = addDays(ui.weekStart || mondayOf(todayIso()), dx < 0 ? 7 : -7); ui.phoneDay = null; render(); }
+    };
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  });
 }
