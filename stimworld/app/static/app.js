@@ -420,9 +420,8 @@ function row(item, opts = {}) {
   const li = el("li", {
     class: `item state${item.status === "done" ? " done" : ""}${ui.openId === item.id ? " selected" : ""}${timing ? " timing" : ""}`,
     "data-id": item.id, "data-rail": rail(item), tabindex: "0",
-    draggable: opts.drag && item.status === "open" ? "true" : null,
     onclick: (e) => {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button, .handle") || li.dataset.dragged) return;
       if ((e.ctrlKey || e.metaKey) && item.link) { window.open(item.link, "_blank", "noopener"); return; }
       openPanel(item.id);
     },
@@ -443,24 +442,138 @@ function row(item, opts = {}) {
   item.status === "open" && !opts.noTimer
     ? iconButton(timing ? "pause" : "play_arrow", timing ? "Pause the timer" : "Start a pomodoro on this",
       () => timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id), "go")
+    : el("span"),
+  item.status === "open"
+    ? el("span", { class: "handle", title: "Drag to reorder (or Alt + ↑ ↓)", "aria-hidden": "true" }, icon("drag_indicator"))
     : el("span"));
-  if (opts.drag) dragRow(li, item);
+  if (item.status === "open") li.addEventListener("pointerdown", (e) => dragStart(e, li, item));
   return li;
 }
 
-/* Drag to reorder: drop a row onto another to put it just before that one. */
-let dragId = null;
-function dragRow(li, item) {
-  li.addEventListener("dragstart", (e) => { dragId = item.id; li.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; });
-  li.addEventListener("dragend", () => { dragId = null; li.classList.remove("dragging"); });
-  li.addEventListener("dragover", (e) => { if (dragId && dragId !== item.id) { e.preventDefault(); li.classList.add("drop-before"); } });
-  li.addEventListener("dragleave", () => li.classList.remove("drop-before"));
-  li.addEventListener("drop", (e) => {
-    e.preventDefault();
-    li.classList.remove("drop-before");
-    if (dragId && dragId !== item.id) act("POST", "api/order", { item_id: dragId, before_id: item.id });
+/* Drag to reorder, with a mouse, a pen or a finger, in every list of tasks.
+   Mouse: drag the task itself or its handle. Touch: drag the handle, so the list still scrolls.
+   The other tasks slide apart to show where it will land; dropping saves the shared order. */
+let drag = null;
+const DRAG_START_PX = { handle: 3, row: 6 };
+
+function dragStart(e, li, item) {
+  if (drag || e.button !== 0) return;
+  const onHandle = !!e.target.closest(".handle");
+  if (!onHandle && (e.pointerType !== "mouse" || e.target.closest("button, a, input, textarea, select"))) return;
+  if (onHandle) e.preventDefault();  // no text selection or scrolling from the handle
+  drag = { li, item, list: li.parentElement, pointer: e.pointerId, x: e.clientX, y: e.clientY,
+           scroll0: window.scrollY, active: false, threshold: onHandle ? DRAG_START_PX.handle : DRAG_START_PX.row };
+  window.addEventListener("pointermove", dragMove);
+  window.addEventListener("pointerup", dragEnd);
+  window.addEventListener("pointercancel", dragCancel);
+  window.addEventListener("keydown", dragKey, true);
+}
+
+function dragActivate() {
+  const d = drag;
+  d.active = true;
+  ui.dragging = true;
+  d.rows = [...d.list.children].filter((r) => r.classList.contains("item") && !r.classList.contains("done"));
+  d.from = d.rows.indexOf(d.li);
+  d.to = d.from;
+  d.rects = d.rows.map((r) => { const b = r.getBoundingClientRect(); return { top: b.top + window.scrollY, height: b.height }; });
+  d.step = d.rects.length > 1 ? Math.abs(d.rects[1].top - d.rects[0].top) - d.rects[0].height : 2;  // the gap between rows
+  d.list.classList.add("sorting");
+  d.li.classList.add("dragging");
+  document.body.classList.add("is-dragging");
+  try { d.li.setPointerCapture(d.pointer); } catch { /* fine without */ }
+  d.raf = requestAnimationFrame(dragScroll);
+}
+
+function dragMove(e) {
+  const d = drag;
+  if (!d || e.pointerId !== d.pointer) return;
+  d.lastY = e.clientY;
+  if (!d.active) {
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < d.threshold) return;
+    dragActivate();
+  }
+  e.preventDefault();
+  dragLayout();
+}
+
+/* Move the dragged task with the pointer and slide the others out of its way. */
+function dragLayout() {
+  const d = drag;
+  const dy = d.lastY - d.y + (window.scrollY - d.scroll0);
+  const own = d.rects[d.from];
+  const lo = d.rects[0].top - own.top;
+  const hi = d.rects[d.rects.length - 1].top + d.rects[d.rects.length - 1].height - own.top - own.height;
+  const moved = Math.max(lo, Math.min(hi, dy));
+  d.li.style.transform = `translateY(${moved}px)`;
+  const centre = own.top + own.height / 2 + moved;
+  let to = 0;
+  d.rects.forEach((r, i) => { if (i !== d.from && centre > r.top + r.height / 2) to += 1; });
+  d.to = to;
+  const shift = own.height + d.step;
+  d.rows.forEach((r, i) => {
+    if (i === d.from) return;
+    let y = 0;
+    if (d.from < d.to && i > d.from && i <= d.to) y = -shift;
+    if (d.from > d.to && i >= d.to && i < d.from) y = shift;
+    r.style.transform = y ? `translateY(${y}px)` : "";
   });
 }
+
+/* Scroll the page when dragging near the top or bottom edge. */
+function dragScroll() {
+  const d = drag;
+  if (!d || !d.active) return;
+  const edge = 90;
+  const top = 120;  // under the app bar
+  let v = 0;
+  if (d.lastY !== undefined && d.lastY < top) v = -Math.ceil((top - d.lastY) / 6);
+  if (d.lastY !== undefined && d.lastY > window.innerHeight - edge) v = Math.ceil((d.lastY - (window.innerHeight - edge)) / 6);
+  if (v) { window.scrollBy(0, v); dragLayout(); }
+  d.raf = requestAnimationFrame(dragScroll);
+}
+
+function dragCleanup() {
+  const d = drag;
+  window.removeEventListener("pointermove", dragMove);
+  window.removeEventListener("pointerup", dragEnd);
+  window.removeEventListener("pointercancel", dragCancel);
+  window.removeEventListener("keydown", dragKey, true);
+  drag = null;
+  if (!d || !d.active) return d;
+  cancelAnimationFrame(d.raf);
+  for (const r of d.rows) r.style.transform = "";
+  d.list.classList.remove("sorting");
+  d.li.classList.remove("dragging");
+  document.body.classList.remove("is-dragging");
+  d.li.dataset.dragged = "1";  // the click that ends a drag doesn't open the task
+  setTimeout(() => { delete d.li.dataset.dragged; }, 0);
+  ui.dragging = false;
+  return d;
+}
+
+function dragEnd(e) {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  const d = dragCleanup();
+  if (!d.active) return;
+  if (d.to === d.from) { if (ui.renderPending) render(); return; }
+  const others = d.rows.filter((r) => r !== d.li);
+  const body = d.to === 0
+    ? { item_id: d.item.id, before_id: Number(others[0].dataset.id) }
+    : { item_id: d.item.id, after_id: Number(others[d.to - 1].dataset.id) };
+  // show the new order straight away; the saved state follows
+  if (d.to === 0) others[0].before(d.li); else others[d.to - 1].after(d.li);
+  act("POST", "api/order", body).catch(() => render());
+}
+
+function dragCancel() {
+  if (dragCleanup() && ui.renderPending) render();
+}
+
+function dragKey(e) {
+  if (e.key === "Escape" && drag) { e.preventDefault(); e.stopPropagation(); dragCancel(); }
+}
+
 function nudge(item, dir, li) {
   const rows = [...li.parentElement.querySelectorAll(".item")].filter((r) => !r.classList.contains("done"));
   const target = rows[rows.indexOf(li) + dir];
@@ -476,6 +589,8 @@ function nudge(item, dir, li) {
 
 function render() {
   if (!S) return;
+  if (ui.dragging) { ui.renderPending = true; return; }
+  ui.renderPending = false;
   document.body.classList.toggle("display", ui.view === "display");
   for (const a of document.querySelectorAll("[data-view]")) {
     if (a.dataset.view === ui.view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -570,7 +685,7 @@ function streamColumn(s, items) {
     col.append(el("div", { class: `linked${st && !st.ok ? " bad" : ""}` }, icon("sync"),
       st && !st.ok ? st.error : `Kept in step with ${s.todo_entity}`));
   }
-  if (open.length || done.length) col.append(el("ul", { class: "list" }, shown.map((i) => row(i, { drag: true })), done.map((i) => row(i))));
+  if (open.length || done.length) col.append(el("ul", { class: "list" }, shown.map((i) => row(i)), done.map((i) => row(i))));
   else col.append(el("p", { class: "empty" }, "Nothing open."));
   if (open.length > STREAM_LIMIT) {
     col.append(button("text", all ? "Show fewer" : `Show ${open.length - STREAM_LIMIT} more`, () => { ui.showAll[s.id] = !all; render(); }));

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1
+
+**Drag any task to reorder it, anywhere.**
+
+- Every open task, on Today, Streams and the wall view, now has a drag handle (⠿) on the right. Drag it up or down; the other tasks slide apart to show where it will land. The new order is saved, and is the same order everywhere.
+- **On a phone or tablet**, drag the handle with your finger; the rest of the list still scrolls as usual. **With a mouse**, you can also drag the task itself.
+- Dragging near the top or bottom of the screen scrolls the page. Esc puts the task back where it was.
+- Alt + ↑ or ↓ still moves the selected task one place.
+
 ## 0.1.0
 
 **First version: home and work tasks in one place.**

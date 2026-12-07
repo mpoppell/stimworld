@@ -50,7 +50,7 @@ Click a task to open its sheet. Ctrl or Cmd + click opens its link instead.
 - **In progress**, **Waiting**, **Watching** and **Ongoing** stay until you turn them off. The coloured edge of each row shows the most important one.
 - **Complete** clears the markers. **Restore** brings it and its markers back.
 - Unfinished work stays on its day and shows **Carried over ×N**, counting working days.
-- Drag rows within a stream to set the order you want to work in, or focus a row and press Alt + ↑ or ↓.
+- Drag a task by its handle (⠿) to set the order you want to work in, in any list: Today, Streams or the wall view. On a phone, use the handle; with a mouse, you can drag the task itself. Esc while dragging puts it back. Or select a task and press Alt + ↑ or ↓. The order is shared, so a task moved up on Today is also higher in its stream.
 - **Remind me on my phone at** sends a notification with **Done** and **In an hour** buttons.
 
 ## Pomodoro and timer
