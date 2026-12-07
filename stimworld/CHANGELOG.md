@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0
+
+**Guided setup: connect everything in a few clicks.**
+
+- **Get Stimworld set up**: a checklist on Today for your phone, to-do lists, Gmail, Asana and a first pomodoro. Each item opens its setup and ticks itself off when done. Hide it any time.
+- **Settings → Connections** shows everything at a glance (Connected, Not on yet, Needs attention, Not set up) with one button each: set up, fix, fine-tune, or for your phone, **Use *your phone*** in one tap.
+- **Gmail, step by step**: copy the script, paste it into Google, publish it (with exactly which two settings to choose and what Google's warning means), paste the address. Stimworld checks it as soon as you paste, says how many starred emails it found, and if something's wrong, says what and takes you back to the right step.
+- **Asana, step by step, and no restart**: paste your token straight into Stimworld (checked with Asana on the spot, kept in your Home Assistant). Stimworld suggests your Priority score and Status fields, which Statuses to always bring in and leave out, and a minimum score, all from your own tasks, then shows the count as you adjust. **Disconnect** takes Asana's tasks off your lists.
+- Status markers are suggested too (Blocked → Waiting, In progress → In progress).
+- The README has step-by-step setup for every connection and a table of fixes for common problems.
+
 ## 0.4.0
 
 **Connect Gmail through your own Google script: no password.**

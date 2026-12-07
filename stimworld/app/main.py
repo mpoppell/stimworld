@@ -51,10 +51,16 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     token = companion.integration_token(settings.data_dir)
     if gmail is None and settings.gmail_address and settings.gmail_app_password:
         gmail = GmailMailbox(settings.gmail_address, settings.gmail_app_password)
-    if asana is None and settings.asana_token:
-        asana = AsanaClient(settings.asana_token)
+    asana_source = "test" if asana is not None else None
+    if asana is None:
+        pasted = db.kv_get("asana_token")  # pasted into Stimworld's own setup
+        if pasted:
+            asana, asana_source = AsanaClient(pasted), "app"
+        elif settings.asana_token:  # or set in the app's Configuration in Home Assistant
+            asana, asana_source = AsanaClient(settings.asana_token), "config"
     engine = Engine(db, ha, tz=_zone(os.environ.get("TZ")), panel_path=settings.panel_path, clock=clock, gmail=gmail,
                     asana=asana)
+    engine.asana.token_source = asana_source
     engine.work.seed()
 
     @asynccontextmanager

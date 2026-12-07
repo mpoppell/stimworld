@@ -62,6 +62,7 @@ class Engine:
         self.choose_gmail()
         self._email_task: asyncio.Task | None = None
         self.asana = AsanaSync(db, self.work, self.clock, asana)
+        self.make_asana = AsanaClient  # how a pasted token becomes a client
         self._asana_task: asyncio.Task | None = None
         self.presence: str | None = None
         self.holidays: dict[str, bool] = {}
@@ -472,7 +473,22 @@ class Engine:
             "context": self.context_info(), "streams": self.work.streams(include_archived=True),
             "items": self.work.items_for_state(seconds, today_seconds), "timer": self.timer.view(now),
             "undo": self.work.pending_undo(), "settings": self.work.settings(),
-            "todo_status": self.todo.status(), "email_status": self.email.status(), "asana_status": self.asana.status(), "connected": self.ha.configured,
+            "todo_status": self.todo.status(), "email_status": self.email.status(), "asana_status": self.asana.status(),
+            "setup": self.setup_state(), "connected": self.ha.configured,
+        }
+
+    def setup_state(self) -> dict:
+        """The Get set up checklist on Today: what's done, and whether it's been hidden."""
+        settings = self.work.settings()
+        gmail = self.email.status().get("gmail") or {}
+        todo = self.todo.status()
+        return {
+            "dismissed": bool(self.db.kv_get("setup_dismissed")),
+            "phone": bool(settings.get("notify_targets")),
+            "gmail": bool(gmail.get("configured") and gmail.get("ok")),
+            "asana": bool(self.asana.client and self.asana.config()["enabled"]),
+            "lists": bool(todo) and all(v.get("ok") for v in todo.values()),
+            "pomodoro": bool(self.db.one("SELECT 1 FROM time_entries WHERE kind = 'pomodoro' LIMIT 1")),
         }
 
     def overview(self) -> dict:

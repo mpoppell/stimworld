@@ -740,6 +740,8 @@ function viewToday() {
     el("div", { class: "day-head" },
       el("h2", {}, d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })),
       el("span", { class: "sub" }, `${label(S.context.context)}: ${counts.join(", ")}`)));
+  const setup = ui.filter === "all" && !ui.search ? setupCard() : null;
+  if (setup) frag.append(setup);
   if (ui.filter === "done") {
     frag.append(section("Completed in the last week", done, "Nothing completed in the last week yet."));
     return frag;
@@ -1132,7 +1134,7 @@ function renderSettings(view) {
       saveSettings({ notify_targets: [...set] });
     },
   }))) : el("p", { class: "empty" }, haOptions ? "No phones found. Install the Home Assistant Companion app and sign in." : "Looking for your phones…");
-  const notes = el("section", { class: "card" },
+  const notes = el("section", { class: "card", id: "card-notifications" },
     el("h2", {}, "Phone notifications"),
     el("p", {}, "Sent through the Home Assistant Companion app, with buttons to start the next round, skip, or tick a reminder off."),
     el("div", { class: "group" }, el("span", { class: "label" }, "Send to"), targets),
@@ -1141,7 +1143,7 @@ function renderSettings(view) {
       switchRow("Task reminders", st.notify_reminders, (v) => saveSettings({ notify_reminders: v }))),
     st.notify_targets.length ? el("div", {}, button("outlined", "Send a test", () => act("POST", "api/notify-test", undefined, "Sent a test notification"), { icon: "notifications" })) : null);
 
-  const streams = el("section", { class: "card" }, el("h2", {}, "Streams"),
+  const streams = el("section", { class: "card", id: "card-streams" }, el("h2", {}, "Streams"),
     el("p", {}, "Streams group your tasks. Each belongs to Home or Work, and a task can sit in several. Link a stream to a Home Assistant to-do list to keep the two in step."));
   for (const g of ["home", "work"]) {
     streams.append(el("h3", {}, label(g)));
@@ -1182,39 +1184,12 @@ function renderSettings(view) {
     : g.ok === false ? el("p", { class: "error-text" }, g.error)
       : el("p", {}, `Connected ${viaScript ? "through your Google script" : "with an app password"}${g.account ? ` as ${g.account}` : ""}. `
         + (g.at ? `Checked ${new Date(g.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, ${g.starred || 0} starred.` : "Not checked yet."));
-  const urlInput = el("input", { type: "url", value: st.gmail_bridge_url || "", placeholder: "https://script.google.com/macros/s/…/exec" });
-  const scriptBox = el("textarea", { class: "script-box", readonly: true, rows: "8", hidden: true, "aria-label": "Gmail script" });
-  const copyScript = async () => {
-    const { script } = await api("GET", "api/email/bridge-script");
-    scriptBox.value = script;
-    try {
-      await navigator.clipboard.writeText(script);
-      toast("Script copied. Paste it into Google Apps Script.");
-    } catch {
-      scriptBox.hidden = false;  // the panel can't use the clipboard: copy it by hand
-      scriptBox.focus();
-      scriptBox.select();
-      toast("Select all and copy the script below.");
-    }
-  };
-  const steps = el("ol", { class: "steps" },
-    el("li", {}, "Copy the script. ", button("tonal", "Copy script", copyScript, { icon: "content_copy" }), scriptBox),
-    el("li", {}, "Open ", el("a", { href: "https://script.google.com/create", target: "_blank", rel: "noopener" }, "a new Google Apps Script project"),
-      ", signed in to the Google account you want. Replace everything there with the script, name the project Stimworld, and save."),
-    el("li", {}, "Choose ", el("b", {}, "Deploy → New deployment"), ", then the gear → ", el("b", {}, "Web app"), ". Set ",
-      el("b", {}, "Execute as: Me"), " and ", el("b", {}, "Who has access: Anyone"), ", and deploy. Google warns it hasn't verified the app because it's your own script: choose ",
-      el("b", {}, "Advanced → Go to Stimworld"), " and allow it."),
-    el("li", {}, "Copy the web app URL, paste it here and connect.",
-      el("div", { class: "inline url-line" }, el("div", { class: "field outlined dense grow" }, urlInput),
-        button("filled", st.gmail_bridge_url ? "Update" : "Connect", () => saveSettings({ gmail_bridge_url: urlInput.value.trim() }, "Gmail script saved, checking now")))));
-  const gmailBlock = [el("h3", {}, "Gmail"), status,
-    viaScript ? el("details", {}, el("summary", {}, "Script steps, or a new address"), steps,
-      el("div", {}, button("text", "Stop using the script", () => saveSettings({ gmail_bridge_url: "" }, "Gmail script removed"), { cls: "danger" })))
-      : el("div", { class: "group" },
-        el("span", { class: "label" }, g.configured ? "Better: connect through a Google script instead of the app password" : "Connect through a Google script (5 minutes, no password)"),
-        el("p", { class: "muted" }, "The script runs as you inside Google and only reads starred emails' subject, sender and date, and stars, unstars or archives them. Nothing in Home Assistant is opened to the internet."),
-        steps)];
-  const mail = el("section", { class: "card" }, el("h2", {}, "Email"),
+  const gmailBlock = [el("h3", {}, "Gmail"), status || el("p", {}, "Not connected. Star an email in Gmail and it becomes a task here."),
+    el("div", { class: "inline" },
+      !g.configured ? button("filled", "Set up Gmail", () => gmailWizard(), { icon: "mail" })
+        : g.ok === false ? button("filled", "Fix it", () => gmailWizard(3)) : button("outlined", viaScript ? "Change the script address" : "Switch to the Google script (no password)", () => gmailWizard(viaScript ? 3 : 0)),
+      viaScript ? button("text", "Disconnect", () => saveSettings({ gmail_bridge_url: "" }, "Gmail disconnected"), { cls: "danger", icon: "link_off" }) : null)];
+  const mail = el("section", { class: "card", id: "card-email" }, el("h2", {}, "Email"),
     el("p", {}, "Star an email in Gmail and it becomes a task. Only the subject, sender, date and a link come across; the email itself stays in Gmail."),
     ...gmailBlock,
     el("div", { class: "grid2" },
@@ -1240,7 +1215,7 @@ function renderSettings(view) {
     el("div", { id: "more-list" }),
     el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A auto), P pomodoro, D dark or light, Ctrl+Z undo, Esc close.`));
 
-  view.replaceChildren(el("div", { class: "settings" }, looks, ctx, pomo, notes, mail, asana, streams, more));
+  view.replaceChildren(el("div", { class: "settings" }, connectionsCard(), looks, ctx, pomo, notes, mail, asana, streams, more));
 }
 
 /* ----- Asana: choose the slice, see what it brings in, then turn it on ----- */
@@ -1291,9 +1266,16 @@ function previewBlock(p) {
 
 function asanaCard() {
   const st = S.asana_status || {};
-  const card = el("section", { class: "card" }, el("h2", {}, "Asana"));
+  const card = el("section", { class: "card", id: "card-asana" }, el("h2", {}, "Asana"));
   if (!st.configured) {
-    card.append(el("p", {}, "Not set up. Make a personal access token at app.asana.com/0/my-apps, then in Home Assistant open Settings → Apps → Stimworld → Configuration, paste it into asana_token, save and restart Stimworld. Nothing comes in until you've previewed it here and turned it on."));
+    card.append(el("p", {}, "Bring in the slice of your Asana that matters this week: by Status, priority score, recent changes and due dates. Nothing comes in until you've seen what would."),
+      el("div", {}, button("filled", "Set up Asana", () => asanaWizard(), { icon: "task_alt" })));
+    return card;
+  }
+  if (!st.enabled && st.ok !== false) {
+    card.append(el("p", {}, `Connected${st.user ? ` as ${st.user}` : ""}. Nothing is coming in yet.`),
+      el("div", { class: "inline" }, button("filled", "Choose what comes in", () => asanaWizard(2)),
+        st.token_source !== "config" ? button("text", "Disconnect", () => act("DELETE", "api/asana/token"), { cls: "danger", icon: "link_off" }) : null));
     return card;
   }
   if (!ui.asana.preview && !ui.asana.loading && st.ok) asanaPreview(true);
@@ -1365,6 +1347,7 @@ function asanaCard() {
           (v) => { const ps = { ...(cfg.project_streams || {}) }; if (v) ps[pr.gid] = v; else delete ps[pr.gid]; asanaDraft({ project_streams: ps }); },
           "Same as the rest"), "dense")))));
   }
+  if (st.token_source !== "config") card.append(el("div", {}, button("text", "Disconnect Asana", () => act("DELETE", "api/asana/token"), { cls: "danger", icon: "link_off" })));
   const dirtyDraft = Object.keys(ui.asana.draft).length > 0;
   card.append(el("div", { class: "inline" },
     cfg.enabled
@@ -1403,6 +1386,356 @@ async function showActivity() {
   $("#more-list").replaceChildren(el("h3", {}, "Recent activity"), el("ul", { class: "log" }, list.map((a) => el("li", {},
     el("time", {}, new Date(a.at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })),
     `${ACTIVITY[a.kind] || a.kind}${a.title ? `: ${a.title}` : ""}${a.kind === "context" ? `: ${label(a.data.choice)}` : ""}`))));
+}
+
+/* ================= guided setup ================= */
+
+/* A step-by-step window. steps: [{ title, body(ctx) -> Node, next?: async (ctx) => true to go on,
+   nextLabel?, canNext?(ctx) }]. ctx carries answers between steps; ctx.go(n) jumps to a step. */
+function wizard(title, steps, ctx = {}, start = 0) {
+  const dlg = $("#wizard");
+  let at = start;
+  ctx.go = (n) => { at = n; draw(); };
+  ctx.redraw = () => draw();
+  ctx.close = () => { dlg.close(); render(); };
+  function draw() {
+    const step = steps[at];
+    const stepper = el("ol", { class: "stepper", "aria-label": "Steps" }, steps.map((s, n) => el("li", {
+      class: n < at ? "done" : n === at ? "now" : "", "aria-current": n === at ? "step" : null,
+    }, el("span", { class: "num" }, n < at ? icon("check") : String(n + 1)), el("span", { class: "name" }, s.title))));
+    const body = el("div", { class: "wizard-body" }, el("h3", { class: "step-title" }, step.title), step.body(ctx));
+    const nextOk = step.canNext ? step.canNext(ctx) : true;
+    const last = at === steps.length - 1;
+    const foot = el("div", { class: "wizard-foot" },
+      at > 0 && !step.noBack ? button("text", "Back", () => { at -= 1; draw(); }, { icon: "arrow_back" }) : el("span"),
+      el("span", { class: "spacer" }),
+      step.hideNext ? null : button("filled", step.nextLabel || (last ? "Done" : "Next"), async (e) => {
+        const b = e.currentTarget;
+        b.disabled = true;
+        try {
+          const go = step.next ? await step.next(ctx) : true;
+          if (go === false) { b.disabled = false; return; }
+          if (last) ctx.close(); else { at += 1; draw(); }
+        } catch (err) { b.disabled = false; ctx.error = err.message; draw(); }
+      }, { disabled: !nextOk }));
+    dlg.replaceChildren(
+      el("div", { class: "wizard-head" }, el("h2", { id: "wizard-title" }, title), iconButton("close", "Close", () => ctx.close())),
+      stepper, body, foot);
+    const focus = body.querySelector("[autofocus]");
+    if (focus) setTimeout(() => focus.focus(), 0);
+  }
+  draw();
+  if (!dlg.open) dlg.showModal();
+}
+
+function note(text, kind = "") {
+  return el("p", { class: `note ${kind}` }, kind === "error" ? icon("error") : kind === "ok" ? icon("check_circle_fill") : icon("help"), el("span", {}, text));
+}
+function stepsList(...items) { return stepsFrom(1, ...items); }
+function stepsFrom(start, ...items) { return el("ol", { class: "mini-steps", start: String(start) }, items.map((i) => el("li", {}, ...[].concat(i)))); }
+function linkButton(text, href) {
+  return el("a", { class: "btn tonal state", href, target: "_blank", rel: "noopener" }, icon("open_in_new"), text);
+}
+
+/* ----- Gmail: your own Google script ----- */
+
+function gmailWizard(startAt = 0) {
+  const ctx = { copied: false, url: S.settings.gmail_bridge_url || "" };
+  const fixStep = (msg) => /different key/i.test(msg) ? 0 : /Anyone|sign-in|deploy/i.test(msg) ? 2 : 3;
+  const steps = [
+    { title: "Copy the script", nextLabel: "I've copied it", body: (c) => {
+      const box = el("textarea", { class: "script-box", readonly: true, rows: "7", hidden: !c.showScript, "aria-label": "Gmail script" });
+      if (c.script) box.value = c.script;
+      return el("div", {},
+        el("p", {}, "Stimworld writes a small script for your Google account. It runs as you, inside Google, and only reads your starred emails' subject, sender and date, and stars, unstars or archives them. No password, and nothing in Home Assistant is opened to the internet."),
+        el("div", { class: "inline" }, button("filled", c.copied ? "Copied" : "Copy script", async () => {
+          const { script } = await api("GET", "api/email/bridge-script");
+          c.script = script;
+          try { await navigator.clipboard.writeText(script); c.copied = true; c.showScript = false; }
+          catch { c.showScript = true; c.copied = true; }  // the panel can't reach the clipboard: copy by hand
+          c.redraw();
+          if (c.showScript) { const t = $("#wizard .script-box"); t.focus(); t.select(); }
+        }, { icon: c.copied ? "check" : "content_copy" })),
+        c.showScript ? note("Your browser blocked copying here. The script is selected below: press Ctrl+C (or ⌘C) to copy it.") : null,
+        box,
+        c.error && fixStep(c.error) === 0 ? note(c.error, "error") : null);
+    } },
+    { title: "Paste it into Google", nextLabel: "Done, it's saved", body: () => el("div", {},
+      el("div", { class: "inline" }, linkButton("Open Google Apps Script", "https://script.google.com/create")),
+      stepsList(
+        "Check you're signed in to the Gmail account you want: its picture is at the top right.",
+        "Click in the code, select everything (Ctrl+A or ⌘A) and paste the script over it.",
+        ["Click ", el("b", {}, "Untitled project"), " at the top and call it ", el("b", {}, "Stimworld"), "."],
+        ["Save: the disk icon, or Ctrl+S."])) },
+    { title: "Publish it", nextLabel: "It's deployed", body: (c) => el("div", {},
+      stepsList(
+        ["In the script, click the blue ", el("b", {}, "Deploy"), " button, then ", el("b", {}, "New deployment"), "."],
+        ["Next to ", el("b", {}, "Select type"), ", click the gear and choose ", el("b", {}, "Web app"), ". Set these two:"]),
+      el("div", { class: "mock" },
+        el("div", { class: "mock-row" }, el("span", {}, "Execute as"), el("b", { class: "hl" }, "Me")),
+        el("div", { class: "mock-row" }, el("span", {}, "Who has access"), el("b", { class: "hl" }, "Anyone"))),
+      stepsFrom(3,
+        ["Click ", el("b", {}, "Deploy"), ", then ", el("b", {}, "Authorise access"), " and pick your account."],
+        ["Google says it hasn't verified the app, because it's your own script. Click ", el("b", {}, "Advanced"), ", then ", el("b", {}, "Go to Stimworld (unsafe)"), ", then ", el("b", {}, "Allow"), "."]),
+      note("\"Anyone\" only lets Stimworld reach the script. It answers nothing without the key Stimworld wrote into it, and that key is unique to your Home Assistant."),
+      c.error && fixStep(c.error) === 2 ? note(c.error, "error") : null) },
+    { title: "Connect", hideNext: true, body: (c) => {
+      const input = el("input", { type: "url", value: c.url, placeholder: " ", autofocus: true });
+      const check = async () => {
+        c.url = input.value.trim();
+        if (!c.url) return;
+        c.checking = true; c.error = null; c.redraw();
+        try {
+          await api("PATCH", "api/settings", { gmail_bridge_url: c.url });
+          const data = await api("GET", "api/state");
+          setState(data);
+          const g = (data.email_status || {}).gmail || {};
+          if (g.ok === false) throw new Error(g.error);
+          c.done = g;
+        } catch (err) { c.error = err.message; }
+        c.checking = false; c.redraw();
+      };
+      input.addEventListener("paste", () => setTimeout(check, 50));
+      if (c.done) {
+        return el("div", {},
+          note(`Connected as ${c.done.account || "you"}. ${c.done.starred || 0} starred ${c.done.starred === 1 ? "email" : "emails"} found.`, "ok"),
+          el("div", { class: "grid2" }, outlined("Starred email goes to", select(S.streams.filter((x) => !x.archived).map((x) => [x.key, `${x.name} (${label(x.context)})`]),
+            S.settings.email_stream.gmail, (v) => saveSettings({ email_stream: { gmail: v } })))),
+          switchRow("Completing a task archives the email too", S.settings.email_done_archive, (v) => saveSettings({ email_done_archive: v })),
+          el("p", { class: "muted" }, "From now on, star an email in Gmail and it shows up here within a few minutes."),
+          el("div", { class: "inline end" }, button("filled", "Done", () => c.close(), { icon: "check" })));
+      }
+      const back = c.error ? fixStep(c.error) : null;
+      return el("div", {},
+        el("p", {}, "When it's deployed, Google shows a ", el("b", {}, "Web app"), " URL ending in /exec. Copy it and paste it here. Stimworld checks it straight away."),
+        outlined("Web app URL", input),
+        c.checking ? el("p", { class: "muted" }, "Checking with your script…") : null,
+        c.error ? note(c.error, "error") : null,
+        el("div", { class: "inline end" },
+          c.error && back !== 3 ? button("text", `Go back to step ${back + 1}`, () => c.go(back)) : null,
+          button("filled", "Connect", check, { disabled: c.checking })));
+    } },
+  ];
+  wizard("Connect Gmail", steps, ctx, startAt);
+}
+
+/* ----- Asana: token, fields, slice, where they go ----- */
+
+const MARKER_GUESS = [[/block|wait|stuck|depend/i, "waiting"], [/progress|doing|wip|active|current/i, "in_progress"], [/review|watch|qa|test/i, "watching"]];
+
+function asanaWizard(startAt = 0) {
+  const st = S.asana_status || {};
+  const ctx = { cfg: {}, preview: null };
+  const loadPreview = async (c) => {
+    c.preview = await api("POST", "api/asana/preview", c.cfg);
+    if (!c.seeded) {  // start from what your own data suggests
+      const sug = c.preview.suggest || {};
+      const cur = c.preview.config;
+      c.cfg = {
+        priority_field: cur.priority_field || sug.priority_field, status_field: cur.status_field || sug.status_field,
+        include_statuses: cur.include_statuses.length ? cur.include_statuses : sug.include_statuses,
+        exclude_statuses: cur.exclude_statuses.length ? cur.exclude_statuses : sug.exclude_statuses,
+        min_priority: cur.min_priority ?? sug.min_priority, modified_days: cur.modified_days, due_days: cur.due_days,
+        default_stream: cur.default_stream, status_markers: cur.status_markers,
+      };
+      c.seeded = true;
+      c.preview = await api("POST", "api/asana/preview", c.cfg);
+    }
+  };
+  const refresh = (c) => { clearTimeout(c.t); c.t = setTimeout(async () => { await loadPreview(c); c.redraw(); }, 200); };
+  const steps = [
+    { title: "Make a token", nextLabel: "I've copied it", body: () => el("div", {},
+      el("p", {}, "A personal access token lets Stimworld read the tasks assigned to you and tick them off. It's kept in your Home Assistant, never anywhere else, and you can revoke it in Asana at any time."),
+      el("div", { class: "inline" }, linkButton("Open Asana's developer console", "https://app.asana.com/0/my-apps")),
+      stepsList(
+        ["Click ", el("b", {}, "Create new token"), "."],
+        ["Call it ", el("b", {}, "Stimworld"), ", tick the agreement and click ", el("b", {}, "Create token"), "."],
+        ["Click ", el("b", {}, "Copy"), ". Asana only shows it once."])) },
+    { title: "Paste it", nextLabel: "Connect", canNext: (c) => !!(c.token || st.configured), body: (c) => {
+      if (st.configured && !c.replacing) {
+        return el("div", {}, note(`Already connected${st.user ? ` as ${st.user}` : ""}: ${st.cached || 0} open tasks assigned to you.`, "ok"),
+          st.token_source === "config" ? el("p", { class: "muted" }, "The token is set in Home Assistant's app Configuration.") :
+            button("text", "Use a different token", () => { c.replacing = true; c.redraw(); }));
+      }
+      const input = el("input", { type: "password", value: c.token || "", autocomplete: "off", placeholder: " ", autofocus: true,
+        oninput: (e) => { c.token = e.target.value.trim(); const nb = $("#wizard .wizard-foot .btn.filled"); if (nb) nb.disabled = !c.token; } });
+      return el("div", {}, outlined("Personal access token", input), c.error ? note(c.error, "error") : null);
+    }, next: async (c) => {
+      if (st.configured && !c.replacing) { await loadPreview(c); return true; }
+      c.error = null;
+      const data = await api("POST", "api/asana/token", { token: c.token });
+      setState(data);
+      c.me = data.asana_me;
+      await loadPreview(c);
+      return true;
+    } },
+    { title: "Your fields", body: (c) => {
+      const p = c.preview;
+      const fieldNames = p.fields.map((f) => [f.name, f.name]);
+      const sug = p.suggest || {};
+      const example = (name) => {
+        const f = p.fields.find((x) => x.name === name);
+        if (!f) return null;
+        return el("p", { class: "muted" }, f.type === "number" ? `On ${f.used} of your open tasks, from ${f.min} to ${f.max}.`
+          : `${f.values.slice(0, 6).map((v) => `${v.name} (${v.count})`).join(", ")}`);
+      };
+      return el("div", {},
+        c.me ? note(`Hi ${c.me.name}. Stimworld has read ${p.open} open tasks assigned to you.`, "ok") : null,
+        el("p", {}, "Which fields do you use to decide what to work on? Stimworld has picked the likeliest ones."),
+        outlined("Priority score", select(fieldNames, c.cfg.priority_field, (v) => { c.cfg.priority_field = v || null; refresh(c); }, "None")),
+        c.cfg.priority_field === sug.priority_field && sug.priority_field ? el("p", { class: "suggested" }, "Suggested") : null,
+        example(c.cfg.priority_field),
+        outlined("Status", select(fieldNames, c.cfg.status_field, (v) => { c.cfg.status_field = v || null; c.cfg.include_statuses = []; c.cfg.exclude_statuses = []; refresh(c); }, "None")),
+        c.cfg.status_field === sug.status_field && sug.status_field ? el("p", { class: "suggested" }, "Suggested") : null,
+        example(c.cfg.status_field));
+    } },
+    { title: "What comes in", body: (c) => {
+      const p = c.preview;
+      const status = p.fields.find((f) => f.name === c.cfg.status_field);
+      const values = status ? status.values.map((v) => v.name) : [];
+      const toggle = (key, v) => {
+        const set = new Set(c.cfg[key] || []);
+        if (set.has(v)) set.delete(v); else set.add(v);
+        c.cfg[key] = [...set];
+        const other = key === "include_statuses" ? "exclude_statuses" : "include_statuses";
+        c.cfg[other] = (c.cfg[other] || []).filter((x) => x !== v);
+        refresh(c);
+      };
+      const num = (key, text) => outlined(text, el("input", { type: "number", value: c.cfg[key] ?? "", placeholder: " ",
+        onchange: (e) => { c.cfg[key] = e.target.value === "" ? null : Number(e.target.value); refresh(c); } }), "dense");
+      return el("div", {},
+        el("p", {}, "Only a slice of your Asana comes in: what you'd look at this week. Everything else stays in Asana."),
+        values.length ? el("div", { class: "group" }, el("span", { class: "label" }, "Always bring in"),
+          el("div", { class: "chips" }, values.map((v) => chip(v, { pressed: (c.cfg.include_statuses || []).includes(v), onclick: () => toggle("include_statuses", v) })))) : null,
+        values.length ? el("div", { class: "group" }, el("span", { class: "label" }, "Never bring in"),
+          el("div", { class: "chips" }, values.map((v) => chip(v, { pressed: (c.cfg.exclude_statuses || []).includes(v), onclick: () => toggle("exclude_statuses", v) })))) : null,
+        el("div", { class: "group" }, el("span", { class: "label" }, "Also bring in tasks with"),
+          el("div", { class: "grid3" },
+            c.cfg.priority_field ? num("min_priority", "Priority score at least") : null,
+            num("modified_days", "Changes in the last (days)"),
+            num("due_days", "Due in the next (days)"))),
+        previewBlock(p));
+    } },
+    { title: "Bring them in", body: (c) => {
+      const p = c.preview;
+      const status = p.fields.find((f) => f.name === c.cfg.status_field);
+      if (status && !c.markersSeeded) {
+        c.cfg.status_markers = { ...(c.cfg.status_markers || {}) };
+        for (const v of status.values) {
+          const hit = MARKER_GUESS.find(([re]) => re.test(v.name));
+          if (hit && !c.cfg.status_markers[v.name]) c.cfg.status_markers[v.name] = hit[1];
+        }
+        c.markersSeeded = true;
+      }
+      const marked = Object.entries(c.cfg.status_markers || {});
+      return el("div", {},
+        el("div", { class: "preview" }, el("div", { class: "big" }, `${p.bringing}`, el("span", {}, " tasks will come in")),
+          p.subtasks_inside ? el("p", {}, `with ${p.subtasks_inside} subtasks inside them`) : null),
+        outlined("They go to", select(S.streams.filter((x) => !x.archived && x.context === "work").map((x) => [x.key, x.name]),
+          c.cfg.default_stream || "projects", (v) => { c.cfg.default_stream = v; })),
+        marked.length ? el("p", { class: "muted" }, `Status shows as a marker: ${marked.map(([k, v]) => `${k} → ${MARKER_NAMES.find(([m]) => m === v)[1]}`).join(", ")}.`) : null,
+        el("p", { class: "muted" }, "Completing a task here completes it in Asana. Deleting one only hides it here. You can change any of this later in Settings → Asana."));
+    }, nextLabel: "Bring them in", next: async (c) => {
+      await act("PATCH", "api/settings", { asana: { ...c.cfg, enabled: true } }, `Asana is on: ${c.preview.bringing} tasks coming in`);
+      ui.asana.preview = null;
+      return true;
+    } },
+  ];
+  if (startAt >= 2) {  // straight to the fields: read the preview first
+    loadPreview(ctx).then(() => wizard("Connect Asana", steps, ctx, startAt)).catch((err) => toast(err.message, { error: true }));
+    return;
+  }
+  wizard("Connect Asana", steps, ctx, startAt);
+}
+
+/* ----- the Connections overview and the Get set up checklist ----- */
+
+function connectionRows() {
+  const st = S.settings;
+  const g = (S.email_status || {}).gmail || {};
+  const a = S.asana_status || {};
+  const lists = Object.entries(S.todo_status || {});
+  const phones = (haOptions && haOptions.notify) || [];
+  const phoneName = (n) => n.replace("notify.mobile_app_", "").replace("notify.", "").replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+  const rows = [];
+  rows.push({
+    icon: "phone", name: "Phone notifications",
+    state: st.notify_targets.length ? "ok" : "off",
+    text: st.notify_targets.length ? `Sending to ${st.notify_targets.map(phoneName).join(", ")}` : phones.length ? `Found ${phones.map(phoneName).join(", ")}` : "No phone found yet",
+    action: st.notify_targets.length ? button("text", "Send a test", () => act("POST", "api/notify-test", undefined, "Sent a test notification"))
+      : phones.length ? button("tonal", `Use ${phoneName(phones[0])}`, () => saveSettings({ notify_targets: [phones[0]] }, "Notifications go to your phone now")) : null,
+  });
+  rows.push({
+    icon: "checklist", name: "Home Assistant to-do lists",
+    state: !lists.length ? "off" : lists.every(([, v]) => v.ok) ? "ok" : "bad",
+    text: lists.length ? lists.map(([k, v]) => `${k}${v.ok ? "" : ": " + v.error}`).join(", ") : "No stream linked to a list",
+    action: button("text", "Manage", () => scrollToCard("streams")),
+  });
+  rows.push({
+    icon: "mail", name: "Gmail",
+    state: !g.configured ? "off" : g.ok === false ? "bad" : "ok",
+    text: !g.configured ? "Star an email and it becomes a task" : g.ok === false ? g.error : `Connected as ${g.account || "you"}, ${g.starred || 0} starred`,
+    action: !g.configured ? button("filled", "Set up", () => gmailWizard()) : g.ok === false ? button("tonal", "Fix", () => gmailWizard(3)) : button("text", "Settings", () => scrollToCard("email")),
+  });
+  rows.push({
+    icon: "task_alt", name: "Asana",
+    state: !a.configured ? "off" : a.ok === false ? "bad" : a.enabled ? "ok" : "half",
+    text: !a.configured ? "Your most important Asana tasks, here" : a.ok === false ? a.error
+      : a.enabled ? `${S.items.filter((i) => i.source === "asana" && i.status === "open").length} tasks in, of ${a.cached || 0} open` : `Connected, nothing brought in yet`,
+    action: !a.configured ? button("filled", "Set up", () => asanaWizard())
+      : a.enabled ? button("text", "Fine-tune", () => scrollToCard("asana")) : button("tonal", "Choose what comes in", () => asanaWizard(2)),
+  });
+  rows.push({
+    icon: "mail", name: "Outlook", state: "off", text: "Needs your work IT: see the options",
+    action: button("text", "Options", () => wizard("Outlook", [{ title: "Your options", body: () => el("div", {},
+      el("p", {}, "Work Microsoft 365 usually blocks the simple routes, so this depends on what your IT allows."),
+      stepsList(
+        [el("b", {}, "Microsoft 365 connector for Claude. "), "If IT lets you connect it, Claude can check your flagged email on a schedule and send it to Stimworld. It can't unflag emails."],
+        [el("b", {}, "Ask IT for a Microsoft Graph app. "), "Gives the same two-way behaviour as Gmail."],
+        [el("b", {}, "Power Automate premium. "), "A flow can send flagged email to Home Assistant's stimworld.import_email action."]),
+      el("p", { class: "muted" }, "Ask Claude to set up whichever is possible."))}])),
+  });
+  return rows;
+}
+
+function connectionsCard() {
+  const rows = connectionRows();
+  const chipFor = { ok: ["Connected", "ok"], bad: ["Needs attention", "bad"], half: ["Not on yet", "half"], off: ["Not set up", "off"] };
+  return el("section", { class: "card", id: "card-connections" }, el("h2", {}, "Connections"),
+    el("ul", { class: "connections" }, rows.map((r) => el("li", {},
+      el("span", { class: `conn-icon ${r.state}` }, icon(r.icon)),
+      el("div", { class: "conn-body" }, el("div", { class: "conn-name" }, r.name, el("span", { class: `status-chip ${chipFor[r.state][1]}` }, chipFor[r.state][0])),
+        el("div", { class: "conn-text" }, r.text)),
+      r.action || el("span")))));
+}
+
+function scrollToCard(name) {
+  if (ui.view !== "settings") location.hash = "#/settings";
+  setTimeout(() => {
+    const card = document.getElementById(`card-${name}`);
+    if (card) { card.scrollIntoView({ behavior: "smooth", block: "start" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1600); }
+  }, 80);
+}
+
+function setupCard() {
+  const s = S.setup || {};
+  if (s.dismissed) return null;
+  const items = [
+    ["phone", "Get notifications on your phone", s.phone, () => scrollToCard("connections")],
+    ["lists", "Keep your Home Assistant to-do lists in step", s.lists, () => scrollToCard("streams")],
+    ["gmail", "Turn starred Gmail into tasks", s.gmail, () => gmailWizard()],
+    ["asana", "Bring in your most important Asana tasks", s.asana, () => (S.asana_status || {}).configured ? asanaWizard(2) : asanaWizard()],
+    ["pomodoro", "Try a pomodoro", s.pomodoro, () => startTimer("pomodoro")],
+  ];
+  const done = items.filter((i) => i[2]).length;
+  if (done === items.length) return null;
+  return el("section", { class: "setup-card" },
+    el("div", { class: "setup-head" }, el("h3", {}, "Get Stimworld set up"), el("span", { class: "muted" }, `${done} of ${items.length} done`),
+      el("span", { class: "spacer" }), button("text", "Hide", () => act("POST", "api/setup/dismiss", {}, "Hidden. Settings → Connections has it all."))),
+    el("ul", {}, items.map(([key, text, ok, go]) => el("li", { class: ok ? "done" : "" },
+      icon(ok ? "check_circle_fill" : "radio_button_unchecked"), el("span", {}, text),
+      ok ? null : button("text", key === "pomodoro" ? "Start one" : "Set up", go)))));
 }
 
 /* ================= routing, keys, start ================= */

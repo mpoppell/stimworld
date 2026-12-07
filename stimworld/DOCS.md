@@ -6,10 +6,9 @@ Home and work tasks in one place, with a Home / Work / Both switch, a pomodoro t
 
 1. Start the app with **Show in sidebar** on, then open **Stimworld** in the sidebar.
 2. Home Assistant shows a notification once the companion integration is in place. Restart Home Assistant, then add **Stimworld** in **Settings → Devices & services**. One click; there's nothing to type.
-3. In Stimworld's **Settings**:
-   - check **Where you are comes from** (your person entity) and **Your work zone**
-   - tick your phone under **Phone notifications** and press **Send a test**
-   - check which streams are linked to which to-do lists.
+3. **Today** shows a **Get Stimworld set up** checklist. Each item walks you through it: your phone for notifications, your to-do lists, Gmail, Asana and a first pomodoro. Everything is also in **Settings → Connections**.
+
+Step-by-step instructions for every connection, and fixes for common problems, are in the README on GitHub: github.com/mpoppell/stimworld.
 
 ## Light and dark
 
@@ -70,12 +69,12 @@ The shopping list can't hold notes or due dates, so those stay in Stimworld.
 
 **Gmail.** Star an email and it becomes a task. Tick the task off and the email is unstarred and archived; restore the task and it's starred again. Delete or archive the task and the email is just unstarred. Unstar in Gmail and the task comes off your lists. Only the subject, sender, date and a link are read, never the email itself.
 
-To set it up (about 5 minutes, no password):
+To set it up (about 5 minutes, no password), use **Settings → Connections → Gmail → Set up**, which walks you through it. In short:
 
-1. In Stimworld's Settings → Email, press **Copy script**.
+1. Press **Copy script**.
 2. Open script.google.com/create, signed in to the Google account you want. Replace everything there with the script, name the project Stimworld, and save.
 3. **Deploy → New deployment**, gear → **Web app**. Execute as: **Me**. Who has access: **Anyone**. Deploy, and allow access. Google says it hasn't verified the app, because it's your own script: choose **Advanced → Go to Stimworld**.
-4. Copy the web app URL, paste it into Stimworld's Settings → Email, and press **Connect**.
+4. Copy the web app URL, paste it into Stimworld, and press **Connect**.
 
 The script only answers Stimworld, which knows the key written into it. If you ever paste the script again, deploy a new version (Deploy → Manage deployments → edit → New version) so the address stays the same.
 
@@ -85,9 +84,7 @@ Prefer an app password? Put **gmail_address** and **gmail_app_password** in the 
 
 ## Asana
 
-1. In Asana, make a personal access token: app.asana.com/0/my-apps → **Create new token**. Call it Stimworld.
-2. In Home Assistant: Settings → Apps → Stimworld → Configuration. Paste it into **asana_token**, save, and restart Stimworld.
-3. In Stimworld's Settings → Asana, choose your **Priority score** and **Status** fields, then the rules for what comes in. The preview shows how many tasks the rules would bring in and which. Nothing is imported until you press **Bring in these**.
+Use **Settings → Connections → Asana → Set up**: make a token in Asana (app.asana.com/0/my-apps → Create new token), paste it into Stimworld, choose your Priority score and Status fields (Stimworld suggests them), choose what comes in while watching the count, and bring them in. Nothing is imported until you do.
 
 What comes in: open tasks assigned to you whose Status isn't one you leave out, and which have a Status you always want, a high enough priority score, a recent change, a due date coming up, or the tag `stimworld` in Asana. Highest score first, then most recently changed, up to your limit.
 

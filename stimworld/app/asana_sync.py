@@ -199,7 +199,15 @@ class AsanaSync:
         self.work = work
         self.clock = clock
         self.client = client
+        self.token_source: str | None = None  # app (pasted in Stimworld), config (Home Assistant) or test
         self._lock = asyncio.Lock()
+
+    async def connect(self, client: AsanaClient | None, source: str | None) -> None:
+        """Use a new client (or none). The feed is kept: it's only your own tasks' metadata."""
+        old = self.client
+        self.client, self.token_source = client, source
+        if old and old is not client:
+            await old.close()
 
     # ----- settings and status -----
 
@@ -207,7 +215,8 @@ class AsanaSync:
         return merged_config(self.work.settings().get("asana"))
 
     def status(self) -> dict:
-        st = {"configured": bool(self.client), **(self.db.kv_get(STATUS_KEY, {}) or {})}
+        st = {"configured": bool(self.client), "token_source": self.token_source, "enabled": self.config()["enabled"],
+              **(self.db.kv_get(STATUS_KEY, {}) or {})}
         st["cached"] = self.db.one("SELECT COUNT(*) AS n FROM asana_tasks WHERE completed = 0")["n"]
         return st
 
@@ -320,6 +329,7 @@ class AsanaSync:
         chosen_statuses = Counter(field_text(t, cfg["status_field"]) or "(none)" for t in chosen) if cfg["status_field"] else Counter()
         return {
             "config": cfg,
+            "suggest": self.suggest(open_tasks),
             "open": len(open_tasks),
             "in_slice": len(chosen) + len(sel["over"]),
             "bringing": len(chosen),
@@ -334,6 +344,32 @@ class AsanaSync:
                         "status": field_text(t, cfg["status_field"]), "project": project_of(t)[1],
                         "modified": t.get("modified_at"), "why": sel["reasons"].get(t["gid"], [])} for t in chosen[:12]],
         }
+
+    def suggest(self, open_tasks: list[dict]) -> dict:
+        """Sensible first settings, worked out from your own fields and values."""
+        import re
+        fields = self.fields(open_tasks)
+        numbers = [f for f in fields if f["type"] == "number" and f["used"]]
+        enums = [f for f in fields if f["type"] != "number" and f["used"]]
+        prio = next((f for f in numbers if re.search(r"priority|score|rank|rice|impact", f["name"], re.I)), None) \
+            or next((f for f in enums if re.search(r"priority|urgency", f["name"], re.I)), None) \
+            or (numbers[0] if numbers else None)
+        status = next((f for f in enums if re.search(r"status|stage|state|progress", f["name"], re.I)), None)
+        out: dict = {"priority_field": prio["name"] if prio else None, "status_field": status["name"] if status else None,
+                     "include_statuses": [], "exclude_statuses": [], "min_priority": None}
+        if status:
+            names = [v["name"] for v in status["values"]]
+            out["include_statuses"] = [n for n in names if re.search(
+                r"progress|doing|block|review|active|current|wip|this week|today|urgent|waiting", n, re.I)]
+            out["exclude_statuses"] = [n for n in names if re.search(
+                r"hold|backlog|someday|later|done|complete|closed|cancel|park|icebox|archive|won.?t", n, re.I)
+                and n not in out["include_statuses"]]
+        if prio and prio["type"] == "number":
+            scores = sorted(s for s in (score(t, prio["name"]) for t in open_tasks) if s is not None)
+            if len(scores) >= 4:
+                q = scores[int(len(scores) * 0.75)]  # the top quarter of your scores
+                out["min_priority"] = round(q) if q >= 10 else round(q, 1)
+        return out
 
     @staticmethod
     def fields(tasks: list[dict]) -> list[dict]:

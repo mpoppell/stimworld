@@ -183,6 +183,46 @@ def build_router(engine: Engine) -> APIRouter:
         if not engine.asana.client:
             raise ValidationError("Add your Asana token in the app's Configuration tab first")
 
+    @r.post("/asana/token")
+    async def asana_token(payload: dict = Body(...)) -> dict:
+        """Paste a personal access token: it's checked with Asana before it's kept."""
+        from .asana import AsanaClient, AsanaError
+        from .work import ValidationError
+        token = str(payload.get("token") or "").strip()
+        if len(token) < 20 or " " in token:
+            raise ValidationError("That doesn't look like an Asana token. Copy the whole token from Asana and paste it here.")
+        client = engine.make_asana(token)
+        try:
+            me = await client.me()
+        except AsanaError as err:
+            await client.close()
+            raise ValidationError(str(err)) from err
+        engine.db.kv_set("asana_token", token)
+        await engine.asana.connect(client, "app")
+        engine.db.kv_set("asana_status", None)
+        await engine.sync_asana(full=True)
+        await engine.changed("asana")
+        return fresh(asana_me={"name": me.get("name"), "workspaces": [w.get("name") for w in me.get("workspaces") or []]})
+
+    @r.delete("/asana/token")
+    async def asana_disconnect() -> dict:
+        from .work import ValidationError
+        if engine.asana.token_source == "config":
+            raise ValidationError("This token is set in Home Assistant: Settings → Apps → Stimworld → Configuration. "
+                                  "Clear asana_token there and restart Stimworld.")
+        engine.work.update_settings({"asana": {"enabled": False}})
+        engine.asana.apply()  # Asana's tasks leave your lists
+        engine.db.kv_set("asana_token", None)
+        await engine.asana.connect(None, None)
+        await engine.changed("asana")
+        return fresh(message="Asana disconnected. Its tasks have left your lists.")
+
+    @r.post("/setup/dismiss")
+    async def setup_dismiss(payload: dict | None = Body(None)) -> dict:
+        engine.db.kv_set("setup_dismissed", not (payload or {}).get("show"))
+        await engine.changed("setup")
+        return fresh()
+
     @r.post("/asana/refresh")
     async def asana_refresh() -> dict:
         """Read everything from Asana again (Settings → Asana → Refresh)."""

@@ -1,17 +1,150 @@
 # Stimworld for Home Assistant
 
-A Home Assistant app for home and work tasks in one place: a Home / Work / Both switch that follows your working hours and where you are, streams of related work, a pomodoro timer with phone notifications, and two-way sync with your Home Assistant to-do lists.
+Home and work tasks in one place, inside Home Assistant:
 
-Adapted from the "personal work hub with a game mode" design brief. See [docs/PLAN.md](docs/PLAN.md) for the decisions made and the roadmap.
+- a **Home / Work / Both** switch that follows your working hours and where you are
+- **streams** of related work, with drag-and-drop planning
+- a **pomodoro timer** with phone notifications
+- two-way sync with your **Home Assistant to-do lists**, **starred Gmail** and the **Asana** tasks that matter this week
+
+Material Design 3, light and dark. See [docs/PLAN.md](docs/PLAN.md) for the decisions made and what's next.
+
+## Contents
+
+- [Install](#install)
+- [Setting up](#setting-up)
+  - [Phone notifications](#phone-notifications)
+  - [Home Assistant to-do lists](#home-assistant-to-do-lists)
+  - [Gmail](#gmail)
+  - [Asana](#asana)
+  - [Outlook](#outlook)
+  - [Home and Work](#home-and-work)
+- [If something isn't working](#if-something-isnt-working)
+- [Using Stimworld](#using-stimworld)
+- [Releasing a new version](#releasing-a-new-version)
+- [Development](#development)
 
 ## Install
 
 1. In Home Assistant, go to **Settings → Apps → App store**.
 2. Open the **⋮** menu, choose **Repositories**, and add `https://github.com/mpoppell/stimworld`.
-3. Find **Stimworld** in the store, install it, then start it with **Show in sidebar** turned on.
-4. Restart Home Assistant when it asks, then add **Stimworld** under **Settings → Devices & services** for the entities, to-do lists and actions.
+3. Find **Stimworld** in the store and install it. Turn on **Show in sidebar** and **Auto update**, then **Start** it.
+4. Home Assistant shows a notification that Stimworld's integration is ready. **Restart Home Assistant**, then go to **Settings → Devices & services → Add integration → Stimworld**. It's one click: nothing to type. This adds Stimworld's entities, its Home tasks and Work tasks to-do lists (for Assist), and its actions for automations.
+5. Open **Stimworld** in the sidebar.
 
-How to use it: [stimworld/DOCS.md](stimworld/DOCS.md).
+## Setting up
+
+The first time you open Stimworld, **Today** shows a **Get Stimworld set up** checklist. Each item has a **Set up** button that walks you through it, and ticks itself off when it's done. Hide the checklist whenever you like; everything is also in **Settings → Connections**, which shows what's connected and what needs attention.
+
+### Phone notifications
+
+Stimworld tells your phone when a pomodoro round or break ends, and when a task reminder is due. It uses the Home Assistant Companion app.
+
+1. Install the Home Assistant Companion app on your phone and sign in.
+2. In Stimworld: **Settings → Connections → Phone notifications → Use *your phone***.
+3. Press **Send a test** to check it arrives.
+
+### Home Assistant to-do lists
+
+Out of the box, the **Shopping** stream is kept in step with `todo.shopping_list`, and **Homelab** with `todo.haos_list`: add, rename, tick off or delete on either side.
+
+To link another stream to another list: **Settings → Streams**, then choose the list next to the stream.
+
+### Gmail
+
+Star an email in Gmail and it becomes a task. Tick the task off and the email is unstarred and archived; restore the task and it's starred again. Only the subject, sender, date and a link come across, never the email itself.
+
+Stimworld connects through a small script that runs in your own Google account. There's no password, and nothing in Home Assistant is opened to the internet. It takes about 5 minutes:
+
+1. In Stimworld: **Settings → Connections → Gmail → Set up**.
+2. **Copy the script.** Press **Copy script**. (If your browser blocks copying, the script is shown selected: press Ctrl+C or ⌘C.)
+3. **Paste it into Google.** Press **Open Google Apps Script**, signed in to the Gmail account you want. Select everything in the editor, paste the script over it, rename the project to **Stimworld**, and save.
+4. **Publish it.** Click **Deploy → New deployment**, click the gear next to *Select type* and choose **Web app**. Set **Execute as: Me** and **Who has access: Anyone**, then **Deploy**.
+   - Click **Authorise access** and pick your account.
+   - Google says it hasn't verified the app, because it's your own script. Click **Advanced → Go to Stimworld (unsafe) → Allow**.
+5. **Connect.** Copy the **Web app URL** (it ends in `/exec`), paste it into Stimworld and press **Connect**. Stimworld checks it straight away and tells you how many starred emails it found.
+
+"Who has access: Anyone" only lets Stimworld reach the script. The script ignores any request without the key Stimworld wrote into it, and that key is unique to your Home Assistant.
+
+Afterwards, in **Settings → Email** you can choose which stream starred email goes to (Life admin by default) and whether completing a task archives the email.
+
+*Prefer an app password?* Make one at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (2-Step Verification must be on), then put **gmail_address** and **gmail_app_password** in Home Assistant under **Settings → Apps → Stimworld → Configuration** and restart Stimworld. If both are set, the script is used.
+
+### Asana
+
+Stimworld brings in a **slice** of the tasks assigned to you, the ones you'd look at this week, not all of them. Nothing comes in until you've seen what would.
+
+1. In Stimworld: **Settings → Connections → Asana → Set up**.
+2. **Make a token.** Press **Open Asana's developer console**, click **Create new token**, call it **Stimworld**, tick the agreement, click **Create token**, then **Copy**. (Asana only shows it once.)
+3. **Paste it** into Stimworld and press **Connect**. Stimworld checks it with Asana and reads the tasks assigned to you.
+4. **Your fields.** Choose your **Priority score** and **Status** fields. Stimworld suggests the likeliest ones from your own data.
+5. **What comes in.** An open task comes in when any of these is true:
+   - its Status is one you always want (Stimworld suggests In progress, Blocked, In review and the like)
+   - its priority score is at least your minimum (suggested: the top quarter of your scores)
+   - it changed recently
+   - it's due soon
+   - it's tagged `stimworld` in Asana
+
+   Statuses you never want (Backlog, On hold and the like) stay out. The count and the top tasks update as you change things, and there's a limit (150) so a loose rule can't flood your lists.
+6. **Bring them in.** Choose the stream they go to (Projects by default) and press **Bring them in**.
+
+What happens next:
+
+- Completing or restoring a task here does the same in Asana.
+- Ticking a subtask in a task's sheet ticks it off in Asana.
+- Changes in Asana come in within 5 minutes.
+- Deleting an Asana task here only hides it here.
+- A task that drops out of your slice leaves your lists quietly.
+
+Fine-tune any time in **Settings → Asana**, for example:
+- scores that make a task High or Critical
+- Statuses that set markers (such as Blocked showing as Waiting)
+- projects that go to their own streams
+- extra fields to show on tasks
+
+To stop, press **Disconnect Asana**.
+
+*Prefer Home Assistant's app configuration?* Put the token in **asana_token** under **Settings → Apps → Stimworld → Configuration** and restart Stimworld instead of steps 2 and 3.
+
+### Outlook
+
+Work Microsoft 365 accounts usually block the simple routes, so this depends on what your IT allows. **Settings → Connections → Outlook → Options** lists them:
+
+- **Microsoft 365 connector for Claude.** If IT lets you connect it, Claude can check your flagged email on a schedule and send it to Stimworld. It can't unflag emails.
+- **A Microsoft Graph app approved by IT.** This gives the same two-way behaviour as Gmail.
+- **Power Automate premium.** A flow sends flagged email to Home Assistant's `stimworld.import_email` action.
+
+Whichever route you use, flagged emails arrive through the `stimworld.import_email` action: `id` (so an email is never added twice), `subject`, `sender`, `received`, `link`, and `flagged` (false takes the task off your lists).
+
+### Home and Work
+
+Auto mode, by default:
+
+- **Work** at your work zone, at any time
+- **Both** when you're home 9 to 5 on weekdays
+- **Work** when you're elsewhere during those hours
+- **Home** in the evenings, at weekends and on public holidays
+
+Check or change it in **Settings → Home and Work**: your working days and hours, which person or device shows where you are, your work zone, your public holidays calendar, and what working from home shows.
+
+## If something isn't working
+
+| What you see | What to do |
+| --- | --- |
+| Gmail: "Your Gmail script has a different key" | You pasted an older copy of the script. Copy it again in Stimworld, paste it over the old one, then **Deploy → Manage deployments → edit → Version: New version → Deploy**. The address stays the same. |
+| Gmail: "Google asked for a sign-in" | The deployment isn't open to Stimworld. Edit the deployment and set **Who has access: Anyone**. |
+| Gmail: "address wasn't found" | Copy the URL again from **Deploy → Manage deployments**. It ends in `/exec`. |
+| Asana: "refused the token" | The token was revoked or mistyped. Make a new one and paste it in **Settings → Connections → Asana**. |
+| Asana: too many or too few tasks | **Settings → Asana**: change the Statuses, minimum score or days, and watch the count before saving. |
+| A to-do list shows an error | Check the list still exists in Home Assistant (**Settings → Devices & services → Entities**, search `todo.`), then link it again in **Settings → Streams**. |
+| No notification on your phone | **Settings → Connections → Phone notifications → Send a test**. If nothing arrives, check the Companion app's notification permission. |
+| Home Assistant asks to restart after an update | Only when Stimworld's integration changed. Restart once. |
+
+Anything else: **Settings → More → Recent activity** shows what Stimworld has done, and the app's **Log** tab in Home Assistant shows what went wrong.
+
+## Using Stimworld
+
+Everything about day-to-day use is in [stimworld/DOCS.md](stimworld/DOCS.md), which is also the app's **Documentation** tab in Home Assistant. It covers adding tasks (`#stream`, `!`, `tomorrow`), dragging between lists, the pomodoro, the wall view, keyboard shortcuts, and the entities and actions for automations.
 
 ## Releasing a new version
 
@@ -49,8 +182,10 @@ cd integration_tests && python -m pytest -q
 | Tasks, streams, order, undo, quick add | `stimworld/app/work.py` |
 | Pomodoro and timer | `stimworld/app/timer.py` |
 | To-do list sync | `stimworld/app/todo_sync.py` |
-| Background loop, notifications, Home Assistant events | `stimworld/app/engine.py` |
-| Screens | `stimworld/app/static/app.js`, `app.css` (Material Design 3 tokens and components) |
+| Gmail (app password over IMAP, or the Apps Script bridge) and Outlook intake | `stimworld/app/gmail.py`, `gmail_bridge.py`, `email_sync.py` |
+| Asana (API, feed, slice, suggestions) | `stimworld/app/asana.py`, `asana_sync.py` |
+| Background loop, notifications, Home Assistant events, setup checklist | `stimworld/app/engine.py` |
+| Screens, including guided setup | `stimworld/app/static/app.js`, `app.css` (Material Design 3 tokens and components) |
 | Colour schemes (generated: edit the seeds, then `cd scripts/theme && npm install && npm run build`) | `scripts/theme/make-theme.mjs` → `stimworld/app/static/theme.css` |
 | Icons (Material Symbols, only the ones used) | `stimworld/app/static/icons.js` |
 | Database tables (add migrations at the end, never edit one that has run) | `stimworld/app/db.py` |
