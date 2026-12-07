@@ -67,6 +67,7 @@ class Engine:
         self.make_asana = AsanaClient  # how a pasted token becomes a client
         self._asana_task: asyncio.Task | None = None
         self.agenda = Agenda(self.ha.calendar_events, self.tz)
+        self.agenda.lookup = self._google_calendar_id
         self.presence: str | None = None
         self.holidays: dict[str, bool] = {}
         self.last_context: str | None = None
@@ -350,6 +351,16 @@ class Engine:
                 await self.changed("asana")
         except Exception:  # noqa: BLE001
             log.exception("Asana sync failed")
+
+    async def _google_calendar_id(self, entity_id: str) -> str | None:
+        """Which Google calendar a calendar entity is, from Home Assistant's entity registry."""
+        from .agenda import google_calendar_id
+        if not hasattr(self.ha, "ws_call"):
+            return None
+        entry = await self.ha.ws_call({"type": "config/entity_registry/get", "entity_id": entity_id})
+        if not entry or entry.get("platform") != "google":
+            return None
+        return google_calendar_id(entry.get("unique_id"))
 
     async def refresh_agenda(self) -> None:
         try:

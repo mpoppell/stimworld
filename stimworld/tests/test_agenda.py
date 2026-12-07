@@ -77,3 +77,29 @@ def test_today_state_and_settings(client, engine, ha):
     r = client.patch("/api/settings", json={"calendars": {"calendar.wrk": "off", "calendar.pops": "home"}})
     assert [e["title"] for e in r.json()["agenda"]["events"]] == ["Bin night"]
     assert client.patch("/api/settings", json={"calendars": {"calendar.wrk": "maybe"}}).status_code == 422
+
+
+def test_google_calendar_links():
+    import base64
+    from app.agenda import event_link, google_calendar_id
+    assert google_calendar_id("me@gmail.com-abc123@group.calendar.google.com") == "abc123@group.calendar.google.com"
+    assert google_calendar_id("me@gmail.com-me@gmail.com") == "me@gmail.com"
+    assert google_calendar_id("calendar_1") is None
+    link = event_link({"uid": "9h4kig9d@google.com"}, "me@gmail.com")
+    token = link.split("eid=")[1]
+    assert base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)).decode() == "9h4kig9d me@gmail.com"
+    # an occurrence of a repeating event opens that occurrence
+    link = event_link({"uid": "abc@google.com", "recurrence_id": "abc_20261208T224500Z"}, "me@gmail.com")
+    token = link.split("eid=")[1]
+    assert base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)).decode().startswith("abc_20261208T224500Z ")
+    assert event_link({"uid": "local-uid-1"}, "me@gmail.com") is None
+    assert event_link({"uid": "x@google.com"}, None) is None
+
+
+def test_app_links_from_todo_descriptions():
+    from app.work import app_link
+    r = {"source": "ha_todo", "link": None,
+         "description": "40 mg. From Wellbeing. Tick it off to log it as taken.\n\nOpen in Wellbeing: /hassio/ingress/882b0587_wellbeing_tracker"}
+    assert app_link(r) == {"link": "/hassio/ingress/882b0587_wellbeing_tracker", "link_app": "Wellbeing"}
+    assert app_link({"source": "ha_todo", "link": None, "description": "just notes"}) == {"link": None, "link_app": None}
+    assert app_link({"source": "local", "link": "https://x", "description": ""})["link"] == "https://x"

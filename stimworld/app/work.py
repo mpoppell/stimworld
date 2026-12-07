@@ -91,6 +91,22 @@ def _date(text: Any, field: str) -> str | None:
         raise ValidationError(f"{field} must be a date") from None
 
 
+APP_LINE = re.compile(r"^Open in ([^:\n]{1,40}): (/[^\s]*|https?://[^\s]+)\s*$", re.M)
+
+
+def app_link(r: dict) -> dict:
+    """The item's link, and the app it opens. A to-do item an app put on a list (Wellbeing, say) can
+    end its description with "Open in Wellbeing: /hassio/ingress/…": that's its link, and the app's
+    name says it can be closed from the row (the app hears about it)."""
+    if r.get("link"):
+        return {"link": r["link"], "link_app": None}
+    if r.get("source") == "ha_todo" and r.get("description"):
+        m = APP_LINE.search(r["description"])
+        if m:
+            return {"link": m.group(2), "link_app": m.group(1).strip()}
+    return {"link": None, "link_app": None}
+
+
 def _hhmm(text: Any) -> str | None:
     """A time of day, "09:30", or None."""
     if text in (None, ""):
@@ -738,7 +754,8 @@ class Work:
             this_week = monday_of(today).isoformat()
             out.append({
                 "id": r["id"], "key": r["key"], "source": r["source"], "kind": r["kind"],
-                "title": r["title"], "description": r["description"], "link": r["link"],
+                "title": r["title"], "description": r["description"],
+                **app_link(r),
                 "importance": r["importance"], "streams": streams, "primary_stream_id": r["primary_stream_id"],
                 "contexts": sorted({contexts[s] for s in streams if s in contexts}),
                 "planned_day": r["planned_day"], "planned_week": r["planned_week"], "due": r["due"],

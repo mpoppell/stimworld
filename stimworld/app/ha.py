@@ -153,6 +153,30 @@ class HomeAssistant:
         url = url.replace("https://", "wss://").replace("http://", "ws://")
         return f"{url}/websocket"
 
+    async def ws_call(self, message: dict) -> dict | None:
+        """One websocket command and its result (things only the websocket has, like the entity
+        registry). None if it can't be had."""
+        if not self.token:
+            return None
+        import websockets
+
+        try:
+            async with websockets.connect(self._ws_url(), max_size=16 * 1024 * 1024, open_timeout=10) as ws:
+                msg = json.loads(await ws.recv())
+                if msg.get("type") == "auth_required":
+                    await ws.send(json.dumps({"type": "auth", "access_token": self.token}))
+                    msg = json.loads(await ws.recv())
+                if msg.get("type") != "auth_ok":
+                    return None
+                await ws.send(json.dumps({"id": 1, **message}))
+                while True:
+                    msg = json.loads(await asyncio.wait_for(ws.recv(), 10))
+                    if msg.get("id") == 1 and msg.get("type") == "result":
+                        return msg.get("result") if msg.get("success") else None
+        except Exception as err:  # noqa: BLE001
+            log.warning("Home Assistant websocket call %s failed: %s", message.get("type"), err)
+            return None
+
     async def listen(self, handler: EventHandler, event_types: list[str]) -> None:
         """Stay subscribed to events, reconnecting with backoff. Runs until cancelled."""
         if not self.token:

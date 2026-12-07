@@ -9,6 +9,7 @@ attendee lists) are never kept.
 from __future__ import annotations
 
 import logging
+import base64
 import re
 from datetime import date, datetime, time, timedelta
 from typing import Any, Awaitable, Callable
@@ -47,7 +48,8 @@ def _when(value: Any, tz: ZoneInfo) -> tuple[datetime | None, bool]:
     return (dt.replace(tzinfo=tz) if dt.tzinfo is None else dt.astimezone(tz)), False
 
 
-def event_in_range(ev: dict, calendar: str, context: str, first: date, last: date, tz: ZoneInfo) -> dict | None:
+def event_in_range(ev: dict, calendar: str, context: str, first: date, last: date, tz: ZoneInfo,
+                   calendar_id: str | None = None) -> dict | None:
     """The event as Stimworld shows it, if it touches the days first..last (inclusive)."""
     start, all_day = _when(ev.get("start"), tz)
     end, _ = _when(ev.get("end"), tz)
@@ -67,12 +69,36 @@ def event_in_range(ev: dict, calendar: str, context: str, first: date, last: dat
         "all_day": all_day, "location": " ".join(str(ev.get("location") or "").split())[:120] or None,
         "join": join_link(ev.get("location"), ev.get("description")),
     }
+    link = event_link(ev, calendar_id)
+    # Google's own page for it, where it can be changed; otherwise Home Assistant's calendar
+    out.update(link=link or "/calendar", link_app="Google Calendar" if link else "Home Assistant")
     if all_day:
         last_day = (end - timedelta(days=1)).date() if end > start else start.date()
         out.update(start=start.date().isoformat(), end=last_day.isoformat(), days=(last_day - start.date()).days + 1)
     else:
         out.update(start=start.isoformat(), end=end.isoformat())
     return out
+
+
+def google_calendar_id(unique_id: str | None) -> str | None:
+    """Home Assistant's Google calendars have unique ids "<account>-<calendar id>"; both have an @."""
+    text = str(unique_id or "")
+    for i, ch in enumerate(text):
+        if ch == "-" and "@" in text[:i] and "@" in text[i + 1:]:
+            return text[i + 1:]
+    return None
+
+
+def event_link(ev: dict, calendar_id: str | None) -> str | None:
+    """Where to open (and edit) the event: Google Calendar's page for it, when it's from Google."""
+    if not calendar_id:
+        return None
+    uid = str(ev.get("uid") or "")
+    event_id = ev.get("recurrence_id") or (uid[: -len("@google.com")] if uid.endswith("@google.com") else None)
+    if not event_id:
+        return None
+    token = base64.urlsafe_b64encode(f"{event_id} {calendar_id}".encode()).decode().rstrip("=")
+    return f"https://calendar.google.com/calendar/event?eid={token}"
 
 
 def event_for_today(ev: dict, calendar: str, context: str, day: date, tz: ZoneInfo) -> dict | None:
@@ -99,6 +125,8 @@ class Agenda:
         self.last: str | None = None    # ... to Sunday next week
         self.events: list[dict] = []
         self.status: dict[str, dict] = {}  # calendar -> {ok, error, count}
+        self.calendar_ids: dict[str, str | None] = {}  # calendar entity -> its Google calendar id (None: not Google)
+        self.lookup: Callable[[str], Awaitable[str | None]] | None = None
 
     async def refresh(self, calendars: dict[str, str], now: datetime) -> bool:
         """Read this week and next from each chosen calendar. True if what's shown changed."""
@@ -117,7 +145,12 @@ class Agenda:
                 status[cal] = {"ok": False, "error": "Couldn't read this calendar", "count": 0}
                 events.extend(e for e in self.events if e["calendar"] == cal and self.day == day.isoformat())  # keep the last good read
                 continue
-            mine = [e for e in (event_in_range(ev, cal, ctx, first, last, self.tz) for ev in raw) if e]
+            if not self.calendar_ids.get(cal) and self.lookup:
+                found = await self.lookup(cal)  # asked again next time if it couldn't be found
+                if found:
+                    self.calendar_ids[cal] = found
+            cid = self.calendar_ids.get(cal)
+            mine = [e for e in (event_in_range(ev, cal, ctx, first, last, self.tz, cid) for ev in raw) if e]
             status[cal] = {"ok": True, "error": None, "count": len(mine)}
             events.extend(mine)
         events.sort(key=sort_key)

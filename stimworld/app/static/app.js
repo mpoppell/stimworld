@@ -504,7 +504,7 @@ function itemMeta(item, opts = {}) {
     }
   }
   if (duration(item.seconds)) bits.push(el("span", { title: "Time logged" }, duration(item.seconds)));
-  if (item.source === "ha_todo") bits.push(el("span", { title: item.todo_entity }, item.syncing ? "Sending to list…" : "On HA list"));
+  if (item.source === "ha_todo") bits.push(el("span", { title: item.todo_entity }, item.syncing ? "Sending to list…" : item.link_app ? `From ${item.link_app}` : "On HA list"));
   if (item.source === "asana") {
     if (item.source_score !== null && item.source_score !== undefined) bits.unshift(el("span", { class: "score", title: item.source_score_field || "Score in Asana" }, `${Number(item.source_score).toLocaleString()}`));
     if (item.source_status) bits.push(el("span", { class: "st", title: "Status in Asana" }, item.source_status));
@@ -525,6 +525,10 @@ function itemMeta(item, opts = {}) {
 /* Where a task came from, as a link you can open straight from the list. */
 const SOURCE_LINK = { asana: "Asana", gmail: "Gmail", outlook: "Outlook", ha_todo: "Home Assistant" };
 function originalLink(item) {
+  if (item.link && item.link_app && item.link.startsWith("/")) {
+    // an app in Home Assistant (Wellbeing, say): open it in the same window, Stimworld runs inside Home Assistant
+    return { href: item.link, label: `Open in ${item.link_app}`, icon: "open_in_new", target: "_top" };
+  }
   if (item.link && /^https?:\/\//i.test(item.link)) {
     return { href: item.link, label: SOURCE_LINK[item.source] ? `Open in ${SOURCE_LINK[item.source]}` : "Open the link", icon: "open_in_new", target: "_blank" };
   }
@@ -567,6 +571,10 @@ function row(item, opts = {}) {
   el("div", { class: "body" }, el("div", { class: "headline" }, item.title), itemMeta(item, opts)),
   el("span", { class: "acts" },
     originButton(item),
+    item.link_app && item.status === "open"
+      ? iconButton("close", `Close ${item.title}${item.link_app === "Wellbeing" ? " (Wellbeing counts a dose as skipped)" : ""}`,
+        () => act("POST", `api/items/${item.id}/delete`, undefined, `Closed ${item.title}`), "close-app")
+      : null,
     item.status === "open" && !opts.noTimer
       ? iconButton(timing ? "pause" : "play_arrow", timing ? "Pause the timer" : "Start a pomodoro on this",
         () => timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id), "go")
@@ -1040,8 +1048,8 @@ function viewWeek() {
         oneDay.map((e) => el("li", { class: `allday-ev ev-${e.context}`, title: label(e.context) }, el("span", { class: "dot" }), e.title)),
         timed.slice(0, EVENTS_SHOWN).map((e) => {
           const ended = new Date(e.end) <= now();
-          return el("li", { class: `ev-${e.context}${ended ? " ended" : ""}`, title: [e.title, e.location].filter(Boolean).join(", ") },
-            el("span", { class: "dot" }), el("b", {}, e.began ? "…" : hm(new Date(e.start))), " ", e.title);
+          return el("li", { class: `ev-${e.context}${ended ? " ended" : ""}`, title: [e.title, e.location, e.link ? `Open in ${e.link_app}` : ""].filter(Boolean).join(", ") },
+            el(e.link ? "a" : "span", { class: "ev-line", ...eventHref(e) }, el("span", { class: "dot" }), el("b", {}, e.began ? "…" : hm(new Date(e.start))), " ", e.title));
         }),
         more > 0 ? el("li", { class: "more" }, el("button", { type: "button", onclick: () => openDay(day) }, `${more} more`)) : null));
     }
@@ -1095,6 +1103,17 @@ function viewDay(day) {
 function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
 function shortDate(iso) { return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
 function mins(n) { return n < 60 ? `${n} min` : n % 60 ? `${Math.floor(n / 60)}h ${n % 60}m` : `${n / 60} h`; }
+
+/* Where an event opens: Google Calendar's page for it (to change it there), or Home Assistant's calendar. */
+function eventHref(e) {
+  if (!e.link) return {};
+  return { href: e.link, target: e.link.startsWith("/") ? "_top" : "_blank", rel: "noopener", onclick: (ev) => ev.stopPropagation() };
+}
+function eventLinkButton(e) {
+  if (!e.link || e.task) return null;
+  const text = e.link_app === "Google Calendar" ? "Open in Google Calendar, to change it" : `Open in ${e.link_app}`;
+  return el("a", { class: "icon-btn state", ...eventHref(e), title: text, "aria-label": `${text}: ${e.title}` }, icon("open_in_new"));
+}
 
 /* A day's events (the calendars are read for this week and next). Timed events crossing midnight
    are clipped to the day, marked began (started the day before) or continues (ends the next day). */
@@ -1159,7 +1178,8 @@ function scheduleSection(day = todayIso()) {
       button("text", isToday ? "Plan the day" : "Plan this day", () => openPlanner(day), { icon: "schedule" })));
   if (allDay.length) {
     box.append(el("div", { class: "allday" }, el("span", { class: "muted" }, "All day"),
-      allDay.map((e) => el("span", { class: `chip sm ev-${e.context}`, title: `${label(e.context)}${e.days > 1 ? `: ${shortDate(e.start)} to ${shortDate(e.end)}` : ""}` },
+      allDay.map((e) => el(e.link ? "a" : "span", { class: `chip sm ev-${e.context}${e.link ? " state" : ""}`, ...eventHref(e),
+        title: `${label(e.context)}${e.days > 1 ? `: ${shortDate(e.start)} to ${shortDate(e.end)}` : ""}${e.link ? `. Open in ${e.link_app}` : ""}` },
         el("span", { class: "dot" }), e.title, e.days > 1 ? el("small", {}, ` until ${shortDate(e.end)}`) : null))));
   }
   const t = now();
@@ -1190,10 +1210,12 @@ function scheduleSection(day = todayIso()) {
         el("span", { class: "title" }, e.task ? icon("task_alt") : null, e.title),
         el("small", {}, [current ? `Now, until ${hm(end)}` : "", e.location && !/^microsoft teams meeting$/i.test(e.location) ? e.location : "",
           e.continues ? "continues tomorrow" : ""].filter(Boolean).join(" · "))),
-      e.join && !past ? el("a", { class: "btn tonal state join", href: e.join, target: "_blank", rel: "noopener",
-        onclick: (ev) => ev.stopPropagation() }, icon("open_in_new"), "Join")
-        : e.planned && current && S.timer.status === "idle" ? button("tonal", "Start", (ev) => { ev.stopPropagation(); startTimer("pomodoro", e.task.id); }, { icon: "play_arrow", cls: "join" })
-          : el("span"));
+      el("span", { class: "ev-acts" },
+        e.join && !past ? el("a", { class: "btn tonal state join", href: e.join, target: "_blank", rel: "noopener",
+          onclick: (ev) => ev.stopPropagation() }, icon("videocam"), "Join")
+          : e.planned && current && S.timer.status === "idle" ? button("tonal", "Start", (ev) => { ev.stopPropagation(); startTimer("pomodoro", e.task.id); }, { icon: "play_arrow", cls: "join" })
+            : null,
+        eventLinkButton(e)));
     ul.append(li);
   }
   if (isToday && !nowShown && list.length) ul.append(nowLine());
@@ -1432,9 +1454,9 @@ function renderPanel() {
   const phone = isPhone();
   const head = el("div", { class: "head" }, phone ? el("div", { class: "grab", "aria-hidden": "true" }) : null,
     el("h2", {}, open ? "Task" : "Completed task"),
-    item.link ? el("a", { href: item.link, target: "_blank", rel: "noopener", class: "icon-btn state",
-      title: SOURCE_NAMES[item.source] ? `Open in ${SOURCE_NAMES[item.source]}` : "Open link",
-      "aria-label": SOURCE_NAMES[item.source] ? `Open in ${SOURCE_NAMES[item.source]}` : "Open link" }, icon(item.kind === "email" ? "mail" : "open_in_new")) : null,
+    item.link ? el("a", { href: item.link, target: item.link.startsWith("/") ? "_top" : "_blank", rel: "noopener", class: "icon-btn state",
+      title: item.link_app ? `Open in ${item.link_app}` : SOURCE_NAMES[item.source] ? `Open in ${SOURCE_NAMES[item.source]}` : "Open link",
+      "aria-label": item.link_app ? `Open in ${item.link_app}` : SOURCE_NAMES[item.source] ? `Open in ${SOURCE_NAMES[item.source]}` : "Open link" }, icon(item.kind === "email" ? "mail" : "open_in_new")) : null,
     iconButton("close", "Close (Esc)", closePanel));
   const acts = el("div", { class: "acts" },
     open ? button("filled", "Complete", () => completeItem(item), { icon: "check" })

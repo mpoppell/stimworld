@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.0
+
+- **Calendar events link to where they can be changed**: Open in Google Calendar opens the event (or that occurrence) to edit there. Other calendars open Home Assistant's calendar. Join has its own camera icon.
+- **Items from apps** on a to-do list (Wellbeing's doses and reminders) link to the app from the row, say where they're from, and have **×** to close them: a closed dose counts as skipped in Wellbeing.
+
 ## 0.18.0
 
 **Made for your phone.**

@@ -118,6 +118,8 @@ A stream linked to a Home Assistant to-do list stays in step with it both ways: 
 
 The shopping list can't hold notes or due dates, so those stay in Stimworld.
 
+Items an app put on a list, such as Wellbeing's doses and refill reminders, say "From Wellbeing", link to the app (the arrow on the row), and have a **×** to close them. Closing a dose tells Wellbeing it was skipped; closing a refill or script reminder keeps it off the list until things change. Ticking one off still means done (a dose taken).
+
 ## Email
 
 **Gmail.** Star an email and it becomes a task. Tick the task off and the email is unstarred and archived; restore the task and it's starred again. Delete or archive the task and the email is just unstarred. Unstar in Gmail and the task comes off your lists. Only the subject, sender, date and a link are read, never the email itself.
@@ -243,3 +245,5 @@ On Today, events that have finished fold into one line ("2 earlier"); click it t
 
 
 **Settings → Calendars**: choose Home, Work or Off for each Home Assistant calendar. Today's events show in the **Schedule** on Today in time order: all-day events on one line, timed events with a line at now, tasks due at a time today in their place, and a **Join** button for Teams, Meet, Zoom and Webex links. Only titles, times, locations and meeting links are read; descriptions never are.
+
+Each event links to where it can be changed: **Open in Google Calendar** (the arrow beside it, or tap an all-day event or a line in the Week) opens that event, or that occurrence of a repeating one, in Google Calendar. Home Assistant can't change Google events itself, so that's where to edit them. Events from other calendars open Home Assistant's calendar.
