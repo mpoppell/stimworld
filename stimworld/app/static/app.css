@@ -279,13 +279,22 @@ body.sheet-open .main { margin-right: var(--sheet-w); }
   color: var(--md-sys-color-on-surface-variant); cursor: grab; touch-action: none; opacity: 0.55;
 }
 .item:hover .handle, .item:focus-within .handle, .item .handle:hover { opacity: 1; }
-/* while dragging: the task lifts, the others slide out of its way */
-.list.sorting { overflow: visible; }
-.list.sorting .item { transition: transform 0.2s var(--md-ease); }
-.list.sorting .item.dragging {
-  transition: none; position: relative; z-index: 4; cursor: grabbing;
+/* while dragging: the task lifts and follows the pointer; a gap shows where it will land */
+.item.dragging {
+  z-index: 40; pointer-events: none; cursor: grabbing; list-style: none;
   background: var(--md-sys-color-surface-container-high); box-shadow: var(--md-elev-3); border-radius: var(--md-shape-md);
+  transform: rotate(-1deg);
 }
+.drop-gap {
+  list-style: none; border-radius: var(--md-shape-md);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+  outline: 2px dashed var(--md-sys-color-primary); outline-offset: -2px;
+}
+[data-zone] > .list:empty { min-height: 0; }
+body.is-dragging [data-zone] > .list:empty, body.is-dragging [data-zone] > .list:has(> .drop-gap:only-child) { min-height: 8px; }
+.drop-hint { padding: 12px 16px; border: 1px dashed var(--md-sys-color-outline-variant); border-radius: var(--md-shape-lg); max-width: 880px; }
+body.is-dragging .drop-hint { border-color: var(--md-sys-color-primary); color: var(--md-sys-color-primary); }
+[data-zone] > .list:has(> .drop-gap) + .drop-hint { display: none; }
 body.is-dragging, body.is-dragging * { user-select: none; cursor: grabbing !important; }
 .item .rail-bar { align-self: stretch; margin: 4px 0; border-radius: 0 4px 4px 0; }
 .item[data-rail="waiting"] .rail-bar { background: var(--sw-waiting); }
@@ -334,7 +343,7 @@ body.is-dragging, body.is-dragging * { user-select: none; cursor: grabbing !impo
 .stream .item { grid-template-columns: 4px 44px minmax(0, 1fr) auto auto; min-height: 56px; background: var(--md-sys-color-surface-container-lowest); }
 .stream .item.done { background: transparent; }
 .stream .item.selected { background: var(--md-sys-color-secondary-container); }
-.stream .empty { padding: 8px 12px; }
+.stream .empty { padding: 8px 12px; margin-top: 4px; }
 
 /* ---------- side sheet ---------- */
 .sheet {

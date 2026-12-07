@@ -452,7 +452,8 @@ function row(item, opts = {}) {
 
 /* Drag to reorder, with a mouse, a pen or a finger, in every list of tasks.
    Mouse: drag the task itself or its handle. Touch: drag the handle, so the list still scrolls.
-   The other tasks slide apart to show where it will land; dropping saves the shared order. */
+   The task lifts and follows the pointer; a gap shows where it will land. Dropping it in another
+   list changes the task to match that list (see dropInto). */
 let drag = null;
 const DRAG_START_PX = { handle: 3, row: 6 };
 
@@ -461,33 +462,40 @@ function dragStart(e, li, item) {
   const onHandle = !!e.target.closest(".handle");
   if (!onHandle && (e.pointerType !== "mouse" || e.target.closest("button, a, input, textarea, select"))) return;
   if (onHandle) e.preventDefault();  // no text selection or scrolling from the handle
-  drag = { li, item, list: li.parentElement, pointer: e.pointerId, x: e.clientX, y: e.clientY,
-           scroll0: window.scrollY, active: false, threshold: onHandle ? DRAG_START_PX.handle : DRAG_START_PX.row };
+  drag = { li, item, pointer: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY,
+           active: false, threshold: onHandle ? DRAG_START_PX.handle : DRAG_START_PX.row };
   window.addEventListener("pointermove", dragMove);
   window.addEventListener("pointerup", dragEnd);
   window.addEventListener("pointercancel", dragCancel);
   window.addEventListener("keydown", dragKey, true);
 }
 
+function zoneOf(node) {
+  const z = node && node.closest("[data-zone]");
+  return z ? { el: z, name: z.dataset.zone, list: z.querySelector("ul.list") } : null;
+}
+
 function dragActivate() {
   const d = drag;
+  const box = d.li.getBoundingClientRect();
   d.active = true;
   ui.dragging = true;
-  d.rows = [...d.list.children].filter((r) => r.classList.contains("item") && !r.classList.contains("done"));
-  d.from = d.rows.indexOf(d.li);
-  d.to = d.from;
-  d.rects = d.rows.map((r) => { const b = r.getBoundingClientRect(); return { top: b.top + window.scrollY, height: b.height }; });
-  d.step = d.rects.length > 1 ? Math.abs(d.rects[1].top - d.rects[0].top) - d.rects[0].height : 2;  // the gap between rows
-  d.list.classList.add("sorting");
-  d.li.classList.add("dragging");
+  d.home = zoneOf(d.li);
+  d.dx = d.x - box.left;
+  d.dy = d.y - box.top;
+  d.gap = el("li", { class: "drop-gap", "aria-hidden": "true", style: { height: `${box.height}px` } });
+  d.li.before(d.gap);
+  Object.assign(d.li.style, { position: "fixed", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, margin: "0" });
+  d.li.classList.add("dragging");  // fixed-position, so it floats free of its list but keeps its looks
   document.body.classList.add("is-dragging");
-  try { d.li.setPointerCapture(d.pointer); } catch { /* fine without */ }
+  d.zone = d.home;
   d.raf = requestAnimationFrame(dragScroll);
 }
 
 function dragMove(e) {
   const d = drag;
   if (!d || e.pointerId !== d.pointer) return;
+  d.lastX = e.clientX;
   d.lastY = e.clientY;
   if (!d.active) {
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < d.threshold) return;
@@ -497,27 +505,31 @@ function dragMove(e) {
   dragLayout();
 }
 
-/* Move the dragged task with the pointer and slide the others out of its way. */
+/* The task follows the pointer; the gap moves to the list and place under it. */
 function dragLayout() {
   const d = drag;
-  const dy = d.lastY - d.y + (window.scrollY - d.scroll0);
-  const own = d.rects[d.from];
-  const lo = d.rects[0].top - own.top;
-  const hi = d.rects[d.rects.length - 1].top + d.rects[d.rects.length - 1].height - own.top - own.height;
-  const moved = Math.max(lo, Math.min(hi, dy));
-  d.li.style.transform = `translateY(${moved}px)`;
-  const centre = own.top + own.height / 2 + moved;
-  let to = 0;
-  d.rects.forEach((r, i) => { if (i !== d.from && centre > r.top + r.height / 2) to += 1; });
-  d.to = to;
-  const shift = own.height + d.step;
-  d.rows.forEach((r, i) => {
-    if (i === d.from) return;
-    let y = 0;
-    if (d.from < d.to && i > d.from && i <= d.to) y = -shift;
-    if (d.from > d.to && i >= d.to && i < d.from) y = shift;
-    r.style.transform = y ? `translateY(${y}px)` : "";
-  });
+  d.li.style.left = `${d.lastX - d.dx}px`;
+  d.li.style.top = `${d.lastY - d.dy}px`;
+  const under = zoneOf(document.elementFromPoint(d.lastX, d.lastY));
+  if (under && under.list) d.zone = under;
+  const list = d.zone && d.zone.list;
+  if (!list) return;
+  if (d.zone.name === "done") {  // completing: order doesn't matter, go to the top
+    if (list.firstChild !== d.gap) list.prepend(d.gap);
+    return;
+  }
+  const rows = [...list.children].filter((r) => r.classList.contains("item") && !r.classList.contains("done") && r !== d.li);
+  let before = null;
+  for (const r of rows) {
+    const b = r.getBoundingClientRect();
+    if (d.lastY < b.top + b.height / 2) { before = r; break; }
+  }
+  if (before) { if (d.gap.nextSibling !== before) before.before(d.gap); }
+  else {
+    const firstDone = [...list.children].find((r) => r.classList.contains("done"));
+    if (firstDone) { if (d.gap.nextSibling !== firstDone) firstDone.before(d.gap); }
+    else if (list.lastChild !== d.gap) list.append(d.gap);
+  }
 }
 
 /* Scroll the page when dragging near the top or bottom edge. */
@@ -527,13 +539,13 @@ function dragScroll() {
   const edge = 90;
   const top = 120;  // under the app bar
   let v = 0;
-  if (d.lastY !== undefined && d.lastY < top) v = -Math.ceil((top - d.lastY) / 6);
-  if (d.lastY !== undefined && d.lastY > window.innerHeight - edge) v = Math.ceil((d.lastY - (window.innerHeight - edge)) / 6);
+  if (d.lastY < top) v = -Math.ceil((top - d.lastY) / 6);
+  if (d.lastY > window.innerHeight - edge) v = Math.ceil((d.lastY - (window.innerHeight - edge)) / 6);
   if (v) { window.scrollBy(0, v); dragLayout(); }
   d.raf = requestAnimationFrame(dragScroll);
 }
 
-function dragCleanup() {
+function dragCleanup(keep) {
   const d = drag;
   window.removeEventListener("pointermove", dragMove);
   window.removeEventListener("pointerup", dragEnd);
@@ -542,10 +554,11 @@ function dragCleanup() {
   drag = null;
   if (!d || !d.active) return d;
   cancelAnimationFrame(d.raf);
-  for (const r of d.rows) r.style.transform = "";
-  d.list.classList.remove("sorting");
+  d.li.removeAttribute("style");
   d.li.classList.remove("dragging");
   document.body.classList.remove("is-dragging");
+  if (keep) d.gap.replaceWith(d.li);  // where it was dropped
+  else d.gap.remove();                // it never left its place
   d.li.dataset.dragged = "1";  // the click that ends a drag doesn't open the task
   setTimeout(() => { delete d.li.dataset.dragged; }, 0);
   ui.dragging = false;
@@ -554,20 +567,67 @@ function dragCleanup() {
 
 function dragEnd(e) {
   if (!drag || e.pointerId !== drag.pointer) return;
-  const d = dragCleanup();
-  if (!d.active) return;
-  if (d.to === d.from) { if (ui.renderPending) render(); return; }
-  const others = d.rows.filter((r) => r !== d.li);
-  const body = d.to === 0
-    ? { item_id: d.item.id, before_id: Number(others[0].dataset.id) }
-    : { item_id: d.item.id, after_id: Number(others[d.to - 1].dataset.id) };
-  // show the new order straight away; the saved state follows
-  if (d.to === 0) others[0].before(d.li); else others[d.to - 1].after(d.li);
-  act("POST", "api/order", body).catch(() => render());
+  const d = drag;
+  if (!d.active) { dragCleanup(); return; }
+  const zone = d.zone;
+  const rows = zone && zone.list ? [...zone.list.children].filter((r) => r === d.gap
+    || (r.classList.contains("item") && !r.classList.contains("done") && r !== d.li)) : [];
+  const at = rows.indexOf(d.gap);
+  const prev = at > 0 ? rows[at - 1] : null;
+  const next = at >= 0 && at < rows.length - 1 ? rows[at + 1] : null;
+  const sameList = zone && d.home && zone.el === d.home.el;
+  const unmoved = sameList && (d.gap.nextSibling === d.li || d.li.nextSibling === d.gap);
+  dragCleanup(true);
+  if (unmoved) { if (ui.renderPending) render(); return; }
+  if (!zone) { if (ui.renderPending) render(); return; }
+  dropInto(d.item, d.home ? d.home.name : null, zone.name, prev ? Number(prev.dataset.id) : null, next ? Number(next.dataset.id) : null, sameList)
+    .catch(() => render());
+}
+
+/* What a drop means: where it lands in the shared order, and what changes about the task.
+   Today: Focus focuses it, Today plans it for today, Done completes it, Coming up plans it for the
+   day of the task it lands next to. Streams: moves it from the stream it came from to this one. */
+async function dropInto(item, from, to, prevId, nextId, sameList) {
+  const order = prevId !== null ? { item_id: item.id, after_id: prevId }
+    : nextId !== null ? { item_id: item.id, before_id: nextId } : null;
+  if (sameList || to === "wall" || to === "carried") {
+    if (order) await act("POST", "api/order", order);
+    else if (ui.renderPending) render();
+    return;
+  }
+  if (to === "done") {
+    await act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`);
+    return;
+  }
+  let message = null;
+  if (to === "focus") {
+    await act("POST", `api/items/${item.id}/markers`, { focus: true });
+    message = `${item.title} is a focus task today`;
+  } else if (to === "today") {
+    if (item.focus) await act("POST", `api/items/${item.id}/markers`, { focus: false });
+    if (item.planned_day !== todayIso()) await act("PATCH", `api/items/${item.id}`, { planned_day: todayIso() });
+    message = `Planned ${item.title} for today`;
+  } else if (to === "upcoming") {
+    const near = S.items.find((i) => i.id === prevId) || S.items.find((i) => i.id === nextId);
+    const day = near && near.planned_day > todayIso() ? near.planned_day : addDays(todayIso(), 1);
+    if (item.focus) await act("POST", `api/items/${item.id}/markers`, { focus: false });
+    await act("PATCH", `api/items/${item.id}`, { planned_day: day });
+    message = `Planned ${item.title} for ${dayName(day).toLowerCase() === "tomorrow" ? "tomorrow" : dayName(day)}`;
+  } else if (to.startsWith("stream:")) {
+    const target = Number(to.slice(7));
+    const source = from && from.startsWith("stream:") ? Number(from.slice(7)) : null;
+    const streams = [...new Set([...item.streams.filter((x) => x !== source), target])];
+    const primary = item.primary_stream_id === source || !streams.includes(item.primary_stream_id) ? target : item.primary_stream_id;
+    await act("PATCH", `api/items/${item.id}`, { streams, primary_stream: primary });
+    const t = streamById(target);
+    message = `Moved ${item.title} to ${t ? t.name : "that stream"}`;
+  }
+  if (order) await act("POST", "api/order", order);
+  toast(message);
 }
 
 function dragCancel() {
-  if (dragCleanup() && ui.renderPending) render();
+  if (dragCleanup(false) && ui.renderPending) render();
 }
 
 function dragKey(e) {
@@ -634,21 +694,21 @@ function viewToday() {
     frag.append(section("Completed in the last week", done, "Nothing completed in the last week yet."));
     return frag;
   }
-  if (!today.length && !done.length) {
-    frag.append(el("p", { class: "empty" }, "Nothing planned for today. Add a task above, or open Streams and mark something as Focus."));
-  }
-  if (focus.length) frag.append(section("Focus", focus));
-  if (carried.length) frag.append(section("Carried over", carried));
-  if (rest.length) frag.append(section(focus.length ? "Also today" : "Today", rest));
-  if (done.length) frag.append(section("Done today", done));
-  if (upcoming.length) frag.append(section("Coming up this week", upcoming));
+  // Every section is a drop zone: drag a task between them to focus it, plan it or complete it.
+  frag.append(section("Focus", focus, "Drag a task here to make it one of today's focus tasks.", "focus"));
+  if (carried.length) frag.append(section("Carried over", carried, "", "carried"));
+  frag.append(section(focus.length ? "Also today" : "Today", rest,
+    today.length ? "Drag a task here to plan it for today." : "Nothing else planned for today. Add a task above, or drag one here.", "today"));
+  frag.append(section("Done today", done, "Drag a task here to complete it.", "done"));
+  frag.append(section("Coming up this week", upcoming, "Drag a task here to plan it for tomorrow.", "upcoming"));
   return frag;
 }
 
-function section(title, items, empty) {
-  const box = el("section", {}, el("h3", { class: "section-title" }, title));
-  if (!items.length) box.append(el("p", { class: "empty" }, empty || "Nothing here."));
-  else box.append(el("ul", { class: "list" }, items.map((i) => row(i))));
+function section(title, items, empty, zone) {
+  const box = el("section", { "data-zone": zone || null }, el("h3", { class: "section-title" }, title));
+  const list = el("ul", { class: "list" }, items.map((i) => row(i)));
+  if (items.length || zone) box.append(list);
+  if (!items.length) box.append(el("p", { class: `empty${zone ? " drop-hint" : ""}` }, empty || "Nothing here."));
   return box;
 }
 
@@ -673,7 +733,7 @@ function streamColumn(s, items) {
   const done = mine.filter((i) => i.status === "done");
   const all = ui.showAll[s.id];
   const shown = all ? open : open.slice(0, STREAM_LIMIT);
-  const col = el("section", { class: "stream", "aria-label": s.name,
+  const col = el("section", { class: "stream", "aria-label": s.name, "data-zone": `stream:${s.id}`,
     oncontextmenu: (e) => { e.preventDefault(); addInStream(s); } },
   el("header", {},
     el("span", { class: "dot", style: { background: s.color } }),
@@ -685,8 +745,8 @@ function streamColumn(s, items) {
     col.append(el("div", { class: `linked${st && !st.ok ? " bad" : ""}` }, icon("sync"),
       st && !st.ok ? st.error : `Kept in step with ${s.todo_entity}`));
   }
-  if (open.length || done.length) col.append(el("ul", { class: "list" }, shown.map((i) => row(i)), done.map((i) => row(i))));
-  else col.append(el("p", { class: "empty" }, "Nothing open."));
+  col.append(el("ul", { class: "list" }, shown.map((i) => row(i)), done.map((i) => row(i))));
+  if (!open.length && !done.length) col.append(el("p", { class: "empty drop-hint" }, "Nothing open. Drag a task here to move it to this stream."));
   if (open.length > STREAM_LIMIT) {
     col.append(button("text", all ? "Show fewer" : `Show ${open.length - STREAM_LIMIT} more`, () => { ui.showAll[s.id] = !all; render(); }));
   }
@@ -729,7 +789,8 @@ function viewDisplay() {
     el("div", {},
       el("div", { class: "now", id: "wall-clock" }, now().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })),
       el("div", { class: "ctx" }, `${label(S.context.context)}, ${today.length} to do today`),
-      today.length || done.length ? el("ul", { class: "list" }, today.map((i) => row(i, { noTimer: true })), done.map((i) => row(i, { noTimer: true })))
+      today.length || done.length
+        ? el("div", { "data-zone": "wall" }, el("ul", { class: "list" }, today.map((i) => row(i, { noTimer: true })), done.map((i) => row(i, { noTimer: true }))))
         : el("p", { class: "empty" }, "All clear for today.")),
     side,
     el("a", { class: "btn tonal state exit", href: "#/today" }, icon("close"), "Leave wall view"));

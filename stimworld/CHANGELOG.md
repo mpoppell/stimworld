@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2
+
+**Drag a task into another list to change it.**
+
+- **On Today**, drag a task into **Focus** to make it a focus task, into **Today** to plan it for today (it stops being a focus task), into **Done today** to complete it (Undo is in the message), or into **Coming up this week** to plan it for the same day as the task you drop it next to (tomorrow if that list is empty).
+- **On Streams**, drag a task into another stream to move it there. It leaves the stream you dragged it from and stays in any others it's in.
+- Focus, Today, Done today and Coming up this week always show, so there's somewhere to drop even when they're empty.
+- While you drag, the task follows your pointer or finger and a dashed gap shows where it will land.
+
 ## 0.1.1
 
 **Drag any task to reorder it, anywhere.**
