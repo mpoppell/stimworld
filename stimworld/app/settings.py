@@ -28,6 +28,8 @@ class Settings:
     panel_path: str | None = None      # where tapping a notification opens the app
     ha_config_dir: Path | None = None  # Home Assistant's config folder, to install the companion integration
     hostname: str | None = None        # how Home Assistant reaches this app on the internal network
+    gmail_address: str | None = None   # from the app's Configuration tab in Home Assistant
+    gmail_app_password: str | None = None
 
     @property
     def db_path(self) -> Path:
@@ -61,4 +63,6 @@ def load_settings() -> Settings:
         panel_path=panel_path,
         ha_config_dir=Path(os.environ.get("STIMWORLD_HA_CONFIG", "/homeassistant")),
         hostname=hostname,
+        gmail_address=(str(options.get("gmail_address") or os.environ.get("STIMWORLD_GMAIL_ADDRESS") or "").strip() or None),
+        gmail_app_password=(str(options.get("gmail_app_password") or os.environ.get("STIMWORLD_GMAIL_APP_PASSWORD") or "").strip() or None),
     )

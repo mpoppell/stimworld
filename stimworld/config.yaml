@@ -1,5 +1,5 @@
 name: Stimworld
-version: "0.1.2"
+version: "0.2.0"
 slug: stimworld
 image: ghcr.io/mpoppell/{arch}-stimworld
 description: Home and work tasks in one place, with a Home / Work / Both switch, a pomodoro timer and your Home Assistant to-do lists.
@@ -21,7 +21,13 @@ map:
   - type: homeassistant_config
     read_only: false
 backup: hot
+# Gmail: starred emails become tasks. Use an app password (Google account → Security →
+# 2-Step Verification → App passwords), not your Google password.
 options:
   log_level: info
+  gmail_address: ""
+  gmail_app_password: ""
 schema:
   log_level: list(debug|info|warning|error)
+  gmail_address: str?
+  gmail_app_password: password?

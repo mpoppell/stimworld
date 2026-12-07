@@ -27,6 +27,7 @@ const IMPORTANCE = [["critical", "Critical"], ["high", "High"], ["normal", "Norm
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const TITLES = { today: "Today", streams: "Streams", settings: "Settings", display: "Wall" };
 const STREAM_LIMIT = 12;
+const SOURCE_NAMES = { gmail: "Gmail", outlook: "Outlook" };
 
 /* ================= helpers ================= */
 
@@ -412,6 +413,11 @@ function itemMeta(item) {
   }
   if (duration(item.seconds)) bits.push(el("span", { title: "Time logged" }, duration(item.seconds)));
   if (item.source === "ha_todo") bits.push(el("span", { title: item.todo_entity }, item.syncing ? "Sending to list…" : "On HA list"));
+  if (item.kind === "email") {
+    bits.unshift(el("span", { class: "from", title: item.email_received ? `Received ${new Date(item.email_received).toLocaleString()}` : "" },
+      icon(item.source === "gmail" ? "star_fill" : "flag_fill"), item.email_from ? `From ${item.email_from}` : SOURCE_NAMES[item.source]));
+    if (item.syncing) bits.push(el("span", {}, `Updating ${SOURCE_NAMES[item.source]}…`));
+  }
   return bits.length ? el("div", { class: "meta" }, bits) : null;
 }
 
@@ -850,7 +856,9 @@ function renderPanel() {
   const open = item.status === "open";
 
   const head = el("div", { class: "head" }, el("h2", {}, open ? "Task" : "Completed task"),
-    item.link ? el("a", { href: item.link, target: "_blank", rel: "noopener", class: "icon-btn state", title: "Open link", "aria-label": "Open link" }, icon("link")) : null,
+    item.link ? el("a", { href: item.link, target: "_blank", rel: "noopener", class: "icon-btn state",
+      title: item.kind === "email" ? `Open in ${SOURCE_NAMES[item.source] || "your email"}` : "Open link",
+      "aria-label": item.kind === "email" ? `Open in ${SOURCE_NAMES[item.source] || "your email"}` : "Open link" }, icon(item.kind === "email" ? "mail" : "link")) : null,
     iconButton("close", "Close (Esc)", closePanel));
   const acts = el("div", { class: "acts" },
     open ? button("filled", "Complete", () => act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`), { icon: "check" })
@@ -922,6 +930,11 @@ function renderPanel() {
   const facts = el("div", { class: "facts" });
   if (duration(item.seconds)) facts.append(el("div", {}, `Time logged: ${duration(item.seconds)}${duration(item.seconds_today) ? `, ${duration(item.seconds_today)} today` : ""}`));
   if (item.source === "ha_todo") facts.append(el("div", {}, `On the Home Assistant list ${item.todo_entity}${item.syncing ? ", sending changes" : ""}`));
+  if (item.kind === "email") {
+    facts.append(el("div", {}, `Email from ${item.email_from || "someone"}${item.email_received ? `, ${new Date(item.email_received).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : ""}`));
+    if (item.source === "gmail") facts.append(el("div", {}, S.settings.email_done_archive
+      ? "Completing it unstars and archives the email. Deleting it unstars it." : "Completing or deleting it unstars the email."));
+  }
   facts.append(el("div", {}, `Added ${new Date(item.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`));
   if (item.completed_at) facts.append(el("div", {}, `Completed ${new Date(item.completed_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}${item.completed_by === "source" ? " in Home Assistant" : ""}`));
   form.append(facts);
@@ -1104,6 +1117,28 @@ function renderSettings(view) {
       select(S.streams.filter((s) => s.context === c && !s.archived).map((s) => [s.key, s.name]), S.settings.default_stream[c],
         (v) => saveSettings({ default_stream: { [c]: v } }))))));
 
+  const em = S.email_status || { gmail: {} };
+  const g = em.gmail || {};
+  const gmailLine = !g.configured
+    ? el("p", {}, "Not set up. In Home Assistant, open Settings → Apps → Stimworld → Configuration, add your Gmail address and an app password, then restart Stimworld. Make the app password in your Google account under Security → 2-Step Verification → App passwords.")
+    : g.ok === false ? el("p", { class: "error-text" }, g.error)
+      : el("p", {}, `Connected as ${g.account}. ${g.at ? `Checked ${new Date(g.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, ${g.starred || 0} starred.` : "Not checked yet."}`);
+  const mail = el("section", { class: "card" }, el("h2", {}, "Email"),
+    el("p", {}, "Star an email in Gmail and it becomes a task. Only the subject, sender, date and a link come across; the email itself stays in Gmail."),
+    el("h3", {}, "Gmail"), gmailLine,
+    el("div", { class: "grid2" },
+      outlined("Starred Gmail goes to", select(S.streams.filter((x) => !x.archived).map((x) => [x.key, `${x.name} (${label(x.context)})`]),
+        st.email_stream.gmail, (v) => saveSettings({ email_stream: { gmail: v } })))),
+    switchRow("Completing a task archives the email too", st.email_done_archive, (v) => saveSettings({ email_done_archive: v })),
+    g.configured ? el("div", {}, button("tonal", "Check Gmail now", () => act("POST", "api/email/sync"), { icon: "sync" })) : null,
+    el("h3", {}, "Outlook"),
+    el("p", {}, (em.outlook && em.outlook.at)
+      ? `Flagged emails last arrived ${new Date(em.outlook.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}.`
+      : "Not connected yet. Flagged Outlook emails can be sent in with the stimworld.import_email action."),
+    el("div", { class: "grid2" },
+      outlined("Flagged Outlook goes to", select(S.streams.filter((x) => !x.archived).map((x) => [x.key, `${x.name} (${label(x.context)})`]),
+        st.email_stream.outlook, (v) => saveSettings({ email_stream: { outlook: v } })))));
+
   const more = el("section", { class: "card" }, el("h2", {}, "More"),
     el("div", { class: "inline" },
       button("tonal", "Sync to-do lists now", () => act("POST", "api/sync", undefined, "Synced with Home Assistant"), { icon: "sync" }),
@@ -1112,7 +1147,7 @@ function renderSettings(view) {
     el("div", { id: "more-list" }),
     el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A auto), P pomodoro, D dark or light, Ctrl+Z undo, Esc close.`));
 
-  view.replaceChildren(el("div", { class: "settings" }, looks, ctx, pomo, notes, streams, more));
+  view.replaceChildren(el("div", { class: "settings" }, looks, ctx, pomo, notes, mail, streams, more));
 }
 
 function moveStream(live, pos, dir) {

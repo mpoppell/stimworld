@@ -54,3 +54,35 @@ timer:
     intent:
       selector:
         text:
+
+import_email:
+  fields:
+    id:
+      required: true
+      example: "AAMkAGI2..."
+      selector:
+        text:
+    subject:
+      example: "Sprint review deck"
+      selector:
+        text:
+    sender:
+      example: "Priya"
+      selector:
+        text:
+    received:
+      selector:
+        text:
+    link:
+      example: "https://outlook.office.com/mail/id/AAMkAGI2..."
+      selector:
+        text:
+    flagged:
+      default: true
+      selector:
+        boolean:
+    source:
+      default: outlook
+      selector:
+        select:
+          options: ["outlook"]

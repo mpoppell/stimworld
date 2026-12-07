@@ -41,6 +41,15 @@ ADD_TASK_SCHEMA = vol.Schema({
     vol.Optional("focus"): cv.boolean,
 })
 CONTEXT_SCHEMA = vol.Schema({vol.Required("context"): vol.In(CONTEXT_OPTIONS)})
+EMAIL_SCHEMA = vol.Schema({
+    vol.Required("id"): cv.string,
+    vol.Optional("subject", default=""): cv.string,
+    vol.Optional("sender"): cv.string,
+    vol.Optional("received"): cv.string,
+    vol.Optional("link"): cv.string,
+    vol.Optional("flagged", default=True): cv.boolean,
+    vol.Optional("source", default="outlook"): vol.In(["outlook"]),
+})
 TIMER_SCHEMA = vol.Schema({
     vol.Required("action"): vol.In(["start", "pause", "resume", "stop", "skip", "next", "toggle"]),
     vol.Optional("mode"): vol.In(["pomodoro", "timer"]),
@@ -87,6 +96,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         except StimworldError as err:
             raise HomeAssistantError(str(err)) from err
 
+    async def import_email(call: ServiceCall) -> None:
+        """A flagged (or unflagged) email from Outlook: it becomes a task, or comes off the lists."""
+        coord = coordinator()
+        email = {k: v for k, v in call.data.items() if k != "source"}
+        try:
+            fresh = await coord.api.import_email([email], call.data["source"])
+        except StimworldError as err:
+            raise HomeAssistantError(str(err)) from err
+        coord.take(fresh)
+
+    hass.services.async_register(DOMAIN, "import_email", import_email, schema=EMAIL_SCHEMA)
     hass.services.async_register(DOMAIN, "add_task", add_task, schema=ADD_TASK_SCHEMA,
                                  supports_response=SupportsResponse.OPTIONAL)
     hass.services.async_register(DOMAIN, "set_context", set_context, schema=CONTEXT_SCHEMA)

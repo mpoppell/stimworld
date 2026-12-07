@@ -152,9 +152,22 @@ def build_router(engine: Engine) -> APIRouter:
                             [], "stimworld_test", "test")
         return fresh()
 
+    @r.post("/email/sync")
+    async def email_sync() -> dict:
+        if not engine.email.gmail:
+            from .work import ValidationError
+            raise ValidationError("Add your Gmail address and app password in the app's Configuration tab first")
+        await engine.sync_email()
+        st = engine.email.status()["gmail"]
+        if not st.get("ok"):
+            from .work import ValidationError
+            raise ValidationError(st.get("error") or "Couldn't check Gmail")
+        return fresh(message=f"Checked Gmail: {st.get('starred', 0)} starred")
+
     @r.post("/sync")
     async def sync() -> dict:
         await engine.sync_todos()
+        await engine.sync_email()
         await engine.refresh_presence()
         return fresh()
 

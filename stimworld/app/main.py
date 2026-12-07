@@ -22,6 +22,7 @@ from . import __version__, companion
 from .api import build_router
 from .db import Conflict, Database, NotFound
 from .engine import Engine
+from .gmail import GmailMailbox
 from .ha import HomeAssistant
 from .settings import INGRESS_IP, Settings, load_settings
 from .timer import TimerError
@@ -39,14 +40,17 @@ def _zone(name: str | None) -> ZoneInfo | None:
         return None
 
 
-def create_app(settings: Settings, background: bool = False, clock=None, ha: HomeAssistant | None = None) -> FastAPI:
+def create_app(settings: Settings, background: bool = False, clock=None, ha: HomeAssistant | None = None,
+               gmail: GmailMailbox | None = None) -> FastAPI:
     db = Database(settings.db_path)
     version = db.migrate()
     log.info("Database ready at %s (schema v%s)", settings.db_path, version)
 
     ha = ha or HomeAssistant(settings.ha_api_url, settings.supervisor_token)
     token = companion.integration_token(settings.data_dir)
-    engine = Engine(db, ha, tz=_zone(os.environ.get("TZ")), panel_path=settings.panel_path, clock=clock)
+    if gmail is None and settings.gmail_address and settings.gmail_app_password:
+        gmail = GmailMailbox(settings.gmail_address, settings.gmail_app_password)
+    engine = Engine(db, ha, tz=_zone(os.environ.get("TZ")), panel_path=settings.panel_path, clock=clock, gmail=gmail)
     engine.work.seed()
 
     @asynccontextmanager
@@ -165,6 +169,15 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         else:
             raise ValidationError("Unknown action")
         return engine.overview()
+
+    @app.post("/api/integration/email")
+    async def integration_email(payload: dict = Body(...)) -> dict:
+        """Flagged emails from Outlook (or another mailbox), sent in by whatever reads them.
+        One email, or {"emails": [...]}. Metadata only: id, subject, sender, received, link, flagged."""
+        emails = payload.get("emails") if isinstance(payload.get("emails"), list) else [payload]
+        items = [engine.email.import_email({"source": payload.get("source"), **e}) for e in emails]
+        await engine.changed("email")
+        return {**engine.overview(), "items": [{"id": i.get("id"), "title": i.get("title")} for i in items if i]}
 
     @app.post("/api/integration/timer")
     async def integration_timer(payload: dict = Body(...)) -> dict:

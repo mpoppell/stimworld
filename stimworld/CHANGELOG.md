@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+**Starred Gmail becomes tasks.**
+
+- **Star an email in Gmail and it becomes a task** in Life admin (change the stream in Settings → Email). The task shows who it's from; the envelope button opens the email in Gmail. Only the subject, sender, date and a link come across: never the email itself.
+- **Ticking the task off unstars the email and archives it.** Turn archiving off in Settings → Email if you'd rather keep it in your inbox. Restoring the task stars it again (and puts it back in the inbox). Deleting or archiving the task unstars the email, so it doesn't come back.
+- **Unstarring in Gmail** takes the task off your lists; starring it again brings it back, with its history. Renamed tasks keep your name for them.
+- Gmail is checked every 3 minutes, straight after you change an email task, and with **Check Gmail now**.
+- **Setting up:** in Home Assistant, open Settings → Apps → Stimworld → **Configuration**, add your Gmail address and an app password (Google account → Security → 2-Step Verification → App passwords), save and restart Stimworld. The password stays in Home Assistant's app settings.
+- **Outlook, ready for when it's connected:** a new `stimworld.import_email` action turns a flagged email into a task (or takes it off the lists when unflagged), without adding it twice. Flagged Outlook email goes to Admin & meetings by default. The companion integration is now 0.2.0: restart Home Assistant once to get the new action.
+
 ## 0.1.2
 
 **Drag a task into another list to change it.**

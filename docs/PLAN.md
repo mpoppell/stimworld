@@ -28,10 +28,12 @@ Stimworld adapts the "Personal work hub with a game mode" design brief (Eden) in
 Each step is usable on its own.
 
 1. ✅ **0.1**: tasks, streams (several per task), Home / Work / Both with auto switching, Today and Streams views, task panel, undo, priority order by drag, pomodoro and timer with phone notifications, two-way to-do list sync, wall view, companion integration.
-2. **Calendars**: `calendar.wrk` on Work days and `calendar.pops` on Home days, shown as meeting lines on Today; meetings can block pomodoro starts.
-3. **HA-triggered chores**: an automation calls `stimworld.add_task` (filter due, washer finished, battery low). Add a blueprint and "repeat every N days" chores.
-4. **Week view**: the planning board from the brief, with day columns, the Week column and carry-over.
-5. **Work sources**, one at a time, through feed files (brief section 15): Jira, Asana, then Outlook flagged email and Gmail (metadata only). Each with a provider panel.
-6. **Checklists and progress notes** on tasks; a daily note.
-7. **Dashboard card** for HA dashboards: today's list and the timer, without opening the app.
-8. **Game view**, then rewards, if still wanted.
+2. ✅ **0.2**: starred Gmail as tasks (IMAP, two-way: done = unstar and archive); `stimworld.import_email` for Outlook.
+3. **Outlook**: pick the route your work allows (Microsoft 365 connector with a scheduled job, Power Automate, or Graph with IT approval), then send flagged emails through `import_email`.
+4. **Calendars**: `calendar.wrk` on Work days and `calendar.pops` on Home days, shown as meeting lines on Today; meetings can block pomodoro starts.
+5. **HA-triggered chores**: an automation calls `stimworld.add_task` (filter due, washer finished, battery low). Add a blueprint and "repeat every N days" chores.
+6. **Week view**: the planning board from the brief, with day columns, the Week column and carry-over.
+7. **Jira and Asana**, through feed files (brief section 15), metadata only, each with a provider panel.
+8. **Checklists and progress notes** on tasks; a daily note.
+9. **Dashboard card** for HA dashboards: today's list and the timer, without opening the app.
+10. **Game view**, then rewards, if still wanted.

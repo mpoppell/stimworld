@@ -17,6 +17,8 @@ from zoneinfo import ZoneInfo
 from . import __version__
 from .context import LABELS, auto_context, effective, in_working_hours, where
 from .db import Database
+from .email_sync import EmailSync
+from .gmail import GmailMailbox
 from .ha import HomeAssistant
 from .timer import PHASE_NAMES, Timer, TimerError
 from .todo_sync import TodoSync
@@ -27,6 +29,7 @@ log = logging.getLogger(__name__)
 TICK_SECONDS = 5
 PRESENCE_SECONDS = 60
 TODO_SECONDS = 300
+EMAIL_SECONDS = 180
 OVERRIDE_KEY = "context_override"
 UPDATED_EVENT = "stimworld_updated"
 TIMER_EVENT = "stimworld_timer"
@@ -40,7 +43,7 @@ def _iso(dt: datetime) -> str:
 
 class Engine:
     def __init__(self, db: Database, ha: HomeAssistant, tz: ZoneInfo | None = None,
-                 panel_path: str | None = None, clock=None) -> None:
+                 panel_path: str | None = None, clock=None, gmail: GmailMailbox | None = None) -> None:
         self.db = db
         self.ha = ha
         self.tz = tz or ZoneInfo("Australia/Melbourne")
@@ -49,6 +52,8 @@ class Engine:
         self.work = Work(db, self.clock)
         self.timer = Timer(db, self.clock, self.work.settings)
         self.todo = TodoSync(db, self.work, ha, self.clock)
+        self.email = EmailSync(db, self.work, self.clock, gmail)
+        self._email_task: asyncio.Task | None = None
         self.presence: str | None = None
         self.holidays: dict[str, bool] = {}
         self.last_context: str | None = None
@@ -273,6 +278,26 @@ class Engine:
         except Exception:  # noqa: BLE001
             log.exception("To-do sync failed")
 
+    def email_soon(self) -> None:
+        """Send a change to Gmail shortly (once, however many changes asked)."""
+        if not self.email.gmail or (self._email_task and not self._email_task.done()):
+            return
+        try:
+            self._email_task = asyncio.get_running_loop().create_task(self._email_later())
+        except RuntimeError:
+            pass
+
+    async def _email_later(self) -> None:
+        await asyncio.sleep(1)
+        await self.sync_email()
+
+    async def sync_email(self) -> None:
+        try:
+            if await self.email.sync_gmail():
+                await self.changed("email")
+        except Exception:  # noqa: BLE001
+            log.exception("Email sync failed")
+
     async def sync_todos(self) -> None:
         if await self.todo.sync_all():
             await self.changed("todo")
@@ -282,6 +307,8 @@ class Engine:
     async def after_item(self, item: dict, what: str = "item") -> dict:
         if item.get("source") == "ha_todo" and item.get("todo_entity"):
             self.sync_soon(item["todo_entity"])
+        if item.get("source") == "gmail":
+            self.email_soon()
         await self.changed(what)
         return item
 
@@ -367,7 +394,7 @@ class Engine:
             await self._check_context()
 
     async def run(self) -> None:
-        last_presence = last_todo = 0.0
+        last_presence = last_todo = last_email = 0.0
         loop = asyncio.get_running_loop()
         while True:
             try:
@@ -379,6 +406,9 @@ class Engine:
                 if t - last_todo >= TODO_SECONDS:
                     last_todo = t
                     await self.sync_todos()
+                if self.email.gmail and t - last_email >= EMAIL_SECONDS:
+                    last_email = t
+                    await self.sync_email()
                 await self.tick()
             except asyncio.CancelledError:
                 raise
@@ -398,7 +428,7 @@ class Engine:
             "context": self.context_info(), "streams": self.work.streams(include_archived=True),
             "items": self.work.items_for_state(seconds, today_seconds), "timer": self.timer.view(now),
             "undo": self.work.pending_undo(), "settings": self.work.settings(),
-            "todo_status": self.todo.status(), "connected": self.ha.configured,
+            "todo_status": self.todo.status(), "email_status": self.email.status(), "connected": self.ha.configured,
         }
 
     def overview(self) -> dict:

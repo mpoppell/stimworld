@@ -1,7 +1,9 @@
 {
   "domain": "stimworld",
   "name": "Stimworld",
-  "codeowners": ["@mpoppell"],
+  "codeowners": [
+    "@mpoppell"
+  ],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/mpoppell/stimworld",
@@ -9,5 +11,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/mpoppell/stimworld/issues",
   "requirements": [],
-  "version": "0.1.2"
+  "version": "0.2.0"
 }

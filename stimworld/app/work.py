@@ -37,7 +37,11 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "undo_minutes": 10,
     "focus_cap": 0,
     "default_stream": {"home": "chores", "work": "admin-meetings"},
+    "email_stream": {"gmail": "life-admin", "outlook": "admin-meetings"},
+    "email_done_archive": True,
 }
+# Sources whose items are kept in step both ways: completing here changes them there.
+TWO_WAY = ("ha_todo", "gmail")
 
 DEFAULT_STREAMS = [
     ("chores", "Chores", "home", "#b07a3a", None),
@@ -133,6 +137,7 @@ class Work:
         merged = {**DEFAULT_SETTINGS, **saved}
         merged["pomodoro"] = {**DEFAULT_POMODORO, **(saved.get("pomodoro") or {})}
         merged["default_stream"] = {**DEFAULT_SETTINGS["default_stream"], **(saved.get("default_stream") or {})}
+        merged["email_stream"] = {**DEFAULT_SETTINGS["email_stream"], **(saved.get("email_stream") or {})}
         return merged
 
     def update_settings(self, changes: dict) -> dict:
@@ -167,7 +172,10 @@ class Work:
                 clean[key] = pomo
             elif key == "notify_targets":
                 clean[key] = [str(t) for t in value if str(t).startswith("notify.")]
-            elif key in ("notify_pomodoro", "notify_reminders"):
+            elif key == "email_stream":
+                clean[key] = {**current["email_stream"],
+                              **{c: str(v) for c, v in (value or {}).items() if c in ("gmail", "outlook") and v}}
+            elif key in ("notify_pomodoro", "notify_reminders", "email_done_archive"):
                 clean[key] = bool(value)
             elif key in ("undo_minutes", "focus_cap", "timer_limit_hours"):
                 n = float(value) if key == "timer_limit_hours" else int(value)
@@ -231,6 +239,10 @@ class Work:
                 else:
                     extra["push"] = now_extra.get("push")
                 before["extra"] = json.dumps({k: v for k, v in extra.items() if v is not None})
+            elif current["source"] == "gmail":
+                extra = json.loads(before.get("extra") or "{}")
+                extra["push"] = "update"  # star it again (or unstar), to match
+                before["extra"] = json.dumps(extra)
             sets = ", ".join(f"{k} = :{k}" for k in before)
             self.db.run(f"UPDATE items SET {sets}, updated_at = :now WHERE id = :id",
                         {**before, "now": _iso(self.clock()), "id": data["item_id"]})
@@ -524,7 +536,7 @@ class Work:
             raise ValidationError("Only open work can be completed")
         extra = json.loads(row["extra"] or "{}")
         extra["markers_before"] = {"focus_day": row["focus_day"], **{m: row[m] for m in FLAG_MARKERS}}
-        if row["source"] == "ha_todo" and by == "app":
+        if row["source"] in TWO_WAY and by == "app":
             extra["push"] = extra.get("push") or "update"
         with self.db.tx():
             self._save_undo(f"Completed {row['title']}", item_id, row)
@@ -543,8 +555,9 @@ class Work:
             return self.item(item_id)
         extra = json.loads(row["extra"] or "{}")
         before = extra.pop("markers_before", None) or {}
-        if row["source"] == "ha_todo" and by == "app" and row["status"] == "done":
+        if row["source"] in TWO_WAY and by == "app" and (row["status"] == "done" or row["source"] == "gmail"):
             extra["push"] = extra.get("push") or "update"
+            extra.pop("deleted", None)
         today = self.today().isoformat()
         with self.db.tx():
             self.db.run(
@@ -559,10 +572,13 @@ class Work:
 
     def archive(self, item_id: int) -> dict:
         row = self._raw(item_id)
+        extra = json.loads(row["extra"] or "{}")
+        if row["source"] == "gmail":
+            extra["push"] = "update"  # unstar it, so it doesn't come back
         with self.db.tx():
             self._save_undo(f"Archived {row['title']}", item_id, row)
-            self.db.run("UPDATE items SET status = 'archived', updated_at = ? WHERE id = ?",
-                        (_iso(self.clock()), item_id))
+            self.db.run("UPDATE items SET status = 'archived', extra = ?, updated_at = ? WHERE id = ?",
+                        (json.dumps(extra), _iso(self.clock()), item_id))
             self.log("archived", item_id)
         return self.item(item_id)
 
@@ -571,7 +587,7 @@ class Work:
         row = self._raw(item_id)
         extra = json.loads(row["extra"] or "{}")
         extra["deleted"] = True
-        if row["source"] == "ha_todo" and row["source_id"]:
+        if row["source"] in TWO_WAY and row["source_id"]:
             extra["push"] = "remove"
         with self.db.tx():
             self._save_undo(f"Deleted {row['title']}", item_id, row)
@@ -655,6 +671,7 @@ class Work:
                     or (r["planned_week"] is not None and r["planned_week"] < this_week)),
                 "overdue": open_ and due_day is not None and due_day < today,
                 "todo_entity": extra.get("todo_entity"), "syncing": bool(extra.get("push")),
+                "email_from": extra.get("from"), "email_received": extra.get("received"),
                 "seconds": (seconds or {}).get(r["id"], 0), "seconds_today": (seconds_today or {}).get(r["id"], 0),
             })
         return out

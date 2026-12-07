@@ -307,6 +307,9 @@ body.is-dragging, body.is-dragging * { user-select: none; cursor: grabbing !impo
 .item.done .headline { text-decoration: line-through; color: var(--md-sys-color-on-surface-variant); }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: var(--md-sys-color-on-surface-variant); font: 400 14px/20px var(--md-ref-typeface); letter-spacing: 0.25px; }
 .item.selected .meta { color: inherit; }
+.meta .from { display: inline-flex; align-items: center; gap: 4px; color: var(--md-sys-color-on-surface); }
+.meta .from .ic { width: 16px; height: 16px; color: var(--sw-focus); }
+.error-text { color: var(--md-sys-color-error); }
 .meta .crit { color: var(--md-sys-color-error); font-weight: 500; }
 .meta .high { color: var(--sw-high); font-weight: 500; }
 .meta .carried { color: var(--md-sys-color-primary); font-weight: 500; }

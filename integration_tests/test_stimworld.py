@@ -144,3 +144,12 @@ async def test_refreshes_when_the_app_says_so(hass: HomeAssistant, aioclient_moc
     await asyncio.sleep(0.1)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.stimworld_context").state == "home"
+
+
+async def test_import_email(hass: HomeAssistant, aioclient_mock):
+    await setup(hass, aioclient_mock)
+    aioclient_mock.post(f"{URL}/api/integration/email", json=overview())
+    await hass.services.async_call(DOMAIN, "import_email", {"id": "AAMk1", "subject": "Sprint review deck", "sender": "Priya"},
+                                   blocking=True)
+    assert aioclient_mock.mock_calls[-1][2] == {"source": "outlook", "emails": [
+        {"id": "AAMk1", "subject": "Sprint review deck", "sender": "Priya", "flagged": True}]}

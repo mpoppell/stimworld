@@ -66,6 +66,19 @@ A stream linked to a Home Assistant to-do list stays in step with it both ways: 
 
 The shopping list can't hold notes or due dates, so those stay in Stimworld.
 
+## Email
+
+**Gmail.** Star an email and it becomes a task. Tick the task off and the email is unstarred and archived; restore the task and it's starred again. Delete or archive the task and the email is just unstarred. Unstar in Gmail and the task comes off your lists. Only the subject, sender, date and a link are read, never the email itself.
+
+To set it up:
+
+1. Turn on 2-Step Verification for your Google account, then create an app password: Google account → Security → 2-Step Verification → App passwords. Call it Stimworld.
+2. Check IMAP is on: Gmail → Settings → See all settings → Forwarding and POP/IMAP → Enable IMAP.
+3. In Home Assistant: Settings → Apps → Stimworld → Configuration. Fill in **gmail_address** and **gmail_app_password**, save, and restart Stimworld.
+4. In Stimworld's Settings → Email, choose the stream starred email goes to, and whether completing a task archives the email.
+
+**Outlook.** Flagged Outlook emails can be sent in with the `stimworld.import_email` action: `id` (the email's id, so it's never added twice), `subject`, `sender`, `received`, `link` and `flagged` (false takes the task off your lists).
+
 ## In Home Assistant
 
 | Entity | What it is |
@@ -81,7 +94,7 @@ The shopping list can't hold notes or due dates, so those stay in Stimworld.
 
 Assist can use the to-do lists: "Add call the plumber to Home tasks". Give them shorter aliases in the entity settings if you like.
 
-Actions: `stimworld.add_task`, `stimworld.set_context` and `stimworld.timer`. Events: `stimworld_timer` (every timer change; `type` is `phase_end`, `started`, `stopped` and so on) and `stimworld_context` (when the context changes).
+Actions: `stimworld.add_task`, `stimworld.set_context`, `stimworld.timer` and `stimworld.import_email`. Events: `stimworld_timer` (every timer change; `type` is `phase_end`, `started`, `stopped` and so on) and `stimworld_context` (when the context changes).
 
 For example, dim the study lights when a break starts:
 

@@ -58,5 +58,8 @@ class StimworldApi:
     async def item(self, item_id: int, action: str, **fields: Any) -> dict:
         return await self._request("POST", "item", {"id": item_id, "action": action, **fields})
 
+    async def import_email(self, emails: list[dict], source: str = "outlook") -> dict:
+        return await self._request("POST", "email", {"source": source, "emails": emails})
+
     async def timer(self, action: str, **fields: Any) -> dict:
         return await self._request("POST", "timer", {"action": action, **{k: v for k, v in fields.items() if v is not None}})
