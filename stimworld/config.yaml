@@ -1,0 +1,27 @@
+name: Stimworld
+version: "0.1.0"
+slug: stimworld
+image: ghcr.io/mpoppell/{arch}-stimworld
+description: Home and work tasks in one place, with a Home / Work / Both switch, a pomodoro timer and your Home Assistant to-do lists.
+url: https://github.com/mpoppell/stimworld
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:orbit
+panel_title: Stimworld
+homeassistant_api: true
+# To install the companion integration (entities, to-do lists and actions) into
+# Home Assistant's custom_components folder. Nothing else in the config folder is touched.
+map:
+  - type: homeassistant_config
+    read_only: false
+backup: hot
+options:
+  log_level: info
+schema:
+  log_level: list(debug|info|warning|error)

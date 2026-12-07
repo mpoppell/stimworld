@@ -1,0 +1,62 @@
+"""Talks to the Stimworld app over Home Assistant's internal network."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import aiohttp
+
+from .const import ADDON_FILE
+
+
+class StimworldError(Exception):
+    """The app couldn't be reached or said no."""
+
+
+def read_connection(folder: Path) -> dict[str, str] | None:
+    """The address and key the app wrote next to this integration."""
+    try:
+        data = json.loads((folder / ADDON_FILE).read_text())
+    except (OSError, ValueError):
+        return None
+    if isinstance(data, dict) and data.get("url") and data.get("token"):
+        return {"url": str(data["url"]).rstrip("/"), "token": str(data["token"])}
+    return None
+
+
+class StimworldApi:
+    def __init__(self, session: aiohttp.ClientSession, url: str, token: str) -> None:
+        self._session = session
+        self._url = url.rstrip("/")
+        self._token = token
+
+    async def _request(self, method: str, path: str, body: dict | None = None) -> Any:
+        try:
+            async with self._session.request(
+                method, f"{self._url}/api/integration/{path}", json=body,
+                headers={"Authorization": f"Bearer {self._token}"}, timeout=aiohttp.ClientTimeout(total=15),
+            ) as resp:
+                data = await resp.json(content_type=None)
+                if resp.status >= 400:
+                    detail = data.get("detail") if isinstance(data, dict) else None
+                    raise StimworldError(detail or f"The Stimworld app said {resp.status}")
+                return data
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise StimworldError(f"Can't reach the Stimworld app: {err}") from err
+
+    async def overview(self) -> dict:
+        return await self._request("GET", "overview")
+
+    async def set_context(self, context: str) -> dict:
+        return await self._request("POST", "context", {"context": context})
+
+    async def add(self, title: str, **fields: Any) -> dict:
+        return await self._request("POST", "add", {"title": title, **{k: v for k, v in fields.items() if v is not None}})
+
+    async def item(self, item_id: int, action: str, **fields: Any) -> dict:
+        return await self._request("POST", "item", {"id": item_id, "action": action, **fields})
+
+    async def timer(self, action: str, **fields: Any) -> dict:
+        return await self._request("POST", "timer", {"action": action, **{k: v for k, v in fields.items() if v is not None}})

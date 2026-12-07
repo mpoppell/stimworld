@@ -1,0 +1,449 @@
+"""The running app: context, timer, reminders and to-do sync, and telling everyone about changes.
+
+Background loop (every few seconds): move the pomodoro on, send due reminders, work out the
+context. Presence and the holiday calendar are read once a minute and whenever Home Assistant
+says the person moved. To-do lists are read every five minutes, when Home Assistant says a
+list changed, and straight after a change here.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import datetime, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from . import __version__
+from .context import LABELS, auto_context, effective, in_working_hours, where
+from .db import Database
+from .ha import HomeAssistant
+from .timer import PHASE_NAMES, Timer, TimerError
+from .todo_sync import TodoSync
+from .work import Work
+
+log = logging.getLogger(__name__)
+
+TICK_SECONDS = 5
+PRESENCE_SECONDS = 60
+TODO_SECONDS = 300
+OVERRIDE_KEY = "context_override"
+UPDATED_EVENT = "stimworld_updated"
+TIMER_EVENT = "stimworld_timer"
+CONTEXT_EVENT = "stimworld_context"
+ACTION_PREFIX = "STIMWORLD_"
+
+
+def _iso(dt: datetime) -> str:
+    return dt.isoformat(timespec="seconds")
+
+
+class Engine:
+    def __init__(self, db: Database, ha: HomeAssistant, tz: ZoneInfo | None = None,
+                 panel_path: str | None = None, clock=None) -> None:
+        self.db = db
+        self.ha = ha
+        self.tz = tz or ZoneInfo("Australia/Melbourne")
+        self.panel_path = panel_path
+        self._clock = clock
+        self.work = Work(db, self.clock)
+        self.timer = Timer(db, self.clock, self.work.settings)
+        self.todo = TodoSync(db, self.work, ha, self.clock)
+        self.presence: str | None = None
+        self.holidays: dict[str, bool] = {}
+        self.last_context: str | None = None
+        self.version = 0
+        self._listeners: set[asyncio.Queue] = set()
+        self._sync_soon: set[str] = set()
+        self._sync_task: asyncio.Task | None = None
+
+    def clock(self) -> datetime:
+        if self._clock:
+            return self._clock().astimezone(self.tz)
+        return datetime.now(self.tz)
+
+    # ----- change notifications -----
+
+    def subscribe(self) -> asyncio.Queue:
+        q: asyncio.Queue = asyncio.Queue(maxsize=5)
+        self._listeners.add(q)
+        return q
+
+    def unsubscribe(self, q: asyncio.Queue) -> None:
+        self._listeners.discard(q)
+
+    async def changed(self, what: str = "state") -> None:
+        """Something changed: open screens fetch fresh state, the integration refreshes."""
+        self.version += 1
+        for q in list(self._listeners):
+            if q.full():
+                continue
+            q.put_nowait(self.version)
+        await self.ha.fire_event(UPDATED_EVENT, {"what": what, "version": self.version})
+        await self._check_context()
+
+    # ----- context -----
+
+    def holiday_today(self) -> bool:
+        return self.holidays.get(self.clock().date().isoformat(), False)
+
+    def context_info(self) -> dict:
+        settings = self.work.settings()
+        now = self.clock()
+        holiday = self.holiday_today()
+        auto = auto_context(now, settings, self.presence, holiday)
+        override = self.db.kv_get(OVERRIDE_KEY)
+        decision, keep, manual = effective(auto, override)
+        if override and keep is None:
+            self.db.kv_set(OVERRIDE_KEY, None)  # auto has moved on since the choice was made
+        return {
+            "context": decision.context, "label": LABELS[decision.context], "manual": manual,
+            "reason": decision.reason, "auto": auto.context, "auto_reason": auto.reason,
+            "where": where(self.presence, settings), "presence": self.presence,
+            "holiday": holiday, "working_hours": in_working_hours(now, settings, holiday),
+        }
+
+    async def set_context(self, choice: str) -> dict:
+        choice = (choice or "").lower()
+        if choice == "auto":
+            self.db.kv_set(OVERRIDE_KEY, None)
+        elif choice in LABELS:
+            auto = self.context_info()["auto"]
+            self.db.kv_set(OVERRIDE_KEY, {"context": choice, "auto_when_set": auto, "at": _iso(self.clock())})
+        else:
+            raise ValueError("Choose Auto, Home, Work or Both")
+        self.work.log("context", None, {"choice": choice})
+        await self.changed("context")
+        return self.context_info()
+
+    async def _check_context(self) -> None:
+        info = self.context_info()
+        if info["context"] != self.last_context:
+            previous, self.last_context = self.last_context, info["context"]
+            if previous is not None:
+                log.info("Context is now %s (%s)", info["label"], info["reason"])
+                await self.ha.fire_event(CONTEXT_EVENT, {"context": info["context"], "from": previous,
+                                                         "reason": info["reason"], "manual": info["manual"]})
+                for q in list(self._listeners):
+                    if not q.full():
+                        q.put_nowait(self.version)
+
+    async def refresh_presence(self) -> None:
+        entity = self.work.settings().get("presence_entity")
+        if entity:
+            state = await self.ha.get_state(entity)
+            if state is not None:
+                self.presence = state.get("state")
+
+    async def refresh_holiday(self) -> None:
+        cal = self.work.settings().get("holiday_calendar")
+        today = self.clock().date()
+        key = today.isoformat()
+        if not cal or key in self.holidays:
+            return
+        start = datetime.combine(today, datetime.min.time(), self.tz)
+        events = await self.ha.calendar_events(cal, _iso(start), _iso(start + timedelta(days=1)))
+        if events is None:
+            return  # try again next time
+        self.holidays = {key: any(_covers_day(e, key) for e in events)}
+
+    # ----- Home Assistant events -----
+
+    async def handle_event(self, event_type: str, data: dict) -> None:
+        if event_type == "mobile_app_notification_action":
+            await self.notification_action(str(data.get("action") or ""))
+        elif event_type == "state_changed":
+            entity = data.get("entity_id")
+            settings = self.work.settings()
+            if entity and entity == settings.get("presence_entity"):
+                new = data.get("new_state") or {}
+                self.presence = new.get("state")
+                await self._check_context()
+            elif entity and entity.startswith("todo."):
+                if any(s["todo_entity"] == entity for s in self.todo.linked_streams()):
+                    self.sync_soon(entity)
+
+    async def notification_action(self, action: str) -> None:
+        if not action.startswith(ACTION_PREFIX):
+            return
+        verb = action[len(ACTION_PREFIX):]
+        try:
+            if verb in ("START_NEXT", "START_FOCUS", "START_BREAK"):
+                await self.timer_action("next")
+            elif verb == "SKIP":
+                await self.timer_action("skip")
+            elif verb == "STOP":
+                await self.timer_action("stop")
+            elif verb.startswith("DONE_"):
+                await self.item_action(int(verb[5:]), "complete")
+            elif verb.startswith("SNOOZE_"):
+                item_id = int(verb[7:])
+                await self.item_update(item_id, {"remind_at": _iso(self.clock() + timedelta(hours=1))})
+        except (TimerError, ValueError, LookupError) as err:
+            log.info("Notification action %s: %s", action, err)
+
+    # ----- notifications -----
+
+    async def notify(self, title: str, message: str, actions: list[dict], tag: str, kind: str) -> None:
+        settings = self.work.settings()
+        if not settings.get(f"notify_{kind}", True):
+            return
+        for target in settings.get("notify_targets") or []:
+            service = target.split(".", 1)[1] if target.startswith("notify.") else target
+            data: dict[str, Any] = {"tag": tag, "channel": "Stimworld", "importance": "high", "actions": actions,
+                                    "push": {"interruption-level": "time-sensitive"}}
+            if self.panel_path:
+                data["clickAction"] = self.panel_path
+                data["url"] = self.panel_path
+            await self.ha.call_service("notify", service, {"title": title, "message": message, "data": data})
+
+    async def _timer_events(self, events: list[dict]) -> None:
+        view = self.timer.view()
+        item = None
+        if view.get("item_id"):
+            try:
+                item = self.work.item(view["item_id"])
+            except LookupError:
+                item = None
+        for ev in events:
+            await self.ha.fire_event(TIMER_EVENT, {**ev, "item_title": item["title"] if item else None})
+            if ev["type"] == "phase_end":
+                if ev["ended"] == "focus":
+                    title = "Focus round done"
+                    nxt = PHASE_NAMES[ev["next"]].lower()
+                    if ev["started"]:
+                        mins = self.timer.pomodoro_settings()[ev["next"]]
+                        message = f"Time for a {nxt}: {mins} minutes."
+                        actions = [{"action": f"{ACTION_PREFIX}SKIP", "title": "Skip break"},
+                                   {"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}]
+                    else:
+                        message = f"Start your {nxt} when you're ready."
+                        actions = [{"action": f"{ACTION_PREFIX}START_NEXT", "title": "Start break"},
+                                   {"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}]
+                else:
+                    title = "Break's over"
+                    message = (f"Back to {item['title']}." if item else "Back to it.") if ev["started"] \
+                        else "Start the next focus round when you're ready."
+                    actions = ([{"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}] if ev["started"] else
+                               [{"action": f"{ACTION_PREFIX}START_FOCUS", "title": "Start focus"},
+                                {"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}])
+                if not ev.get("skipped"):
+                    await self.notify(title, message, actions, "stimworld_timer", "pomodoro")
+            elif ev["type"] == "long_running":
+                await self.notify("Timer still running",
+                                  f"It's been going {ev['hours']:g} hours. Still on it?",
+                                  [{"action": f"{ACTION_PREFIX}STOP", "title": "Stop it"}],
+                                  "stimworld_timer", "pomodoro")
+
+    async def check_reminders(self) -> bool:
+        now = _iso(self.clock())
+        due = self.db.all("SELECT id, title FROM items WHERE status = 'open' AND remind_at IS NOT NULL "
+                          "AND remind_at <= ? AND reminded_at IS NULL", (now,))
+        for row in due:
+            self.db.run("UPDATE items SET reminded_at = ? WHERE id = ?", (now, row["id"]))
+            self.work.log("reminded", row["id"])
+            await self.notify("Reminder", row["title"],
+                              [{"action": f"{ACTION_PREFIX}DONE_{row['id']}", "title": "Done"},
+                               {"action": f"{ACTION_PREFIX}SNOOZE_{row['id']}", "title": "In an hour"}],
+                              f"stimworld_item_{row['id']}", "reminders")
+        return bool(due)
+
+    # ----- to-do sync -----
+
+    def sync_soon(self, entity: str | None = None) -> None:
+        """Sync a list (or all) shortly, once, however many changes asked for it."""
+        self._sync_soon.add(entity or "*")
+        if self._sync_task and not self._sync_task.done():
+            return
+        try:
+            self._sync_task = asyncio.get_running_loop().create_task(self._sync_later())
+        except RuntimeError:
+            pass
+
+    async def _sync_later(self) -> None:
+        await asyncio.sleep(1)
+        wanted, self._sync_soon = self._sync_soon, set()
+        try:
+            changed = False
+            for stream in self.todo.linked_streams():
+                if "*" in wanted or stream["todo_entity"] in wanted:
+                    changed = await self.todo.sync_entity(stream) or changed
+            if changed:
+                await self.changed("todo")
+        except Exception:  # noqa: BLE001
+            log.exception("To-do sync failed")
+
+    async def sync_todos(self) -> None:
+        if await self.todo.sync_all():
+            await self.changed("todo")
+
+    # ----- actions used by the screens and Home Assistant -----
+
+    async def after_item(self, item: dict, what: str = "item") -> dict:
+        if item.get("source") == "ha_todo" and item.get("todo_entity"):
+            self.sync_soon(item["todo_entity"])
+        await self.changed(what)
+        return item
+
+    async def item_create(self, data: dict) -> dict:
+        return await self.after_item(self.work.create_item(data))
+
+    async def quick_add(self, text: str, context: str | None, extra: dict | None = None) -> dict:
+        ctx = context if context in ("home", "work") else None
+        if ctx is None and self.context_info()["context"] in ("home", "work"):
+            ctx = self.context_info()["context"]
+        return await self.after_item(self.work.quick_add(text, ctx, extra))
+
+    async def item_update(self, item_id: int, data: dict) -> dict:
+        return await self.after_item(self.work.update_item(item_id, data))
+
+    async def item_markers(self, item_id: int, data: dict) -> dict:
+        return await self.after_item(self.work.set_markers(item_id, data))
+
+    async def item_action(self, item_id: int, action: str) -> dict:
+        fn = {"complete": self.work.complete, "reopen": self.work.reopen, "archive": self.work.archive,
+              "delete": self.work.delete}[action]
+        item = fn(item_id)
+        if action in ("complete", "archive", "delete"):
+            state = self.timer.state
+            if state and state.get("item_id") == item_id and state.get("mode") == "timer":
+                self.timer.stop()
+        return await self.after_item(item)
+
+    async def item_move(self, item_id: int, before: int | None, after: int | None) -> dict:
+        return await self.after_item(self.work.move(item_id, before, after), "order")
+
+    async def undo(self) -> dict:
+        result = self.work.undo()
+        await self.after_item(result["item"])
+        return result
+
+    async def timer_action(self, action: str, data: dict | None = None) -> dict:
+        data = data or {}
+        if action == "start":
+            item_id = data.get("item_id")
+            if item_id is not None:
+                self.work.item(int(item_id))  # must exist
+            ctx = self.context_info()["context"]
+            events = self.timer.start(data.get("mode") or "pomodoro", int(item_id) if item_id is not None else None,
+                                      data.get("intent"), ctx)
+        elif action == "pause":
+            events = self.timer.pause()
+        elif action == "resume":
+            events = self.timer.resume()
+        elif action == "stop":
+            events = self.timer.stop()
+        elif action == "skip":
+            events = self.timer.skip()
+        elif action == "next":
+            events = self.timer.start_next()
+        elif action == "toggle":
+            state = self.timer.state
+            if not state:
+                events = self.timer.start("pomodoro", None, None, self.context_info()["context"])
+            elif state["status"] == "running":
+                events = self.timer.pause()
+            elif state["status"] == "paused":
+                events = self.timer.resume()
+            else:
+                events = self.timer.start_next()
+        else:
+            raise TimerError("Unknown timer action")
+        await self._timer_events(events)
+        await self.changed("timer")
+        return self.timer.view()
+
+    # ----- the loop -----
+
+    async def tick(self) -> None:
+        events = self.timer.tick()
+        changed = bool(events)
+        if events:
+            await self._timer_events(events)
+        changed = await self.check_reminders() or changed
+        if changed:
+            await self.changed("tick")
+        else:
+            await self._check_context()
+
+    async def run(self) -> None:
+        last_presence = last_todo = 0.0
+        loop = asyncio.get_running_loop()
+        while True:
+            try:
+                t = loop.time()
+                if t - last_presence >= PRESENCE_SECONDS:
+                    last_presence = t
+                    await self.refresh_presence()
+                    await self.refresh_holiday()
+                if t - last_todo >= TODO_SECONDS:
+                    last_todo = t
+                    await self.sync_todos()
+                await self.tick()
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - keep going whatever one round does
+                log.exception("Background round failed")
+            await asyncio.sleep(TICK_SECONDS)
+
+    # ----- what screens and Home Assistant read -----
+
+    def state(self) -> dict:
+        now = self.clock()
+        start_of_day = _iso(datetime.combine(now.date(), datetime.min.time(), self.tz))
+        seconds = self.timer.seconds_for()
+        today_seconds = self.timer.seconds_for(since=start_of_day)
+        return {
+            "version": __version__, "change": self.version, "now": _iso(now), "today": now.date().isoformat(),
+            "context": self.context_info(), "streams": self.work.streams(include_archived=True),
+            "items": self.work.items_for_state(seconds, today_seconds), "timer": self.timer.view(now),
+            "undo": self.work.pending_undo(), "settings": self.work.settings(),
+            "todo_status": self.todo.status(), "connected": self.ha.configured,
+        }
+
+    def overview(self) -> dict:
+        """The integration's view: small, and enough for its entities and to-do lists."""
+        now = self.clock()
+        info = self.context_info()
+        start_of_day = _iso(datetime.combine(now.date(), datetime.min.time(), self.tz))
+        today_seconds = self.timer.seconds_for(since=start_of_day)
+        items = self.work.items_for_state({}, {})
+        open_items = [i for i in items if i["status"] == "open"]
+        timer = self.timer.view(now)
+        if timer.get("item_id"):
+            match = next((i for i in items if i["id"] == timer["item_id"]), None)
+            timer["item_title"] = match["title"] if match else None
+
+        def slim(i: dict) -> dict:
+            return {"id": i["id"], "title": i["title"], "description": i["description"],
+                    "due": i["due"] or i["planned_day"], "today": i["today"], "focus": i["focus"],
+                    "importance": i["importance"], "status": i["status"]}
+
+        lists = {}
+        for ctx in ("home", "work"):
+            mine = [i for i in items if ctx in i["contexts"] or not i["contexts"]]
+            lists[ctx] = {
+                "open": len([i for i in mine if i["status"] == "open"]),
+                "today": len([i for i in mine if i["today"]]),
+                "done_today": len([i for i in mine if i["status"] == "done"
+                                   and (i["completed_at"] or "") >= start_of_day]),
+                "items": [slim(i) for i in mine if i["status"] == "open"
+                          or (i["status"] == "done" and (i["completed_at"] or "") >= start_of_day)][:200],
+            }
+        return {
+            "version": __version__, "panel_path": self.panel_path, "context": info, "timer": timer,
+            "lists": lists, "focus": [slim(i) for i in open_items if i["focus"]],
+            "seconds_today": sum(today_seconds.values()),
+        }
+
+
+def _covers_day(event: dict, day: str) -> bool:
+    start = event.get("start") or {}
+    end = event.get("end") or {}
+    s = start.get("date") or (start.get("dateTime") or "")[:10] if isinstance(start, dict) else str(start)[:10]
+    e = end.get("date") or (end.get("dateTime") or "")[:10] if isinstance(end, dict) else str(end)[:10]
+    if not s:
+        return False
+    if isinstance(end, dict) and end.get("date"):
+        return s <= day < e  # all-day events end the day after
+    return s <= day <= (e or s)

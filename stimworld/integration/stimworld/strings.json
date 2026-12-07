@@ -1,0 +1,84 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Stimworld",
+        "description": "Adds the Home / Work context, timer sensors and buttons, Home and Work to-do lists, and actions for automations. Everything comes from the Stimworld app, which is already running."
+      }
+    },
+    "error": {
+      "cannot_connect": "Can't reach the Stimworld app. Check it's running, then try again."
+    },
+    "abort": {
+      "already_configured": "Stimworld is already set up.",
+      "no_app": "Install and start the Stimworld app first. It sets this up for you."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "context": {
+        "name": "Context",
+        "state": {"home": "Home", "work": "Work", "both": "Both"}
+      },
+      "timer": {
+        "name": "Timer",
+        "state": {
+          "idle": "Idle", "focus": "Focus", "short_break": "Short break", "long_break": "Long break",
+          "running": "Running", "paused": "Paused", "waiting": "Waiting to start"
+        }
+      },
+      "timer_ends": {"name": "Timer ends"},
+      "today_home": {"name": "Home tasks today"},
+      "today_work": {"name": "Work tasks today"},
+      "time_today": {"name": "Time logged today"}
+    },
+    "select": {
+      "show": {
+        "name": "Show",
+        "state": {"auto": "Auto", "home": "Home", "work": "Work", "both": "Both"}
+      }
+    },
+    "button": {
+      "start_pomodoro": {"name": "Start pomodoro"},
+      "pause_resume": {"name": "Pause or resume timer"},
+      "skip": {"name": "Skip to next phase"},
+      "stop_timer": {"name": "Stop timer"}
+    },
+    "todo": {
+      "home_tasks": {"name": "Home tasks"},
+      "work_tasks": {"name": "Work tasks"}
+    }
+  },
+  "services": {
+    "add_task": {
+      "name": "Add a task",
+      "description": "Adds a task to Stimworld. Words like #chores, ! and tomorrow in the title work the same as in the app.",
+      "fields": {
+        "title": {"name": "Title", "description": "What to do."},
+        "context": {"name": "Home or Work", "description": "Puts it in that side's default stream when no stream is given."},
+        "stream": {"name": "Stream", "description": "A stream's name, for example Homelab."},
+        "planned_day": {"name": "Planned for", "description": "The day to do it."},
+        "importance": {"name": "Importance", "description": "critical, high, normal or low."},
+        "description": {"name": "Notes", "description": "More detail."},
+        "focus": {"name": "Focus", "description": "Make it one of today's focus tasks."}
+      }
+    },
+    "set_context": {
+      "name": "Show Home, Work or Both",
+      "description": "Switches what Stimworld shows. A choice other than auto lasts until auto would next change.",
+      "fields": {
+        "context": {"name": "Show", "description": "auto, home, work or both."}
+      }
+    },
+    "timer": {
+      "name": "Timer",
+      "description": "Starts, pauses, resumes, skips or stops the timer.",
+      "fields": {
+        "action": {"name": "Action", "description": "start, pause, resume, stop, skip, next or toggle."},
+        "mode": {"name": "Kind", "description": "With start: pomodoro (default) or timer."},
+        "task": {"name": "Task", "description": "With start: a task's title or part of it, to log time against."},
+        "intent": {"name": "What you're about to do", "description": "A note kept with the time."}
+      }
+    }
+  }
+}

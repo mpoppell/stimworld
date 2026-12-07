@@ -1,0 +1,183 @@
+"""The screens' API. Every change returns the fresh state, so the screen that made it redraws
+straight away; other open screens hear about it on /api/stream."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+
+from fastapi import APIRouter, Body, Request
+from fastapi.responses import StreamingResponse
+
+from .engine import Engine
+
+
+def build_router(engine: Engine) -> APIRouter:
+    r = APIRouter(prefix="/api")
+
+    def fresh(**extra) -> dict:
+        return {**engine.state(), **extra}
+
+    @r.get("/state")
+    def state() -> dict:
+        return engine.state()
+
+    @r.get("/stream")
+    async def stream(request: Request) -> StreamingResponse:
+        """Server-sent events: 'change' whenever the state moves on. The screen then fetches /api/state."""
+        q = engine.subscribe()
+
+        async def events():
+            try:
+                yield f"event: hello\ndata: {engine.version}\n\n"
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    try:
+                        version = await asyncio.wait_for(q.get(), timeout=20)
+                        yield f"event: change\ndata: {version}\n\n"
+                    except asyncio.TimeoutError:
+                        yield ": keepalive\n\n"
+            finally:
+                engine.unsubscribe(q)
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    # ----- context -----
+
+    @r.post("/context")
+    async def set_context(payload: dict = Body(...)) -> dict:
+        await engine.set_context(str(payload.get("context") or ""))
+        return fresh()
+
+    # ----- items -----
+
+    @r.post("/items")
+    async def create(payload: dict = Body(...)) -> dict:
+        item = await engine.item_create(payload)
+        return fresh(item=item)
+
+    @r.post("/quick-add")
+    async def quick_add(payload: dict = Body(...)) -> dict:
+        extra = {k: payload.get(k) for k in ("streams", "planned_day", "focus") if payload.get(k)}
+        item = await engine.quick_add(str(payload.get("text") or ""), payload.get("context"), extra)
+        return fresh(item=item)
+
+    @r.post("/quick-add/preview")
+    def preview(payload: dict = Body(...)) -> dict:
+        return engine.work.parse_quick(str(payload.get("text") or ""), payload.get("context"))
+
+    @r.patch("/items/{item_id}")
+    async def update(item_id: int, payload: dict = Body(...)) -> dict:
+        item = await engine.item_update(item_id, payload)
+        return fresh(item=item)
+
+    @r.post("/items/{item_id}/markers")
+    async def markers(item_id: int, payload: dict = Body(...)) -> dict:
+        item = await engine.item_markers(item_id, payload)
+        return fresh(item=item)
+
+    @r.post("/items/{item_id}/{action}")
+    async def item_action(item_id: int, action: str) -> dict:
+        if action not in ("complete", "reopen", "archive", "delete"):
+            from .work import ValidationError
+            raise ValidationError("Unknown action")
+        item = await engine.item_action(item_id, action)
+        return fresh(item=item)
+
+    @r.post("/order")
+    async def order(payload: dict = Body(...)) -> dict:
+        item = await engine.item_move(int(payload["item_id"]), payload.get("before_id"), payload.get("after_id"))
+        return fresh(item=item)
+
+    @r.post("/undo")
+    async def undo() -> dict:
+        result = await engine.undo()
+        return fresh(message=f"Undone: {result['label']}")
+
+    @r.get("/archive")
+    def archive() -> list[dict]:
+        return engine.work.archived()
+
+    @r.get("/activity")
+    def activity() -> list[dict]:
+        return engine.work.activity(200)
+
+    # ----- timer -----
+
+    @r.post("/timer/{action}")
+    async def timer(action: str, payload: dict | None = Body(None)) -> dict:
+        await engine.timer_action(action, payload or {})
+        return fresh()
+
+    # ----- streams and settings -----
+
+    @r.post("/streams")
+    async def stream_create(payload: dict = Body(...)) -> dict:
+        engine.work.create_stream(payload)
+        await engine.changed("streams")
+        engine.sync_soon()
+        return fresh()
+
+    @r.patch("/streams/{stream_id}")
+    async def stream_update(stream_id: int, payload: dict = Body(...)) -> dict:
+        engine.work.update_stream(stream_id, payload)
+        await engine.changed("streams")
+        if "todo_entity" in payload:
+            engine.sync_soon()
+        return fresh()
+
+    @r.post("/streams/order")
+    async def stream_order(payload: dict = Body(...)) -> dict:
+        engine.work.order_streams([int(i) for i in payload.get("ids") or []])
+        await engine.changed("streams")
+        return fresh()
+
+    @r.patch("/settings")
+    async def settings(payload: dict = Body(...)) -> dict:
+        engine.work.update_settings(payload)
+        engine.holidays = {}
+        await engine.refresh_presence()
+        await engine.refresh_holiday()
+        await engine.changed("settings")
+        return fresh()
+
+    @r.post("/notify-test")
+    async def notify_test() -> dict:
+        if not engine.work.settings().get("notify_targets"):
+            from .work import ValidationError
+            raise ValidationError("Choose a phone to send to first")
+        await engine.notify("Stimworld", "Notifications are working. Pomodoro and reminder alerts will look like this.",
+                            [], "stimworld_test", "test")
+        return fresh()
+
+    @r.post("/sync")
+    async def sync() -> dict:
+        await engine.sync_todos()
+        await engine.refresh_presence()
+        return fresh()
+
+    @r.get("/ha/options")
+    async def ha_options() -> dict:
+        """Choices for Settings: to-do lists, notify services, people and calendars in Home Assistant."""
+        states = await engine.ha.get_states()
+        services = await engine.ha.get_services()
+        notify = []
+        for domain in services:
+            if domain.get("domain") == "notify":
+                notify = sorted(f"notify.{name}" for name in (domain.get("services") or {})
+                                if name not in ("send_message", "persistent_notification"))
+        def pick(prefix: str) -> list[dict]:
+            return sorted(({"entity_id": s["entity_id"],
+                            "name": (s.get("attributes") or {}).get("friendly_name") or s["entity_id"]}
+                           for s in states if s["entity_id"].startswith(prefix)), key=lambda x: x["name"].lower())
+        zones = pick("zone.")
+        return {"todo": pick("todo."), "notify": notify, "person": pick("person.") + pick("device_tracker."),
+                "calendar": pick("calendar."), "zones": [z["name"] for z in zones]}
+
+    return r
+
+
+def dumps(data) -> str:
+    return json.dumps(data, separators=(",", ":"))

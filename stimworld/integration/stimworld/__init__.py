@@ -1,0 +1,116 @@
+"""Stimworld: entities, to-do lists and actions for the Stimworld app.
+
+The app holds the tasks, the Home / Work context and the timer. This integration shows them in
+Home Assistant: a context sensor and select, timer sensors and buttons, a Home and a Work to-do
+list (so Assist can add and tick off tasks), and actions for automations and scripts.
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import voluptuous as vol
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
+
+from .api import StimworldApi, StimworldError, read_connection
+from .const import CONTEXT_OPTIONS, DOMAIN, UPDATED_EVENT
+from .coordinator import StimworldCoordinator
+
+_LOGGER = logging.getLogger(__name__)
+PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SENSOR, Platform.TODO]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+HERE = Path(__file__).parent
+
+type StimworldConfigEntry = ConfigEntry[StimworldCoordinator]
+
+ADD_TASK_SCHEMA = vol.Schema({
+    vol.Required("title"): cv.string,
+    vol.Optional("context"): vol.In(["home", "work"]),
+    vol.Optional("stream"): cv.string,
+    vol.Optional("planned_day"): cv.date,
+    vol.Optional("importance"): vol.In(["critical", "high", "normal", "low"]),
+    vol.Optional("description"): cv.string,
+    vol.Optional("focus"): cv.boolean,
+})
+CONTEXT_SCHEMA = vol.Schema({vol.Required("context"): vol.In(CONTEXT_OPTIONS)})
+TIMER_SCHEMA = vol.Schema({
+    vol.Required("action"): vol.In(["start", "pause", "resume", "stop", "skip", "next", "toggle"]),
+    vol.Optional("mode"): vol.In(["pomodoro", "timer"]),
+    vol.Optional("task"): cv.string,
+    vol.Optional("intent"): cv.string,
+})
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """The actions, set up once."""
+
+    def coordinator() -> StimworldCoordinator:
+        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+        if not entries:
+            raise ServiceValidationError("Stimworld isn't set up")
+        return entries[0].runtime_data
+
+    async def add_task(call: ServiceCall) -> ServiceResponse:
+        coord = coordinator()
+        day = call.data.get("planned_day")
+        try:
+            fresh = await coord.api.add(
+                call.data["title"], context=call.data.get("context"), stream=call.data.get("stream"),
+                planned_day=day.isoformat() if day else None, importance=call.data.get("importance"),
+                description=call.data.get("description"), focus=call.data.get("focus"))
+        except StimworldError as err:
+            raise HomeAssistantError(str(err)) from err
+        coord.take(fresh)
+        item = fresh.get("item") or {}
+        return {"id": item.get("id"), "title": item.get("title"), "contexts": item.get("contexts", [])}
+
+    async def set_context(call: ServiceCall) -> None:
+        coord = coordinator()
+        try:
+            coord.take(await coord.api.set_context(call.data["context"]))
+        except StimworldError as err:
+            raise HomeAssistantError(str(err)) from err
+
+    async def timer(call: ServiceCall) -> None:
+        coord = coordinator()
+        try:
+            coord.take(await coord.api.timer(call.data["action"], mode=call.data.get("mode"),
+                                              item=call.data.get("task"), intent=call.data.get("intent")))
+        except StimworldError as err:
+            raise HomeAssistantError(str(err)) from err
+
+    hass.services.async_register(DOMAIN, "add_task", add_task, schema=ADD_TASK_SCHEMA,
+                                 supports_response=SupportsResponse.OPTIONAL)
+    hass.services.async_register(DOMAIN, "set_context", set_context, schema=CONTEXT_SCHEMA)
+    hass.services.async_register(DOMAIN, "timer", timer, schema=TIMER_SCHEMA)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: StimworldConfigEntry) -> bool:
+    # The app may have moved or changed its key; it always writes the current ones next to us.
+    latest = await hass.async_add_executor_job(read_connection, HERE)
+    if latest and latest != {"url": entry.data.get("url"), "token": entry.data.get("token")}:
+        hass.config_entries.async_update_entry(entry, data={**entry.data, **latest})
+    api = StimworldApi(async_get_clientsession(hass), entry.data["url"], entry.data["token"])
+    coordinator = StimworldCoordinator(hass, entry, api)
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = coordinator
+
+    async def on_update(_event) -> None:
+        await coordinator.async_request_refresh()
+
+    entry.async_on_unload(hass.bus.async_listen(UPDATED_EVENT, on_update))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: StimworldConfigEntry) -> bool:
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

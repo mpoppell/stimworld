@@ -1,0 +1,102 @@
+# Stimworld
+
+Home and work tasks in one place, with a Home / Work / Both switch, a pomodoro timer and your Home Assistant to-do lists.
+
+## First run
+
+1. Start the app with **Show in sidebar** on, then open **Stimworld** in the sidebar.
+2. Home Assistant shows a notification once the companion integration is in place. Restart Home Assistant, then add **Stimworld** in **Settings → Devices & services**. One click; there's nothing to type.
+3. In Stimworld's **Settings**:
+   - check **Where you are comes from** (your person entity) and **Your work zone**
+   - tick your phone under **Phone notifications** and press **Send a test**
+   - check which streams are linked to which to-do lists.
+
+## Home, Work and Both
+
+The switch at the top decides what every view shows. A task belongs to Home or Work through its streams; a task in a Home stream and a Work stream shows on both sides.
+
+**Auto** works it out:
+
+| Where you are | When | Shows |
+| --- | --- | --- |
+| At your work zone | Any time | Work |
+| At home | Working hours on a working day | Both (change this under "Working from home shows") |
+| Somewhere else | Working hours on a working day | Work |
+| Anywhere but work | Evenings, weekends, public holidays | Home |
+
+Picking Home, Work or Both yourself lasts until auto would next change: choose Home at 4:30pm on a WFH day and it stays Home, and at 5pm auto agrees anyway. **Back to auto** under the switch returns straight away.
+
+## Adding tasks
+
+Type in the box under the tabs and press Enter.
+
+- `#name` puts it in a stream (part of the name is enough: `#homeproj`). Several are fine.
+- `!` makes it high importance, `!!` critical, `!low` low.
+- `today`, `tomorrow` or a weekday at the end plans it for that day.
+- Tasks added on the Today view are planned for today unless you say otherwise.
+- Without a stream, a task goes to the default stream for the side you're on. In Both, choose Home or Work beside the box.
+
+Right-click a stream, or press its **+**, to start a task in that stream.
+
+## Working with tasks
+
+Click a task to open its panel. Ctrl or Cmd + click opens its link instead.
+
+- **Focus** marks it as one of today's chosen tasks (and plans it for today). Focus clears itself overnight.
+- **In progress**, **Waiting**, **Watching** and **Ongoing** stay until you turn them off. The coloured edge of each row shows the most important one.
+- **Complete** clears the markers. **Restore** brings it and its markers back.
+- Unfinished work stays on its day and shows **Carried over ×N**, counting working days.
+- Drag rows within a stream to set the order you want to work in, or focus a row and press Alt + ↑ or ↓.
+- **Remind me on my phone at** sends a notification with **Done** and **In an hour** buttons.
+
+## Pomodoro and timer
+
+**Start pomodoro** in the top bar, or the ▶ on any task, starts 25 minutes of focus. When it ends, the break starts by itself and your phone is told. When the break ends, the next round waits for you: press **Start focus** on the phone or in the app. Every 4th break is a long one. All the lengths are in Settings.
+
+The clock icon next to Start pomodoro starts a plain timer that counts up. Only one timer runs at a time; starting another stops the first. Time is logged against the task from plain timers and focus rounds.
+
+## To-do lists
+
+A stream linked to a Home Assistant to-do list stays in step with it both ways: add, rename, tick off or delete on either side. Lists are read every five minutes and straight away when Home Assistant says one changed. If Home Assistant can't be reached, changes made here wait and are sent later.
+
+The shopping list can't hold notes or due dates, so those stay in Stimworld.
+
+## In Home Assistant
+
+| Entity | What it is |
+| --- | --- |
+| `sensor.stimworld_context` | home, work or both, with `mode`, `reason` and more as attributes |
+| `select.stimworld_show` | Auto, Home, Work or Both |
+| `sensor.stimworld_timer` | idle, focus, short_break, long_break, running, paused or waiting |
+| `sensor.stimworld_timer_ends` | when the current round or break ends |
+| `sensor.stimworld_home_tasks_today`, `..._work_tasks_today` | tasks left today |
+| `sensor.stimworld_time_logged_today` | minutes logged today |
+| `todo.stimworld_home_tasks`, `todo.stimworld_work_tasks` | the tasks, as to-do lists |
+| `button.stimworld_start_pomodoro` and friends | timer controls |
+
+Assist can use the to-do lists: "Add call the plumber to Home tasks". Give them shorter aliases in the entity settings if you like.
+
+Actions: `stimworld.add_task`, `stimworld.set_context` and `stimworld.timer`. Events: `stimworld_timer` (every timer change; `type` is `phase_end`, `started`, `stopped` and so on) and `stimworld_context` (when the context changes).
+
+For example, dim the study lights when a break starts:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: stimworld_timer
+    event_data:
+      type: phase_end
+      ended: focus
+actions:
+  - action: light.turn_on
+    target: {entity_id: light.study}
+    data: {brightness_pct: 30}
+```
+
+## Wall view
+
+**Settings → More → Open the wall view** shows the time, today's tasks and the timer in large type, for a tablet on the wall or the desk. Tap a circle to tick a task off. Esc or **Leave wall view** returns.
+
+## Keys
+
+1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, Ctrl+Z undo, Ctrl+Enter save, Esc close.

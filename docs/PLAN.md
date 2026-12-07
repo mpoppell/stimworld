@@ -1,0 +1,36 @@
+# Stimworld: decisions and roadmap
+
+Stimworld adapts the "Personal work hub with a game mode" design brief (Eden) into a Home Assistant app. This page records how the brief's open decisions were settled, where Stimworld departs from the brief, and what comes next.
+
+## Decisions (December 2026)
+
+| Brief question | Decision |
+| --- | --- |
+| Platform | A Home Assistant app (formerly add-on) on HAOS, in the sidebar through ingress, plus a companion integration that adds entities, to-do lists and actions. Same pattern as Wellbeing Tracker. |
+| Devices | Desktop through the HA sidebar; phone through the Companion app (actionable notifications); voice through Assist (the Home and Work to-do lists); a wall or desk display (wall view); remote access through HA's own remote access, since everything goes through ingress. |
+| Home and work | Every stream belongs to Home or Work. A switch shows Home, Work or Both. Auto: Work at `zone.work`; Both when at home 9 to 5 on weekdays; Work when elsewhere during those hours; Home otherwise and on days in `calendar.holidays_in_australia`. A manual choice holds until auto changes. |
+| Streams | Home: Chores, Shopping (`todo.shopping_list`), Homelab (`todo.haos_list`), Home projects, Life admin, Personal. Work: Projects, Development, Design, Support & BAU, Admin & meetings. All editable in the app. |
+| Time | A per-task timer and a pomodoro (25 / 5 / 20 after 4 rounds). No sessions, cost centres or timesheet for now. |
+| Game mode and rewards | Plain view first. Game view later, once the plain view is in daily use. |
+| Name | Stimworld. |
+
+## Where Stimworld departs from the brief
+
+- **Several streams per item.** The brief gives each item one stream. Here an item can sit in any number, with one starred as its main stream (its colour, and later its slot in the game). Its contexts come from its streams.
+- **Context** is a fourth axis next to stream, domain and task type. Domain and task type aren't built yet; context covers what they were mostly for at this stage.
+- **Focus clears overnight** rather than at the end of a session, because there are no sessions yet.
+- **Home Assistant to-do lists sync directly** (the app calls `todo.get_items` and friends), not through feed files. Feeds come in with the first outside source (see below); the to-do sync keeps the feed rules that matter: first read is a baseline, identity by uid, a change log, our changes don't bounce back.
+- **Delete** is soft for the undo window: the item is hidden at once and removed from its to-do list; Undo puts it back on the list.
+
+## Roadmap
+
+Each step is usable on its own.
+
+1. ✅ **0.1**: tasks, streams (several per task), Home / Work / Both with auto switching, Today and Streams views, task panel, undo, priority order by drag, pomodoro and timer with phone notifications, two-way to-do list sync, wall view, companion integration.
+2. **Calendars**: `calendar.wrk` on Work days and `calendar.pops` on Home days, shown as meeting lines on Today; meetings can block pomodoro starts.
+3. **HA-triggered chores**: an automation calls `stimworld.add_task` (filter due, washer finished, battery low). Add a blueprint and "repeat every N days" chores.
+4. **Week view**: the planning board from the brief, with day columns, the Week column and carry-over.
+5. **Work sources**, one at a time, through feed files (brief section 15): Jira, Asana, then Outlook flagged email and Gmail (metadata only). Each with a provider panel.
+6. **Checklists and progress notes** on tasks; a daily note.
+7. **Dashboard card** for HA dashboards: today's list and the timer, without opening the app.
+8. **Game view**, then rewards, if still wanted.
