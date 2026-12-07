@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0
+
+**Less on screen until you want it.**
+
+- **Week: Work days or All week.** The Work view starts on Monday to Friday (your work days); Home and Both on all seven. Remembered for each. A note says when tasks sit on a hidden day.
+- **Open one day.** Click a day's name on the board for that day alone: the full schedule beside its planned tasks, with this week's others to drag in. Arrows step through days; Esc goes back to the week.
+- Each day on the board shows its first three meetings, then "N more". Multi-day events (leave, blackouts) show once above the board instead of in every column.
+- **Today:** finished events fold into "N earlier", and Done today shows the latest three with "Show more".
+
 ## 0.9.0
 
 **Plan your week.**

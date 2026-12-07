@@ -701,13 +701,18 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
 .week-nav { display: flex; align-items: center; gap: 4px; }
 .icon-btn.flip .ic { transform: scaleX(-1); }
 .week-help { margin: -4px 0 0; }
-.week-board { display: grid; grid-template-columns: repeat(8, minmax(170px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+.week-board { display: grid; grid-template-columns: repeat(var(--cols, 8), minmax(170px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
 .wk-day { min-width: 0; background: var(--md-sys-color-surface-container-low); border-radius: var(--md-shape-lg); padding: 8px; display: grid; gap: 6px; align-content: start; min-height: 220px; }
 .wk-day.weekend { background: var(--md-sys-color-surface-container-lowest, var(--md-sys-color-surface)); }
 .wk-day.today { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
 .wk-day.past > header, .wk-day.past .wk-events { opacity: 0.6; }
 .wk-day.anyday { background: transparent; border: 1px dashed var(--md-sys-color-outline-variant); }
-.wk-day header { display: flex; align-items: baseline; gap: 6px; padding: 2px 4px; }
+.wk-day header, .wk-day-head { display: flex; align-items: baseline; gap: 6px; padding: 2px 4px; }
+.wk-day-head { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--md-shape-sm); padding: 4px; position: relative; }
+.wk-day-head:hover { background: var(--md-sys-color-surface-container-high); }
+.wk-day-head:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
+.wk-day-head > .ic { width: 18px; height: 18px; align-self: center; color: var(--md-sys-color-on-surface-variant); opacity: 0; transition: opacity .15s; }
+.wk-day-head:hover > .ic, .wk-day-head:focus-visible > .ic { opacity: 1; }
 .wk-day .dow { font: 500 14px/20px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
 .wk-day .dom { font: 400 22px/28px var(--md-ref-typeface); }
 .wk-day.today .dom, .wk-day.today .dow { color: var(--md-sys-color-primary); }
@@ -740,10 +745,30 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
   color: var(--md-sys-color-on-surface); font: inherit; padding: 0 8px; }
 .unplanned { max-width: 880px; }
 @media (min-width: 1180px) and (max-width: 1500px) {
-  .week-board { grid-template-columns: repeat(8, minmax(150px, 1fr)); }
+  .week-board { grid-template-columns: repeat(var(--cols, 8), minmax(150px, 1fr)); }
 }
 @media (max-width: 839px) {
   .week-board { grid-template-columns: minmax(0, 1fr); overflow: visible; }
   .wk-day { min-height: 0; }
   .wk-day.past.no-tasks:not(.today) { display: none; }  /* phones: skip the empty days already gone */
 }
+
+.wk-events li.more { padding: 0; }
+.wk-events li.more button { border: 0; background: none; color: var(--md-sys-color-primary); font: 500 12px/18px var(--md-ref-typeface); padding: 0 4px; cursor: pointer; }
+.wk-events li.more button:hover { text-decoration: underline; }
+.week-strip { margin: 0; }
+.wk-note .link, .link-btn { border: 0; background: none; padding: 0; color: var(--md-sys-color-primary); font: inherit; text-decoration: underline; cursor: pointer; }
+.week-nav .seg { margin-right: 8px; }
+/* one day */
+.day-view .week-title { align-items: center; }
+.day-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.day-side { display: grid; gap: 16px; }
+.day-tasks .list { border-radius: var(--md-shape-lg); overflow: hidden; }
+.wk-day.anyday.wide { min-height: 0; }
+.wk-day.anyday.wide .item { grid-template-columns: 4px 48px minmax(0, 1fr) auto auto; min-height: 56px; }
+@media (max-width: 1023px) { .day-grid { grid-template-columns: minmax(0, 1fr); } }
+.agenda .earlier { background: transparent; }
+.agenda .earlier button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 8px 4px 12px; cursor: pointer;
+  color: var(--md-sys-color-on-surface-variant); font: 500 13px/20px var(--md-ref-typeface); border-radius: var(--md-shape-full); }
+.agenda .earlier button:hover { background: var(--md-sys-color-surface-container); }
+.agenda .earlier .ic { width: 18px; height: 18px; }

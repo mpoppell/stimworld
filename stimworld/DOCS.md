@@ -128,7 +128,11 @@ actions:
 
 ## Week
 
-**Week**, in the navigation, is a board for planning: a column for each day, Monday to Sunday, then **Any day** for things this week without a set day. Under it, **Not planned yet** lists open tasks with no day or week.
+**Week**, in the navigation, is a board for planning: a column for each day, then **Any day** for things this week without a set day. Under it, **Not planned yet** lists open tasks with no day or week.
+
+- **Work days** or **All week**: the Work view starts on your work days (Monday to Friday); Home and Both show all seven. Your choice is remembered for each. If tasks sit on a hidden day, the board says so.
+- Click a day's name to open just that day: its whole schedule (times, places, Join) beside the tasks planned for it, with this week's other tasks to drag in. The arrows step through the days; **Week** or Esc goes back.
+- Each day on the board shows its first three meetings; open the day for the rest. Events lasting several days (leave, a blackout) show once above the board.
 
 - Drag a task onto a day to plan it, between days to move it, onto **Any day**, or down to **Not planned yet** to unplan it. **Add** under a day adds a task on that day (`#stream` and `!` work).
 - Each day shows its calendar events (all-day ones first), and a bar for how much of the working day is in meetings, so you can see which days are full.
@@ -145,5 +149,8 @@ actions:
 1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+Enter save, Esc close.
 
 ## Calendars
+
+On Today, events that have finished fold into one line ("2 earlier"); click it to see them. **Done today** shows the latest three.
+
 
 **Settings → Calendars**: choose Home, Work or Off for each Home Assistant calendar. Today's events show in the **Schedule** on Today in time order: all-day events on one line, timed events with a line at now, tasks due at a time today in their place, and a **Join** button for Teams, Meet, Zoom and Webex links. Only titles, times, locations and meeting links are read; descriptions never are.

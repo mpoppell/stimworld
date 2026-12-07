@@ -168,7 +168,7 @@ Anything else: **Settings → More → Recent activity** shows what Stimworld ha
 
 ## Using Stimworld
 
-- **Week.** Plan the week by dragging tasks onto days, with each day's meetings beside them, an **Any day** column for this week, and **Not planned yet** underneath. Keyboard: 1 Today, 2 Week, 3 Streams, 4 Settings.
+- **Week.** Plan the week by dragging tasks onto days, with each day's meetings beside them, an **Any day** column for this week, and **Not planned yet** underneath. Switch between **Work days** (the Work view's default) and **All week**, and click a day's name to open just that day with its full schedule. Keyboard: 1 Today, 2 Week, 3 Streams, 4 Settings.
 
 - **Open the original.** Tasks from Asana, Gmail, Outlook or a Home Assistant to-do list, and any task with a link, have an open button on their row (the arrow in a box). It goes straight to the task, email or list.
 

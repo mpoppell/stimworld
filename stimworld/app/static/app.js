@@ -786,15 +786,78 @@ function weekDayOf(item) {
   return null;
 }
 
-function viewWeek() {
-  const monday = ui.weekStart || mondayOf(todayIso());
+/* Work days only, or the whole week: remembered for each of Home, Work and Both. Work starts on work days. */
+function weekShowsWorkDays() {
+  const ctx = S.context.context;
+  let v = null;
+  try { v = localStorage.getItem(`sw.weekdays.${ctx}`); } catch { /* no storage */ }
+  return v ? v === "work" : ctx === "work";
+}
+function setWeekShows(v) {
+  try { localStorage.setItem(`sw.weekdays.${S.context.context}`, v); } catch { /* no storage */ }
+  render();
+}
+function isWorkDay(day) {
+  const wd = (new Date(`${day}T12:00:00`).getDay() + 6) % 7;  // Monday 0, like Home Assistant's settings
+  return (S.settings.working_days || [0, 1, 2, 3, 4]).includes(wd);
+}
+function openDay(day) { location.hash = `#/week/${day}`; }
+
+const EVENTS_SHOWN = 3;  // per day on the board; the rest are a click away
+
+function weekData(monday) {
   const days = [...Array(7)].map((_, n) => addDays(monday, n));
   const sunday = days[6];
   const items = visibleItems().filter((i) => i.status === "open");
-  const onDay = (day) => items.filter((i) => weekDayOf(i) === day);
-  const anyDay = items.filter((i) => !i.planned_day && i.planned_week === monday);
-  // not planned: no day, no week, and not due this week (those sit on their due day)
-  const notPlanned = items.filter((i) => !i.planned_day && !i.planned_week && !(weekDayOf(i) >= monday && weekDayOf(i) <= sunday));
+  return {
+    days, sunday,
+    onDay: (day) => items.filter((i) => weekDayOf(i) === day),
+    anyDay: items.filter((i) => !i.planned_day && i.planned_week === monday),
+    // not planned: no day, no week, and not due this week (those sit on their due day)
+    notPlanned: items.filter((i) => !i.planned_day && !i.planned_week && !(weekDayOf(i) >= monday && weekDayOf(i) <= sunday)),
+  };
+}
+
+function laneAnyDay(monday, tasks, opts = {}) {
+  return el("section", { class: `wk-day anyday${opts.wide ? " wide" : ""}`, "data-zone": `week:${monday}`, "aria-label": "Any day this week" },
+    el("header", {}, el("span", { class: "dow" }, "Any day this week"), el("span", { class: "count" }, tasks.length ? `${tasks.length}` : "")),
+    el("ul", { class: "list" }, tasks.map((i) => row(i, { noTimer: !opts.wide }))),
+    tasks.length ? null : el("p", { class: "empty drop-hint" }, "For this week, not a set day"));
+}
+
+function laneNotPlanned(tasks) {
+  const all = ui.showAll.unplanned;
+  const shown = all ? tasks : tasks.slice(0, UNPLANNED_LIMIT);
+  return el("section", { class: "unplanned", "data-zone": "unplanned" },
+    el("h3", { class: "section-title" }, `Not planned yet${tasks.length ? ` (${tasks.length})` : ""}`),
+    el("ul", { class: "list" }, shown.map((i) => row(i))),
+    tasks.length ? null : el("p", { class: "empty drop-hint" }, "Everything open is planned. Drag a task here to unplan it."),
+    tasks.length > UNPLANNED_LIMIT ? button("text", all ? "Show fewer" : `Show ${tasks.length - UNPLANNED_LIMIT} more`, () => { ui.showAll.unplanned = !all; render(); }) : null);
+}
+
+function addOnDay(day) {
+  if (ui.addingDay !== day) return button("text", "Add", () => { ui.addingDay = day; render(); }, { icon: "add", cls: "wk-add" });
+  const input = el("input", { class: "wk-add-input", placeholder: "Task, then Enter", "aria-label": `Add a task on ${dayName(day)}`,
+    onkeydown: async (e) => {
+      if (e.key === "Escape") { e.stopPropagation(); ui.addingDay = null; render(); }
+      if (e.key !== "Enter" || !input.value.trim()) return;
+      const text = input.value.trim();
+      input.disabled = true;
+      try { const data = await act("POST", "api/quick-add", { text, context: quickContext(), planned_day: day }); toast(`Added ${data.item.title} on ${dayName(day)}`); }
+      finally { ui.addingDay = day; render(); setTimeout(() => { const again = $(".wk-add-input"); if (again) again.focus(); }, 0); }
+    }, onblur: () => { setTimeout(() => { if (ui.addingDay === day && !(document.activeElement || {}).classList?.contains("wk-add-input")) { ui.addingDay = null; render(); } }, 150); } });
+  setTimeout(() => input.focus(), 0);
+  return input;
+}
+
+function viewWeek() {
+  if (ui.weekDay) return viewDay(ui.weekDay);
+  const monday = ui.weekStart || mondayOf(todayIso());
+  const { days, sunday, onDay, anyDay, notPlanned } = weekData(monday);
+  const workOnly = weekShowsWorkDays();
+  const shownDays = workOnly ? days.filter(isWorkDay) : days;
+  const hidden = days.filter((d) => !shownDays.includes(d));
+  const hiddenTasks = hidden.reduce((n, d) => n + onDay(d).length, 0);
   const [name, range] = weekLabel(monday);
   const ctx = S.context.context;
   const st = S.settings;
@@ -803,78 +866,94 @@ function viewWeek() {
   const head = el("div", { class: "week-head" },
     el("div", { class: "week-title" }, el("h2", {}, name || range), name ? el("span", { class: "sub" }, range) : null),
     el("div", { class: "week-nav" },
+      seg([["work", "Work days"], ["all", "All week"]], workOnly ? "work" : "all", setWeekShows, "seg-sm"),
       iconButton("chevron_right", "Previous week", () => { ui.weekStart = addDays(monday, -7); render(); }, "flip"),
       monday !== mondayOf(todayIso()) ? button("text", "This week", () => { ui.weekStart = null; render(); }) : null,
       iconButton("chevron_right", "Next week", () => { ui.weekStart = addDays(monday, 7); render(); })));
 
-  const board = el("div", { class: "week-board" });
-  for (const day of days) {
+  // events lasting days (Comms blackout, leave) show once for the week, not in every column
+  const covered = days.some(calendarCovers);
+  const seen = new Set();
+  const longOnes = [];
+  for (const day of shownDays) for (const e of eventsOn(day)) if (e.all_day && e.days > 1 && !seen.has(e.id)) { seen.add(e.id); longOnes.push(e); }
+  const strip = longOnes.length ? el("div", { class: "allday week-strip" }, el("span", { class: "muted" }, "This week"),
+    longOnes.map((e) => el("span", { class: `chip sm ev-${e.context}`, title: `${label(e.context)}: ${shortDate(e.start)} to ${shortDate(e.end)}` },
+      el("span", { class: "dot" }), e.title, el("small", {}, ` ${e.start < monday ? "until" : `${shortDate(e.start)} to`} ${shortDate(e.end)}`)))) : null;
+
+  const board = el("div", { class: "week-board", style: { "--cols": String(shownDays.length + 1) } });
+  for (const day of shownDays) {
     const d = new Date(`${day}T12:00:00`);
     const isToday = day === todayIso();
     const past = day < todayIso();
-    const weekend = d.getDay() === 0 || d.getDay() === 6;
-    const covered = calendarCovers(day);
-    const evs = covered ? eventsOn(day) : [];
-    const allDay = evs.filter((e) => e.all_day);
+    const weekend = !isWorkDay(day);
+    const evs = calendarCovers(day) ? eventsOn(day) : [];
+    const oneDay = evs.filter((e) => e.all_day && e.days <= 1);
     const timed = evs.filter((e) => !e.all_day && (ctx === "both" || e.context === ctx));
     const meetingMins = timed.reduce((n, e) => n + Math.round((new Date(e.end) - new Date(e.start)) / 60000), 0);
     const tasks = onDay(day);
-    const col = el("section", { class: `wk-day${isToday ? " today" : ""}${past ? " past" : ""}${weekend ? " weekend" : ""}${tasks.length ? "" : " no-tasks"}`, "data-zone": `day:${day}`, "aria-label": d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) },
-      el("header", {},
+    const more = timed.length - EVENTS_SHOWN;
+    const longDay = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    const col = el("section", { class: `wk-day${isToday ? " today" : ""}${past ? " past" : ""}${weekend ? " weekend" : ""}${tasks.length ? "" : " no-tasks"}`, "data-zone": `day:${day}`, "aria-label": longDay },
+      el("button", { class: "wk-day-head", type: "button", title: `Open ${longDay}`, onclick: () => openDay(day) },
         el("span", { class: "dow" }, d.toLocaleDateString(undefined, { weekday: "short" })),
         el("span", { class: "dom" }, String(d.getDate())),
         isToday ? el("span", { class: "chip sm today-chip" }, "Today") : null,
-        el("span", { class: "count" }, tasks.length ? `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}` : "")),
+        el("span", { class: "count" }, tasks.length ? `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}` : ""),
+        icon("chevron_right")),
       meetingMins ? el("div", { class: "load", title: `${mins(meetingMins)} of meetings` },
         el("span", { class: "bar", style: { width: `${Math.min(100, Math.round(meetingMins / workMins * 100))}%` } }),
-        el("small", {}, `${timed.length} ${timed.length === 1 ? "event" : "events"}, ${mins(meetingMins)}`)) : null);
-    if (allDay.length || timed.length) {
+        el("small", {}, `${timed.length} ${timed.length === 1 ? "meeting" : "meetings"}, ${mins(meetingMins)}`)) : null);
+    if (oneDay.length || timed.length) {
       col.append(el("ul", { class: "wk-events" },
-        allDay.map((e) => el("li", { class: `allday-ev ev-${e.context}`, title: `${label(e.context)}${e.days > 1 ? `: ${shortDate(e.start)} to ${shortDate(e.end)}` : ""}` }, el("span", { class: "dot" }), e.title)),
-        timed.map((e) => {
+        oneDay.map((e) => el("li", { class: `allday-ev ev-${e.context}`, title: label(e.context) }, el("span", { class: "dot" }), e.title)),
+        timed.slice(0, EVENTS_SHOWN).map((e) => {
           const ended = new Date(e.end) <= now();
           return el("li", { class: `ev-${e.context}${ended ? " ended" : ""}`, title: [e.title, e.location].filter(Boolean).join(", ") },
-            el("span", { class: "dot" }), el("b", {}, e.began ? "…" : hm(new Date(e.start))), " ", e.title,
-            e.join && !ended ? el("a", { class: "join-mini", href: e.join, target: "_blank", rel: "noopener", title: "Join", "aria-label": `Join ${e.title}` }, icon("open_in_new")) : null);
-        })));
-    } else if (!covered && Object.values(st.calendars || {}).some((v) => v !== "off")) {
-      col.append(el("p", { class: "wk-note" }, "Calendar not read for this week"));
+            el("span", { class: "dot" }), el("b", {}, e.began ? "…" : hm(new Date(e.start))), " ", e.title);
+        }),
+        more > 0 ? el("li", { class: "more" }, el("button", { type: "button", onclick: () => openDay(day) }, `${more} more`)) : null));
     }
     col.append(el("ul", { class: "list" }, tasks.map((i) => row(i, { noTimer: true, noDay: true }))));
-    if (ui.addingDay === day) {
-      const input = el("input", { class: "wk-add-input", placeholder: "Task, then Enter", "aria-label": `Add a task on ${dayName(day)}`,
-        onkeydown: async (e) => {
-          if (e.key === "Escape") { ui.addingDay = null; render(); }
-          if (e.key !== "Enter" || !input.value.trim()) return;
-          const text = input.value.trim();
-          input.disabled = true;
-          try { const data = await act("POST", "api/quick-add", { text, context: quickContext(), planned_day: day }); toast(`Added ${data.item.title} on ${dayName(day)}`); }
-          finally { ui.addingDay = day; render(); setTimeout(() => { const again = $(".wk-add-input"); if (again) again.focus(); }, 0); }
-        }, onblur: () => { setTimeout(() => { if (ui.addingDay === day && !(document.activeElement || {}).classList?.contains("wk-add-input")) { ui.addingDay = null; render(); } }, 150); } });
-      col.append(input);
-      setTimeout(() => input.focus(), 0);
-    } else if (!past) {
-      col.append(button("text", "Add", () => { ui.addingDay = day; render(); }, { icon: "add", cls: "wk-add" }));
-    }
+    if (!past) col.append(addOnDay(day));
     board.append(col);
   }
-  const any = el("section", { class: "wk-day anyday", "data-zone": `week:${monday}`, "aria-label": "Any day this week" },
-    el("header", {}, el("span", { class: "dow" }, "Any day"), el("span", { class: "count" }, anyDay.length ? `${anyDay.length}` : "")),
-    el("ul", { class: "list" }, anyDay.map((i) => row(i, { noTimer: true }))),
-    anyDay.length ? null : el("p", { class: "empty drop-hint" }, "For this week, not a set day"));
-  board.append(any);
-
-  const all = ui.showAll.unplanned;
-  const shown = all ? notPlanned : notPlanned.slice(0, UNPLANNED_LIMIT);
-  const lane = el("section", { class: "unplanned", "data-zone": "unplanned" },
-    el("h3", { class: "section-title" }, `Not planned yet${notPlanned.length ? ` (${notPlanned.length})` : ""}`),
-    el("ul", { class: "list" }, shown.map((i) => row(i))),
-    notPlanned.length ? null : el("p", { class: "empty drop-hint" }, "Everything open is planned. Drag a task here to unplan it."),
-    notPlanned.length > UNPLANNED_LIMIT ? button("text", all ? "Show fewer" : `Show ${notPlanned.length - UNPLANNED_LIMIT} more`, () => { ui.showAll.unplanned = !all; render(); }) : null);
+  board.append(laneAnyDay(monday, anyDay));
 
   return el("div", { class: "week" }, head,
-    el("p", { class: "muted week-help" }, "Drag tasks onto a day to plan them, between days to move them, or back down to unplan them."),
-    board, lane);
+    el("p", { class: "muted week-help" }, "Drag tasks onto a day to plan them, or back down to unplan them. Open a day for its full schedule."),
+    strip,
+    !covered && Object.values(st.calendars || {}).some((v) => v !== "off") ? el("p", { class: "wk-note" }, "Calendars are read for this week and next only.") : null,
+    hiddenTasks ? el("p", { class: "wk-note" }, `${hiddenTasks} ${hiddenTasks === 1 ? "task" : "tasks"} on ${hidden.filter((d) => onDay(d).length).map((d) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" })).join(" and ")}. `,
+      el("button", { type: "button", class: "link-btn", onclick: () => setWeekShows("all") }, "Show all week")) : null,
+    board, laneNotPlanned(notPlanned));
+}
+
+/* One day: its whole schedule beside the tasks planned for it, with this week's other tasks to drag in. */
+function viewDay(day) {
+  const monday = mondayOf(day);
+  const { onDay, anyDay, notPlanned } = weekData(monday);
+  const d = new Date(`${day}T12:00:00`);
+  const tasks = onDay(day);
+  const step = (n) => { let next = addDays(day, n); if (weekShowsWorkDays()) for (let k = 0; k < 7 && !isWorkDay(next); k++) next = addDays(next, n); return next; };
+  const head = el("div", { class: "week-head" },
+    el("div", { class: "week-title" },
+      button("text", "Week", () => { location.hash = "#/week"; }, { icon: "arrow_back" }),
+      el("h2", {}, d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })),
+      day === todayIso() ? el("span", { class: "chip sm today-chip" }, "Today")
+        : ["Tomorrow", "Yesterday"].includes(dayName(day)) ? el("span", { class: "sub" }, dayName(day)) : null),
+    el("div", { class: "week-nav" },
+      iconButton("chevron_right", "Previous day", () => openDay(step(-1)), "flip"),
+      day !== todayIso() ? button("text", "Today", () => openDay(todayIso())) : null,
+      iconButton("chevron_right", "Next day", () => openDay(step(1)))));
+  const planned = el("section", { class: "day-tasks", "data-zone": `day:${day}`, "aria-label": `Tasks on ${dayName(day)}` },
+    el("h3", { class: "section-title" }, `Planned${tasks.length ? ` (${tasks.length})` : ""}`),
+    el("ul", { class: "list" }, tasks.map((i) => row(i, { noDay: true }))),
+    tasks.length ? null : el("p", { class: "empty drop-hint" }, "Nothing planned. Drag a task here, or add one."),
+    day >= todayIso() ? addOnDay(day) : null);
+  const schedule = scheduleSection(day) || el("section", { class: "schedule" }, el("h3", { class: "section-title" }, "Schedule"),
+    el("p", { class: "empty" }, "Choose calendars in Settings → Calendars to see your events here."));
+  return el("div", { class: "week day-view" }, head,
+    el("div", { class: "day-grid" }, schedule, el("div", { class: "day-side" }, planned, laneAnyDay(monday, anyDay, { wide: true }), laneNotPlanned(notPlanned))));
 }
 
 /* ----- Schedule: today's calendar events, in time order, with a line at now ----- */
@@ -902,15 +981,15 @@ function calendarCovers(day) {
   return !!(a.first && a.first <= day && day <= a.last);
 }
 
-function todaysAgenda() {
+function todaysAgenda(day = todayIso()) {
   const ctx = S.context.context;
-  const all = eventsOn(todayIso());
+  const all = eventsOn(day);
   // timed events follow Home/Work; all-day events show in every view, coloured by their side
   const events = all.filter((e) => !e.all_day && (ctx === "both" || e.context === ctx));
   // tasks due at a time today sit among the events
   const timed = S.items.filter((i) => i.status === "open" && inContext(i) && i.due && i.due.length > 10)
     .map((i) => ({ i, at: new Date(i.due) }))
-    .filter(({ at }) => !isNaN(at) && at.toLocaleDateString("en-CA") === todayIso())
+    .filter(({ at }) => !isNaN(at) && at.toLocaleDateString("en-CA") === day)
     .map(({ i, at }) => ({ task: i, title: i.title, start: at.toISOString(), end: at.toISOString(), all_day: false, context: i.contexts[0] }));
   const allDay = all.filter((e) => e.all_day);
   const list = [...events, ...timed].sort((a, b) => new Date(a.start) - new Date(b.start));
@@ -928,9 +1007,10 @@ function nextUp() {
   return `Next: ${next.title} at ${hm(new Date(next.start))}${m <= 120 ? ` (in ${mins(Math.max(m, 1))})` : ""}`;
 }
 
-function scheduleSection() {
+function scheduleSection(day = todayIso()) {
   const cals = Object.values(S.settings.calendars || {}).some((v) => v !== "off");
-  const { allDay, list } = todaysAgenda();
+  const { allDay, list } = todaysAgenda(day);
+  const isToday = day === todayIso();
   const box = el("section", { id: "schedule", class: "schedule", "aria-label": "Schedule" }, el("h3", { class: "section-title" }, "Schedule"));
   if (!cals && !list.length) return null;
   if (allDay.length) {
@@ -942,10 +1022,19 @@ function scheduleSection() {
   const ul = el("ul", { class: "agenda" });
   let nowShown = false;
   const nowLine = () => el("li", { class: "now-line", "aria-label": `Now, ${hm(t)}` }, el("span", {}, hm(t)));
+  // events already over fold into one line on today, until you ask for them
+  const over = isToday ? list.filter((e) => !e.task && new Date(e.end) <= t) : [];
+  const fold = over.length > 1 && !ui.showAll.earlier;
+  if (over.length > 1) {
+    ul.append(el("li", { class: "earlier" }, el("button", { type: "button", "aria-expanded": String(!fold),
+      onclick: () => { ui.showAll.earlier = !ui.showAll.earlier; const box = document.getElementById("schedule"); if (box) box.replaceWith(scheduleSection()); } },
+      icon(fold ? "expand_more" : "expand_less"), fold ? `${over.length} earlier` : "Hide earlier")));
+  }
   for (const e of list) {
+    if (fold && over.includes(e)) continue;
     const start = new Date(e.start);
     const end = new Date(e.end);
-    if (!nowShown && start > t) { ul.append(nowLine()); nowShown = true; }
+    if (isToday && !nowShown && start > t) { ul.append(nowLine()); nowShown = true; }
     const past = e.task ? false : end <= t;
     const current = !e.task && start <= t && end > t;
     const length = Math.round((end - start) / 60000);
@@ -961,15 +1050,16 @@ function scheduleSection() {
         onclick: (ev) => ev.stopPropagation() }, icon("open_in_new"), "Join") : el("span"));
     ul.append(li);
   }
-  if (!nowShown && list.length) ul.append(nowLine());
+  if (isToday && !nowShown && list.length) ul.append(nowLine());
   if (list.length) box.append(ul);
-  else box.append(el("p", { class: "empty" }, allDay.length ? "No meetings today." : "Nothing on your calendars today."));
+  else if (!calendarCovers(day) && cals) box.append(el("p", { class: "empty" }, "Calendars are read for this week and next only."));
+  else box.append(el("p", { class: "empty" }, allDay.length ? `No meetings ${isToday ? "today" : "this day"}.` : `Nothing on your calendars ${isToday ? "today" : "this day"}.`));
   return box;
 }
 
 // keep the Schedule and the line at now current without redrawing the rest
 setInterval(() => {
-  if (!S || ui.view !== "today" || ui.dragging) return;
+  if (!S || ui.dragging || !(ui.view === "today" || (ui.view === "week" && ui.weekDay === todayIso()))) return;
   const box = document.getElementById("schedule");
   const fresh = scheduleSection();
   if (box && fresh) box.replaceWith(fresh);
@@ -1014,16 +1104,21 @@ function viewToday() {
   if (carried.length) frag.append(section("Carried over", carried, "", "carried"));
   frag.append(section(focus.length ? "Also today" : "Today", rest,
     today.length ? "Drag a task here to plan it for today." : "Nothing else planned for today. Add a task above, or drag one here.", "today"));
-  frag.append(section("Done today", done, "Drag a task here to complete it.", "done"));
+  frag.append(section("Done today", done, "Drag a task here to complete it.", "done", 3));
   frag.append(section("Coming up this week", upcoming, "Drag a task here to plan it for tomorrow.", "upcoming"));
   return frag;
 }
 
-function section(title, items, empty, zone) {
-  const box = el("section", { "data-zone": zone || null }, el("h3", { class: "section-title" }, title));
-  const list = el("ul", { class: "list" }, items.map((i) => row(i)));
+function section(title, items, empty, zone, limit = 0) {
+  const all = !limit || ui.showAll[`section:${zone}`] || items.length <= limit;
+  const shown = all ? items : items.slice(0, limit);
+  const box = el("section", { "data-zone": zone || null }, el("h3", { class: "section-title" }, limit && items.length > limit ? `${title} (${items.length})` : title));
+  const list = el("ul", { class: "list" }, shown.map((i) => row(i)));
   if (items.length || zone) box.append(list);
   if (!items.length) box.append(el("p", { class: `empty${zone ? " drop-hint" : ""}` }, empty || "Nothing here."));
+  if (limit && items.length > limit) {
+    box.append(button("text", all ? "Show fewer" : `Show ${items.length - limit} more`, () => { ui.showAll[`section:${zone}`] = !all; render(); }));
+  }
   return box;
 }
 
@@ -2093,8 +2188,10 @@ function setupCard() {
 /* ================= routing, keys, start ================= */
 
 function route() {
-  const v = (location.hash.replace(/^#\/?/, "") || "today").split("/")[0];
+  const [v, arg] = (location.hash.replace(/^#\/?/, "") || "today").split("/");
   ui.view = TITLES[v] ? v : "today";
+  ui.weekDay = ui.view === "week" && /^\d{4}-\d{2}-\d{2}$/.test(arg || "") ? arg : null;
+  if (ui.weekDay) ui.weekStart = mondayOf(ui.weekDay) === mondayOf(todayIso()) ? null : mondayOf(ui.weekDay);
   window.scrollTo({ top: 0 });
   render();
 }
@@ -2105,6 +2202,7 @@ document.addEventListener("keydown", (e) => {
     if (typing) { e.target.blur(); return; }
     if (ui.openId) { closePanel(); return; }
     if (ui.view === "display") location.hash = "#/today";
+    if (ui.view === "week" && ui.weekDay) location.hash = "#/week";
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key === "z" && !typing && S && S.undo) { e.preventDefault(); act("POST", "api/undo"); return; }
