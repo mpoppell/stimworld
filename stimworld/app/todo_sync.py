@@ -21,7 +21,7 @@ from typing import Callable
 
 from .db import Database
 from .ha import HomeAssistant
-from .work import Work
+from .work import Work, due_day
 
 log = logging.getLogger(__name__)
 
@@ -219,7 +219,7 @@ class TodoSync:
                     if row["description"] and feat & FEATURE_DESCRIPTION:
                         data["description"] = row["description"]
                     if row["due"] and feat & (FEATURE_DUE_DATE | FEATURE_DUE_DATETIME):
-                        data["due_date"] = row["due"][:10]
+                        data["due_date"] = due_day(row["due"], self.work.tz).isoformat()
                     ok = await self.ha.call_service("todo", "add_item", data)
                     if ok:
                         # stays unlinked until the next read finds its uid; don't add it twice
@@ -237,7 +237,7 @@ class TodoSync:
                 if feat & FEATURE_DESCRIPTION and (row["description"] or "") != (row["source_description"] or ""):
                     data["description"] = row["description"] or ""
                 if feat & (FEATURE_DUE_DATE | FEATURE_DUE_DATETIME) and row["due"] != row["source_due"] and row["due"]:
-                    data["due_date"] = row["due"][:10]
+                    data["due_date"] = due_day(row["due"], self.work.tz).isoformat()
                 ok = True if len(data) == 2 else await self.ha.call_service("todo", "update_item", data)
                 if ok:
                     self.db.run("UPDATE items SET source_title = ?, source_status = ?, source_description = ?, "

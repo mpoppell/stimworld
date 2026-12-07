@@ -71,6 +71,8 @@ Type in the box under the tabs and press Enter.
 - `today`, `tomorrow` or a weekday at the end plans it for that day.
 - `> name` at the end makes it a subtask of that task: `Sign the contract > solar` goes under "Solar and battery install". If no open task matches, Stimworld starts one with that name.
 - Tasks added on the Today view are planned for today unless you say otherwise.
+- **Add from unplanned**, under Today, lists tasks with no day or week yet. Use the add button on one to plan it for today.
+- Today's order: Focus, then your schedule, then the rest of today. **Coming up this week** shows tasks planned or due in the next six days.
 - Without a stream, a task goes to the default stream for the side you're on. In Both, choose Home or Work beside the box.
 
 Right-click a stream, or press its **+**, to start a task in that stream.

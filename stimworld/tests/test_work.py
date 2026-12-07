@@ -128,3 +128,18 @@ def test_streams_crud(engine):
         engine.work.update_stream(sid(engine, "chores"), {"todo_entity": "todo.garden"})
     engine.work.update_stream(s["id"], {"archived": True})
     assert all(x["id"] != s["id"] for x in engine.work.streams())
+
+
+def test_a_utc_due_time_lands_on_the_local_day(engine, clock):
+    """Asana's due_at is UTC: 22:15Z on the 7th is 9:15am on the 8th in Melbourne, so not today."""
+    from app.work import due_day
+
+    assert due_day("2026-12-07T22:15:00.000Z", clock.now.tzinfo).isoformat() == "2026-12-08"
+    assert due_day("2026-12-07", clock.now.tzinfo).isoformat() == "2026-12-07"
+    w = engine.work
+    item = w.create_item({"title": "Web WIP"})
+    w.db.run("UPDATE items SET due = ? WHERE id = ?", ("2026-12-07T22:15:00.000Z", item["id"]))
+    item = w.item(item["id"])
+    assert not item["today"] and not item["overdue"]
+    clock.set(2026, 12, 8, 8, 0)
+    assert w.item(item["id"])["today"]

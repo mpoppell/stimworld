@@ -1161,3 +1161,9 @@ body.is-dragging .day-pill:has(.drop-gap) { outline: 2px dashed var(--md-sys-col
 a.chip.state { text-decoration: none; color: inherit; }
 .item .close-app { color: var(--md-sys-color-on-surface-variant); }
 @media (max-width: 599px) { .item .acts .close-app { display: grid; } }
+
+/* Unplanned tasks, folded under Today */
+.unplanned { margin-top: 4px; }
+.unplanned > .list { margin-top: 4px; }
+.unplanned .item { background: transparent; }
+.item .add-today { color: var(--md-sys-color-primary); }

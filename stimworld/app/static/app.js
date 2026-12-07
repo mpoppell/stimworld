@@ -478,9 +478,16 @@ function renderToolbar() {
 
 /* ================= list items ================= */
 
+/* The local day something is due: a UTC time (Asana's due_at) can fall on tomorrow here. */
+function dueDay(due) {
+  if (!due) return null;
+  if (due.length <= 10) return due;
+  const t = new Date(due);
+  return Number.isNaN(t.getTime()) ? due.slice(0, 10) : t.toLocaleDateString("en-CA");
+}
 /* "Today 8am" for a due time (a dose from Wellbeing), "Friday" for a due day. */
 function dueText(due) {
-  const day = dayName(due.slice(0, 10));
+  const day = dayName(dueDay(due));
   if (due.length <= 10 || /T00:00(:00)?/.test(due)) return day;
   const t = new Date(due);
   if (Number.isNaN(t.getTime())) return day;
@@ -570,6 +577,10 @@ function row(item, opts = {}) {
   }, icon("radio_button_unchecked", "off"), icon("check_circle_fill", "on")),
   el("div", { class: "body" }, el("div", { class: "headline" }, item.title), itemMeta(item, opts)),
   el("span", { class: "acts" },
+    opts.addToday
+      ? iconButton("playlist_add", `Add ${item.title} to today`,
+        () => act("PATCH", `api/items/${item.id}`, { planned_day: todayIso() }, `Added ${item.title} to today`), "add-today")
+      : null,
     originButton(item),
     item.link_app && item.status === "open"
       ? iconButton("close", `Close ${item.title}${item.link_app === "Wellbeing" ? " (Wellbeing counts a dose as skipped)" : ""}`,
@@ -900,7 +911,7 @@ function weekLabel(monday) {
 function weekDayOf(item) {
   if (item.planned_day && item.planned_day < todayIso()) return todayIso();  // planned earlier, still open: it's today's now
   if (item.planned_day) return item.planned_day;
-  if (!item.planned_week && item.due) return item.due.length > 10 ? new Date(item.due).toLocaleDateString("en-CA") : item.due.slice(0, 10);
+  if (!item.planned_week && item.due) return dueDay(item.due);
   return null;
 }
 
@@ -1244,7 +1255,8 @@ function viewToday() {
   const focus = planned.filter((i) => i.focus);
   const rest = planned.filter((i) => !i.focus);
   const done = items.filter((i) => i.status === "done");
-  const upcoming = open.filter((i) => !i.today && i.planned_day && i.planned_day <= addDays(todayIso(), 6));
+  const weekEnd = addDays(todayIso(), 6);
+  const upcoming = open.filter((i) => !i.today && ((i.planned_day && i.planned_day <= weekEnd) || (!i.planned_day && i.due && dueDay(i.due) <= weekEnd)));
   const d = new Date(`${todayIso()}T12:00:00`);
   const counts = [`${today.length} to do`];
   const crit = today.filter((i) => i.importance === "critical").length;
@@ -1259,22 +1271,41 @@ function viewToday() {
       el("span", { class: "sub next-up", id: "next-up" }, nextUp())));
   const setup = ui.filter === "all" && !ui.search ? setupCard() : null;
   if (setup) frag.append(setup);
-  if ((ui.filter === "all" || ui.filter === "today") && !ui.search) {
-    const schedule = scheduleSection();
-    if (schedule) frag.append(schedule);
-  }
   if (ui.filter === "done") {
     frag.append(section("Completed in the last week", done, "Nothing completed in the last week yet."));
     return frag;
   }
   // Every section is a drop zone: drag a task between them to focus it, plan it or complete it.
+  // Focus comes first, above the calendar: it's what the day is for.
   frag.append(section("Focus", focus, "Drag a task here to make it one of today's focus tasks.", "focus"));
+  if ((ui.filter === "all" || ui.filter === "today") && !ui.search) {
+    const schedule = scheduleSection();
+    if (schedule) frag.append(schedule);
+  }
   if (carried.length) frag.append(section("Carried over", carried, "", "carried"));
-  frag.append(section(focus.length ? "Also today" : "Today", rest,
-    today.length ? "Drag a task here to plan it for today." : "Nothing else planned for today. Add a task above, or drag one here.", "today"));
+  const todayBox = section(focus.length ? "Also today" : "Today", rest,
+    today.length ? "Drag a task here to plan it for today." : "Nothing else planned for today. Add a task above, or pick one below.", "today");
+  const unplanned = open.filter((i) => !i.today && !i.planned_day && !i.planned_week && !upcoming.includes(i));
+  if (unplanned.length && !ui.search) todayBox.append(unplannedPicker(unplanned));
+  frag.append(todayBox);
   frag.append(section("Done today", done, "Drag a task here to complete it.", "done", 3));
   frag.append(section("Coming up this week", upcoming, "Drag a task here to plan it for tomorrow.", "upcoming"));
   return frag;
+}
+
+/* Tasks with no day or week yet, folded under Today: open it, then add one with a tap. */
+function unplannedPicker(items) {
+  const open = !!ui.showAll.unplanned;
+  const box = el("div", { class: "unplanned" },
+    button("text", open ? "Hide unplanned" : `Add from unplanned (${items.length})`,
+      () => { ui.showAll.unplanned = !open; render(); },
+      { icon: open ? "expand_less" : "playlist_add" }));
+  if (!open) return box;
+  const limit = 8;
+  const all = ui.showAll["section:unplanned"] || items.length <= limit;
+  box.append(el("ul", { class: "list" }, (all ? items : items.slice(0, limit)).map((i) => row(i, { addToday: true, noTimer: true }))));
+  if (!all) box.append(button("text", `Show ${items.length - limit} more`, () => { ui.showAll["section:unplanned"] = true; render(); }));
+  return box;
 }
 
 function section(title, items, empty, zone, limit = 0) {
@@ -3101,7 +3132,7 @@ function planSummary(p) {
 /* The tasks to fit in: planned for the day (or earlier, or in focus, or due by then) first, then the rest. */
 function planCandidates(day) {
   const open = S.items.filter((i) => i.status === "open" && inContext(i) && !(i.planned_day === day && i.planned_time));
-  const now_ = open.filter((i) => (i.planned_day && i.planned_day <= day) || i.focus || (i.due && i.due.slice(0, 10) <= day));
+  const now_ = open.filter((i) => (i.planned_day && i.planned_day <= day) || i.focus || (i.due && dueDay(i.due) <= day));
   const rest = open.filter((i) => !now_.includes(i));
   return { now_, rest };
 }

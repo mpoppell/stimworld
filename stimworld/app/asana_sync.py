@@ -32,7 +32,7 @@ from typing import Any, Callable
 
 from .asana import AsanaClient, AsanaError
 from .db import Database
-from .work import Work
+from .work import Work, due_day
 
 log = logging.getLogger(__name__)
 STATUS_KEY = "asana_status"
@@ -341,10 +341,10 @@ def reasons(task: dict, cfg: dict, today: date, now: datetime) -> list[str]:
                 why.append("recent")
         except ValueError:
             pass
-    due = task.get("due_on") or (task.get("due_at") or "")[:10]
+    due = task.get("due_on") or task.get("due_at")
     if cfg["due_days"] and due:
         try:
-            if date.fromisoformat(due) <= today + timedelta(days=cfg["due_days"]):
+            if due_day(due, now.tzinfo) <= today + timedelta(days=cfg["due_days"]):
                 why.append("due")
         except ValueError:
             pass
@@ -1009,7 +1009,7 @@ class AsanaSync:
         row = self.db.one("SELECT * FROM items WHERE id = ?", (int(item_id),))
         if not row or row["source"] != "local" or row["status"] != "open":
             return None
-        due = row["due"][:10] if row["due"] else None
+        due = due_day(row["due"], self.work.tz).isoformat() if row["due"] else None
         task = await self.client.add_subtask(parent, row["title"], row["description"] or "", due)
         self._store([task], replace=False)
         now = _iso(self.clock())

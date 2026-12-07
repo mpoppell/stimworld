@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.0
+
+- **Fixed: a task due tomorrow morning showed as today.** Asana gives due times in UTC, and the day was read before moving to your timezone, so 9:15am tomorrow in Melbourne counted as today. Due days are now always your local day, for Today, overdue, Asana's "due soon" rule and to-do lists.
+- **Focus sits above the schedule** on Today.
+- **Add from unplanned**: under Today, open the tasks with no day or week yet and add one with its add button.
+- **Coming up this week** includes tasks due this week, not only ones planned for a day.
+
 ## 0.19.0
 
 - **Calendar events link to where they can be changed**: Open in Google Calendar opens the event (or that occurrence) to edit there. Other calendars open Home Assistant's calendar. Join has its own camera icon.

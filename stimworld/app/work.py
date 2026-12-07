@@ -141,6 +141,22 @@ def _datetime(text: Any, field: str, tz) -> str | None:
     return _iso(dt)
 
 
+def due_day(due: str | None, tz) -> date | None:
+    """The local day something is due. A time with an offset (Asana's due_at is UTC) is moved to
+    this timezone first: 22:15 UTC on the 8th is 9:15am on the 9th in Melbourne."""
+    if not due:
+        return None
+    if len(due) > 10:
+        try:
+            moment = datetime.fromisoformat(due.replace("Z", "+00:00"))
+        except ValueError:
+            return date.fromisoformat(due[:10])
+        if moment.tzinfo is not None and tz is not None:
+            return moment.astimezone(tz).date()
+        return moment.date()
+    return date.fromisoformat(due)
+
+
 def working_days_between(start: date, end: date, working_days: list[int]) -> int:
     """Working days after start up to and including end."""
     if end <= start:
@@ -748,7 +764,7 @@ class Work:
             extra = json.loads(r.get("extra") or "{}")
             streams = links.get(r["id"], [])
             planned = date.fromisoformat(r["planned_day"]) if r["planned_day"] else None
-            due_day = date.fromisoformat(r["due"][:10]) if r["due"] else None
+            due_on = due_day(r["due"], self.tz)
             open_ = r["status"] == "open"
             carried = working_days_between(planned, today, working_days) if open_ and planned and planned < today else 0
             this_week = monday_of(today).isoformat()
@@ -769,9 +785,9 @@ class Work:
                 "carried": carried,
                 "today": open_ and (
                     (planned is not None and planned <= today) or r["focus_day"] == today.isoformat()
-                    or (due_day is not None and due_day <= today)
+                    or (due_on is not None and due_on <= today)
                     or (r["planned_week"] is not None and r["planned_week"] < this_week)),
-                "overdue": open_ and due_day is not None and due_day < today,
+                "overdue": open_ and due_on is not None and due_on < today,
                 "todo_entity": extra.get("todo_entity"), "syncing": bool(extra.get("push")),
                 "email_from": extra.get("from"), "email_received": extra.get("received"),
                 "source_status": extra.get("status") if r["source"] == "asana" else None,
