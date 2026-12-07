@@ -461,13 +461,32 @@ function itemMeta(item) {
   return bits.length ? el("div", { class: "meta" }, bits) : null;
 }
 
+/* Where a task came from, as a link you can open straight from the list. */
+const SOURCE_LINK = { asana: "Asana", gmail: "Gmail", outlook: "Outlook", ha_todo: "Home Assistant" };
+function originalLink(item) {
+  if (item.link && /^https?:\/\//i.test(item.link)) {
+    return { href: item.link, label: SOURCE_LINK[item.source] ? `Open in ${SOURCE_LINK[item.source]}` : "Open the link", icon: "open_in_new", target: "_blank" };
+  }
+  if (item.source === "ha_todo" && item.todo_entity) {
+    // Home Assistant's To-do page for the list it's on, in the same window (Stimworld runs inside Home Assistant)
+    return { href: `/todo?entity_id=${encodeURIComponent(item.todo_entity)}`, label: "Open the list in Home Assistant", icon: "open_in_new", target: "_top" };
+  }
+  return null;
+}
+function originButton(item) {
+  const o = originalLink(item);
+  if (!o) return null;
+  return el("a", { class: "icon-btn state origin", href: o.href, target: o.target, rel: "noopener", title: o.label, "aria-label": `${o.label}: ${item.title}`,
+    onclick: (e) => e.stopPropagation() }, icon(o.icon));
+}
+
 function row(item, opts = {}) {
   const timing = S.timer.status !== "idle" && S.timer.item_id === item.id;
   const li = el("li", {
     class: `item state${item.status === "done" ? " done" : ""}${ui.openId === item.id ? " selected" : ""}${timing ? " timing" : ""}`,
     "data-id": item.id, "data-rail": rail(item), tabindex: "0",
     onclick: (e) => {
-      if (e.target.closest("button, .handle") || li.dataset.dragged) return;
+      if (e.target.closest("button, a, .handle") || li.dataset.dragged) return;
       if ((e.ctrlKey || e.metaKey) && item.link) { window.open(item.link, "_blank", "noopener"); return; }
       openPanel(item.id);
     },
@@ -485,10 +504,12 @@ function row(item, opts = {}) {
       : act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`),
   }, icon("radio_button_unchecked", "off"), icon("check_circle_fill", "on")),
   el("div", { class: "body" }, el("div", { class: "headline" }, item.title), itemMeta(item)),
-  item.status === "open" && !opts.noTimer
-    ? iconButton(timing ? "pause" : "play_arrow", timing ? "Pause the timer" : "Start a pomodoro on this",
-      () => timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id), "go")
-    : el("span"),
+  el("span", { class: "acts" },
+    originButton(item),
+    item.status === "open" && !opts.noTimer
+      ? iconButton(timing ? "pause" : "play_arrow", timing ? "Pause the timer" : "Start a pomodoro on this",
+        () => timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id), "go")
+      : null),
   item.status === "open"
     ? el("span", { class: "handle", title: "Drag to reorder (or Alt + ↑ ↓)", "aria-hidden": "true" }, icon("drag_indicator"))
     : el("span"));
@@ -727,14 +748,16 @@ function mins(n) { return n < 60 ? `${n} min` : n % 60 ? `${Math.floor(n / 60)}h
 
 function todaysAgenda() {
   const ctx = S.context.context;
-  const events = ((S.agenda || {}).events || []).filter((e) => ctx === "both" || e.context === ctx);
+  const all = (S.agenda || {}).events || [];
+  // timed events follow Home/Work; all-day events show in every view, coloured by their side
+  const events = all.filter((e) => !e.all_day && (ctx === "both" || e.context === ctx));
   // tasks due at a time today sit among the events
   const timed = S.items.filter((i) => i.status === "open" && inContext(i) && i.due && i.due.length > 10)
     .map((i) => ({ i, at: new Date(i.due) }))
     .filter(({ at }) => !isNaN(at) && at.toLocaleDateString("en-CA") === todayIso())
     .map(({ i, at }) => ({ task: i, title: i.title, start: at.toISOString(), end: at.toISOString(), all_day: false, context: i.contexts[0] }));
-  const allDay = events.filter((e) => e.all_day);
-  const list = [...events.filter((e) => !e.all_day), ...timed].sort((a, b) => new Date(a.start) - new Date(b.start));
+  const allDay = all.filter((e) => e.all_day);
+  const list = [...events, ...timed].sort((a, b) => new Date(a.start) - new Date(b.start));
   return { allDay, list };
 }
 
@@ -756,7 +779,7 @@ function scheduleSection() {
   if (!cals && !list.length) return null;
   if (allDay.length) {
     box.append(el("div", { class: "allday" }, el("span", { class: "muted" }, "All day"),
-      allDay.map((e) => el("span", { class: `chip sm ev-${e.context}`, title: e.days > 1 ? `${shortDate(e.start)} to ${shortDate(e.end)}` : "Today" },
+      allDay.map((e) => el("span", { class: `chip sm ev-${e.context}`, title: `${label(e.context)}${e.days > 1 ? `: ${shortDate(e.start)} to ${shortDate(e.end)}` : ""}` },
         el("span", { class: "dot" }), e.title, e.days > 1 ? el("small", {}, ` until ${shortDate(e.end)}`) : null))));
   }
   const t = now();

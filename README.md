@@ -124,7 +124,7 @@ On Today, the **Schedule** shows:
 - tasks due at a time today, in their place among the events (open one by clicking it);
 - a **Join** button when an event has a Teams, Google Meet, Zoom or Webex link.
 
-Next to the date, Stimworld says what's on now or next ("Next: Activations Meeting at 6:08 pm (in 59 min)"). Calendars follow Home and Work like tasks do: Work calendars show in Work and Both.
+Next to the date, Stimworld says what's on now or next ("Next: Activations Meeting at 6:08 pm (in 59 min)"). Timed events follow Home and Work like tasks do: Work calendars show in Work and Both. All-day events show in every view, coloured Home or Work.
 
 Stimworld reads only each event's title, times, location and meeting link, every 5 minutes, and keeps them in memory. It never reads or stores descriptions (often full attendee lists).
 
@@ -167,6 +167,8 @@ Check or change it in **Settings → Home and Work**: your working days and hour
 Anything else: **Settings → More → Recent activity** shows what Stimworld has done, and the app's **Log** tab in Home Assistant shows what went wrong.
 
 ## Using Stimworld
+
+- **Open the original.** Tasks from Asana, Gmail, Outlook or a Home Assistant to-do list, and any task with a link, have an open button on their row (the arrow in a box). It goes straight to the task, email or list.
 
 Everything about day-to-day use is in [stimworld/DOCS.md](stimworld/DOCS.md), which is also the app's **Documentation** tab in Home Assistant. It covers adding tasks (`#stream`, `!`, `tomorrow`), dragging between lists, the pomodoro, the wall view, keyboard shortcuts, and the entities and actions for automations.
 

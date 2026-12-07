@@ -684,3 +684,9 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
   .agenda .ev { grid-template-columns: 58px 4px minmax(0, 1fr); padding-left: 12px; }
   .agenda .ev .join { grid-column: 3; justify-self: start; margin-top: 4px; }
 }
+
+/* the original task or email, one click from the list */
+.item .acts { display: flex; align-items: center; }
+.item .origin { color: var(--md-sys-color-primary); text-decoration: none; }
+.item .origin .ic { width: 20px; height: 20px; }
+.wall .item .acts { display: none; }

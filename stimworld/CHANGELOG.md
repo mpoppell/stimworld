@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- **Open the original from the list.** Every task from Asana, Gmail or Outlook, and any task with a link, has an open button on its row that goes straight to the task or email, with no need to open the task first. Tasks from a Home Assistant to-do list open that list in Home Assistant.
+- All-day events from every calendar show on the Schedule's All day line in every view, coloured Home or Work. Timed events still follow the Home/Work switch.
+
 ## 0.7.0
 
 **Your calendars on Today, and all of Asana if you want it.**
