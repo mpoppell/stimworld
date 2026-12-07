@@ -152,9 +152,10 @@ function toast(text, opts = {}) {
   const t = $("#toast");
   t.replaceChildren(el("span", {}, text));
   if (opts.undo) t.append(button("text", "Undo", () => { t.className = "snackbar"; act("POST", "api/undo"); }));
+  if (opts.action) t.append(button("text", opts.action[0], () => { t.className = "snackbar"; opts.action[1](); }));
   t.className = `snackbar show${opts.error ? " error" : ""}`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.className = `snackbar${opts.error ? " error" : ""}`; }, opts.error ? 7000 : opts.undo ? 6000 : 3000);
+  toastTimer = setTimeout(() => { t.className = `snackbar${opts.error ? " error" : ""}`; }, opts.error ? 7000 : opts.undo || opts.action ? 8000 : 3000);
 }
 
 function now() { return new Date(Date.now() + skew); }
@@ -450,7 +451,7 @@ function itemMeta(item, opts = {}) {
   else if (item.planned_day && item.status === "open" && item.planned_day !== todayIso() && !opts.noDay) bits.push(el("span", {}, dayName(item.planned_day)));
   if (item.overdue) bits.push(el("span", { class: "overdue" }, `Due ${dayName(item.due.slice(0, 10))}`));
   else if (item.due && item.status === "open") bits.push(el("span", {}, `Due ${dayName(item.due.slice(0, 10))}`));
-  if (item.waiting) bits.push(el("span", {}, "Waiting"));
+  if (item.waiting && !(item.connections || []).some((c) => c.kind === "depends_on" && c.status === "open")) bits.push(el("span", {}, "Waiting"));
   if (item.ongoing) bits.push(el("span", {}, "Ongoing"));
   if (ui.view !== "streams" || item.streams.length > 1) {
     for (const sid of item.streams) {
@@ -474,6 +475,8 @@ function itemMeta(item, opts = {}) {
       icon(item.source === "gmail" ? "star_fill" : "flag_fill"), item.email_from ? `From ${item.email_from}` : SOURCE_NAMES[item.source]));
     if (item.syncing) bits.push(el("span", {}, `Updating ${SOURCE_NAMES[item.source]}…`));
   }
+  const hint = connectionHint(item);
+  if (hint) bits.push(hint);
   return bits.length ? el("div", { class: "meta" }, bits) : null;
 }
 
@@ -517,7 +520,7 @@ function row(item, opts = {}) {
     type: "button", class: "check state", "aria-label": item.status === "done" ? `Restore ${item.title}` : `Complete ${item.title}`,
     onclick: () => item.status === "done"
       ? act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`)
-      : act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`),
+      : completeItem(item),
   }, icon("radio_button_unchecked", "off"), icon("check_circle_fill", "on")),
   el("div", { class: "body" }, el("div", { class: "headline" }, item.title), itemMeta(item, opts)),
   el("span", { class: "acts" },
@@ -597,6 +600,7 @@ function dragLayout() {
   const d = drag;
   d.li.style.left = `${d.lastX - d.dx}px`;
   d.li.style.top = `${d.lastY - d.dy}px`;
+  if (connectHover()) return;
   const under = zoneOf(document.elementFromPoint(d.lastX, d.lastY));
   if (under && under.list) d.zone = under;
   const list = d.zone && d.zone.list;
@@ -606,6 +610,8 @@ function dragLayout() {
     return;
   }
   const rows = [...list.children].filter((r) => r.classList.contains("item") && !r.classList.contains("done") && r !== d.li);
+  // over the middle of a task in the same list: leave the gap be, so the task stays put to hold over and connect
+  if (list === d.gap.parentElement && rows.some((r) => inMiddle(r, d.lastY))) return;
   let before = null;
   for (const r of rows) {
     const b = r.getBoundingClientRect();
@@ -617,6 +623,40 @@ function dragLayout() {
     if (firstDone) { if (d.gap.nextSibling !== firstDone) firstDone.before(d.gap); }
     else if (list.lastChild !== d.gap) list.append(d.gap);
   }
+}
+
+/* Hold a dragged task still over another task to connect them instead of moving it. */
+const CONNECT_HOLD_MS = 700;
+function inMiddle(r, y) {
+  const b = r.getBoundingClientRect();
+  return y > b.top + b.height * 0.3 && y < b.bottom - b.height * 0.3;
+}
+function connectHover() {
+  const d = drag;
+  const moved = Math.hypot(d.lastX - (d.holdX ?? -1e4), d.lastY - (d.holdY ?? -1e4));
+  if (d.connect) {
+    if (moved < 16) return true;
+    connectClear(d);
+  } else if (moved < 8) return false;
+  clearTimeout(d.holdTimer);
+  d.holdX = d.lastX;
+  d.holdY = d.lastY;
+  d.holdTimer = setTimeout(() => {
+    if (drag !== d || !d.active) return;
+    const hit = document.elementFromPoint(d.lastX, d.lastY);
+    const r = hit && hit.closest(".item[data-id]");
+    if (!r || r === d.li || !inMiddle(r, d.lastY) || !S.items.some((i) => i.id === Number(r.dataset.id))) return;
+    d.connect = r;
+    r.classList.add("connect-target");
+    d.li.classList.add("connecting");
+  }, CONNECT_HOLD_MS);
+  return false;
+}
+function connectClear(d) {
+  clearTimeout(d.holdTimer);
+  if (d.connect) d.connect.classList.remove("connect-target");
+  d.li.classList.remove("connecting");
+  d.connect = null;
 }
 
 /* Scroll the page when dragging near the top or bottom edge. */
@@ -651,6 +691,7 @@ function dragCleanup(keep) {
   window.removeEventListener("keydown", dragKey, true);
   drag = null;
   if (!d || !d.active) return d;
+  connectClear(d);
   cancelAnimationFrame(d.raf);
   d.li.removeAttribute("style");
   d.li.classList.remove("dragging");
@@ -667,6 +708,13 @@ function dragEnd(e) {
   if (!drag || e.pointerId !== drag.pointer) return;
   const d = drag;
   if (!d.active) { dragCleanup(); return; }
+  if (d.connect) {
+    const other = S.items.find((i) => i.id === Number(d.connect.dataset.id));
+    dragCleanup(false);
+    if (other) openConnectChoice(d.item, other);
+    else if (ui.renderPending) render();
+    return;
+  }
   const zone = d.zone;
   const rows = zone && zone.list ? [...zone.list.children].filter((r) => r === d.gap
     || (r.classList.contains("item") && !r.classList.contains("done") && r !== d.li)) : [];
@@ -1281,7 +1329,7 @@ function renderPanel() {
       "aria-label": SOURCE_NAMES[item.source] ? `Open in ${SOURCE_NAMES[item.source]}` : "Open link" }, icon(item.kind === "email" ? "mail" : "open_in_new")) : null,
     iconButton("close", "Close (Esc)", closePanel));
   const acts = el("div", { class: "acts" },
-    open ? button("filled", "Complete", () => act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`), { icon: "check" })
+    open ? button("filled", "Complete", () => completeItem(item), { icon: "check" })
       : button("filled", "Restore", () => act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`), { icon: "undo" }),
     open && !timing ? button("tonal", "Pomodoro", () => startTimer("pomodoro", item.id), { icon: "play_arrow" }) : null,
     open && !timing ? button("outlined", "Timer", () => startTimer("timer", item.id), { icon: "timer" }) : null,
@@ -1337,6 +1385,7 @@ function renderPanel() {
     outlined("Planned for", el("input", { type: "date", value: planned, onchange: (e) => setDraft(item, "planned_day", e.target.value || null) })),
     el("div", { class: "chips" }, dayChip("Today", todayIso()), dayChip("Tomorrow", addDays(todayIso(), 1)), planned ? chip("Clear", { onclick: () => { setDraft(item, "planned_day", null); renderPanelForce(); } }) : null)));
 
+  form.append(connectionsSection(item));
 
   if (item.source === "asana" && item.subtasks && item.subtasks.length) {
     form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Subtasks (assigned to you)"),
@@ -1442,6 +1491,7 @@ function previewQuick() {
       }
       if (p.importance && p.importance !== "normal") bits.push(smallChip(p.importance === "critical" ? "Critical" : p.importance === "high" ? "High" : "Low"));
       if (p.planned_day) bits.push(smallChip(dayName(p.planned_day)));
+      if (p.parent) bits.push(smallChip(p.parent.new ? `Subtask of a new task, ${p.parent.title}` : `Subtask of ${p.parent.title}`));
       box.replaceChildren(...bits);
     } catch { /* the preview is a nicety */ }
   }, 150);
@@ -2274,6 +2324,7 @@ function route() {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (document.querySelector("dialog[open]")) return;  // the dialog handles its own keys; Escape closes it
   const typing = e.target.matches && e.target.matches("input, textarea, select");
   if (e.key === "Escape") {
     if (typing) { e.target.blur(); return; }
@@ -2319,3 +2370,337 @@ function start() {
 }
 
 start();
+
+/* ================= connections ================= */
+/* Tasks connect four ways: a subtask of a bigger task, a dependency (it can't start until another is
+   done), leads to (a task or a calendar event it builds up to), or linked. A row shows one hint, the
+   task sheet lists them all, and the map draws the web around one task, opening outwards on click. */
+const CONN_GROUPS = [
+  ["subtask", "Subtasks", "account_tree"],
+  ["parent", "Subtask of", "account_tree"],
+  ["depends_on", "Depends on", "hourglass_top"],
+  ["blocks", "Needed before", "hourglass_top"],
+  ["leads_to", "Leads to", "arrow_forward"],
+  ["led_by", "Leading up to it", "arrow_forward"],
+  ["linked", "Linked", "link"],
+];
+const CONN_VERB = { parent: "Subtask of", leads_to: "Leads to", led_by: "Comes after", blocks: "Needed before", depends_on: "Depended on", linked: "Linked to" };
+
+function eventWhen(ev) {
+  const name = dayName(ev.start.slice(0, 10));
+  if (ev.all_day || ev.start.length <= 10) return name;
+  return `${name} ${new Date(ev.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+}
+function upcomingEvent(c) { return c.kind === "leads_to" && c.event && c.event.start.slice(0, 10) >= todayIso(); }
+
+/* The one line a row shows: what's holding it up, then subtask progress, then the event it leads to. */
+function connectionHint(item) {
+  const cs = item.connections || [];
+  if (!cs.length) return null;
+  const blockers = cs.filter((c) => c.kind === "depends_on" && c.status === "open");
+  const p = item.subtask_progress;
+  const ev = cs.filter(upcomingEvent).sort((a, b) => (a.event.start < b.event.start ? -1 : 1))[0];
+  let text, ic, used = 1;
+  if (blockers.length && item.status === "open") { text = `Depends on ${blockers[0].title}`; ic = "hourglass_top"; }
+  else if (p) { text = `${p.done} of ${p.total} subtasks`; ic = "account_tree"; used = cs.filter((c) => c.kind === "subtask").length; }
+  else if (ev) { text = `Leads to ${ev.event.title}, ${eventWhen(ev.event)}`; ic = "event"; }
+  else if (item.status === "open" && cs.some((c) => c.kind === "depends_on")) {
+    text = "Ready to start"; ic = "task_alt"; used = cs.filter((c) => c.kind === "depends_on").length;
+  } else {
+    const c = ["leads_to", "parent", "blocks", "linked", "led_by", "depends_on"].map((k) => cs.find((x) => x.kind === k)).find(Boolean) || cs[0];
+    text = `${CONN_VERB[c.kind] || "Linked to"} ${c.event ? c.event.title : c.title}`;
+    ic = c.kind === "linked" ? "link" : c.kind === "parent" ? "account_tree" : c.kind.includes("lead") ? "arrow_forward" : "hourglass_top";
+  }
+  const more = cs.length - used;
+  return el("span", { class: "conn", title: "Connections: open the task to see them all" }, icon(ic), more > 0 ? `${text}, ${more} more` : text);
+}
+
+/* Completing a task: when it's the last open subtask, offer to complete the bigger task too. */
+async function completeItem(item) {
+  await act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`);
+  const up = (item.connections || []).find((c) => c.kind === "parent");
+  const parent = up && S.items.find((i) => i.id === up.other);
+  if (parent && parent.status === "open" && parent.subtask_progress && parent.subtask_progress.done === parent.subtask_progress.total) {
+    toast(`That was the last subtask of ${parent.title}`, { action: ["Complete it", () => act("POST", `api/items/${parent.id}/complete`, undefined, `Completed ${parent.title}`)] });
+  }
+}
+
+function connectionsSection(item) {
+  const cs = item.connections || [];
+  const wrap = el("div", { class: "group conns" },
+    el("div", { class: "conns-head" }, el("span", { class: "label" }, "Connections"),
+      cs.length ? button("text", "Show the map", () => openMap(item.id), { icon: "hub" }) : null,
+      button("text", "Connect", () => openConnect(item), { icon: "add_link" })));
+  if (!cs.length) {
+    wrap.append(el("small", { class: "conn-help" }, "Add subtasks, a dependency, what it leads to, or link it to another task. You can also drag one task onto another and hold."));
+    return wrap;
+  }
+  for (const [kind, title, ic] of CONN_GROUPS) {
+    const list = cs.filter((c) => c.kind === kind);
+    if (!list.length) continue;
+    const p = item.subtask_progress;
+    wrap.append(el("div", { class: "sub" }, kind === "subtask" && p ? `${title}, ${p.done} of ${p.total} done` : title),
+      el("ul", { class: "conn-list" }, list.map((c) => connRow(c, ic))));
+    if (kind === "subtask") wrap.append(addSubtaskField(item));
+  }
+  return wrap;
+}
+function connRow(c, ic) {
+  const done = c.status === "done" || c.status === "archived";
+  const lead = c.event ? icon("event")
+    : el("button", { type: "button", class: "icon-btn state tick", "aria-label": done ? `Restore ${c.title}` : `Complete ${c.title}`,
+      onclick: () => (done ? act("POST", `api/items/${c.other}/reopen`, undefined, `Restored ${c.title}`)
+        : completeItem(S.items.find((i) => i.id === c.other) || { id: c.other, title: c.title })) },
+    icon(done ? "check_circle_fill" : "radio_button_unchecked"));
+  const name = c.event
+    ? el("span", { class: "t" }, c.event.title, el("small", {}, `${eventWhen(c.event)}${c.event.lead_days ? `, planned ${c.event.lead_days} day${c.event.lead_days > 1 ? "s" : ""} before` : ""}`))
+    : el("button", { type: "button", class: "t", title: "Open this task", onclick: () => openPanel(c.other) }, c.title,
+      c.planned_day && !done ? el("small", {}, dayName(c.planned_day)) : null);
+  return el("li", { class: done ? "done" : "", "data-kind": c.kind, title: ic === "hourglass_top" && !done && c.kind === "depends_on" ? "Waiting for this" : null }, lead, name,
+    iconButton("close", `Remove the connection to ${c.event ? c.event.title : c.title}`, () => act("DELETE", `api/links/${c.link}`, undefined, "Connection removed")));
+}
+function addSubtaskField(item) {
+  const input = el("input", { placeholder: " ", maxlength: "300",
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); addSubtask(item, input.value).then(() => { input.value = ""; }); } } });
+  return outlined("Add a subtask", input, "conn-add");
+}
+async function addSubtask(item, title) {
+  title = (title || "").trim();
+  if (!title) return;
+  const made = await api("POST", "api/items", { title, streams: item.streams, primary_stream_id: item.primary_stream_id });
+  await act("POST", "api/links", { kind: "subtask", item: made.item.id, target: item.id }, `Added ${title} as a subtask`);
+}
+
+/* ----- the Connect dialog: pick how, then which task or event ----- */
+const CONNECT_KINDS = [
+  ["subtask", "Add a subtask"], ["parent", "Subtask of"], ["dependency", "Depends on"], ["leads_to", "Leads to"], ["linked", "Linked to"],
+];
+function connectDialog() { return $("#connect"); }
+function closeConnect() { const d = connectDialog(); if (d.open) d.close(); }
+
+function openConnect(item, kind = "subtask") {
+  const dlg = connectDialog();
+  const st = { kind, q: "", lead: 1 };
+  const results = () => {
+    const live = S.items.find((i) => i.id === item.id) || item;
+    const have = new Set((live.connections || []).map((c) => c.other).filter(Boolean));
+    const q = st.q.trim().toLowerCase();
+    const tasks = S.items.filter((i) => i.status === "open" && i.id !== item.id && !have.has(i.id) && (!q || i.title.toLowerCase().includes(q)))
+      .sort((a, b) => (q ? a.title.toLowerCase().indexOf(q) - b.title.toLowerCase().indexOf(q) : 0)).slice(0, 8);
+    const events = st.kind === "leads_to" ? ((S.agenda && S.agenda.events) || [])
+      .filter((ev) => ev.start.slice(0, 10) >= todayIso() && (!q || ev.title.toLowerCase().includes(q))).slice(0, 6) : [];
+    const list = el("ul", { class: "pick-list", "aria-label": "Tasks and events" });
+    for (const ev of events) {
+      list.append(el("li", {}, el("button", { type: "button", class: "state", onclick: () => linkTo(item, st, { event: ev }) },
+        icon("event"), el("span", { class: "t" }, ev.title, el("small", {}, eventWhen(ev))))));
+    }
+    for (const t of tasks) {
+      list.append(el("li", {}, el("button", { type: "button", class: "state", onclick: () => linkTo(item, st, { target: t.id, title: t.title }) },
+        icon("radio_button_unchecked"), el("span", { class: "t" }, t.title, t.planned_day ? el("small", {}, dayName(t.planned_day)) : null))));
+    }
+    if (q && !S.items.some((i) => i.status === "open" && i.title.toLowerCase() === q)) {
+      list.append(el("li", {}, el("button", { type: "button", class: "state new", onclick: () => linkTo(item, st, { title: st.q.trim(), create: true }) },
+        icon("add"), el("span", { class: "t" }, `Add “${st.q.trim()}” as a new task`))));
+    }
+    if (!list.children.length) list.append(el("li", { class: "empty" }, q ? "Nothing matches." : "No other open tasks yet."));
+    return list;
+  };
+  const draw = () => {
+    const search = el("input", { type: "search", placeholder: " ", value: st.q,
+      oninput: (e) => { st.q = e.target.value; body.querySelector(".pick-list").replaceWith(results()); },
+      onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); const b = dlg.querySelector(".pick-list button"); if (b) b.click(); } } });
+    const body = el("div", { class: "wizard-body" },
+      el("div", { class: "chips conn-kinds", role: "group", "aria-label": "How they're connected" },
+        CONNECT_KINDS.map(([v, text]) => chip(text, { pressed: st.kind === v, onclick: () => { st.kind = v; draw(); } }))),
+      el("p", { class: "conn-explain" }, {
+        subtask: `Choose or add a task that's part of ${item.title}.`,
+        parent: `Choose the bigger task ${item.title} is part of.`,
+        dependency: `Choose what has to be done first. ${item.title} waits until it is, then your phone says it's ready.`,
+        leads_to: `Choose the event or task ${item.title} builds up to. Leading to an event plans it before the day.`,
+        linked: `Choose a task that belongs with ${item.title}.`,
+      }[st.kind]),
+      outlined(st.kind === "leads_to" ? "Search tasks and events" : "Search tasks", search),
+      st.kind === "leads_to" ? el("div", { class: "inline lead" }, el("span", {}, "Plan it"),
+        seg([[0, "On the day"], [1, "1 day"], [2, "2 days"], [7, "A week"]], st.lead, (v) => { st.lead = v; draw(); }), el("span", {}, "before an event")) : null,
+      results());
+    dlg.replaceChildren(el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, `Connect ${item.title}`), iconButton("close", "Close", closeConnect)), body);
+    setTimeout(() => { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }, 0);
+  };
+  draw();
+  if (!dlg.open) dlg.showModal();
+}
+
+/* Make the connection the dialog (or a drag) chose. pick: { target, title } a task, { event } an event,
+   or { title, create: true } a new task. */
+async function linkTo(item, st, pick) {
+  let target = pick.target;
+  let title = pick.title;
+  if (pick.create) {
+    const made = await api("POST", "api/items", { title, streams: item.streams, primary_stream_id: item.primary_stream_id });
+    target = made.item.id;
+  }
+  const body = pick.event ? { kind: "leads_to", item: item.id, event: { id: pick.event.id, title: pick.event.title, start: pick.event.start, all_day: pick.event.all_day }, lead_days: st.lead }
+    : st.kind === "subtask" ? { kind: "subtask", item: target, target: item.id }
+    : st.kind === "parent" ? { kind: "subtask", item: item.id, target }
+    : { kind: st.kind, item: item.id, target };
+  const name = pick.event ? pick.event.title : title;
+  const said = { subtask: `${name} is a subtask of ${item.title}`, parent: `${item.title} is a subtask of ${name}`,
+    dependency: `${item.title} depends on ${name}`, leads_to: `${item.title} leads to ${name}`, linked: `Linked ${item.title} and ${name}` }[st.kind];
+  await act("POST", "api/links", body, said);
+  closeConnect();
+}
+
+/* Dropping a task onto another after holding: ask how they're connected. */
+function openConnectChoice(item, other) {
+  const dlg = connectDialog();
+  const pickKind = (kind, swap) => {
+    const a = swap ? other : item;
+    const b = swap ? item : other;
+    linkTo(a, { kind, lead: 1 }, { target: b.id, title: b.title });
+  };
+  const opt = (text, ic, fn) => el("li", {}, el("button", { type: "button", class: "state", onclick: fn }, icon(ic), el("span", { class: "t" }, text)));
+  dlg.replaceChildren(
+    el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, "Connect these tasks"), iconButton("close", "Close", closeConnect)),
+    el("div", { class: "wizard-body" }, el("ul", { class: "pick-list choices" },
+      opt(`${item.title} is a subtask of ${other.title}`, "account_tree", () => pickKind("parent")),
+      opt(`${other.title} is a subtask of ${item.title}`, "account_tree", () => pickKind("parent", true)),
+      opt(`${item.title} depends on ${other.title}`, "hourglass_top", () => pickKind("dependency")),
+      opt(`${item.title} leads to ${other.title}`, "arrow_forward", () => pickKind("leads_to")),
+      opt(`Link them`, "link", () => pickKind("linked")))));
+  if (!dlg.open) dlg.showModal();
+}
+
+/* ----- the map: the web around one task ----- */
+function openMap(rootId) {
+  const dlg = connectDialog();
+  const st = { open: new Set([rootId]), selected: rootId };
+  const keyOf = (c) => (c.event ? `e:${c.event.title}|${c.event.start}` : `t:${c.other}`);
+  const info = (key) => {
+    if (key.startsWith("t:")) {
+      const id = Number(key.slice(2));
+      const it = S.items.find((i) => i.id === id);
+      return { key, id, title: it ? it.title : "", status: it ? it.status : "open", conns: it ? it.connections || [] : [], item: it };
+    }
+    const [title, start] = key.slice(2).split("|");
+    return { key, title, start, event: true, conns: [] };
+  };
+  const draw = () => {
+    // walk out from the task through the nodes that are open
+    const root = `t:${rootId}`;
+    const nodes = new Map([[root, { ...info(root), depth: 0, parent: null }]]);
+    const edges = new Map();
+    const queue = [root];
+    while (queue.length) {
+      const k = queue.shift();
+      const n = nodes.get(k);
+      if (!n.id || !st.open.has(n.id)) continue;
+      for (const c of n.conns) {
+        const ok = keyOf(c);
+        if (!nodes.has(ok)) {
+          const o = info(ok);
+          if (!o.title) o.title = c.event ? c.event.title : c.title;
+          if (!o.item && c.status) o.status = c.status;
+          nodes.set(ok, { ...o, depth: n.depth + 1, parent: k });
+          queue.push(ok);
+        }
+        // direction: subtask parent→child, dependency first→after, leads to item→target, linked either way
+        const [from, to, kind] = {
+          subtask: [k, ok, "subtask"], parent: [ok, k, "subtask"], depends_on: [ok, k, "dependency"], blocks: [k, ok, "dependency"],
+          leads_to: [k, ok, "leads_to"], led_by: [ok, k, "leads_to"], linked: [k, ok, "linked"],
+        }[c.kind];
+        edges.set(c.link, { from, to, kind });
+      }
+    }
+    // radial tree: each node shares its parent's slice of the circle among its own children
+    const kids = new Map();
+    for (const [k, n] of nodes) if (n.parent) (kids.get(n.parent) || kids.set(n.parent, []).get(n.parent)).push(k);
+    const leaves = (k) => { const ks = kids.get(k) || []; return ks.length ? ks.reduce((t, c) => t + leaves(c), 0) : 1; };
+    // wide screens spread the rings sideways; phones stack them taller so the words stay readable
+    const narrow = window.innerWidth < 600;
+    const RX = narrow ? 105 : 190, RY = narrow ? 150 : 137;
+    const place = (k, a0, a1) => {
+      const n = nodes.get(k);
+      const mid = (a0 + a1) / 2;
+      n.x = n.depth ? Math.cos(mid) * RX * n.depth : 0;
+      n.y = n.depth ? Math.sin(mid) * RY * n.depth : 0;
+      const ks = kids.get(k) || [];
+      const total = ks.reduce((t, c) => t + leaves(c), 0);
+      let a = a0;
+      for (const c of ks) { const span = (a1 - a0) * leaves(c) / total; place(c, a, a + span); a += span; }
+    };
+    place(root, -Math.PI / 2, Math.PI * 1.5);
+    const W = narrow ? 150 : 168, H = 44;
+    // nudge apart any boxes that landed on top of each other; the task in the middle stays put
+    const all = [...nodes.values()];
+    for (let pass = 0; pass < 40; pass++) {
+      let moved = false;
+      for (let i = 0; i < all.length; i++) {
+        for (let j = i + 1; j < all.length; j++) {
+          const a = all[i], b = all[j];
+          const ox = W + 12 - Math.abs(a.x - b.x), oy = H + 12 - Math.abs(a.y - b.y);
+          if (ox <= 0 || oy <= 0) continue;
+          moved = true;
+          const horiz = ox < oy;
+          const d = (horiz ? ox : oy) / (a.depth && b.depth ? 2 : 1);
+          const sign = (horiz ? b.x - a.x : b.y - a.y) >= 0 ? 1 : -1;
+          if (a.depth) { if (horiz) a.x -= sign * d; else a.y -= sign * d; }
+          if (b.depth) { if (horiz) b.x += sign * d; else b.y += sign * d; }
+        }
+      }
+      if (!moved) break;
+    }
+    const xs = [...nodes.values()].map((n) => n.x), ys = [...nodes.values()].map((n) => n.y);
+    const pad = 24;
+    const minX = Math.min(...xs) - W / 2 - pad, maxX = Math.max(...xs) + W / 2 + pad;
+    const minY = Math.min(...ys) - H / 2 - pad, maxY = Math.max(...ys) + H / 2 + pad;
+    const NS = "http://www.w3.org/2000/svg";
+    const svgEl = (tag, attrs = {}, ...kids2) => { const e = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(attrs)) if (v != null) e.setAttribute(a, v); e.append(...kids2); return e; };
+    const svg = svgEl("svg", { class: "conn-map", viewBox: `${minX} ${minY} ${maxX - minX} ${maxY - minY}`, role: "img", "aria-label": "Map of connected tasks",
+      style: `width: ${Math.round(maxX - minX)}px` });  // natural size; it shrinks to fit a narrow screen
+    svg.append(svgEl("defs", {}, svgEl("marker", { id: "map-arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" },
+      svgEl("path", { d: "M0 0L10 5L0 10z", class: "arrowhead" }))));
+    const clip = (a, b) => {  // stop the line at the edge of the box it points to
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const t = Math.min(W / 2 / Math.abs(dx || 1e-6), H / 2 / Math.abs(dy || 1e-6), 1);
+      return [b.x - dx * t, b.y - dy * t, a.x + dx * t, a.y + dy * t];
+    };
+    for (const e of edges.values()) {
+      const a = nodes.get(e.from), b = nodes.get(e.to);
+      if (!a || !b) continue;
+      const [x2, y2, x1, y1] = clip(a, b);
+      svg.append(svgEl("line", { x1, y1, x2, y2, class: `edge ${e.kind}`, "marker-end": e.kind === "dependency" || e.kind === "leads_to" ? "url(#map-arrow)" : null }));
+    }
+    for (const n of nodes.values()) {
+      const more = n.id && !st.open.has(n.id) && n.conns.some((c) => !edges.has(c.link));  // opening it would show something new
+      const g = svgEl("g", { class: `node${n.key === `t:${st.selected}` ? " sel" : ""}${n.depth === 0 ? " root" : ""}${n.event ? " event" : ""}${n.status === "done" || n.status === "archived" ? " done" : ""}`,
+        transform: `translate(${n.x} ${n.y})`, tabindex: n.id ? "0" : null, role: n.id ? "button" : null,
+        "aria-label": n.id ? `${n.title}${more ? ", has more connections" : ""}` : n.title });
+      const fit = narrow ? 19 : 22;
+      const label = n.title.length > fit ? `${n.title.slice(0, fit - 1)}…` : n.title;
+      g.append(svgEl("rect", { x: -W / 2, y: -H / 2, width: W, height: H, rx: n.event ? 22 : 12 }),
+        svgEl("text", { x: 0, y: n.event ? -2 : 5, "text-anchor": "middle" }, label));
+      if (n.event) g.append(svgEl("text", { x: 0, y: 14, "text-anchor": "middle", class: "sub" }, eventWhen({ start: n.start, all_day: n.start.length <= 10 })));
+      if (more) g.append(svgEl("circle", { cx: W / 2 - 2, cy: -H / 2 + 2, r: 9, class: "more" }), svgEl("text", { x: W / 2 - 2, y: -H / 2 + 6, "text-anchor": "middle", class: "more-t" }, "+"));
+      if (n.id) {
+        const pick = () => { st.selected = n.id; if (st.open.has(n.id) && n.depth) st.open.delete(n.id); else st.open.add(n.id); draw(); };
+        g.addEventListener("click", pick);
+        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+        const t = svgEl("title"); t.textContent = n.title; g.append(t);
+      }
+      svg.append(g);
+    }
+    const sel = nodes.get(`t:${st.selected}`);
+    const legend = el("div", { class: "map-legend" },
+      el("span", { class: "k subtask" }, "Subtask"), el("span", { class: "k dependency" }, "Dependency"),
+      el("span", { class: "k leads_to" }, "Leads to"), el("span", { class: "k linked" }, "Linked"));
+    dlg.replaceChildren(
+      el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, "Connections map"), iconButton("close", "Close", closeConnect)),
+      el("div", { class: "wizard-body map-body" }, el("p", { class: "conn-explain" }, "Tap a task to open out its own connections. Tap it again to fold them away."), el("div", { class: "map-wrap" }, svg), legend),
+      el("div", { class: "wizard-foot" }, el("span", { class: "spacer" }, sel ? sel.title : ""),
+        sel && sel.id ? button("filled", "Open the task", () => { closeConnect(); openPanel(sel.id); }) : null));
+  };
+  draw();
+  dlg.classList.add("map");
+  dlg.addEventListener("close", () => dlg.classList.remove("map"), { once: true });
+  if (!dlg.open) dlg.showModal();
+}

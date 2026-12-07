@@ -92,6 +92,7 @@ class Engine:
 
     async def changed(self, what: str = "state") -> None:
         """Something changed: open screens fetch fresh state, the integration refreshes."""
+        await self.notify_ready()
         self.version += 1
         for q in list(self._listeners):
             if q.full():
@@ -362,6 +363,28 @@ class Engine:
             await self.changed("todo")
 
     # ----- actions used by the screens and Home Assistant -----
+
+    async def notify_ready(self) -> None:
+        """Tasks whose dependencies are now all done: tell the phone they can start."""
+        for item_id in self.work.links.take_ready():
+            try:
+                item = self.work.item(item_id)
+            except LookupError:
+                continue
+            if item["status"] != "open":
+                continue
+            await self.notify("Ready to start", item["title"],
+                              [{"action": f"{ACTION_PREFIX}DONE_{item_id}", "title": "Done"}],
+                              f"stimworld_item_{item_id}", "reminders")
+
+    async def link_add(self, data: dict) -> None:
+        self.work.links.add(str(data.get("kind") or ""), data.get("item"), data.get("target"),
+                            data.get("event"), data.get("lead_days"))
+        await self.changed("item")
+
+    async def link_remove(self, link_id: int) -> None:
+        self.work.links.remove(link_id)
+        await self.changed("item")
 
     async def after_item(self, item: dict, what: str = "item") -> dict:
         if item.get("source") == "ha_todo" and item.get("todo_entity"):

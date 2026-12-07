@@ -130,6 +130,25 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX asana_parent ON asana_tasks (parent_gid);
     """,
+    # 3: connections between tasks: subtasks, dependencies, what a task leads to (a task or a
+    # calendar event), and plain links. See links.py.
+    """
+    CREATE TABLE links (
+        id             INTEGER PRIMARY KEY,
+        kind           TEXT NOT NULL,
+        item_id        INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+        target_id      INTEGER REFERENCES items(id) ON DELETE CASCADE,
+        event_key      TEXT,
+        event_title    TEXT,
+        event_start    TEXT,
+        event_all_day  INTEGER NOT NULL DEFAULT 0,
+        lead_days      INTEGER,
+        auto_waiting   INTEGER NOT NULL DEFAULT 0,
+        created_at     TEXT NOT NULL
+    );
+    CREATE INDEX links_item ON links (item_id);
+    CREATE INDEX links_target ON links (target_id);
+    """,
 ]
 
 

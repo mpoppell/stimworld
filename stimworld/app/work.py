@@ -125,8 +125,13 @@ WEEKDAYS = {"mon": 0, "monday": 0, "tue": 1, "tues": 1, "tuesday": 1, "wed": 2, 
 
 class Work:
     def __init__(self, db: Database, clock: Callable[[], datetime]) -> None:
+        from .links import Links
         self.db = db
         self.clock = clock
+        self.links = Links(self)
+
+    def _now_iso(self) -> str:
+        return _iso(self.clock())
 
     @property
     def tz(self):
@@ -273,6 +278,8 @@ class Work:
                         {**before, "now": _iso(self.clock()), "id": data["item_id"]})
             if data.get("streams") is not None:
                 self._set_streams(data["item_id"], data["streams"])
+            if current["status"] != "open" and before.get("status") == "open":
+                self.links.after_reopen(data["item_id"])  # what depends on it waits again
             self.db.run("UPDATE undo SET used = 1 WHERE id = ?", (row["id"],))
             self.log("undone", data["item_id"], {"label": row["label"]})
         return {"label": row["label"], "item": self.item(data["item_id"])}
@@ -578,6 +585,7 @@ class Work:
                 "WHERE id = :id",
                 {"now": _iso(self.clock()), "by": by, "extra": json.dumps(extra), "id": item_id})
             self.log("completed", item_id, {"by": by})
+            self.links.after_complete(item_id)
         return self.item(item_id)
 
     def reopen(self, item_id: int, by: str = "app") -> dict:
@@ -600,6 +608,7 @@ class Work:
                  "ip": before.get("in_progress", 0), "w": before.get("waiting", 0), "wa": before.get("watching", 0),
                  "o": before.get("ongoing", 0), "extra": json.dumps(extra), "now": _iso(self.clock()), "id": item_id})
             self.log("restored", item_id, {"by": by, "from": row["status"]})
+            self.links.after_reopen(item_id)
         return self.item(item_id)
 
     def archive(self, item_id: int) -> dict:
@@ -612,6 +621,7 @@ class Work:
             self.db.run("UPDATE items SET status = 'archived', extra = ?, updated_at = ? WHERE id = ?",
                         (json.dumps(extra), _iso(self.clock()), item_id))
             self.log("archived", item_id)
+            self.links.after_complete(item_id)
         return self.item(item_id)
 
     def delete(self, item_id: int) -> dict:
@@ -626,6 +636,7 @@ class Work:
             self.db.run("UPDATE items SET status = 'gone', extra = ?, updated_at = ? WHERE id = ?",
                         (json.dumps(extra), _iso(self.clock()), item_id))
             self.log("deleted", item_id)
+            self.links.after_complete(item_id)
         return self.item(item_id)
 
     def plan(self, item_id: int, day: str | None = None, week: str | None = None) -> dict:
@@ -677,6 +688,8 @@ class Work:
                 f"WHERE s.item_id IN ({marks}) ORDER BY t.context, t.sort_order", ids):
             links.setdefault(r["item_id"], []).append(r["stream_id"])
         contexts = {s["id"]: s["context"] for s in self.streams(include_archived=True)}
+        from .links import progress
+        connections = self.links.for_items(ids)
         out = []
         for r in rows:
             extra = json.loads(r.get("extra") or "{}")
@@ -712,6 +725,8 @@ class Work:
                 "source_fields": extra.get("fields") or {}, "source_projects": extra.get("projects") or [],
                 "subtasks": extra.get("subtasks") or [], "source_updated_at": r.get("source_updated_at"),
                 "seconds": (seconds or {}).get(r["id"], 0), "seconds_today": (seconds_today or {}).get(r["id"], 0),
+                "connections": connections.get(r["id"], []),
+                "subtask_progress": progress(connections.get(r["id"], [])),
             })
         return out
 
@@ -741,7 +756,12 @@ class Work:
         #name picks a stream (several allowed). ! is high, !! critical, !low low.
         A day word at the end plans it: today, tomorrow, or a weekday.
         """
-        words = str(text or "").split()
+        text = str(text or "")
+        parent = None
+        if " > " in text:  # "Sign the contract > Solar install": a subtask of that task
+            text, parent = text.rsplit(" > ", 1)
+            parent = " ".join(parent.split()) or None
+        words = text.split()
         streams: list[str] = []
         importance = None
         keep: list[str] = []
@@ -777,17 +797,41 @@ class Work:
                 keep.pop()
                 if keep and keep[-1].lower() in ("on", "by"):
                     keep.pop()
+        match = self.find_parent(parent) if parent else None
         return {"title": " ".join(keep), "streams": streams, "importance": importance,
                 "planned_day": planned.isoformat() if planned else None,
-                "context": context if context in ("home", "work") else None}
+                "context": context if context in ("home", "work") else None,
+                "parent": {"title": match["title"] if match else parent, "id": match["id"] if match else None,
+                           "new": not match} if parent else None}
+
+    def find_parent(self, name: str) -> dict | None:
+        """The open task a quick add's "> Name" means: the same title, else one starting with it, else containing it."""
+        want = " ".join(str(name or "").split()).lower()
+        if not want:
+            return None
+        rows = self.db.all("SELECT id, title FROM items WHERE status = 'open' ORDER BY updated_at DESC")
+        for test in (lambda t: t == want, lambda t: t.startswith(want), lambda t: want in t):
+            for r in rows:
+                if test(r["title"].lower()):
+                    return r
+        return None
 
     def quick_add(self, text: str, context: str | None = None, extra: dict | None = None) -> dict:
         parsed = self.parse_quick(text, context)
+        parent = parsed.pop("parent", None)
         data = {k: v for k, v in parsed.items() if v}
         for key, value in (extra or {}).items():
             if value not in (None, "", []) and not data.get(key):
                 data[key] = value
-        return self.create_item(data)
+        if parent and parent["new"]:
+            # no task by that name yet: start the bigger task too, in the same streams
+            parent["id"] = self.create_item({"title": parent["title"], "streams": data.get("streams"),
+                                             "context": data.get("context")})["id"]
+        item = self.create_item(data)
+        if parent:
+            self.links.add("subtask", item["id"], parent["id"])
+            item = self.item(item["id"])
+        return item
 
 
 def _order_key(r: dict) -> tuple:

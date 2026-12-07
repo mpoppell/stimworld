@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0
+
+**Connect tasks to each other.**
+
+- **Subtasks**, **dependencies**, **leads to** (a task or a calendar event) and **linked**. See "Connecting tasks" in the documentation.
+- A dependency marks the task Waiting until what it depends on is done, then takes the Waiting off and tells your phone it's ready to start.
+- Leading to an event plans the task before the day. Ticking off the last subtask offers to complete the bigger task.
+- Connect from the task's **Connect** button, by dragging one task onto another and holding, or by ending a quick add with `> name`.
+- Rows show one line about their connections; the task sheet lists them all; **Show the map** draws the web around a task and opens outwards as you tap.
+
 ## 0.12.0
 
 **Chores from your appliances.** (Needs a Home Assistant restart to load the integration's new action.)

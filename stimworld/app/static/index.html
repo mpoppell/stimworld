@@ -52,7 +52,7 @@
             <button type="submit" class="icon-btn trail" data-icon="arrow_upward" aria-label="Add"></button>
           </div>
           <div id="quick-preview" class="quick-preview" aria-live="polite"></div>
-          <div id="quick-help" class="sr">Use #stream, ! for high, and today, tomorrow or a weekday at the end.</div>
+          <div id="quick-help" class="sr">Use #stream, ! for high, and today, tomorrow or a weekday at the end. End with > and a task name to make it a subtask of that task.</div>
         </form>
         <div class="find">
           <label class="search"><span data-icon="search"></span><span class="sr">Search</span>
@@ -81,6 +81,7 @@
   <aside id="panel" class="sheet" aria-label="Task" hidden></aside>
   <div id="scrim" class="scrim" hidden></div>
   <dialog id="wizard" class="wizard" aria-labelledby="wizard-title"></dialog>
+  <dialog id="connect" class="wizard connect" aria-labelledby="connect-title"></dialog>
   <div id="toast" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="static/icons.js?v={{v}}"></script>

@@ -68,6 +68,17 @@ def build_router(engine: Engine) -> APIRouter:
     def preview(payload: dict = Body(...)) -> dict:
         return engine.work.parse_quick(str(payload.get("text") or ""), payload.get("context"))
 
+    @r.post("/links")
+    async def link_add(payload: dict = Body(...)) -> dict:
+        """Connect two tasks (or a task to a calendar event): kind is subtask, dependency, leads_to or linked."""
+        await engine.link_add(payload)
+        return fresh()
+
+    @r.delete("/links/{link_id}")
+    async def link_remove(link_id: int) -> dict:
+        await engine.link_remove(link_id)
+        return fresh()
+
     @r.patch("/items/{item_id}")
     async def update(item_id: int, payload: dict = Body(...)) -> dict:
         item = await engine.item_update(item_id, payload)

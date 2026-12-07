@@ -168,6 +168,8 @@ Anything else: **Settings → More → Recent activity** shows what Stimworld ha
 
 ## Using Stimworld
 
+- **Connected tasks.** Subtasks, dependencies (Waiting until the other is done, then a "Ready to start" notice), what a task leads to (another task or a calendar event, which plans it before the day) and linked tasks. Connect from a task's **Connect** button, by dragging one task onto another and holding, or with `> name` in the add box. **Show the map** draws the web around a task.
+
 - **Chores from appliances.** Automations can add a task when the dishwasher or washer finishes (`stimworld.add_task` with a `key` and `remind_in`) and tick it off when the next cycle starts (`stimworld.complete_task`). See DOCS.md.
 
 - **Detail when you want it.** Filters and order sit behind **Filter and sort**, an open task keeps its reminder, link, Asana fields and history under **More details**, and each Settings card opens from a one-line summary.

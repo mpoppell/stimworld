@@ -44,6 +44,7 @@ Type in the box under the tabs and press Enter.
 - `#name` puts it in a stream (part of the name is enough: `#homeproj`). Several are fine.
 - `!` makes it high importance, `!!` critical, `!low` low.
 - `today`, `tomorrow` or a weekday at the end plans it for that day.
+- `> name` at the end makes it a subtask of that task: `Sign the contract > solar` goes under "Solar and battery install". If no open task matches, Stimworld starts one with that name.
 - Tasks added on the Today view are planned for today unless you say otherwise.
 - Without a stream, a task goes to the default stream for the side you're on. In Both, choose Home or Work beside the box.
 
@@ -60,6 +61,25 @@ Click a task to open its sheet. Ctrl or Cmd + click opens its link instead.
 - Drag a task by its handle (⠿) to set the order you want to work in, in any list: Today, Streams or the wall view. On a phone, use the handle; with a mouse, you can drag the task itself. Esc while dragging puts it back. Or select a task and press Alt + ↑ or ↓. The order is shared, so a task moved up on Today is also higher in its stream.
 - Drag a task into another list to change it. On Today: **Focus** makes it a focus task, **Today** plans it for today, **Done today** completes it, and **Coming up this week** plans it for the day of the task you drop it beside. On Streams: dropping it in another stream moves it there, keeping any other streams it's in.
 - **Remind me on my phone at** sends a notification with **Done** and **In an hour** buttons.
+
+## Connecting tasks
+
+Tasks can be connected four ways:
+
+- **Subtasks**: smaller tasks that are part of a bigger one, like in Asana. A subtask has one parent. The parent's row shows "2 of 5 subtasks", and when you tick off the last one Stimworld offers to complete the parent too.
+- **Dependency**: a task that can't start until another is done. It's marked **Waiting** while that one is open. When everything it depends on is done, the Waiting comes off and your phone says it's **Ready to start**. Opening the other task again puts the Waiting back. Waiting you set by hand is left alone.
+- **Leads to**: what a task builds up to, another task or a calendar event (from this week or next). Leading to an event plans the task on the day, 1 day, 2 days or a week before, unless it's already planned.
+- **Linked**: two tasks that belong together, nothing more.
+
+Three ways to connect them:
+
+- Open a task and press **Connect** under Connections. Choose how, then search for the task or event, or type a new name to add it as a new task. A task with subtasks also has an **Add a subtask** box.
+- **Drag one task onto another and hold** for a moment. The one underneath lights up; let go and choose how they're connected. (Dragging over the top or bottom edge of a task still reorders.)
+- In the add box, end with `> name` to make a subtask.
+
+Each row shows one line about its connections: what it's waiting on first, then subtask progress, then the event it leads to, with "N more" if there are others. The open task lists them all, grouped; click one to open it, tick a subtask off, or remove a connection with ×.
+
+**Show the map** draws the web around a task: its connections, with lines for subtasks, dashed arrows for dependencies (from what comes first) and arrows for what it leads to. Tap a task on the map to open out its own connections, and tap again to fold them away. A **+** marks tasks with more to see.
 
 ## Pomodoro and timer
 
