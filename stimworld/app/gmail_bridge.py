@@ -103,7 +103,7 @@ def page_error(url: str, page: str) -> str:
     log.warning("Gmail script answered with a page, not JSON (%s): %s", url[:80], text[:500])
     if "accounts.google.com" in url or "ServiceLogin" in page[:5000]:
         return "Google asked for a sign-in. Redeploy the script with 'Who has access: Anyone'."
-    if re.search(r"authori[sz]ation is required|needs your permission|permission to access", text, re.I):
+    if re.search(r"authori[sz]ation is required|needs your permission|permission to access|does not have permission|required permissions", text, re.I):
         return ("Google hasn't given your script permission to read Gmail yet. In the script editor, pick authorize "
                 "in the menu next to Run, press Run and allow access, then connect again.")
     if re.search(r"script function not found|doPost", text, re.I):

@@ -96,6 +96,9 @@ def test_bridge_errors_are_plain():
     with pytest.raises(MailError, match="permission to read Gmail") as err:
         bridge.run([])
     assert "Anyone" not in str(err.value)
+    fake.page = "<html><body>Exception: The script does not have permission to perform that action. Required permissions: (https://mail.google.com/)</body></html>"
+    with pytest.raises(MailError, match="permission to read Gmail"):
+        bridge.run([])
     fake.page = "<html><title>Error</title><body>Script function not found: doPost</body></html>"
     with pytest.raises(MailError, match="missing part of its code"):
         bridge.run([])

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- Recognises Google's "script does not have permission" message as missing Gmail access, and says how to fix it.
+
 ## 0.5.1
 
 - **Gmail errors say what really went wrong.** Any web page from Google used to be reported as "Google asked for a sign-in", even when the script was open to Anyone and had actually stopped on an error. Stimworld now tells a sign-in apart from missing Gmail permission or a script error, shows Google's own message, and points to the right step.
