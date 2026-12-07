@@ -27,6 +27,26 @@ add_task:
     focus:
       selector:
         boolean:
+    key:
+      example: "dishwasher"
+      selector:
+        text:
+    remind_in:
+      example: 60
+      selector:
+        number:
+          min: 0
+          max: 10080
+          unit_of_measurement: min
+          mode: box
+
+complete_task:
+  fields:
+    key:
+      required: true
+      example: "dishwasher"
+      selector:
+        text:
 
 set_context:
   fields:

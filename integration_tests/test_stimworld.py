@@ -117,8 +117,16 @@ async def test_actions(hass: HomeAssistant, aioclient_mock):
     resp = await hass.services.async_call(DOMAIN, "add_task", {"title": "Order toner", "context": "work",
                                                                "planned_day": "2026-12-08"},
                                           blocking=True, return_response=True)
-    assert resp == {"id": 10, "title": "Order toner", "contexts": ["work"]}
+    assert resp == {"id": 10, "title": "Order toner", "contexts": ["work"], "created": True}
     assert aioclient_mock.mock_calls[-1][2] == {"title": "Order toner", "context": "work", "planned_day": "2026-12-08"}
+
+    # an appliance: one open task per key, a reminder, and ticked off by the next cycle
+    await hass.services.async_call(DOMAIN, "add_task", {"title": "Unload the dishwasher", "stream": "Chores",
+                                                        "key": "dishwasher", "remind_in": 60}, blocking=True)
+    assert aioclient_mock.mock_calls[-1][2] == {"title": "Unload the dishwasher", "stream": "Chores", "key": "dishwasher", "remind_in": 60}
+    aioclient_mock.post(f"{URL}/api/integration/complete", json={**overview(), "completed": 1})
+    resp = await hass.services.async_call(DOMAIN, "complete_task", {"key": "dishwasher"}, blocking=True, return_response=True)
+    assert resp == {"completed": 1} and aioclient_mock.mock_calls[-1][2] == {"key": "dishwasher"}
 
     aioclient_mock.post(f"{URL}/api/integration/context", json=overview("work", manual=True))
     await hass.services.async_call("select", "select_option", {"option": "work"},

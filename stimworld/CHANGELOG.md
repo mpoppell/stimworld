@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+**Chores from your appliances.** (Needs a Home Assistant restart to load the integration's new action.)
+
+- `stimworld.add_task` takes a **key** (one open task per appliance: finishing again brings it back to today instead of adding another) and **remind_in** (minutes until a phone reminder with Done and In an hour; reminders due overnight wait until 7:30 am).
+- New `stimworld.complete_task` ticks off the open task for a key, for example when the next cycle starts. Its reminder comes off your phone.
+- Integration 0.3.0.
+
 ## 0.11.0
 
 **Tidier screens: open what you need.**

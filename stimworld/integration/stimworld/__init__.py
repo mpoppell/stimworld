@@ -39,7 +39,10 @@ ADD_TASK_SCHEMA = vol.Schema({
     vol.Optional("importance"): vol.In(["critical", "high", "normal", "low"]),
     vol.Optional("description"): cv.string,
     vol.Optional("focus"): cv.boolean,
+    vol.Optional("key"): cv.string,
+    vol.Optional("remind_in"): vol.All(vol.Coerce(int), vol.Range(min=0, max=10080)),
 })
+COMPLETE_SCHEMA = vol.Schema({vol.Required("key"): cv.string})
 CONTEXT_SCHEMA = vol.Schema({vol.Required("context"): vol.In(CONTEXT_OPTIONS)})
 EMAIL_SCHEMA = vol.Schema({
     vol.Required("id"): cv.string,
@@ -74,12 +77,23 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             fresh = await coord.api.add(
                 call.data["title"], context=call.data.get("context"), stream=call.data.get("stream"),
                 planned_day=day.isoformat() if day else None, importance=call.data.get("importance"),
-                description=call.data.get("description"), focus=call.data.get("focus"))
+                description=call.data.get("description"), focus=call.data.get("focus"),
+                key=call.data.get("key"), remind_in=call.data.get("remind_in"))
         except StimworldError as err:
             raise HomeAssistantError(str(err)) from err
         coord.take(fresh)
         item = fresh.get("item") or {}
-        return {"id": item.get("id"), "title": item.get("title"), "contexts": item.get("contexts", [])}
+        return {"id": item.get("id"), "title": item.get("title"), "contexts": item.get("contexts", []),
+                "created": fresh.get("created", True)}
+
+    async def complete_task(call: ServiceCall) -> ServiceResponse:
+        coord = coordinator()
+        try:
+            fresh = await coord.api.complete(call.data["key"])
+        except StimworldError as err:
+            raise HomeAssistantError(str(err)) from err
+        coord.take(fresh)
+        return {"completed": fresh.get("completed", 0)}
 
     async def set_context(call: ServiceCall) -> None:
         coord = coordinator()
@@ -108,6 +122,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     hass.services.async_register(DOMAIN, "import_email", import_email, schema=EMAIL_SCHEMA)
     hass.services.async_register(DOMAIN, "add_task", add_task, schema=ADD_TASK_SCHEMA,
+                                 supports_response=SupportsResponse.OPTIONAL)
+    hass.services.async_register(DOMAIN, "complete_task", complete_task, schema=COMPLETE_SCHEMA,
                                  supports_response=SupportsResponse.OPTIONAL)
     hass.services.async_register(DOMAIN, "set_context", set_context, schema=CONTEXT_SCHEMA)
     hass.services.async_register(DOMAIN, "timer", timer, schema=TIMER_SCHEMA)

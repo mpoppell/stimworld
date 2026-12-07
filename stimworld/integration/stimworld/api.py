@@ -55,6 +55,9 @@ class StimworldApi:
     async def add(self, title: str, **fields: Any) -> dict:
         return await self._request("POST", "add", {"title": title, **{k: v for k, v in fields.items() if v is not None}})
 
+    async def complete(self, key: str) -> dict:
+        return await self._request("POST", "complete", {"key": key})
+
     async def item(self, item_id: int, action: str, **fields: Any) -> dict:
         return await self._request("POST", "item", {"id": item_id, "action": action, **fields})
 

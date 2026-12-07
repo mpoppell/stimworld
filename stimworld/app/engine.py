@@ -215,6 +215,15 @@ class Engine:
                 data["url"] = self.panel_path
             await self.ha.call_service("notify", service, {"title": title, "message": message, "data": data})
 
+    async def clear_notification(self, tag: str) -> None:
+        """Take a notification off the phone (a reminder for a task that's now done)."""
+        for target in self.work.settings().get("notify_targets") or []:
+            service = target.split(".", 1)[1] if target.startswith("notify.") else target
+            try:
+                await self.ha.call_service("notify", service, {"message": "clear_notification", "data": {"tag": tag}})
+            except Exception:  # noqa: BLE001
+                log.debug("Couldn't clear %s on %s", tag, target)
+
     async def _timer_events(self, events: list[dict]) -> None:
         view = self.timer.view()
         item = None
@@ -373,6 +382,45 @@ class Engine:
             ctx = self.context_info()["context"]
         return await self.after_item(self.work.quick_add(text, ctx, extra))
 
+    def remind_time(self, minutes: float) -> str:
+        """In this many minutes, but never overnight: a reminder due 10 pm to 7 am waits until 7:30 am."""
+        at = self.clock().astimezone(self.tz) + timedelta(minutes=max(float(minutes), 0))
+        if at.hour >= 22:
+            at = (at + timedelta(days=1)).replace(hour=7, minute=30, second=0, microsecond=0)
+        elif at.hour < 7:
+            at = at.replace(hour=7, minute=30, second=0, microsecond=0)
+        return _iso(at)
+
+    async def add_from_ha(self, payload: dict) -> tuple[dict, bool]:
+        """A task from a Home Assistant automation. With a key, there's at most one open task for it:
+        a second finish brings the open one back to today and starts its reminder again."""
+        key = str(payload.get("key") or "").strip() or None
+        ctx = payload.get("context")
+        extra = {k: payload[k] for k in ("streams", "planned_day", "importance", "description", "focus") if payload.get(k)}
+        if payload.get("stream"):
+            extra["streams"] = [payload["stream"]]
+        if payload.get("remind_in") not in (None, ""):
+            extra["remind_at"] = self.remind_time(payload["remind_in"])
+        if key:
+            existing = self.work.find_open_by_key(key)
+            if existing:
+                changes = {"planned_day": extra.get("planned_day") or self.work.today().isoformat()}
+                if extra.get("remind_at"):
+                    changes["remind_at"] = extra["remind_at"]
+                return await self.item_update(existing[0], changes), False
+            extra["ha_key"] = key
+        title = str(payload.get("title") or "").strip()
+        if payload.get("parse", True):
+            return await self.quick_add(title, ctx, extra), True
+        return await self.item_create({"title": title, "context": ctx, **extra}), True
+
+    async def complete_by_key(self, key: str) -> int:
+        """Tick off the open tasks an automation added with this key; how many."""
+        ids = self.work.find_open_by_key(str(key or "").strip())
+        for item_id in ids:
+            await self.item_action(item_id, "complete")
+        return len(ids)
+
     async def item_update(self, item_id: int, data: dict) -> dict:
         return await self.after_item(self.work.update_item(item_id, data))
 
@@ -382,7 +430,11 @@ class Engine:
     async def item_action(self, item_id: int, action: str) -> dict:
         fn = {"complete": self.work.complete, "reopen": self.work.reopen, "archive": self.work.archive,
               "delete": self.work.delete}[action]
+        reminded = action in ("complete", "archive", "delete") and self.db.one(
+            "SELECT reminded_at FROM items WHERE id = ?", (item_id,))
         item = fn(item_id)
+        if reminded and reminded["reminded_at"]:
+            await self.clear_notification(f"stimworld_item_{item_id}")
         if action in ("complete", "archive", "delete"):
             state = self.timer.state
             if state and state.get("item_id") == item_id and state.get("mode") == "timer":

@@ -153,18 +153,16 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
 
     @app.post("/api/integration/add")
     async def integration_add(payload: dict = Body(...)) -> dict:
-        """Add a task from Home Assistant: the add_task action, Assist, or a to-do list entity."""
-        title = str(payload.get("title") or "").strip()
-        ctx = payload.get("context")
-        extra = {k: payload[k] for k in ("streams", "planned_day", "importance", "description", "focus")
-                 if payload.get(k)}
-        if payload.get("stream"):
-            extra["streams"] = [payload["stream"]]
-        if payload.get("parse", True):
-            item = await engine.quick_add(title, ctx, extra)
-        else:
-            item = await engine.item_create({"title": title, "context": ctx, **extra})
-        return {**engine.overview(), "item": item}
+        """Add a task from Home Assistant: the add_task action, Assist, or a to-do list entity.
+        key: at most one open task for it; remind_in: minutes until a phone reminder."""
+        item, created = await engine.add_from_ha(payload)
+        return {**engine.overview(), "item": item, "created": created}
+
+    @app.post("/api/integration/complete")
+    async def integration_complete(payload: dict = Body(...)) -> dict:
+        """Tick off the open tasks an automation added with this key (the complete_task action)."""
+        count = await engine.complete_by_key(payload.get("key"))
+        return {**engine.overview(), "completed": count}
 
     @app.post("/api/integration/item")
     async def integration_item(payload: dict = Body(...)) -> dict:

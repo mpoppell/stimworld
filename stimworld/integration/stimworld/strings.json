@@ -115,6 +115,24 @@
         "focus": {
           "name": "Focus",
           "description": "Make it one of today's focus tasks."
+        },
+        "key": {
+          "name": "Key",
+          "description": "Keeps one open task for this key (an appliance, say): if one is open, it comes back to today instead of a second being added."
+        },
+        "remind_in": {
+          "name": "Remind in",
+          "description": "Minutes until a phone reminder if it isn't done. Reminders due between 10 pm and 7 am wait until 7:30 am."
+        }
+      }
+    },
+    "complete_task": {
+      "name": "Complete a task",
+      "description": "Ticks off the open tasks added with this key, for example when the next cycle starts.",
+      "fields": {
+        "key": {
+          "name": "Key",
+          "description": "The key the task was added with."
         }
       }
     },

@@ -117,7 +117,27 @@ Beside the filters: **My order** (drag tasks to arrange them), **Priority** (the
 
 Assist can use the to-do lists: "Add call the plumber to Home tasks". Give them shorter aliases in the entity settings if you like.
 
-Actions: `stimworld.add_task`, `stimworld.set_context`, `stimworld.timer` and `stimworld.import_email`. Events: `stimworld_timer` (every timer change; `type` is `phase_end`, `started`, `stopped` and so on) and `stimworld_context` (when the context changes).
+Actions: `stimworld.add_task`, `stimworld.complete_task`, `stimworld.set_context`, `stimworld.timer` and `stimworld.import_email`.
+
+### Chores from your appliances
+
+Have an automation add a task when something finishes, and tick it off when it's next used:
+
+```yaml
+# when the dishwasher finishes
+- action: stimworld.add_task
+  data:
+    title: Unload the dishwasher
+    stream: Chores
+    key: dishwasher      # at most one open task for this key
+    remind_in: 60        # a phone reminder in an hour if it isn't done
+# when the next cycle starts
+- action: stimworld.complete_task
+  data:
+    key: dishwasher
+```
+
+With a `key`, finishing again while the task is open brings it back to today and restarts its reminder instead of adding another. Reminders due between 10 pm and 7 am wait until 7:30 am. A reminder already on your phone disappears when the task is ticked off. Events: `stimworld_timer` (every timer change; `type` is `phase_end`, `started`, `stopped` and so on) and `stimworld_context` (when the context changes).
 
 For example, dim the study lights when a break starts:
 

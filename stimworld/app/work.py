@@ -406,6 +406,12 @@ class Work:
     def item_by_key(self, key: str) -> dict | None:
         return self.db.one("SELECT * FROM items WHERE key = ?", (key,))
 
+    def find_open_by_key(self, ha_key: str) -> list[int]:
+        """Open tasks Home Assistant added with this key (one per appliance, say), oldest first."""
+        rows = self.db.all("SELECT id FROM items WHERE status = 'open' AND json_extract(extra, '$.ha_key') = ? ORDER BY id",
+                           (ha_key,))
+        return [r["id"] for r in rows]
+
     def create_item(self, data: dict, source: str = "local") -> dict:
         title = _one_line(data.get("title"))
         if not title:
@@ -437,7 +443,8 @@ class Work:
                  _date(data.get("planned_day"), "Planned day"), _date(data.get("planned_week"), "Planned week"),
                  _datetime(data.get("remind_at"), "Reminder", self.tz),
                  today if data.get("focus") else None, now, now,
-                 json.dumps({"todo_entity": todo_entity, "push": "add"} if todo_entity else {})))
+                 json.dumps({**({"todo_entity": todo_entity, "push": "add"} if todo_entity else {}),
+                             **({"ha_key": str(data["ha_key"])[:200]} if data.get("ha_key") else {})})))
             item_id = cur.lastrowid
             key = f"ha_todo:{todo_entity}:pending-{item_id}" if todo_entity else f"local:task:{item_id}"
             self.db.run("UPDATE items SET key = ? WHERE id = ?", (key, item_id))
