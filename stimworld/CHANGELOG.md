@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+**Tidier screens: open what you need.**
+
+- **Filter and sort** is one button beside search. It opens the filters and order, says what's on when something is ("Waiting, by priority"), and **Show all, my order** resets.
+- **More details** in an open task holds the reminder, link, Asana fields, time logged and history, with a hint of what's inside. Title, notes, streams, importance, day and subtasks stay up top.
+- **Settings cards** fold to their name and a one-line summary ("25 min focus, 5 min break, 20 min after 4 rounds"); click to open. Set-up links open the right card.
+
 ## 0.10.0
 
 **Less on screen until you want it.**

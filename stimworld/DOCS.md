@@ -29,6 +29,14 @@ The switch at the top decides what every view shows. A task belongs to Home or W
 
 Picking Home, Work or Both yourself lasts until auto would next change: choose Home at 4:30pm on a WFH day and it stays Home, and at 5pm auto agrees anyway. **Back to auto** under the switch returns straight away.
 
+## Finding your way
+
+Stimworld keeps detail tucked away until you want it:
+
+- **Filter and sort**, beside search, opens the filters (All open, Focus, Waiting…) and the order (My order, Priority, Updated, Due). While a filter or order is on, the button says which, and **Show all, my order** resets both.
+- In an open task, the reminder, link, Asana fields, time logged and history are under **More details**. The line beside it says what's in there.
+- In **Settings**, each card shows a one-line summary; click it to open. Connections is always open at the top.
+
 ## Adding tasks
 
 Type in the box under the tabs and press Enter.

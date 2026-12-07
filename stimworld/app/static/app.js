@@ -17,6 +17,7 @@ const ui = {
   filter: "all",
   search: "",
   showAll: {},
+  openCards: new Set(),           // Settings cards you have open
   theme: store.get("sw.theme", "auto"),   // auto (Home Assistant, else the system), light or dark
   sort: store.get("sw.sort", "mine"),     // mine (your order), score, updated or due
   asana: { draft: {}, preview: null, loading: false },
@@ -419,9 +420,24 @@ function renderToolbar() {
   $("#sort").replaceChildren(...seg(SORTS, ui.sort, (v) => {
     ui.sort = v; store.set("sw.sort", v); render();
   }, "seg-sm").childNodes);
+  // Filters and order fold into one button that says what's on; open it to change them
+  const active = [ui.filter !== "all" ? FILTERS.find(([v]) => v === ui.filter)[1] : "", ui.sort !== "mine" ? `by ${SORTS.find(([v]) => v === ui.sort)[1].toLowerCase()}` : ""].filter(Boolean);
+  const btn = $("#filter-btn");
+  btn.classList.toggle("on", active.length > 0);
+  btn.setAttribute("aria-expanded", String(!!ui.filtersOpen));
+  btn.replaceChildren(icon("filter_list"), active.length ? active.join(", ") : "Filter and sort", icon(ui.filtersOpen ? "expand_less" : "expand_more"));
+  btn.onclick = () => { ui.filtersOpen = !ui.filtersOpen; renderToolbar(); };
+  btn.title = active.length ? "Change what's shown and its order" : "Show only some tasks, or change their order";
+  const panel = $("#filter-panel");
+  panel.hidden = !ui.filtersOpen;
+  let reset = panel.querySelector(".fp-reset");
+  if (!reset) { reset = el("button", { type: "button", class: "btn text state fp-reset" }, "Show all, my order"); panel.append(reset); }
+  reset.hidden = !active.length;
+  reset.onclick = () => { ui.filter = "all"; ui.sort = "mine"; store.set("sw.sort", "mine"); render(); };
   document.documentElement.dataset.sort = ui.sort;
   const showTools = ui.view === "today" || ui.view === "streams" || ui.view === "week";
   $(".toolbar").hidden = !showTools;
+  if (!showTools) $("#filter-panel").hidden = true;
 }
 
 /* ================= list items ================= */
@@ -1321,11 +1337,6 @@ function renderPanel() {
     outlined("Planned for", el("input", { type: "date", value: planned, onchange: (e) => setDraft(item, "planned_day", e.target.value || null) })),
     el("div", { class: "chips" }, dayChip("Today", todayIso()), dayChip("Tomorrow", addDays(todayIso(), 1)), planned ? chip("Clear", { onclick: () => { setDraft(item, "planned_day", null); renderPanelForce(); } }) : null)));
 
-  const remind = val(item, "remind_at");
-  form.append(outlined("Remind me on my phone at", el("input", { type: "datetime-local", value: remind ? remind.slice(0, 16) : "",
-    onchange: (e) => setDraft(item, "remind_at", e.target.value || null) })));
-  form.append(outlined("Link", el("input", { type: "url", value: val(item, "link") || "", placeholder: "https://",
-    oninput: (e) => setDraft(item, "link", e.target.value || null) })));
 
   if (item.source === "asana" && item.subtasks && item.subtasks.length) {
     form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Subtasks (assigned to you)"),
@@ -1334,10 +1345,8 @@ function renderPanel() {
           onchange: (e) => act("POST", "api/asana/subtask", { gid: st.gid, completed: e.target.checked },
             e.target.checked ? `Ticked off ${st.name} in Asana` : `Reopened ${st.name} in Asana`) }), el("span", {}, st.name)))))));
   }
-  form.append(el("div", { class: "save-line" },
-    button("filled", "Save", null, { submit: true, id: "save", disabled: !dirty(item.id) }),
-    el("small", {}, "Ctrl+Enter saves")));
-
+  // More details: reminder, link, where it came from, time logged and history, folded until you open it
+  const remind = val(item, "remind_at");
   const facts = el("div", { class: "facts" });
   if (duration(item.seconds)) facts.append(el("div", {}, `Time logged: ${duration(item.seconds)}${duration(item.seconds_today) ? `, ${duration(item.seconds_today)} today` : ""}`));
   if (item.source === "ha_todo") facts.append(el("div", {}, `On the Home Assistant list ${item.todo_entity}${item.syncing ? ", sending changes" : ""}`));
@@ -1354,7 +1363,27 @@ function renderPanel() {
   }
   facts.append(el("div", {}, `Added ${new Date(item.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`));
   if (item.completed_at) facts.append(el("div", {}, `Completed ${new Date(item.completed_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}${item.completed_by === "source" ? " in Home Assistant" : ""}`));
-  form.append(facts);
+  const extra = el("div", { class: "more-body" },
+    outlined("Remind me on my phone at", el("input", { type: "datetime-local", value: remind ? remind.slice(0, 16) : "",
+      onchange: (e) => setDraft(item, "remind_at", e.target.value || null) })),
+    outlined("Link", el("input", { type: "url", value: val(item, "link") || "", placeholder: "https://",
+      oninput: (e) => setDraft(item, "link", e.target.value || null) })));
+  if (item.source === "asana") {
+    const fields = [item.source_score_field && item.source_score != null ? [item.source_score_field, String(item.source_score)] : null,
+      item.source_status ? ["Status", item.source_status] : null, ...Object.entries(item.source_fields || {})].filter(Boolean);
+    if (fields.length) extra.append(el("dl", { class: "src-fields", "aria-label": "From Asana" }, fields.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])));
+  }
+  extra.append(facts);
+  const hints = [remind ? `reminder ${new Date(remind).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "",
+    val(item, "link") && item.source === "local" ? "link" : "", duration(item.seconds) ? `${duration(item.seconds)} logged` : "",
+    item.source === "asana" ? "Asana fields" : item.kind === "email" ? "email" : ""].filter(Boolean);
+  form.append(el("details", { class: "more", open: !!ui.moreOpen, ontoggle: (e) => { ui.moreOpen = e.target.open; } },
+    el("summary", {}, icon("expand_more"), el("span", {}, "More details"), hints.length ? el("small", {}, hints.join(", ")) : null),
+    extra));
+  form.append(el("div", { class: "save-line" },
+    button("filled", "Save", null, { submit: true, id: "save", disabled: !dirty(item.id) }),
+    el("small", {}, "Ctrl+Enter saves")));
+
   form.append(el("div", { class: "foot" },
     open ? button("text", "Archive", () => act("POST", `api/items/${item.id}/archive`, undefined, `Archived ${item.title}`), { icon: "archive" }) : el("span"),
     button("text", "Delete", () => act("POST", `api/items/${item.id}/delete`, undefined, `Deleted ${item.title}`).then(() => { delete ui.drafts[item.id]; ui.openId = null; render(); }), { icon: "delete", cls: "danger" })));
@@ -1584,9 +1613,56 @@ function renderSettings(view) {
       button("outlined", "Archived tasks", showArchive, { icon: "archive" }),
       button("outlined", "Recent activity", showActivity, { icon: "history" })),
     el("div", { id: "more-list" }),
-    el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A auto), P pomodoro, D dark or light, Ctrl+Z undo, Esc close.`));
+    el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A auto), P pomodoro, D dark or light, Ctrl+Z undo, Esc close.`));
 
-  view.replaceChildren(el("div", { class: "settings" }, connectionsCard(), looks, ctx, cals, pomo, notes, mail, asana, streams, more));
+  // Each card folds to its name and a one-line summary; Connections stays open as the overview.
+  const asanaCfg = (S.settings.asana || {});
+  const asanaSt = S.asana_status || {};
+  const onCals = o.calendar.filter((c) => ((st.calendars || {})[c.entity_id] || "off") !== "off").map((c) => `${c.name} (${label(st.calendars[c.entity_id])})`);
+  const homeStreams = S.streams.filter((x) => !x.archived && x.context === "home").length;
+  const workStreams = S.streams.filter((x) => !x.archived && x.context === "work").length;
+  const gm = ((S.email_status || {}).gmail) || {};
+  const folds = [
+    [looks, "appearance", { auto: "Matches Home Assistant", light: "Light", dark: "Dark" }[ui.theme] || ""],
+    [ctx, "home-work", `Work ${dayRange(st.working_days)}, ${st.work_start} to ${st.work_end}`],
+    [cals, "calendars", onCals.length ? onCals.join(", ") : "None on Today"],
+    [pomo, "pomodoro", `${p.focus} min focus, ${p.short_break} min break, ${p.long_break} min after ${p.rounds} rounds`],
+    [notes, "notifications", st.notify_targets.length ? `To ${st.notify_targets.map((n) => n.replace("notify.mobile_app_", "").replace("notify.", "")).join(", ")}` : "Off: no phone chosen"],
+    [mail, "email", gm.ok ? `Gmail connected${gm.account ? `: ${gm.account}` : ""}` : gm.configured ? "Gmail needs attention" : "Not set up"],
+    [asana, "asana", asanaSt.enabled ? `On, ${asanaCfg.all_open ? "all open tasks" : "a slice"}` : asanaSt.configured ? "Connected, nothing coming in yet" : "Not set up"],
+    [streams, "streams", `${homeStreams} Home, ${workStreams} Work`],
+    [more, "more", `Stimworld ${S.version}`],
+  ];
+  view.replaceChildren(el("div", { class: "settings" }, connectionsCard(), ...folds.map(([card, id, summary]) => foldCard(card, id, summary))));
+}
+
+/* Work days as people say them: "Mon to Fri", or "Mon, Wed and Fri". */
+function dayRange(days) {
+  const d = [...days].sort((a, b) => a - b);
+  if (!d.length) return "no days";
+  if (d.length > 2 && d.every((x, i) => i === 0 || x === d[i - 1] + 1)) return `${DAYS[d[0]]} to ${DAYS[d[d.length - 1]]}`;
+  const names = d.map((i) => DAYS[i]);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+}
+
+/* A Settings card folded to its title and summary; its body opens on click and stays open while you're here. */
+function foldCard(card, id, summary) {
+  if (!card) return null;
+  if (!card.id) card.id = `card-${id}`;
+  const name = card.id.replace(/^card-/, "");
+  const open = ui.openCards.has(name);
+  const h2 = card.querySelector(":scope > h2");
+  const title = h2 ? h2.textContent : name;
+  const body = el("div", { class: "card-body", id: `${card.id}-body` });
+  for (const child of [...card.childNodes]) if (child !== h2) body.append(child);
+  const head = el("button", { type: "button", class: "card-head", "aria-expanded": String(open), "aria-controls": body.id,
+    onclick: () => { if (ui.openCards.has(name)) ui.openCards.delete(name); else ui.openCards.add(name); render(); } },
+    el("span", { class: "card-title" }, el("h2", {}, title), summary ? el("small", {}, summary) : null), icon("expand_more"));
+  body.hidden = !open;
+  card.classList.add("fold");
+  card.classList.toggle("open", open);
+  card.replaceChildren(head, body);
+  return card;
 }
 
 /* ----- Asana: choose the slice, see what it brings in, then turn it on ----- */
@@ -2158,7 +2234,8 @@ function connectionsCard() {
 }
 
 function scrollToCard(name) {
-  if (ui.view !== "settings") location.hash = "#/settings";
+  ui.openCards.add(name);
+  if (ui.view !== "settings") location.hash = "#/settings"; else render();
   setTimeout(() => {
     const card = document.getElementById(`card-${name}`);
     if (card) { card.scrollIntoView({ behavior: "smooth", block: "start" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1600); }
