@@ -72,10 +72,9 @@ The shopping list can't hold notes or due dates, so those stay in Stimworld.
 
 To set it up:
 
-1. Turn on 2-Step Verification for your Google account, then create an app password: Google account → Security → 2-Step Verification → App passwords. Call it Stimworld.
-2. Check IMAP is on: Gmail → Settings → See all settings → Forwarding and POP/IMAP → Enable IMAP.
-3. In Home Assistant: Settings → Apps → Stimworld → Configuration. Fill in **gmail_address** and **gmail_app_password**, save, and restart Stimworld.
-4. In Stimworld's Settings → Email, choose the stream starred email goes to, and whether completing a task archives the email.
+1. Turn on 2-Step Verification for your Google account, then create an app password at myaccount.google.com/apppasswords. Call it Stimworld. (IMAP is always on in Gmail now, so there's nothing to switch on there.)
+2. In Home Assistant: Settings → Apps → Stimworld → Configuration. Fill in **gmail_address** and **gmail_app_password**, save, and restart Stimworld.
+3. In Stimworld's Settings → Email, choose the stream starred email goes to, and whether completing a task archives the email.
 
 **Outlook.** Flagged Outlook emails can be sent in with the `stimworld.import_email` action: `id` (the email's id, so it's never added twice), `subject`, `sender`, `received`, `link` and `flagged` (false takes the task off your lists).
 
