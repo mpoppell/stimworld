@@ -149,6 +149,8 @@ MIGRATIONS: list[str] = [
     CREATE INDEX links_item ON links (item_id);
     CREATE INDEX links_target ON links (target_id);
     """,
+    # 4: connections that come from Asana (its subtasks and dependencies) follow Asana; yours stay.
+    "ALTER TABLE links ADD COLUMN origin TEXT;",
 ]
 
 

@@ -71,6 +71,8 @@ class FakeAsana:
                                                       "workspaces": [{"gid": "w1", "name": "Acme"}]}})
         if path == "/tasks" and request.method == "GET":
             p = request.url.params
+            if getattr(self, "no_dependencies", False) and "dependen" in p.get("opt_fields", ""):
+                return httpx.Response(400, json={"errors": [{"message": "dependencies: Not available"}]})
             since = datetime.fromisoformat(p["completed_since"].replace("Z", "+00:00")) if p["completed_since"] != "now" else None
             mod = datetime.fromisoformat(p["modified_since"].replace("Z", "+00:00")) if p.get("modified_since") else None
             rows = [t for t in self.tasks.values()
@@ -147,10 +149,13 @@ def test_turning_on_brings_in_the_slice_with_mapping(eng, fake):
     eng.asana.apply()
     items = {i["title"]: i for i in asana_items(eng)}
     assert set(items) == {"Fix checkout bug", "Old idea", "Someone else's launch › Review copy", "Plan Q1 roadmap",
-                          "Vendor contract", "Accessibility audit"}
+                          "Vendor contract", "Accessibility audit", "Write test plan", "Deploy fix"}
     fix = items["Fix checkout bug"]
     assert fix["importance"] == "critical" and fix["in_progress"] and fix["source_status"] == "In progress"
-    assert [s["name"] for s in fix["subtasks"]] == ["Write test plan", "Deploy fix"]
+    # your subtasks come in as its subtasks, in its stream, just under it
+    assert fix["subtask_progress"] == {"done": 0, "total": 2}
+    assert [c["title"] for c in fix["connections"] if c["kind"] == "subtask"] == ["Write test plan", "Deploy fix"]
+    assert items["Write test plan"]["streams"] == fix["streams"]
     assert fix["source_fields"] == {"Effort": "M"} and fix["link"].endswith("/a1")
     assert items["Vendor contract"]["waiting"]
     assert items["Vendor contract"]["streams"] == [eng.work.find_stream("support-bau")["id"]]
@@ -165,7 +170,7 @@ def test_cap(eng):
     run(eng.asana.refresh())
     eng.work.update_settings({"asana": {**SLICE, "rules": rules(at_least=0), "enabled": True, "cap": 25}})
     eng.asana.apply()
-    assert len(asana_items(eng)) == 25
+    assert len([i for i in asana_items(eng) if not any(c["kind"] == "parent" for c in i["connections"])]) == 25
     assert eng.asana.preview()["over_cap"] > 200  # everything open and not On hold
 
 
@@ -174,10 +179,11 @@ def test_complete_and_subtasks_go_back_to_asana(eng, fake):
     eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
     eng.asana.apply()
     fix = next(i for i in asana_items(eng) if i["title"] == "Fix checkout bug")
-    run(eng.asana.set_subtask("s1", True))
+    sub = next(i for i in asana_items(eng) if i["title"] == "Write test plan")
+    eng.work.complete(sub["id"])
+    run(eng.asana.push_soon())
     assert fake.tasks["s1"]["completed"]
-    fix = eng.work.item(fix["id"])
-    assert [s["completed"] for s in fix["subtasks"]] == [True, False]
+    assert next(i for i in asana_items(eng) if i["title"] == "Fix checkout bug")["subtask_progress"] == {"done": 1, "total": 2}
     eng.work.complete(fix["id"])
     run(eng.asana.push_soon())
     assert fake.tasks["a1"]["completed"]
@@ -340,3 +346,66 @@ def test_all_open_tasks(eng):
     assert p["bringing"] == len(open_tasks) - len(on_hold) - nested
     assert p["by_reason"]["all"] > 200
     assert eng.asana.preview({**cfg, "cap": 50})["over_cap"] > 0
+
+
+
+def test_dependencies_and_subtasks_follow_asana(eng, fake):
+    """Asana's dependencies between tasks that are both here become dependencies here: Waiting
+    until the other is done. Ones on tasks that aren't here are listed on the task."""
+    fake.tasks["a3"]["dependencies"] = [{"gid": "a1", "name": "Fix checkout bug", "completed": False},
+                                        {"gid": "t5", "name": "Backlog item 5", "completed": False}]
+    fake.tasks["a1"]["dependents"] = [{"gid": "a3", "name": "Vendor contract", "completed": False}]
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
+    eng.asana.apply()
+    items = {i["title"]: i for i in asana_items(eng)}
+    vendor = items["Vendor contract"]
+    assert [(c["kind"], c["title"], c["origin"]) for c in vendor["connections"]] == [("depends_on", "Fix checkout bug", "asana")]
+    assert [d["name"] for d in vendor["source_depends_on"]] == ["Fix checkout bug", "Backlog item 5"]
+    # one you make here stays when Asana changes
+    eng.work.links.add("linked", vendor["id"], items["Plan Q1 roadmap"]["id"])
+    # Asana drops the dependency, and the fix is done there
+    fake.tasks["a3"]["dependencies"] = []
+    fake.tasks["a1"]["dependents"] = []
+    fake.tasks["a3"]["modified_at"] = fake.tasks["a1"]["modified_at"] = "2026-12-06T23:30:00Z"
+    run(eng.asana.refresh(full=True))
+    vendor = next(i for i in asana_items(eng) if i["title"] == "Vendor contract")
+    assert [c["kind"] for c in vendor["connections"]] == ["linked"]
+
+
+def test_ticked_off_in_asana_frees_what_waits_on_it(eng, fake, ha):
+    fake.tasks["a5"]["dependencies"] = [{"gid": "a2", "name": "Plan Q1 roadmap", "completed": False}]
+    fake.tasks["a5"]["custom_fields"][1]["enum_value"] = {"gid": "e1", "name": "Next"}  # no marker from Status
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}, "notify_targets": ["notify.mobile_app_phone"]})
+    eng.asana.apply()
+    audit = next(i for i in asana_items(eng) if i["title"] == "Accessibility audit")
+    assert audit["waiting"]
+    fake.tasks["a2"]["completed"] = True
+    run(eng.asana.refresh(full=True))
+    assert not eng.work.item(audit["id"])["waiting"]
+    assert eng.work.links.take_ready() == [audit["id"]]
+
+
+def test_notes_and_next_steps(eng, fake):
+    fake.tasks["a1"]["custom_fields"].append({"gid": "f9", "name": "Notes / Next Steps", "resource_subtype": "text",
+                                              "display_value": "Waiting on QA sign-off, then deploy Thursday",
+                                              "number_value": None, "enum_value": None})
+    fake.tasks["a1"]["notes"] = "Long description"
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
+    eng.asana.apply()
+    fix = next(i for i in asana_items(eng) if i["title"] == "Fix checkout bug")
+    assert fix["source_notes"] == [{"name": "Notes / Next Steps", "text": "Waiting on QA sign-off, then deploy Thursday"}]
+    # the description too, when chosen: the next read asks Asana for it
+    eng.work.update_settings({"asana": {"description": True}})
+    run(eng.asana.refresh())
+    assert any(c[2].get("opt_fields", "").endswith(",notes") for c in fake.calls if c[1].endswith("/tasks"))
+    fix = eng.work.item(fix["id"])
+    assert [n["name"] for n in fix["source_notes"]] == ["Notes / Next Steps", "Description"]
+
+
+def test_reads_on_when_asana_wont_give_dependencies(eng, fake):
+    fake.no_dependencies = True
+    run(eng.asana.refresh())
+    assert eng.asana.status()["ok"] and eng.asana.status()["cached"] == 409

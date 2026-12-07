@@ -25,6 +25,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
@@ -43,7 +44,7 @@ ENUM_RANK = {"critical": 5, "urgent": 5, "highest": 5, "p0": 5, "high": 4, "p1":
 RULE_TYPES = ("number", "enum", "multi_enum")   # fields that can decide what you work on
 SORTS = ("high", "low", "first", "last", "none")  # numbers: high/low; dropdowns: first/last (Asana's option order)
 MAX_RULES = 12
-FEED_VERSION = 2  # bump when TASK_FIELDS changes, so the next read is a full one
+FEED_VERSION = 3  # bump when TASK_FIELDS changes, so the next read is a full one
 
 DEFAULT_ASANA: dict[str, Any] = {
     "enabled": False,
@@ -61,6 +62,8 @@ DEFAULT_ASANA: dict[str, Any] = {
     "default_stream": "projects",
     "project_streams": {},      # project gid -> stream key
     "show_fields": [],          # other custom fields shown on tasks
+    "notes_fields": None,       # text fields shown as the task's notes (None: any called Notes or Next steps)
+    "description": False,       # also bring in each task's own description
 }
 LEGACY = ("priority_field", "status_field", "include_statuses", "exclude_statuses", "min_priority", "status_markers")
 
@@ -91,6 +94,8 @@ def merged_config(saved: dict | None) -> dict:
         saved["rules"] = legacy_rules(saved)
     cfg = {k: saved.get(k, v) for k, v in DEFAULT_ASANA.items()}
     cfg["show_fields"] = list(cfg.get("show_fields") or [])
+    if cfg.get("notes_fields") is not None:
+        cfg["notes_fields"] = list(cfg["notes_fields"])
     cfg["project_streams"] = dict(cfg.get("project_streams") or {})
     cfg["rules"] = [_clean_rule(r) for r in (cfg.get("rules") or []) if isinstance(r, dict) and r.get("field")][:MAX_RULES]
     return cfg
@@ -137,7 +142,7 @@ def clean_config(current: dict, changes: dict) -> dict:
     for key, value in (changes or {}).items():
         if key not in DEFAULT_ASANA:
             continue
-        if key in ("enabled", "all_open"):
+        if key in ("enabled", "all_open", "description"):
             cfg[key] = bool(value)
         elif key in ("workspace", "default_stream"):
             cfg[key] = str(value).strip() or None if value is not None else None
@@ -145,6 +150,8 @@ def clean_config(current: dict, changes: dict) -> dict:
             cfg[key] = str(value or "").strip().lstrip("#").lower() or None
         elif key == "show_fields":
             cfg[key] = _names(value)[:50]
+        elif key == "notes_fields":
+            cfg[key] = None if value is None else _names(value)[:10]
         elif key == "rules":
             rules, seen = [], set()
             for r in value or []:
@@ -215,6 +222,37 @@ def score(task: dict, name: str | None) -> float | None:
         return float(text)
     except ValueError:
         return None
+
+
+NOTES_NAME = re.compile(r"note|next.?step", re.I)
+NOTES_MAX = 4000
+
+
+def notes_fields(task: dict, cfg: dict) -> list[str]:
+    """The text fields shown as notes: the ones chosen, or any text field called Notes or Next steps."""
+    if cfg.get("notes_fields") is not None:
+        return cfg["notes_fields"]
+    return [f["name"] for f in task.get("custom_fields") or []
+            if f.get("name") and f.get("resource_subtype") == "text" and NOTES_NAME.search(f["name"])]
+
+
+def task_notes(task: dict, cfg: dict) -> list[dict]:
+    """[{"name": "Notes / Next Steps", "text": "..."}]: what the task says in its notes fields (and
+    its description, when chosen), for reading in Stimworld."""
+    out = []
+    for name in notes_fields(task, cfg):
+        f = field(task, name)
+        text = (f or {}).get("text_value") or (f or {}).get("display_value")
+        if text and str(text).strip():
+            out.append({"name": name, "text": str(text).strip()[:NOTES_MAX]})
+    if cfg.get("description") and str(task.get("notes") or "").strip():
+        out.append({"name": "Description", "text": str(task["notes"]).strip()[:NOTES_MAX]})
+    return out
+
+
+def _refs(items: Any) -> list[dict]:
+    return [{"gid": d["gid"], "name": " ".join(str(d.get("name") or "").split())[:200], "completed": bool(d.get("completed"))}
+            for d in items or [] if isinstance(d, dict) and d.get("gid")]
 
 
 def option_orders(tasks: list[dict]) -> dict[str, list[str]]:
@@ -404,17 +442,19 @@ class AsanaSync:
                     self._set_status(user=me.get("name"), workspaces=[{"gid": w["gid"], "name": w["name"]} for w in spaces],
                                      workspace=ws)
                 last_full = st.get("last_full")
+                desc = self.config()["description"]
+                version = f"{FEED_VERSION}{'+description' if desc else ''}"  # what each read asks for
                 due_full = full if full is not None else (
                     not last_full or now - datetime.fromisoformat(last_full) >= FULL_EVERY or st.get("workspace") != ws
-                    or st.get("feed_version") != FEED_VERSION)
+                    or st.get("feed_version") != version)
                 started = _iso(now)
                 if due_full:
-                    tasks = await self.client.my_tasks(ws, _iso(now - KEEP_COMPLETED))
+                    tasks = await self.client.my_tasks(ws, _iso(now - KEEP_COMPLETED), description=desc)
                     self._store(tasks, replace=True)
-                    self._set_status(last_full=started, last_sync=started, workspace=ws, feed_version=FEED_VERSION)
+                    self._set_status(last_full=started, last_sync=started, workspace=ws, feed_version=version)
                 else:
                     since = st.get("last_sync") or started
-                    tasks = await self.client.my_tasks(ws, since, since)
+                    tasks = await self.client.my_tasks(ws, since, since, description=desc)
                     self._store(tasks, replace=False)
                     self._set_status(last_sync=started)
             except AsanaError as err:
@@ -577,10 +617,10 @@ class AsanaSync:
         return out
 
     @staticmethod
-    def _title(t: dict, sel: dict) -> str:
+    def _title(t: dict, sel: dict, with_parent: bool = False) -> str:
         parent = t.get("parent") or {}
         name = " ".join((t.get("name") or "").split())[:300] or "(untitled)"
-        if parent.get("gid"):
+        if parent.get("gid") and not with_parent:  # a subtask on its own: say what it's part of
             return f"{(parent.get('name') or '').strip()[:120]} › {name}"[:300]
         return name
 
@@ -602,8 +642,16 @@ class AsanaSync:
         baseline = not self.db.kv_get("asana_baseline")
         changed = False
         with self.db.tx():
-            for gid, t in chosen.items():
+            for gid, t in list(chosen.items()):
                 changed = self._upsert(t, cfg, sel, now, baseline) or changed
+                # your subtasks of it come in too, as its subtasks here, just under it in the order
+                for j, child in enumerate(sel["nested"].get(gid, [])):
+                    if child["gid"] in chosen:
+                        continue
+                    chosen[child["gid"]] = child
+                    rank = sel["rank"].get(gid)
+                    changed = self._upsert(child, cfg, sel, now, baseline, parent=t,
+                                           rank=None if rank is None else rank - 0.01 * (j + 1)) or changed
             # known items whose task left the slice, was completed or came back
             for row in self.db.all("SELECT * FROM items WHERE source = 'asana' AND status IN ('open', 'done', 'gone')"):
                 extra = json.loads(row["extra"] or "{}")
@@ -611,18 +659,60 @@ class AsanaSync:
                     continue
                 t = sel["by_gid"].get(row["source_id"])
                 if t and t.get("completed") and row["status"] == "open":
-                    self.db.run("UPDATE items SET status = 'done', completed_at = ?, completed_by = 'source', in_progress = 0, "
-                                "waiting = 0, watching = 0, ongoing = 0, focus_day = NULL, updated_at = ? WHERE id = ?",
-                                (now, now, row["id"]))
-                    self.work.log("completed", row["id"], {"by": "asana"})
+                    self._done_in_asana(row["id"], now)
                     changed = True
                 elif row["status"] == "open":
                     # out of the slice (moved out, re-prioritised, reassigned): off the lists, quietly
                     self.db.run("UPDATE items SET status = 'gone', updated_at = ? WHERE id = ?", (now, row["id"]))
                     self.work.log("left", row["id"], {"source": "asana"})
                     changed = True
+            changed = self._links(chosen) or changed
             if baseline:
                 self.db.kv_set("asana_baseline", now)
+        return changed
+
+    def _done_in_asana(self, item_id: int, now: str) -> None:
+        self.db.run("UPDATE items SET status = 'done', completed_at = ?, completed_by = 'source', in_progress = 0, "
+                    "waiting = 0, watching = 0, ongoing = 0, focus_day = NULL, updated_at = ? WHERE id = ?",
+                    (now, now, item_id))
+        self.work.log("completed", item_id, {"by": "asana"})
+        self.work.links.after_complete(item_id)
+
+    def _links(self, chosen: dict[str, dict]) -> bool:
+        """Asana's own subtasks and dependencies, between tasks that are both here, as connections.
+        They follow Asana: added when Asana has them, gone when it doesn't. Ones you make here stay."""
+        from .links import LinkError
+        ids = {r["source_id"]: r["id"] for r in self.db.all(
+            "SELECT id, source_id FROM items WHERE source = 'asana' AND status IN ('open', 'done', 'archived')")}
+        want: set[tuple[str, int, int]] = set()
+        for gid, t in chosen.items():
+            me = ids.get(gid)
+            if not me:
+                continue
+            parent = ids.get((t.get("parent") or {}).get("gid") or "")
+            if parent:
+                want.add(("subtask", me, parent))
+            for d in t.get("dependencies") or []:
+                other = ids.get(d.get("gid") or "")
+                if other:
+                    want.add(("dependency", me, other))
+            for d in t.get("dependents") or []:
+                other = ids.get(d.get("gid") or "")
+                if other:
+                    want.add(("dependency", other, me))
+        have = {(r["kind"], r["item_id"], r["target_id"]): r["id"]
+                for r in self.db.all("SELECT * FROM links WHERE origin = 'asana'")}
+        changed = False
+        for key, link_id in have.items():
+            if key not in want:
+                self.work.links.remove(link_id)
+                changed = True
+        for kind, a, b in want - set(have):
+            try:
+                self.work.links.add(kind, a, b, origin="asana")
+                changed = True
+            except LinkError as err:
+                log.info("Asana %s link %s -> %s skipped: %s", kind, a, b, err)
         return changed
 
     def _stream(self, t: dict, cfg: dict) -> dict | None:
@@ -643,25 +733,29 @@ class AsanaSync:
             return "high"
         return "normal"
 
-    def _upsert(self, t: dict, cfg: dict, sel: dict, now: str, baseline: bool) -> bool:
+    def _upsert(self, t: dict, cfg: dict, sel: dict, now: str, baseline: bool, parent: dict | None = None,
+                rank: float | None = None) -> bool:
+        """Add or update the item for one task. parent: the chosen task this is a subtask of (it
+        comes in with it, in its stream)."""
         gid = t["gid"]
-        title = self._title(t, sel)
+        title = self._title(t, sel, with_parent=parent is not None)
         score_field, s = first_number(t, cfg)
         status = first_dropdown(t, cfg)
         marker = marker_for(t, cfg)
-        rank = sel["rank"].get(gid)
-        subtasks = [{"gid": c["gid"], "name": c.get("name") or "", "completed": bool(c.get("completed"))}
-                    for c in sel["nested"].get(gid, [])]
-        projects = [(m.get("project") or {}).get("name") for m in t.get("memberships") or [] if (m.get("project") or {}).get("name")]
-        meta = {"status": status, "score": s, "score_field": score_field, "projects": projects, "subtasks": subtasks,
+        rank = sel["rank"].get(gid) if parent is None else rank
+        projects = [(m.get("project") or {}).get("name") for m in (parent or t).get("memberships") or []
+                    if (m.get("project") or {}).get("name")]
+        meta = {"status": status, "score": s, "score_field": score_field, "projects": projects,
                 "fields": {n: field_text(t, n) for n in cfg["show_fields"] if field_text(t, n)},
-                "why": sel["reasons"].get(gid, [])}
+                "notes": task_notes(t, cfg), "depends_on": _refs(t.get("dependencies")),
+                "needed_for": _refs(t.get("dependents")),
+                "why": sel["reasons"].get(gid, []) or (["subtask"] if parent else [])}
         due = t.get("due_at") or t.get("due_on")
         importance = self._importance(s, cfg)
         key = f"asana:task:{gid}"
         row = self.work.item_by_key(key)
         if row is None:
-            stream = self._stream(t, cfg)
+            stream = self._stream(parent or t, cfg)
             cur = self.db.run(
                 "INSERT INTO items (key, source, source_id, kind, title, link, importance, primary_stream_id, due, "
                 "in_progress, waiting, watching, ongoing, created_at, updated_at, source_title, source_status, source_due, "
@@ -674,6 +768,10 @@ class AsanaSync:
             if stream:
                 self.db.run("INSERT INTO item_streams (item_id, stream_id) VALUES (?, ?)", (cur.lastrowid, stream["id"]))
             self.work.log("baseline" if baseline else "appeared", cur.lastrowid, {"source": "asana"})
+            if t.get("completed"):  # a subtask already done: here as done, for its parent's progress
+                self.db.run("UPDATE items SET status = 'done', completed_at = ?, completed_by = 'source', in_progress = 0, "
+                            "waiting = 0, watching = 0, ongoing = 0 WHERE id = ?",
+                            (t.get("completed_at") or now, cur.lastrowid))
             return True
         extra = json.loads(row["extra"] or "{}")
         if extra.get("deleted") or row["status"] == "archived":
@@ -697,8 +795,15 @@ class AsanaSync:
             extra["marker"] = marker
         if row["status"] == "gone":
             changes["status"] = "open"
-        if row["status"] == "done" and row["completed_by"] == "source" and not t.get("completed"):
+        if t.get("completed"):
+            for m in MARKERS:
+                changes.pop(m, None)  # done: no markers
+        reopened = row["status"] == "done" and row["completed_by"] == "source" and not t.get("completed")
+        if reopened:
             changes.update({"status": "open", "completed_at": None, "completed_by": None})
+        if row["status"] == "open" and t.get("completed"):
+            self._done_in_asana(row["id"], now)  # a subtask ticked off in Asana
+            row = {**row, "status": "done"}
         new_extra = {**extra, **meta, "auto_importance": importance, "marker": marker}
         moved = bool(changes)
         changes.update({"source_rank": rank, "source_updated_at": t.get("modified_at"), "source_title": title,
@@ -707,6 +812,8 @@ class AsanaSync:
         sets = ", ".join(f"{k} = :{k}" for k in changes)
         self.db.run(f"UPDATE items SET {sets}{', updated_at = :now' if moved else ''} WHERE id = :id",
                     {**changes, "now": now, "id": row["id"]})
+        if reopened:
+            self.work.links.after_reopen(row["id"])
         if row["status"] == "gone":
             self.work.log("back", row["id"], {"source": "asana"})
         elif moved:

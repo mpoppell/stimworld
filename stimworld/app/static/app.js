@@ -473,9 +473,6 @@ function itemMeta(item, opts = {}) {
     if (item.source_score !== null && item.source_score !== undefined) bits.unshift(el("span", { class: "score", title: item.source_score_field || "Score in Asana" }, `${Number(item.source_score).toLocaleString()}`));
     if (item.source_status) bits.push(smallChip(item.source_status));
     for (const [name, value] of Object.entries(item.source_fields || {})) bits.push(smallChip(`${name}: ${value}`));
-    if (item.subtasks && item.subtasks.length) {
-      bits.push(el("span", { title: "Subtasks assigned to you" }, `${item.subtasks.filter((x) => x.completed).length} of ${item.subtasks.length} subtasks`));
-    }
     if (item.source_updated_at) bits.push(el("span", { title: "Last changed in Asana" }, `Updated ${ago(item.source_updated_at)}`));
   }
   if (item.kind === "email") {
@@ -1356,6 +1353,10 @@ function renderPanel() {
   const notes = el("textarea", { rows: "4", oninput: (e) => setDraft(item, "description", e.target.value) });
   notes.value = val(item, "description") || "";
   form.append(outlined("Notes", notes));
+  for (const n of item.source_notes || []) {
+    form.append(el("div", { class: "src-notes" }, el("span", { class: "label" }, n.name), el("p", {}, n.text),
+      el("small", {}, "From Asana. ", item.link ? el("a", { href: item.link, target: "_blank", rel: "noopener" }, "Edit it in Asana") : "Edit it in Asana", ".")));
+  }
 
   // streams: toggle any number; tap a chosen one again to make it the main one
   const chosen = val(item, "streams");
@@ -1395,13 +1396,6 @@ function renderPanel() {
 
   form.append(connectionsSection(item));
 
-  if (item.source === "asana" && item.subtasks && item.subtasks.length) {
-    form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Subtasks (assigned to you)"),
-      el("ul", { class: "subtasks" }, item.subtasks.map((st) => el("li", {},
-        el("label", {}, el("input", { type: "checkbox", checked: st.completed,
-          onchange: (e) => act("POST", "api/asana/subtask", { gid: st.gid, completed: e.target.checked },
-            e.target.checked ? `Ticked off ${st.name} in Asana` : `Reopened ${st.name} in Asana`) }), el("span", {}, st.name)))))));
-  }
   // More details: reminder, link, where it came from, time logged and history, folded until you open it
   const remind = val(item, "remind_at");
   const facts = el("div", { class: "facts" });
@@ -1951,6 +1945,14 @@ function asanaCard() {
     card.append(el("div", { class: "group" }, el("span", { class: "label" }, "Also show these fields on tasks"),
       el("div", { class: "chips" }, others.slice(0, 16).map((f) => chip(f.name, { pressed: (cfg.show_fields || []).includes(f.name), onclick: () => pickSet("show_fields", f.name) })))));
   }
+  // notes: text fields read on the task (any called Notes or Next steps, until you choose)
+  const texts = p.fields.filter((f) => f.type === "text" && f.used);
+  const noteNames = cfg.notes_fields == null ? texts.filter((f) => /note|next.?step/i.test(f.name)).map((f) => f.name) : cfg.notes_fields;
+  card.append(el("div", { class: "group" }, el("span", { class: "label" }, "Notes to read on tasks"),
+    texts.length ? el("div", { class: "chips" }, texts.slice(0, 12).map((f) => chip(f.name, { pressed: noteNames.includes(f.name),
+      onclick: () => asanaDraft({ notes_fields: noteNames.includes(f.name) ? noteNames.filter((n) => n !== f.name) : [...noteNames, f.name] }) }))) : null,
+    switchRow("Each task's description too", !!cfg.description, (v) => asanaDraft({ description: v })),
+    el("small", { class: "muted" }, "Shown in the open task under its notes. They're read from Asana; edit them there.")));
   const projects = p.projects.filter((x) => x.gid).slice(0, 12);
   if (projects.length) {
     card.append(el("div", { class: "group" }, el("span", { class: "label" }, "Send some projects to their own stream"),
@@ -2433,11 +2435,19 @@ async function completeItem(item) {
   }
 }
 
+/* Asana dependencies on tasks that aren't in Stimworld: listed, with a link to Asana. */
+function asanaOnly(item) {
+  const here = new Set((item.connections || []).map((c) => c.title));
+  const ref = (kind, d) => ({ kind, asana: true, title: d.name, status: d.completed ? "done" : "open",
+    href: `https://app.asana.com/0/0/${d.gid}` });
+  return [...(item.source_depends_on || []).filter((d) => !here.has(d.name)).map((d) => ref("depends_on", d)),
+    ...(item.source_needed_for || []).filter((d) => !here.has(d.name)).map((d) => ref("blocks", d))];
+}
 function connectionsSection(item) {
-  const cs = item.connections || [];
+  const cs = [...(item.connections || []), ...asanaOnly(item)];
   const wrap = el("div", { class: "group conns" },
     el("div", { class: "conns-head" }, el("span", { class: "label" }, "Connections"),
-      cs.length ? button("text", "Show the map", () => openMap(item.id), { icon: "hub" }) : null,
+      (item.connections || []).length ? button("text", "Show the map", () => openMap(item.id), { icon: "hub" }) : null,
       button("text", "Connect", () => openConnect(item), { icon: "add_link" })));
   if (!cs.length) {
     wrap.append(el("small", { class: "conn-help" }, "Add subtasks, a dependency, what it leads to, or link it to another task. You can also drag one task onto another and hold."));
@@ -2455,6 +2465,11 @@ function connectionsSection(item) {
 }
 function connRow(c, ic) {
   const done = c.status === "done" || c.status === "archived";
+  if (c.asana) {  // not in Stimworld: open it in Asana
+    return el("li", { class: done ? "done" : "", "data-kind": c.kind }, icon(done ? "check_circle_fill" : ic),
+      el("span", { class: "t" }, c.title, el("small", {}, done ? "Done, in Asana" : "In Asana, not in Stimworld")),
+      el("a", { class: "icon-btn state", href: c.href, target: "_blank", rel: "noopener", title: "Open in Asana", "aria-label": `Open ${c.title} in Asana` }, icon("open_in_new")));
+  }
   const lead = c.event ? icon("event")
     : el("button", { type: "button", class: "icon-btn state tick", "aria-label": done ? `Restore ${c.title}` : `Complete ${c.title}`,
       onclick: () => (done ? act("POST", `api/items/${c.other}/reopen`, undefined, `Restored ${c.title}`)
@@ -2465,7 +2480,9 @@ function connRow(c, ic) {
     : el("button", { type: "button", class: "t", title: "Open this task", onclick: () => openPanel(c.other) }, c.title,
       c.planned_day && !done ? el("small", {}, dayName(c.planned_day)) : null);
   return el("li", { class: done ? "done" : "", "data-kind": c.kind, title: ic === "hourglass_top" && !done && c.kind === "depends_on" ? "Waiting for this" : null }, lead, name,
-    iconButton("close", `Remove the connection to ${c.event ? c.event.title : c.title}`, () => act("DELETE", `api/links/${c.link}`, undefined, "Connection removed")));
+    c.origin === "asana"
+      ? el("span", { class: "from-asana", title: "From Asana. Change it there." }, "Asana")
+      : iconButton("close", `Remove the connection to ${c.event ? c.event.title : c.title}`, () => act("DELETE", `api/links/${c.link}`, undefined, "Connection removed")));
 }
 function addSubtaskField(item) {
   const input = el("input", { placeholder: " ", maxlength: "300",

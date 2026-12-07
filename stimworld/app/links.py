@@ -62,7 +62,7 @@ class Links:
     # ----- changing -----
 
     def add(self, kind: str, item_id: int, target_id: int | None = None, event: dict | None = None,
-            lead_days: int | None = None) -> dict:
+            lead_days: int | None = None, origin: str | None = None) -> dict:
         """Connect item_id to a task (target_id) or, for leads_to, to a calendar event."""
         if kind not in KINDS:
             raise LinkError("Choose subtask, dependency, leads to or linked")
@@ -116,8 +116,8 @@ class Links:
                 # already waiting: if another connection set it, this one shares in it
                 auto = 1 if self.db.one("SELECT 1 FROM links WHERE kind = 'dependency' AND item_id = ? AND auto_waiting = 1",
                                         (item_id,)) else 0
-            cur = self.db.run("INSERT INTO links (kind, item_id, target_id, auto_waiting, created_at) VALUES (?, ?, ?, ?, ?)",
-                              (kind, item_id, target_id, auto, now))
+            cur = self.db.run("INSERT INTO links (kind, item_id, target_id, auto_waiting, origin, created_at) "
+                              "VALUES (?, ?, ?, ?, ?, ?)", (kind, item_id, target_id, auto, origin, now))
             self.work.log("linked", item_id, {"kind": kind, "to": target_id})
         return {"id": cur.lastrowid}
 
@@ -212,7 +212,7 @@ class Links:
             out.setdefault(owner, []).append(entry)
 
         for r in rows:
-            base = {"link": r["id"]}
+            base = {"link": r["id"], "origin": r["origin"]}
             a, b = r["item_id"], r["target_id"]
             if r["kind"] == "subtask":
                 add(a, {**base, "kind": "parent"}, b)

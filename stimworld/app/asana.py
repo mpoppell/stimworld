@@ -22,7 +22,9 @@ TASK_FIELDS = ",".join([
     "custom_fields.number_value", "custom_fields.enum_value.name", "custom_fields.enum_value.gid",
     "custom_fields.multi_enum_values.name", "custom_fields.enum_options.name", "custom_fields.enum_options.enabled",
     "tags.name",
+    "dependencies.name", "dependencies.completed", "dependents.name", "dependents.completed",
 ])
+WITHOUT_DEPENDENCIES = ",".join(f for f in TASK_FIELDS.split(",") if not f.startswith("dependen"))
 MAX_PAGES = 120  # 12,000 tasks: plenty, and a stop if something loops
 
 
@@ -57,10 +59,23 @@ class AsanaClient:
         body = await self._call("GET", "/users/me", {"opt_fields": "gid,name,email,workspaces.gid,workspaces.name"})
         return body["data"]
 
-    async def my_tasks(self, workspace: str, completed_since: str, modified_since: str | None = None) -> list[dict]:
-        """Tasks assigned to you: incomplete, or completed since `completed_since` ("now" for open only)."""
+    async def my_tasks(self, workspace: str, completed_since: str, modified_since: str | None = None,
+                       description: bool = False) -> list[dict]:
+        """Tasks assigned to you: incomplete, or completed since `completed_since` ("now" for open only).
+        description: also each task's own notes. Dependencies come too, unless Asana won't give them."""
+        fields = TASK_FIELDS + (",notes" if description else "")
+        try:
+            return await self._my_tasks(workspace, completed_since, modified_since, fields)
+        except AsanaError as err:
+            if not str(err).startswith("Asana said 400"):
+                raise
+            log.info("Asana wouldn't give dependencies (%s); reading without them", err)
+            return await self._my_tasks(workspace, completed_since, modified_since,
+                                        WITHOUT_DEPENDENCIES + (",notes" if description else ""))
+
+    async def _my_tasks(self, workspace: str, completed_since: str, modified_since: str | None, fields: str) -> list[dict]:
         params = {"assignee": "me", "workspace": workspace, "completed_since": completed_since,
-                  "opt_fields": TASK_FIELDS, "limit": 100}
+                  "opt_fields": fields, "limit": 100}
         if modified_since:
             params["modified_since"] = modified_since
         out: list[dict] = []

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0
+
+**Asana's subtasks, dependencies and notes.**
+
+- Your subtasks of a task that comes in from Asana come in with it, as its subtasks: progress on the row, ticking off goes back to Asana, and they're on the map.
+- Asana dependencies between tasks that are both here are dependencies here (Waiting until the other is done, then "Ready to start"). Dependencies on tasks that aren't here are listed in the open task, with a link to Asana.
+- Connections from Asana are marked **Asana** and follow it; ones you make here stay.
+- **Notes from Asana**: text fields called Notes or Next steps (such as Notes / Next Steps) show in the open task. Choose others, or each task's description too, in Settings → Asana.
+
 ## 0.13.1
 
 - A task due at a time shows it: "Due Today 8am". Medication doses from Wellbeing's to-do list come with their time.
