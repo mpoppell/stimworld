@@ -689,6 +689,8 @@ class Work:
                 "email_from": extra.get("from"), "email_received": extra.get("received"),
                 "source_status": extra.get("status") if r["source"] == "asana" else None,
                 "source_score": extra.get("score") if r["source"] == "asana" else None,
+                "source_score_field": extra.get("score_field") if r["source"] == "asana" else None,
+                "source_rank": r.get("source_rank") if r["source"] == "asana" else None,
                 "source_fields": extra.get("fields") or {}, "source_projects": extra.get("projects") or [],
                 "subtasks": extra.get("subtasks") or [], "source_updated_at": r.get("source_updated_at"),
                 "seconds": (seconds or {}).get(r["id"], 0), "seconds_today": (seconds_today or {}).get(r["id"], 0),

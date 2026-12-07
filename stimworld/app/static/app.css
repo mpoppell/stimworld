@@ -602,3 +602,51 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
 .setup-card li.done { opacity: 0.7; }
 .setup-card li.done > span { text-decoration: line-through; }
 .setup-card .btn.text { color: inherit; font-weight: 700; }
+
+/* ----- Asana: fields that decide what you work on ----- */
+.rules-editor { display: grid; gap: 12px; }
+.rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rule { border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container-low); }
+.rule.off { background: transparent; }
+.rule.off .rule-name b { color: var(--md-sys-color-on-surface-variant); }
+.rule.lifting { box-shadow: var(--md-elev-3); background: var(--md-sys-color-surface-container-high); position: relative; z-index: 2; }
+.rule-head { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(150px, 190px) auto; align-items: center; gap: 8px; padding: 8px 8px 8px 4px; }
+.rule-handle { display: grid; place-items: center; width: 32px; height: 40px; cursor: grab; touch-action: none; color: var(--md-sys-color-on-surface-variant); }
+.rule.lifting .rule-handle { cursor: grabbing; }
+.rule-name { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.rule-name input { width: 18px; height: 18px; accent-color: var(--md-sys-color-primary); flex: none; }
+.rule-name > span { display: grid; min-width: 0; }
+.rule-name b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rule-name small { color: var(--md-sys-color-on-surface-variant); }
+.rule-sort { margin: 0; }
+.rule-off { font-size: 14px; }
+.rule-tools { display: flex; align-items: center; gap: 0; }
+.rule-tools .icon-btn { width: 36px; height: 36px; }
+.rule-place { font: 500 12px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-primary-container); background: var(--md-sys-color-primary-container);
+  border-radius: var(--md-shape-full); padding: 2px 8px; margin-right: 4px; white-space: nowrap; }
+.rule-body { padding: 0 12px 12px 44px; display: grid; gap: 8px; }
+.rule-body > .field { max-width: 260px; }
+.vals { border-collapse: collapse; width: 100%; font-size: 14px; }
+.vals th { text-align: left; font: 500 12px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); padding: 4px 8px 4px 0; }
+.vals td { padding: 4px 8px 4px 0; vertical-align: middle; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.vals td:first-child { width: 40%; }
+.vals tr.in td:first-child span { color: var(--md-sys-color-primary); font-weight: 500; }
+.vals tr.out td:first-child span { color: var(--md-sys-color-on-surface-variant); text-decoration: line-through; }
+.vals select { height: 32px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-shape-xs); background: transparent;
+  color: var(--md-sys-color-on-surface); font: inherit; padding: 0 6px; max-width: 140px; }
+.seg.tiny button { height: 30px; padding: 0 10px; min-width: 0; font-size: 13px; }
+.seg.tiny button .ic { width: 16px; height: 16px; }
+.rule-add { max-width: 360px; }
+.preview.mini { padding: 10px 14px; display: block; }
+@media (max-width: 599px) {
+  .rule-head { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rule-sort, .rule-off { grid-column: 2 / -1; grid-row: 2; }
+  .rule-body { padding-left: 12px; }
+  .vals td:first-child { width: auto; }
+  .vals thead { display: none; }
+  .vals tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; border-top: 1px solid var(--md-sys-color-outline-variant); padding: 6px 0; }
+  .vals td { border: 0; padding: 0; }
+  .vals td:first-child { grid-column: 1 / -1; }
+}
+.rule-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rule-summary .btn { height: 32px; }

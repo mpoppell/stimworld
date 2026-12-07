@@ -40,39 +40,92 @@ KEEP_COMPLETED = timedelta(days=14)  # completed tasks kept in the feed, for sub
 MARKERS = ("in_progress", "waiting", "watching", "ongoing")
 ENUM_RANK = {"critical": 5, "urgent": 5, "highest": 5, "p0": 5, "high": 4, "p1": 4, "medium": 3, "normal": 3, "p2": 3,
              "low": 2, "p3": 2, "lowest": 1, "p4": 1}
+RULE_TYPES = ("number", "enum", "multi_enum")   # fields that can decide what you work on
+SORTS = ("high", "low", "first", "last", "none")  # numbers: high/low; dropdowns: first/last (Asana's option order)
+MAX_RULES = 12
+FEED_VERSION = 2  # bump when TASK_FIELDS changes, so the next read is a full one
 
 DEFAULT_ASANA: dict[str, Any] = {
     "enabled": False,
     "workspace": None,
-    "priority_field": None,     # a number (score) or a dropdown field
-    "status_field": None,       # a dropdown field
-    "include_statuses": [],     # in, whatever else
-    "exclude_statuses": [],     # out, whatever else
-    "min_priority": None,       # in when the score is at least this
+    # The fields that decide what you work on, in order: the first sorts, the next settles ties.
+    # Each: {"field", "on", "sort", "at_least", "at_most", "bring": [values], "leave": [values], "markers": {value: marker}}
+    "rules": [],
     "modified_days": 14,        # in when changed in the last N days (0 = off)
     "due_days": 14,             # in when due in the next N days or overdue (0 = off)
     "tag": "stimworld",         # in when tagged with this
     "cap": 150,
-    "high_at": None,            # priority score at or above which a task is High
+    "high_at": None,            # first number field at or above which a task is High
     "critical_at": None,        # ... and Critical
-    "status_markers": {},       # Status value -> in_progress, waiting, watching or ongoing
     "default_stream": "projects",
     "project_streams": {},      # project gid -> stream key
     "show_fields": [],          # other custom fields shown on tasks
 }
+LEGACY = ("priority_field", "status_field", "include_statuses", "exclude_statuses", "min_priority", "status_markers")
 
 
 def _iso(dt: datetime) -> str:
     return dt.isoformat(timespec="seconds")
 
 
+def new_rule(name: str, **kw) -> dict:
+    return {"field": name, "on": True, "sort": "none", "at_least": None, "at_most": None, "bring": [], "leave": [],
+            "markers": {}, **kw}
+
+
+def legacy_rules(old: dict) -> list[dict]:
+    """Settings from before 0.6 (one priority field, one status field) as rules."""
+    rules = []
+    if old.get("priority_field"):
+        rules.append(new_rule(old["priority_field"], sort="high", at_least=old.get("min_priority")))
+    if old.get("status_field") and old["status_field"] != old.get("priority_field"):
+        rules.append(new_rule(old["status_field"], bring=list(old.get("include_statuses") or []),
+                              leave=list(old.get("exclude_statuses") or []), markers=dict(old.get("status_markers") or {})))
+    return rules
+
+
 def merged_config(saved: dict | None) -> dict:
-    cfg = {**DEFAULT_ASANA, **(saved or {})}
-    for k in ("include_statuses", "exclude_statuses", "show_fields"):
-        cfg[k] = list(cfg.get(k) or [])
-    for k in ("status_markers", "project_streams"):
-        cfg[k] = dict(cfg.get(k) or {})
+    saved = dict(saved or {})
+    if "rules" not in saved and any(saved.get(k) for k in LEGACY):
+        saved["rules"] = legacy_rules(saved)
+    cfg = {k: saved.get(k, v) for k, v in DEFAULT_ASANA.items()}
+    cfg["show_fields"] = list(cfg.get("show_fields") or [])
+    cfg["project_streams"] = dict(cfg.get("project_streams") or {})
+    cfg["rules"] = [_clean_rule(r) for r in (cfg.get("rules") or []) if isinstance(r, dict) and r.get("field")][:MAX_RULES]
     return cfg
+
+
+def _number(value: Any) -> float | None:
+    from .work import ValidationError
+    if value in (None, ""):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise ValidationError("Field limits are numbers") from None
+
+
+def _names(values: Any) -> list[str]:
+    out = []
+    for v in values or []:
+        v = str(v).strip()
+        if v and v not in out:
+            out.append(v)
+    return out[:100]
+
+
+def _clean_rule(r: dict) -> dict:
+    leave = _names(r.get("leave"))
+    return {
+        "field": str(r["field"]).strip()[:200],
+        "on": bool(r.get("on", True)),
+        "sort": r.get("sort") if r.get("sort") in SORTS else "none",
+        "at_least": _number(r.get("at_least")),
+        "at_most": _number(r.get("at_most")),
+        "bring": [v for v in _names(r.get("bring")) if v not in leave],  # leaving out wins
+        "leave": leave,
+        "markers": {str(k): v for k, v in (r.get("markers") or {}).items() if v in MARKERS},
+    }
 
 
 def clean_config(current: dict, changes: dict) -> dict:
@@ -85,20 +138,26 @@ def clean_config(current: dict, changes: dict) -> dict:
             continue
         if key == "enabled":
             cfg[key] = bool(value)
-        elif key in ("workspace", "priority_field", "status_field", "default_stream"):
+        elif key in ("workspace", "default_stream"):
             cfg[key] = str(value).strip() or None if value is not None else None
         elif key == "tag":
             cfg[key] = str(value or "").strip().lstrip("#").lower() or None
-        elif key in ("include_statuses", "exclude_statuses", "show_fields"):
-            cfg[key] = [str(v) for v in (value or []) if str(v).strip()][:50]
-        elif key in ("min_priority", "high_at", "critical_at"):
-            if value in (None, ""):
-                cfg[key] = None
-            else:
-                try:
-                    cfg[key] = float(value)
-                except (TypeError, ValueError):
-                    raise ValidationError("Priority scores are numbers") from None
+        elif key == "show_fields":
+            cfg[key] = _names(value)[:50]
+        elif key == "rules":
+            rules, seen = [], set()
+            for r in value or []:
+                if not isinstance(r, dict) or not str(r.get("field") or "").strip():
+                    raise ValidationError("Each field needs a name")
+                r = _clean_rule(r)
+                if r["field"] not in seen:
+                    seen.add(r["field"])
+                    rules.append(r)
+            if len(rules) > MAX_RULES:
+                raise ValidationError(f"Up to {MAX_RULES} fields")
+            cfg[key] = rules
+        elif key in ("high_at", "critical_at"):
+            cfg[key] = _number(value)
         elif key in ("modified_days", "due_days"):
             n = int(value or 0)
             if not 0 <= n <= 365:
@@ -109,8 +168,6 @@ def clean_config(current: dict, changes: dict) -> dict:
             if not 10 <= n <= 1000:
                 raise ValidationError("The most tasks to bring in must be 10 to 1,000")
             cfg[key] = n
-        elif key == "status_markers":
-            cfg[key] = {str(k): v for k, v in (value or {}).items() if v in MARKERS}
         elif key == "project_streams":
             cfg[key] = {str(k): str(v) for k, v in (value or {}).items() if v}
     return cfg
@@ -125,13 +182,23 @@ def field(task: dict, name: str | None) -> dict | None:
     return None
 
 
-def field_text(task: dict, name: str | None) -> str | None:
+def values(task: dict, name: str | None) -> list[str]:
+    """A field's values: one for a dropdown, each chosen one for a multi-select."""
     f = field(task, name)
     if not f:
-        return None
+        return []
+    if f.get("resource_subtype") == "multi_enum":
+        if f.get("multi_enum_values") is not None:
+            return [v["name"] for v in f["multi_enum_values"] if v.get("name")]
+        return [v.strip() for v in (f.get("display_value") or "").split(",") if v.strip()]  # an older read
     if f.get("enum_value"):
-        return f["enum_value"].get("name")
-    return f.get("display_value") or None
+        return [f["enum_value"]["name"]] if f["enum_value"].get("name") else []
+    text = f.get("display_value")
+    return [str(text)] if text not in (None, "") else []
+
+
+def field_text(task: dict, name: str | None) -> str | None:
+    return ", ".join(values(task, name)) or None
 
 
 def score(task: dict, name: str | None) -> float | None:
@@ -149,21 +216,57 @@ def score(task: dict, name: str | None) -> float | None:
         return None
 
 
+def option_orders(tasks: list[dict]) -> dict[str, list[str]]:
+    """Each dropdown's options in Asana's order (top first). Falls back to Low…Critical words, then A–Z."""
+    orders: dict[str, list[str]] = {}
+    seen: dict[str, set] = {}
+    for t in tasks:
+        for f in t.get("custom_fields") or []:
+            name = f.get("name")
+            if not name or f.get("resource_subtype") not in ("enum", "multi_enum"):
+                continue
+            if f.get("enum_options") and name not in orders:
+                orders[name] = [o["name"] for o in f["enum_options"] if o.get("name") and o.get("enabled", True) is not False]
+            seen.setdefault(name, set()).update(values(t, name))
+    for name, vals in seen.items():
+        known = orders.setdefault(name, [])
+        extra = sorted(vals - set(known), key=lambda v: (-ENUM_RANK.get(v.strip().lower(), 0), v.lower()))
+        known.extend(extra)
+    return orders
+
+
+def _on(cfg: dict) -> list[dict]:
+    return [r for r in cfg["rules"] if r["on"]]
+
+
+def rule_matches(task: dict, rule: dict) -> tuple[bool, bool]:
+    """(brings it in, leaves it out) for one field."""
+    vals = values(task, rule["field"])
+    if any(v in rule["leave"] for v in vals):
+        return False, True
+    if any(v in rule["bring"] for v in vals):
+        return True, False
+    if rule["at_least"] is not None or rule["at_most"] is not None:
+        f = field(task, rule["field"])
+        n = f.get("number_value") if f else None
+        if n is not None and (rule["at_least"] is None or n >= rule["at_least"]) and (rule["at_most"] is None or n <= rule["at_most"]):
+            return True, False
+    return False, False
+
+
 def reasons(task: dict, cfg: dict, today: date, now: datetime) -> list[str]:
-    """Why a task is in the slice; empty when it isn't."""
+    """Why a task is in the slice (tag, a field's name, recent, due); empty when it isn't."""
     if task.get("completed"):
         return []
-    status = field_text(task, cfg["status_field"])
-    if status and status in cfg["exclude_statuses"]:
-        return []
     why = []
+    for rule in _on(cfg):
+        bring, leave = rule_matches(task, rule)
+        if leave:
+            return []  # leaving out always wins
+        if bring:
+            why.append(rule["field"])
     if cfg["tag"] and any((t.get("name") or "").lower() == cfg["tag"] for t in task.get("tags") or []):
-        why.append("tag")
-    if status and status in cfg["include_statuses"]:
-        why.append("status")
-    s = score(task, cfg["priority_field"])
-    if cfg["min_priority"] is not None and s is not None and s >= cfg["min_priority"]:
-        why.append("priority")
+        why.insert(0, "tag")
     if cfg["modified_days"] and task.get("modified_at"):
         try:
             if datetime.fromisoformat(task["modified_at"].replace("Z", "+00:00")) >= now - timedelta(days=cfg["modified_days"]):
@@ -180,6 +283,33 @@ def reasons(task: dict, cfg: dict, today: date, now: datetime) -> list[str]:
     return why
 
 
+def marker_for(task: dict, cfg: dict) -> str | None:
+    """The marker the first matching field value sets."""
+    for rule in _on(cfg):
+        for v in values(task, rule["field"]):
+            if v in rule["markers"]:
+                return rule["markers"][v]
+    return None
+
+
+def first_number(task: dict, cfg: dict) -> tuple[str | None, float | None]:
+    """The first ticked number field and its value: shown as the score, and sets importance."""
+    for rule in _on(cfg):
+        f = field(task, rule["field"])
+        if f and f.get("resource_subtype") == "number":
+            return rule["field"], (float(f["number_value"]) if f.get("number_value") is not None else None)
+    return None, None
+
+
+def first_dropdown(task: dict, cfg: dict) -> str | None:
+    """The first ticked dropdown's values, shown like a Status."""
+    for rule in _on(cfg):
+        f = field(task, rule["field"])
+        if f and f.get("resource_subtype") in ("enum", "multi_enum"):
+            return field_text(task, rule["field"])
+    return None
+
+
 def _epoch(text: str | None) -> float:
     try:
         return datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp() if text else 0.0
@@ -187,10 +317,35 @@ def _epoch(text: str | None) -> float:
         return 0.0
 
 
-def rank_key(task: dict, cfg: dict) -> tuple:
-    """Highest priority score first, then the most recently changed."""
-    s = score(task, cfg["priority_field"])
-    return (-(s if s is not None else float("-inf")), -_epoch(task.get("modified_at")), task["gid"])
+def sort_value(task: dict, rule: dict, orders: dict[str, list[str]]) -> float | None:
+    """Smaller sorts first; None (no value) always goes last."""
+    f = field(task, rule["field"])
+    if not f:
+        return None
+    sort = rule["sort"]
+    if f.get("resource_subtype") == "number" or f.get("number_value") is not None:
+        n = f.get("number_value")
+        if n is None:
+            return None
+        return -float(n) if sort in ("high", "first") else float(n)
+    order = orders.get(rule["field"]) or []
+    idx = [order.index(v) for v in values(task, rule["field"]) if v in order]
+    if not idx:
+        return None
+    return float(min(idx)) if sort in ("first", "high") else -float(max(idx))
+
+
+def rank_key(task: dict, cfg: dict, orders: dict[str, list[str]] | None = None) -> tuple:
+    """Your fields in order (the first decides, the next settles ties), then most recently changed, then due."""
+    orders = orders or {}
+    key: list = []
+    for rule in _on(cfg):
+        if rule["sort"] == "none":
+            continue
+        v = sort_value(task, rule, orders)
+        key.append((v is None, v if v is not None else 0.0))
+    due = task.get("due_on") or (task.get("due_at") or "")[:10] or "9999"
+    return (*key, -_epoch(task.get("modified_at")), due, task["gid"])
 
 
 class AsanaSync:
@@ -247,12 +402,13 @@ class AsanaSync:
                                      workspace=ws)
                 last_full = st.get("last_full")
                 due_full = full if full is not None else (
-                    not last_full or now - datetime.fromisoformat(last_full) >= FULL_EVERY or st.get("workspace") != ws)
+                    not last_full or now - datetime.fromisoformat(last_full) >= FULL_EVERY or st.get("workspace") != ws
+                    or st.get("feed_version") != FEED_VERSION)
                 started = _iso(now)
                 if due_full:
                     tasks = await self.client.my_tasks(ws, _iso(now - KEEP_COMPLETED))
                     self._store(tasks, replace=True)
-                    self._set_status(last_full=started, last_sync=started, workspace=ws)
+                    self._set_status(last_full=started, last_sync=started, workspace=ws, feed_version=FEED_VERSION)
                 else:
                     since = st.get("last_sync") or started
                     tasks = await self.client.my_tasks(ws, since, since)
@@ -298,14 +454,16 @@ class AsanaSync:
             if parent and parent in candidates:
                 continue  # listed inside its parent
             top.append(t)
-        top.sort(key=lambda t: rank_key(t, cfg))
+        orders = option_orders(tasks)
+        top.sort(key=lambda t: rank_key(t, cfg, orders))
         chosen, over = top[:cfg["cap"]], top[cfg["cap"]:]
+        rank = {t["gid"]: float(len(chosen) - i) for i, t in enumerate(chosen)}  # for ordering here: higher first
         for t in tasks:  # subtasks assigned to you, open or done lately, under chosen parents
             parent = (t.get("parent") or {}).get("gid")
             if parent:
                 nested.setdefault(parent, []).append(t)
         return {"chosen": chosen, "over": over, "nested": nested, "reasons": {g: why for g, (_, why) in candidates.items()},
-                "by_gid": by_gid}
+                "by_gid": by_gid, "orders": orders, "rank": rank}
 
     def preview(self, draft: dict | None = None) -> dict:
         """Counts for Settings: what a slice would bring in, and the fields there are to pick from."""
@@ -325,11 +483,18 @@ class AsanaSync:
         projects = Counter(project_of(t) for t in chosen)
         all_projects = Counter(project_of(t) for t in open_tasks)
         why = Counter(r for t in chosen for r in sel["reasons"].get(t["gid"], []))
-        statuses = Counter(field_text(t, cfg["status_field"]) or "(none)" for t in open_tasks) if cfg["status_field"] else Counter()
-        chosen_statuses = Counter(field_text(t, cfg["status_field"]) or "(none)" for t in chosen) if cfg["status_field"] else Counter()
+        fields = self.fields(open_tasks, sel["orders"])
+        # per field value: how many open tasks have it, and how many of those would come in
+        chosen_ids = {t["gid"] for t in chosen}
+        for f in fields:
+            if f["type"] in ("enum", "multi_enum"):
+                inside = Counter(v for t in open_tasks if t["gid"] in chosen_ids for v in values(t, f["name"]))
+                for v in f["values"]:
+                    v["in"] = inside.get(v["name"], 0)
+        shown = [r["field"] for r in _on(cfg)][:3]
         return {
             "config": cfg,
-            "suggest": self.suggest(open_tasks),
+            "suggest": self.suggest(open_tasks, fields),
             "open": len(open_tasks),
             "in_slice": len(chosen) + len(sel["over"]),
             "bringing": len(chosen),
@@ -338,42 +503,49 @@ class AsanaSync:
             "by_reason": dict(why),
             "projects": [{"gid": g, "name": n, "count": projects.get((g, n), 0), "open": c}
                          for (g, n), c in all_projects.most_common()],
-            "statuses": [{"name": n, "open": c, "count": chosen_statuses.get(n, 0)} for n, c in statuses.most_common()],
-            "fields": self.fields(open_tasks),
-            "sample": [{"title": self._title(t, sel), "score": score(t, cfg["priority_field"]),
-                        "status": field_text(t, cfg["status_field"]), "project": project_of(t)[1],
-                        "modified": t.get("modified_at"), "why": sel["reasons"].get(t["gid"], [])} for t in chosen[:12]],
+            "fields": fields,
+            "sample": [{"title": self._title(t, sel), "project": project_of(t)[1], "modified": t.get("modified_at"),
+                        "fields": [[n, field_text(t, n)] for n in shown if field_text(t, n)],
+                        "why": sel["reasons"].get(t["gid"], [])} for t in chosen[:12]],
         }
 
-    def suggest(self, open_tasks: list[dict]) -> dict:
-        """Sensible first settings, worked out from your own fields and values."""
+    def suggest(self, open_tasks: list[dict], fields: list[dict] | None = None) -> dict:
+        """Sensible first fields, worked out from your own fields and values."""
         import re
-        fields = self.fields(open_tasks)
+        fields = fields if fields is not None else self.fields(open_tasks)
         numbers = [f for f in fields if f["type"] == "number" and f["used"]]
-        enums = [f for f in fields if f["type"] != "number" and f["used"]]
-        prio = next((f for f in numbers if re.search(r"priority|score|rank|rice|impact", f["name"], re.I)), None) \
-            or next((f for f in enums if re.search(r"priority|urgency", f["name"], re.I)), None) \
-            or (numbers[0] if numbers else None)
-        status = next((f for f in enums if re.search(r"status|stage|state|progress", f["name"], re.I)), None)
-        out: dict = {"priority_field": prio["name"] if prio else None, "status_field": status["name"] if status else None,
-                     "include_statuses": [], "exclude_statuses": [], "min_priority": None}
-        if status:
-            names = [v["name"] for v in status["values"]]
-            out["include_statuses"] = [n for n in names if re.search(
-                r"progress|doing|block|review|active|current|wip|this week|today|urgent|waiting", n, re.I)]
-            out["exclude_statuses"] = [n for n in names if re.search(
-                r"hold|backlog|someday|later|done|complete|closed|cancel|park|icebox|archive|won.?t", n, re.I)
-                and n not in out["include_statuses"]]
+        enums = [f for f in fields if f["type"] in ("enum", "multi_enum") and f["used"]]
+        prio = next((f for f in numbers if re.search(r"priority|score|rank|rice", f["name"], re.I)), None) \
+            or next((f for f in enums if re.search(r"priority|urgency", f["name"], re.I)), None)
+        status = next((f for f in enums if re.search(r"^status|status|stage|state|progress", f["name"], re.I)), None)
+        rules = []
         if prio and prio["type"] == "number":
             scores = sorted(s for s in (score(t, prio["name"]) for t in open_tasks) if s is not None)
-            if len(scores) >= 4:
-                q = scores[int(len(scores) * 0.75)]  # the top quarter of your scores
-                out["min_priority"] = round(q) if q >= 10 else round(q, 1)
-        return out
+            q = scores[int(len(scores) * 0.75)] if len(scores) >= 4 else None  # the top quarter of your scores
+            rules.append(new_rule(prio["name"], sort="high", at_least=None if q is None else (round(q) if q >= 10 else round(q, 1))))
+        elif prio:
+            rules.append(new_rule(prio["name"], sort="first"))
+        if status:
+            names = [v["name"] for v in status["values"]]
+            bring = [n for n in names if re.search(
+                r"progress|doing|block|review|active|current|wip|this week|today|urgent|waiting", n, re.I)]
+            leave = [n for n in names if re.search(
+                r"hold|backlog|someday|later|done|complete|closed|cancel|park|icebox|archive|won.?t", n, re.I) and n not in bring]
+            markers = {}
+            for n in names:
+                for pattern, marker in ((r"block|wait|stuck|depend", "waiting"), (r"progress|doing|wip|active|current", "in_progress"),
+                                        (r"review|watch|qa|test", "watching")):
+                    if re.search(pattern, n, re.I):
+                        markers[n] = marker
+                        break
+            rules.append(new_rule(status["name"], bring=bring, leave=leave, markers=markers))
+        return {"rules": rules}
 
     @staticmethod
-    def fields(tasks: list[dict]) -> list[dict]:
-        """Custom fields on your open tasks, with their commonest values."""
+    def fields(tasks: list[dict], orders: dict[str, list[str]] | None = None) -> list[dict]:
+        """Custom fields on your open tasks: how many use each, numbers' range, and dropdown values
+        in Asana's order (each multi-select value on its own)."""
+        orders = orders if orders is not None else option_orders(tasks)
         info: dict[str, dict] = {}
         for t in tasks:
             for f in t.get("custom_fields") or []:
@@ -382,19 +554,23 @@ class AsanaSync:
                     continue
                 entry = info.setdefault(name, {"name": name, "type": f.get("resource_subtype") or "text", "used": 0,
                                                "values": Counter(), "min": None, "max": None})
-                value = (f.get("enum_value") or {}).get("name") if f.get("enum_value") else f.get("display_value")
-                if value in (None, ""):
-                    continue
-                entry["used"] += 1
                 if f.get("number_value") is not None:
                     n = float(f["number_value"])
+                    entry["used"] += 1
                     entry["min"] = n if entry["min"] is None else min(entry["min"], n)
                     entry["max"] = n if entry["max"] is None else max(entry["max"], n)
-                else:
-                    entry["values"][str(value)] += 1
+                    continue
+                vals = values(t, name)
+                if vals:
+                    entry["used"] += 1
+                    if entry["type"] in ("enum", "multi_enum"):
+                        entry["values"].update(vals)
         out = []
         for e in sorted(info.values(), key=lambda e: -e["used"]):
-            out.append({**e, "values": [{"name": n, "count": c} for n, c in e["values"].most_common(20)]})
+            counts = e["values"]
+            order = orders.get(e["name"]) or [n for n, _ in counts.most_common()]
+            vals = [{"name": n, "count": counts.get(n, 0)} for n in order][:40]
+            out.append({**e, "values": vals, "can_decide": e["type"] in RULE_TYPES})
         return out
 
     @staticmethod
@@ -467,12 +643,14 @@ class AsanaSync:
     def _upsert(self, t: dict, cfg: dict, sel: dict, now: str, baseline: bool) -> bool:
         gid = t["gid"]
         title = self._title(t, sel)
-        s = score(t, cfg["priority_field"])
-        status = field_text(t, cfg["status_field"])
+        score_field, s = first_number(t, cfg)
+        status = first_dropdown(t, cfg)
+        marker = marker_for(t, cfg)
+        rank = sel["rank"].get(gid)
         subtasks = [{"gid": c["gid"], "name": c.get("name") or "", "completed": bool(c.get("completed"))}
                     for c in sel["nested"].get(gid, [])]
         projects = [(m.get("project") or {}).get("name") for m in t.get("memberships") or [] if (m.get("project") or {}).get("name")]
-        meta = {"status": status, "score": s, "projects": projects, "subtasks": subtasks,
+        meta = {"status": status, "score": s, "score_field": score_field, "projects": projects, "subtasks": subtasks,
                 "fields": {n: field_text(t, n) for n in cfg["show_fields"] if field_text(t, n)},
                 "why": sel["reasons"].get(gid, [])}
         due = t.get("due_at") or t.get("due_on")
@@ -481,7 +659,6 @@ class AsanaSync:
         row = self.work.item_by_key(key)
         if row is None:
             stream = self._stream(t, cfg)
-            marker = cfg["status_markers"].get(status or "")
             cur = self.db.run(
                 "INSERT INTO items (key, source, source_id, kind, title, link, importance, primary_stream_id, due, "
                 "in_progress, waiting, watching, ongoing, created_at, updated_at, source_title, source_status, source_due, "
@@ -489,7 +666,7 @@ class AsanaSync:
                 "VALUES (?, 'asana', ?, 'task', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (key, gid, title, t.get("permalink_url"), importance, stream["id"] if stream else None, due,
                  int(marker == "in_progress"), int(marker == "waiting"), int(marker == "watching"), int(marker == "ongoing"),
-                 now, now, title, "open", due, now, s, t.get("modified_at"),
+                 now, now, title, "open", due, now, rank, t.get("modified_at"),
                  json.dumps({**meta, "auto_importance": importance, "marker": marker})))
             if stream:
                 self.db.run("INSERT INTO item_streams (item_id, stream_id) VALUES (?, ?)", (cur.lastrowid, stream["id"]))
@@ -507,22 +684,21 @@ class AsanaSync:
             changes["due"] = due
         if row["importance"] == extra.get("auto_importance", "normal") and importance != row["importance"]:
             changes["importance"] = importance  # follows the score unless you set it here
-        # Status changes in Asana set the markers they map to (and clear the one it had).
-        if status != extra.get("status"):
+        # A field change in Asana sets the marker it maps to (and clears the one it set before).
+        if marker != extra.get("marker"):
             old_marker = extra.get("marker")
-            new_marker = cfg["status_markers"].get(status or "")
             if old_marker in MARKERS:
                 changes[old_marker] = 0
-            if new_marker in MARKERS:
-                changes[new_marker] = 1
-            extra["marker"] = new_marker
+            if marker in MARKERS:
+                changes[marker] = 1
+            extra["marker"] = marker
         if row["status"] == "gone":
             changes["status"] = "open"
         if row["status"] == "done" and row["completed_by"] == "source" and not t.get("completed"):
             changes.update({"status": "open", "completed_at": None, "completed_by": None})
-        new_extra = {**extra, **meta, "auto_importance": importance}
+        new_extra = {**extra, **meta, "auto_importance": importance, "marker": marker}
         moved = bool(changes)
-        changes.update({"source_rank": s, "source_updated_at": t.get("modified_at"), "source_title": title,
+        changes.update({"source_rank": rank, "source_updated_at": t.get("modified_at"), "source_title": title,
                         "source_due": due, "source_seen_at": now, "link": t.get("permalink_url") or row["link"],
                         "extra": json.dumps(new_extra)})
         sets = ", ".join(f"{k} = :{k}" for k in changes)

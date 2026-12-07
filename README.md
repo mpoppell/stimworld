@@ -77,15 +77,18 @@ Stimworld brings in a **slice** of the tasks assigned to you, the ones you'd loo
 1. In Stimworld: **Settings → Connections → Asana → Set up**.
 2. **Make a token.** Press **Open Asana's developer console**, click **Create new token**, call it **Stimworld**, tick the agreement, click **Create token**, then **Copy**. (Asana only shows it once.)
 3. **Paste it** into Stimworld and press **Connect**. Stimworld checks it with Asana and reads the tasks assigned to you.
-4. **Your fields.** Choose your **Priority score** and **Status** fields. Stimworld suggests the likeliest ones from your own data.
+4. **Your fields.** Tick the fields you use to decide what to work on: as many as you like, for example Priority Score, Urgency and Statuses. Stimworld suggests the likeliest from your own data.
+   - **Order matters.** The first field sorts your tasks, the next settles ties, and so on; then the most recently changed, then the due date. Drag a field by its handle (or use the arrows) to reorder it.
+   - **How each one sorts.** Numbers: *Higher first* or *Lower first*. Dropdowns and multi-selects: *In Asana's order* (the top option first) or *Reversed*. Or *Don't sort by it* and use the field only to choose what comes in.
+   - **What each one brings in.** Numbers: *Always bring in at least* (or *at most*). Dropdowns and multi-selects: press **Choose values** and set each value to *Always*, *Maybe* or *Never*, and whether it shows as a marker (Waiting, In progress…). Each value of a multi-select counts on its own, so "Active" matches a task marked "Active, Waiting on collaborator".
+   - **Change it over time.** **Add a field** at the bottom, untick one to stop using it without losing its settings, or press × to remove it.
 5. **What comes in.** An open task comes in when any of these is true:
-   - its Status is one you always want (Stimworld suggests In progress, Blocked, In review and the like)
-   - its priority score is at least your minimum (suggested: the top quarter of your scores)
+   - one of your fields brings it in (*Always*, or the number is past your limit)
    - it changed recently
    - it's due soon
    - it's tagged `stimworld` in Asana
 
-   Statuses you never want (Backlog, On hold and the like) stay out. The count and the top tasks update as you change things, and there's a limit (150) so a loose rule can't flood your lists.
+   *Never* always wins, so a Backlog task stays out even with a high score. The count and the top tasks update as you change things, and there's a limit (150) so a loose rule can't flood your lists.
 6. **Bring them in.** Choose the stream they go to (Projects by default) and press **Bring them in**.
 
 What happens next:

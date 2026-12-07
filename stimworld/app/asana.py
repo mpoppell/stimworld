@@ -20,6 +20,7 @@ TASK_FIELDS = ",".join([
     "memberships.project.gid", "memberships.project.name",
     "custom_fields.gid", "custom_fields.name", "custom_fields.resource_subtype", "custom_fields.display_value",
     "custom_fields.number_value", "custom_fields.enum_value.name", "custom_fields.enum_value.gid",
+    "custom_fields.multi_enum_values.name", "custom_fields.enum_options.name", "custom_fields.enum_options.enabled",
     "tags.name",
 ])
 MAX_PAGES = 120  # 12,000 tasks: plenty, and a stop if something loops

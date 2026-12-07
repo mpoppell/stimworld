@@ -44,10 +44,12 @@ def test_suggestions_come_from_your_fields(setup_app):
     c = TestClient(app, client=("172.30.32.2", 1))
     c.post("/api/asana/token", json={"token": "1/12345:abcdefghijklmnopqrstuv"})
     sug = c.post("/api/asana/preview", json={}).json()["suggest"]
-    assert sug["priority_field"] == "Priority score" and sug["status_field"] == "Status"
-    assert sug["include_statuses"] == ["In progress", "Blocked", "In review"] or set(sug["include_statuses"]) == {"In progress", "Blocked", "In review"}
-    assert set(sug["exclude_statuses"]) == {"Backlog", "On hold"}
-    assert 20 <= sug["min_priority"] <= 40  # the top quarter of mostly-low backlog scores
+    prio, status = sug["rules"]
+    assert prio["field"] == "Priority score" and prio["sort"] == "high" and prio["on"]
+    assert 20 <= prio["at_least"] <= 40  # the top quarter of mostly-low backlog scores
+    assert status["field"] == "Status" and set(status["bring"]) == {"In progress", "Blocked", "In review"}
+    assert set(status["leave"]) == {"Backlog", "On hold"}
+    assert status["markers"] == {"In progress": "in_progress", "Blocked": "waiting", "In review": "watching"}
 
 
 def test_disconnect_hides_tasks(setup_app):
@@ -56,8 +58,7 @@ def test_disconnect_hides_tasks(setup_app):
     eng.make_asana = lambda token: AsanaClient("good-token", transport=httpx.MockTransport(fake.handler))
     c = TestClient(app, client=("172.30.32.2", 1))
     c.post("/api/asana/token", json={"token": "1/12345:abcdefghijklmnopqrstuv"})
-    c.patch("/api/settings", json={"asana": {"priority_field": "Priority score", "status_field": "Status",
-                                             "include_statuses": ["In progress"], "enabled": True}})
+    c.patch("/api/settings", json={"asana": {"rules": [{"field": "Status", "bring": ["In progress"]}], "enabled": True}})
     assert any(i["source"] == "asana" and i["status"] == "open" for i in c.get("/api/state").json()["items"])
     r = c.delete("/api/asana/token").json()
     assert not any(i["source"] == "asana" and i["status"] == "open" for i in r["items"])

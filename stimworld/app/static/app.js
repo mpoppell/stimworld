@@ -283,11 +283,11 @@ function visibleItems() {
   const items = S.items.filter((i) => inContext(i) && matchesFilter(i) && matchesSearch(i));
   return ui.sort === "mine" ? items : sortItems(items, ui.sort);
 }
-/* Other orders than yours: by priority score, most recently updated, or due date. Ties keep your order. */
+/* Other orders than yours: by priority (your Asana fields' order), most recently updated, or due date. Ties keep your order. */
 function sortItems(items, how) {
   const pos = new Map(items.map((it, n) => [it.id, n]));
   const key = {
-    score: (i) => (i.source_score ?? -Infinity),
+    score: (i) => (i.source_rank ?? -Infinity),  // Asana's order from your fields
     updated: (i) => new Date(i.source_updated_at || i.updated_at || 0).getTime(),
     due: (i) => -(new Date(i.due || i.planned_day || "9999-12-31").getTime()),
   }[how];
@@ -445,7 +445,7 @@ function itemMeta(item) {
   if (duration(item.seconds)) bits.push(el("span", { title: "Time logged" }, duration(item.seconds)));
   if (item.source === "ha_todo") bits.push(el("span", { title: item.todo_entity }, item.syncing ? "Sending to list…" : "On HA list"));
   if (item.source === "asana") {
-    if (item.source_score !== null && item.source_score !== undefined) bits.unshift(el("span", { class: "score", title: "Priority score in Asana" }, `${Number(item.source_score).toLocaleString()}`));
+    if (item.source_score !== null && item.source_score !== undefined) bits.unshift(el("span", { class: "score", title: item.source_score_field || "Score in Asana" }, `${Number(item.source_score).toLocaleString()}`));
     if (item.source_status) bits.push(smallChip(item.source_status));
     for (const [name, value] of Object.entries(item.source_fields || {})) bits.push(smallChip(`${name}: ${value}`));
     if (item.subtasks && item.subtasks.length) {
@@ -1221,7 +1221,127 @@ function renderSettings(view) {
 /* ----- Asana: choose the slice, see what it brings in, then turn it on ----- */
 
 const MARKER_NAMES = [["", "Nothing"], ["in_progress", "In progress"], ["waiting", "Waiting"], ["watching", "Watching"], ["ongoing", "Ongoing"]];
-const WHY = { status: "by Status", priority: "by priority score", recent: "changed lately", due: "due soon", tag: "tagged" };
+const WHY = { recent: "changed lately", due: "due soon", tag: "tagged" };
+
+/* ----- Asana: the fields that decide what you work on -----
+   An ordered list: the first field sorts, the next settles ties. Tick to use, untick to keep it for later,
+   drag (or the arrows) to reorder, × to remove. Each field: how to sort, and what to bring in or leave out. */
+
+const SORT_NUMBER = [["high", "Higher first"], ["low", "Lower first"], ["none", "Don't sort by it"]];
+const SORT_DROPDOWN = [["first", "In Asana's order"], ["last", "Reversed"], ["none", "Don't sort by it"]];
+const TYPE_NAME = { number: "number", enum: "dropdown", multi_enum: "multi-select" };
+
+const openRules = new Set();  // fields whose values are showing
+
+function newRule(f) {
+  return { field: f.name, on: true, sort: f.type === "number" ? "high" : "none", at_least: null, at_most: null, bring: [], leave: [], markers: {} };
+}
+
+function rulesEditor(rules, fields, onchange) {
+  const byName = Object.fromEntries(fields.map((f) => [f.name, f]));
+  const set = (i, patch) => onchange(rules.map((r, n) => n === i ? { ...r, ...patch } : r));
+  const move = (from, to) => {
+    if (to < 0 || to >= rules.length || from === to) return;
+    const next = [...rules];
+    next.splice(to, 0, next.splice(from, 1)[0]);
+    onchange(next);
+  };
+  const ticked = rules.filter((r) => r.on);
+  const list = el("ol", { class: "rules", "aria-label": "Fields, in order" });
+
+  rules.forEach((r, i) => {
+    const f = byName[r.field];
+    const isNumber = f ? f.type === "number" : (r.at_least !== null || r.at_most !== null || r.sort === "high" || r.sort === "low");
+    const sortOpts = isNumber ? SORT_NUMBER : SORT_DROPDOWN;
+    const place = r.on && r.sort !== "none" ? ticked.filter((x) => x.sort !== "none").indexOf(r) : -1;
+    const handle = el("span", { class: "rule-handle", title: "Drag to reorder", "aria-hidden": "true" }, icon("drag_indicator"));
+    const head = el("div", { class: "rule-head" },
+      handle,
+      el("label", { class: "rule-name" },
+        el("input", { type: "checkbox", checked: r.on, onchange: (e) => set(i, { on: e.target.checked }) }),
+        el("span", {}, el("b", {}, r.field),
+          el("small", {}, f ? `${TYPE_NAME[f.type] || f.type}, on ${f.used} open ${f.used === 1 ? "task" : "tasks"}` : "Not on any open task now"))),
+      r.on ? outlined("Sort", select(sortOpts, r.sort, (v) => set(i, { sort: v })), "dense rule-sort") : el("span", { class: "muted rule-off" }, "Not used"),
+      el("span", { class: "rule-tools" },
+        place >= 0 ? el("span", { class: "rule-place", title: place === 0 ? "Sorts first" : "Settles ties" }, place === 0 ? "1st" : `then ${place + 1}`) : null,
+        iconButton("arrow_upward", `Move ${r.field} up`, () => move(i, i - 1)),
+        iconButton("arrow_downward", `Move ${r.field} down`, () => move(i, i + 1)),
+        iconButton("close", `Remove ${r.field}`, () => onchange(rules.filter((_, n) => n !== i)))));
+    const row = el("li", { class: `rule ${r.on ? "" : "off"}`, "data-i": String(i) }, head);
+
+    if (r.on && f && isNumber) {
+      const low = r.sort === "low";
+      const key = low ? "at_most" : "at_least";
+      row.append(el("div", { class: "rule-body" },
+        outlined(low ? "Always bring in at most" : "Always bring in at least", el("input", { type: "number", value: r[key] ?? "", placeholder: "off",
+          onchange: (e) => set(i, { [key]: e.target.value === "" ? null : Number(e.target.value), [low ? "at_least" : "at_most"]: null }) }), "dense"),
+        f.max !== null ? el("small", { class: "muted" }, `Your open tasks run from ${f.min} to ${f.max}.`) : null));
+    } else if (r.on && f && f.values.length) {
+      const state = (v) => r.bring.includes(v) ? "in" : r.leave.includes(v) ? "out" : "";
+      const pick = (v, to) => set(i, {
+        bring: to === "in" ? [...r.bring.filter((x) => x !== v), v] : r.bring.filter((x) => x !== v),
+        leave: to === "out" ? [...r.leave.filter((x) => x !== v), v] : r.leave.filter((x) => x !== v),
+      });
+      const marker = (v, m) => { const ms = { ...r.markers }; if (m) ms[v] = m; else delete ms[v]; set(i, { markers: ms }); };
+      const open = openRules.has(r.field);
+      const toggle = () => { if (open) openRules.delete(r.field); else openRules.add(r.field); onchange(rules); };
+      const names = (list) => list.length > 4 ? `${list.slice(0, 4).join(", ")} and ${list.length - 4} more` : list.join(", ");
+      const marks = Object.entries(r.markers);
+      const summary = [r.bring.length ? `Always: ${names(r.bring)}` : "", r.leave.length ? `Never: ${names(r.leave)}` : "",
+        marks.length ? `Markers: ${marks.length}` : ""].filter(Boolean).join(". ");
+      row.append(el("div", { class: "rule-body" },
+        el("div", { class: "rule-summary" }, el("span", { class: "muted" }, summary || "Sorting only: no values chosen."),
+          button("text", open ? "Done" : "Choose values", toggle, { icon: open ? "check" : "edit_note" }))));
+      if (open) row.append(el("div", { class: "rule-body" },
+        el("table", { class: "vals" },
+          el("thead", {}, el("tr", {}, el("th", {}, "Value"), el("th", {}, "Bring in?"), el("th", {}, "Shows as"))),
+          el("tbody", {}, f.values.map((v) => el("tr", { class: state(v.name) },
+            el("td", {}, el("span", {}, v.name), el("small", { class: "muted" }, v.count ? ` ${v.count} open${v.in !== undefined ? `, ${v.in} in` : ""}` : " none open")),
+            el("td", {}, seg([["in", "Always"], ["", "Maybe"], ["out", "Never"]], state(v.name), (to) => pick(v.name, to), "tiny")),
+            el("td", {}, select(MARKER_NAMES, r.markers[v.name] || "", (m) => marker(v.name, m))))))),
+        el("small", { class: "muted" }, "Always: comes in whatever else. Never: stays out whatever else. Maybe: comes in if another rule brings it in.")));
+    }
+    // drag by the handle
+    handle.addEventListener("pointerdown", (e) => {
+      // listen on the window: moving the row in the page would drop a pointer capture
+      e.preventDefault();
+      row.classList.add("lifting");
+      let to = i;
+      const rows = () => [...list.children];
+      const onMove = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        for (const other of rows()) {
+          if (other === row) continue;
+          const box = other.getBoundingClientRect();
+          if (ev.clientY > box.top && ev.clientY < box.bottom) {
+            if (ev.clientY < box.top + box.height / 2) list.insertBefore(row, other); else list.insertBefore(row, other.nextSibling);
+            break;
+          }
+        }
+        to = rows().indexOf(row);
+      };
+      const onUp = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        row.classList.remove("lifting");
+        if (to !== i) move(i, to);
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    });
+    list.append(row);
+  });
+
+  const available = fields.filter((f) => f.can_decide && f.used && !rules.some((r) => r.field === f.name));
+  const adder = select(available.map((f) => [f.name, `${f.name} (${TYPE_NAME[f.type]}, on ${f.used})`]), "",
+    (v) => { const f = byName[v]; if (f) onchange([...rules, newRule(f)]); }, "Add a field…");
+  return el("div", { class: "rules-editor" },
+    rules.length ? list : el("p", { class: "empty" }, "No fields yet. Add the ones you use to decide what to work on."),
+    available.length ? outlined("Add a field", adder, "dense rule-add") : null);
+}
 
 function asanaDraft(changes) {
   Object.assign(ui.asana.draft, changes);
@@ -1255,13 +1375,13 @@ async function asanaSave(extra = {}) {
 }
 
 function previewBlock(p) {
-  const reasons = Object.entries(p.by_reason).map(([k, n]) => `${n} ${WHY[k] || k}`).join(", ");
+  const reasons = Object.entries(p.by_reason).map(([k, n]) => `${n} ${WHY[k] || `by ${k}`}`).join(", ");
   return el("div", { class: "preview", id: "asana-preview", "aria-live": "polite" },
     el("div", { class: "big" }, `${p.bringing}`, el("span", {}, ` of ${p.open} open tasks would come in`)),
     el("p", {}, [p.subtasks_inside ? `${p.subtasks_inside} subtasks inside them. ` : "", p.over_cap ? `${p.over_cap} more match but are over your limit. ` : "",
       reasons ? `Why: ${reasons}.` : ""].join("")),
     p.sample.length ? el("ul", { class: "log" }, p.sample.map((x) => el("li", {},
-      el("b", {}, x.score ?? "–"), " ", x.title, el("span", { class: "muted" }, ` · ${[x.status, x.project, x.modified ? `updated ${ago(x.modified)}` : ""].filter(Boolean).join(", ")}`)))) : null);
+      x.title, el("span", { class: "muted" }, ` · ${[...x.fields.map(([n, v]) => `${n} ${v}`), x.project, x.modified ? `updated ${ago(x.modified)}` : ""].filter(Boolean).join(", ")}`)))) : null);
 }
 
 function asanaCard() {
@@ -1290,10 +1410,7 @@ function asanaCard() {
         (v) => asanaDraft({ workspace: v })), "dense") : null));
   if (!p) { card.append(el("p", { class: "empty" }, "Reading your tasks…")); return card; }
 
-  const fieldNames = p.fields.map((f) => [f.name, `${f.name} (${f.type === "number" ? "number" : "dropdown"}, on ${f.used})`]);
-  const statusField = p.fields.find((f) => f.name === cfg.status_field);
-  const statusValues = statusField ? statusField.values.map((v) => v.name) : [];
-  const scoreField = p.fields.find((f) => f.name === cfg.priority_field);
+  const rules = cfg.rules || [];
   const pickSet = (key, value) => {
     const set = new Set(cfg[key] || []);
     if (set.has(value)) set.delete(value); else set.add(value);
@@ -1302,39 +1419,27 @@ function asanaCard() {
   const num = (key, text, hint) => outlined(text, el("input", { type: "number", value: cfg[key] ?? "", placeholder: hint || "",
     onchange: (e) => asanaDraft({ [key]: e.target.value === "" ? null : Number(e.target.value) }) }), "dense");
 
-  card.append(el("h3", {}, "Your fields"), el("div", { class: "grid2" },
-    outlined("Priority score field", select(fieldNames, cfg.priority_field, (v) => asanaDraft({ priority_field: v || null }), "None")),
-    outlined("Status field", select(fieldNames, cfg.status_field, (v) => asanaDraft({ status_field: v || null }), "None"))));
-  if (scoreField && scoreField.max !== null) card.append(el("p", { class: "empty" }, `Scores on your open tasks run from ${scoreField.min} to ${scoreField.max}.`));
+  card.append(el("h3", {}, "Fields that decide what you work on"),
+    el("p", {}, "Tick the fields you use. The first one sorts your tasks, the next settles ties, and so on; then the most recently changed. Add or remove fields any time."),
+    rulesEditor(rules, p.fields, (next) => asanaDraft({ rules: next })));
 
-  card.append(el("h3", {}, "What comes in"),
-    el("p", {}, "An open task comes in when any of these is true, unless its Status is one you leave out. The highest priority scores come first, then the most recently changed, up to the most you allow."));
-  if (statusValues.length) {
-    card.append(
-      el("div", { class: "group" }, el("span", { class: "label" }, "These Statuses always come in"),
-        el("div", { class: "chips" }, statusValues.map((v) => chip(v, { pressed: (cfg.include_statuses || []).includes(v), onclick: () => pickSet("include_statuses", v) })))),
-      el("div", { class: "group" }, el("span", { class: "label" }, "These Statuses never come in"),
-        el("div", { class: "chips" }, statusValues.map((v) => chip(v, { pressed: (cfg.exclude_statuses || []).includes(v), onclick: () => pickSet("exclude_statuses", v) })))));
-  }
-  card.append(el("div", { class: "grid2" },
-    num("min_priority", "Priority score at least", "off"),
-    num("modified_days", "Changed in the last (days)", "0 = off"),
-    num("due_days", "Due in the next (days)", "0 = off"),
-    outlined("Tagged in Asana with", el("input", { value: cfg.tag || "", placeholder: "stimworld", onchange: (e) => asanaDraft({ tag: e.target.value }) }), "dense"),
-    num("cap", "The most to bring in", "150")));
+  card.append(el("h3", {}, "Also bring in"),
+    el("p", {}, "An open task comes in when any field above brings it in, or any of these is true, unless a field leaves it out. Up to the most you allow."),
+    el("div", { class: "grid2" },
+      num("modified_days", "Changed in the last (days)", "0 = off"),
+      num("due_days", "Due in the next (days)", "0 = off"),
+      outlined("Tagged in Asana with", el("input", { value: cfg.tag || "", placeholder: "stimworld", onchange: (e) => asanaDraft({ tag: e.target.value }) }), "dense"),
+      num("cap", "The most to bring in", "150")));
 
   card.append(previewBlock(p));
 
+  const firstNumber = rules.find((r) => r.on && (p.fields.find((f) => f.name === r.field) || {}).type === "number");
   card.append(el("h3", {}, "How they look here"), el("div", { class: "grid2" },
-    num("high_at", "High importance from score", "off"), num("critical_at", "Critical from score", "off"),
+    firstNumber ? num("high_at", `High importance from ${firstNumber.field}`, "off") : null,
+    firstNumber ? num("critical_at", `Critical from ${firstNumber.field}`, "off") : null,
     outlined("Projects go to", select(S.streams.filter((x) => !x.archived).map((x) => [x.key, `${x.name} (${label(x.context)})`]), cfg.default_stream,
       (v) => asanaDraft({ default_stream: v })))));
-  if (statusValues.length) {
-    card.append(el("div", { class: "group" }, el("span", { class: "label" }, "Status sets a marker"),
-      el("div", { class: "grid2" }, statusValues.map((v) => outlined(v, select(MARKER_NAMES, (cfg.status_markers || {})[v] || "",
-        (m) => { const sm = { ...(cfg.status_markers || {}) }; if (m) sm[v] = m; else delete sm[v]; asanaDraft({ status_markers: sm }); }), "dense")))));
-  }
-  const others = p.fields.filter((f) => f.name !== cfg.priority_field && f.name !== cfg.status_field && f.used);
+  const others = p.fields.filter((f) => !rules.some((r) => r.field === f.name) && f.used);
   if (others.length) {
     card.append(el("div", { class: "group" }, el("span", { class: "label" }, "Also show these fields on tasks"),
       el("div", { class: "chips" }, others.slice(0, 16).map((f) => chip(f.name, { pressed: (cfg.show_fields || []).includes(f.name), onclick: () => pickSet("show_fields", f.name) })))));
@@ -1395,6 +1500,7 @@ async function showActivity() {
 function wizard(title, steps, ctx = {}, start = 0) {
   const dlg = $("#wizard");
   let at = start;
+  let drawnAt = -1;
   ctx.go = (n) => { at = n; draw(); };
   ctx.redraw = () => draw();
   ctx.close = () => { dlg.close(); render(); };
@@ -1418,9 +1524,13 @@ function wizard(title, steps, ctx = {}, start = 0) {
           if (last) ctx.close(); else { at += 1; draw(); }
         } catch (err) { b.disabled = false; ctx.error = err.message; draw(); }
       }, { disabled: !nextOk }));
+    const prev = dlg.querySelector(".wizard-body");
+    const keep = prev && drawnAt === at ? prev.scrollTop : 0;
     dlg.replaceChildren(
       el("div", { class: "wizard-head" }, el("h2", { id: "wizard-title" }, title), iconButton("close", "Close", () => ctx.close())),
       stepper, body, foot);
+    body.scrollTop = keep;
+    drawnAt = at;
     const focus = body.querySelector("[autofocus]");
     if (focus) setTimeout(() => focus.focus(), 0);
   }
@@ -1522,8 +1632,6 @@ function gmailWizard(startAt = 0) {
 
 /* ----- Asana: token, fields, slice, where they go ----- */
 
-const MARKER_GUESS = [[/block|wait|stuck|depend/i, "waiting"], [/progress|doing|wip|active|current/i, "in_progress"], [/review|watch|qa|test/i, "watching"]];
-
 function asanaWizard(startAt = 0) {
   const st = S.asana_status || {};
   const ctx = { cfg: {}, preview: null };
@@ -1532,12 +1640,10 @@ function asanaWizard(startAt = 0) {
     if (!c.seeded) {  // start from what your own data suggests
       const sug = c.preview.suggest || {};
       const cur = c.preview.config;
+      c.suggested = !cur.rules.length && (sug.rules || []).length;
       c.cfg = {
-        priority_field: cur.priority_field || sug.priority_field, status_field: cur.status_field || sug.status_field,
-        include_statuses: cur.include_statuses.length ? cur.include_statuses : sug.include_statuses,
-        exclude_statuses: cur.exclude_statuses.length ? cur.exclude_statuses : sug.exclude_statuses,
-        min_priority: cur.min_priority ?? sug.min_priority, modified_days: cur.modified_days, due_days: cur.due_days,
-        default_stream: cur.default_stream, status_markers: cur.status_markers,
+        rules: cur.rules.length ? cur.rules : (sug.rules || []),
+        modified_days: cur.modified_days, due_days: cur.due_days, default_stream: cur.default_stream,
       };
       c.seeded = true;
       c.preview = await api("POST", "api/asana/preview", c.cfg);
@@ -1572,69 +1678,33 @@ function asanaWizard(startAt = 0) {
     } },
     { title: "Your fields", body: (c) => {
       const p = c.preview;
-      const fieldNames = p.fields.map((f) => [f.name, f.name]);
-      const sug = p.suggest || {};
-      const example = (name) => {
-        const f = p.fields.find((x) => x.name === name);
-        if (!f) return null;
-        return el("p", { class: "muted" }, f.type === "number" ? `On ${f.used} of your open tasks, from ${f.min} to ${f.max}.`
-          : `${f.values.slice(0, 6).map((v) => `${v.name} (${v.count})`).join(", ")}`);
-      };
       return el("div", {},
         c.me ? note(`Hi ${c.me.name}. Stimworld has read ${p.open} open tasks assigned to you.`, "ok") : null,
-        el("p", {}, "Which fields do you use to decide what to work on? Stimworld has picked the likeliest ones."),
-        outlined("Priority score", select(fieldNames, c.cfg.priority_field, (v) => { c.cfg.priority_field = v || null; refresh(c); }, "None")),
-        c.cfg.priority_field === sug.priority_field && sug.priority_field ? el("p", { class: "suggested" }, "Suggested") : null,
-        example(c.cfg.priority_field),
-        outlined("Status", select(fieldNames, c.cfg.status_field, (v) => { c.cfg.status_field = v || null; c.cfg.include_statuses = []; c.cfg.exclude_statuses = []; refresh(c); }, "None")),
-        c.cfg.status_field === sug.status_field && sug.status_field ? el("p", { class: "suggested" }, "Suggested") : null,
-        example(c.cfg.status_field));
+        el("p", {}, "Which fields do you use to decide what to work on? Tick as many as you like. The first sorts your tasks and the next settles ties, so put the one that matters most at the top."),
+        c.suggested ? el("p", { class: "suggested" }, "Suggested from your own tasks: change anything.") : null,
+        rulesEditor(c.cfg.rules, p.fields, (next) => { c.cfg.rules = next; c.redraw(); refresh(c); }),
+        el("div", { class: "preview mini", "aria-live": "polite" }, el("b", {}, `${p.bringing}`), ` of ${p.open} open tasks would come in.`));
     } },
     { title: "What comes in", body: (c) => {
       const p = c.preview;
-      const status = p.fields.find((f) => f.name === c.cfg.status_field);
-      const values = status ? status.values.map((v) => v.name) : [];
-      const toggle = (key, v) => {
-        const set = new Set(c.cfg[key] || []);
-        if (set.has(v)) set.delete(v); else set.add(v);
-        c.cfg[key] = [...set];
-        const other = key === "include_statuses" ? "exclude_statuses" : "include_statuses";
-        c.cfg[other] = (c.cfg[other] || []).filter((x) => x !== v);
-        refresh(c);
-      };
       const num = (key, text) => outlined(text, el("input", { type: "number", value: c.cfg[key] ?? "", placeholder: " ",
         onchange: (e) => { c.cfg[key] = e.target.value === "" ? null : Number(e.target.value); refresh(c); } }), "dense");
       return el("div", {},
-        el("p", {}, "Only a slice of your Asana comes in: what you'd look at this week. Everything else stays in Asana."),
-        values.length ? el("div", { class: "group" }, el("span", { class: "label" }, "Always bring in"),
-          el("div", { class: "chips" }, values.map((v) => chip(v, { pressed: (c.cfg.include_statuses || []).includes(v), onclick: () => toggle("include_statuses", v) })))) : null,
-        values.length ? el("div", { class: "group" }, el("span", { class: "label" }, "Never bring in"),
-          el("div", { class: "chips" }, values.map((v) => chip(v, { pressed: (c.cfg.exclude_statuses || []).includes(v), onclick: () => toggle("exclude_statuses", v) })))) : null,
-        el("div", { class: "group" }, el("span", { class: "label" }, "Also bring in tasks with"),
-          el("div", { class: "grid3" },
-            c.cfg.priority_field ? num("min_priority", "Priority score at least") : null,
-            num("modified_days", "Changes in the last (days)"),
-            num("due_days", "Due in the next (days)"))),
+        el("p", {}, "Only a slice of your Asana comes in: what you'd look at this week. Besides your fields, these bring tasks in too (unless a field says Never)."),
+        el("div", { class: "grid2" },
+          num("modified_days", "Changed in the last (days)"),
+          num("due_days", "Due in the next (days)")),
         previewBlock(p));
     } },
     { title: "Bring them in", body: (c) => {
       const p = c.preview;
-      const status = p.fields.find((f) => f.name === c.cfg.status_field);
-      if (status && !c.markersSeeded) {
-        c.cfg.status_markers = { ...(c.cfg.status_markers || {}) };
-        for (const v of status.values) {
-          const hit = MARKER_GUESS.find(([re]) => re.test(v.name));
-          if (hit && !c.cfg.status_markers[v.name]) c.cfg.status_markers[v.name] = hit[1];
-        }
-        c.markersSeeded = true;
-      }
-      const marked = Object.entries(c.cfg.status_markers || {});
+      const marked = c.cfg.rules.filter((r) => r.on).flatMap((r) => Object.entries(r.markers || {}));
       return el("div", {},
         el("div", { class: "preview" }, el("div", { class: "big" }, `${p.bringing}`, el("span", {}, " tasks will come in")),
           p.subtasks_inside ? el("p", {}, `with ${p.subtasks_inside} subtasks inside them`) : null),
         outlined("They go to", select(S.streams.filter((x) => !x.archived && x.context === "work").map((x) => [x.key, x.name]),
           c.cfg.default_stream || "projects", (v) => { c.cfg.default_stream = v; })),
-        marked.length ? el("p", { class: "muted" }, `Status shows as a marker: ${marked.map(([k, v]) => `${k} → ${MARKER_NAMES.find(([m]) => m === v)[1]}`).join(", ")}.`) : null,
+        marked.length ? el("p", { class: "muted" }, `Shown as markers: ${marked.map(([k, v]) => `${k} → ${MARKER_NAMES.find(([m]) => m === v)[1]}`).join(", ")}.`) : null,
         el("p", { class: "muted" }, "Completing a task here completes it in Asana. Deleting one only hides it here. You can change any of this later in Settings → Asana."));
     }, nextLabel: "Bring them in", next: async (c) => {
       await act("PATCH", "api/settings", { asana: { ...c.cfg, enabled: true } }, `Asana is on: ${c.preview.bringing} tasks coming in`);

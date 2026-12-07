@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+**Asana: decide by as many fields as you like.**
+
+- **Fields that decide what you work on** replaces the single Priority score and Status pickers. Tick any number, dropdown or multi-select field (Priority Score, Urgency, Statuses, Spoons…), drag them into order, untick to set one aside, × to remove, **Add a field** for new ones.
+- **The first field sorts, the next settles ties**, then most recently changed, then due date. Numbers sort higher or lower first; dropdowns in Asana's option order or reversed.
+- **Per field: Always, Maybe or Never** for each value, and which marker it sets. Numbers can bring in tasks at least (or at most) a value. Never always wins.
+- **Multi-selects count value by value.** A multi-select Statuses no longer lists "Active, Waiting on collaborator" as its own status: Active matches it. Each value shows how many open tasks have it and how many would come in.
+- **Priority** sort on your lists follows the same order.
+- Your earlier Asana settings move across on their own.
+
 ## 0.5.2
 
 - Recognises Google's "script does not have permission" message as missing Gmail access, and says how to fix it.

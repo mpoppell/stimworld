@@ -91,10 +91,13 @@ class FakeAsana:
         return httpx.Response(404, json={})
 
 
-SLICE = {"priority_field": "Priority score", "status_field": "Status",
-         "include_statuses": ["In progress", "Blocked", "In review"], "exclude_statuses": ["On hold"],
-         "min_priority": 75, "modified_days": 7, "due_days": 14,
-         "status_markers": {"In progress": "in_progress", "Blocked": "waiting"},
+def rules(at_least=75):
+    return [{"field": "Priority score", "sort": "high", "at_least": at_least},
+            {"field": "Status", "bring": ["In progress", "Blocked", "In review"], "leave": ["On hold"],
+             "markers": {"In progress": "in_progress", "Blocked": "waiting"}}]
+
+
+SLICE = {"rules": rules(), "modified_days": 7, "due_days": 14,
          "high_at": 80, "critical_at": 95, "project_streams": {"p2": "support-bau", "p3": "design"},
          "show_fields": ["Effort"]}
 
@@ -135,7 +138,7 @@ def test_preview_counts_and_fields(eng, fake):
     assert fields["Priority score"]["type"] == "number" and fields["Priority score"]["max"] == 95
     assert {v["name"] for v in fields["Status"]["values"]} >= {"Backlog", "In progress", "On hold"}
     # nothing saved by a preview
-    assert eng.asana.config()["priority_field"] is None
+    assert eng.asana.config()["rules"] == []
 
 
 def test_turning_on_brings_in_the_slice_with_mapping(eng, fake):
@@ -160,7 +163,7 @@ def test_turning_on_brings_in_the_slice_with_mapping(eng, fake):
 
 def test_cap(eng):
     run(eng.asana.refresh())
-    eng.work.update_settings({"asana": {**SLICE, "enabled": True, "min_priority": 0, "cap": 25}})
+    eng.work.update_settings({"asana": {**SLICE, "rules": rules(at_least=0), "enabled": True, "cap": 25}})
     eng.asana.apply()
     assert len(asana_items(eng)) == 25
     assert eng.asana.preview()["over_cap"] > 200  # everything open and not On hold
@@ -247,5 +250,80 @@ def test_settings_validation(eng):
     from app.work import ValidationError
     with pytest.raises(ValidationError):
         eng.work.update_settings({"asana": {"cap": 5}})
-    s = eng.work.update_settings({"asana": {"tag": "#Stimworld", "status_markers": {"Blocked": "waiting", "X": "bogus"}}})
-    assert s["asana"]["tag"] == "stimworld" and s["asana"]["status_markers"] == {"Blocked": "waiting"}
+    with pytest.raises(ValidationError):
+        eng.work.update_settings({"asana": {"rules": [{"field": "Priority score", "at_least": "lots"}]}})
+    s = eng.work.update_settings({"asana": {"tag": "#Stimworld", "rules": [
+        {"field": "Status", "sort": "sideways", "bring": ["Blocked", "Next"], "leave": ["Next"], "markers": {"Blocked": "waiting", "X": "bogus"}},
+        {"field": "Status"}]}})
+    [r] = s["asana"]["rules"]  # one rule per field
+    assert s["asana"]["tag"] == "stimworld" and r["markers"] == {"Blocked": "waiting"}
+    assert r["sort"] == "none" and r["bring"] == ["Blocked"] and r["leave"] == ["Next"] and r["on"]
+
+
+def multi(task, name, vals):
+    task["custom_fields"].append({"gid": "f9", "name": name, "resource_subtype": "multi_enum", "number_value": None,
+                                  "display_value": ", ".join(vals), "enum_value": None,
+                                  "multi_enum_values": [{"name": v} for v in vals],
+                                  "enum_options": [{"name": n} for n in ("Active", "Waiting on collaborator", "Set up", "Backlog", "Parked")]})
+
+
+def test_multi_select_values_count_one_by_one(eng, fake):
+    """A multi-select Statuses: "Active, Waiting on collaborator" is two values, not a third one."""
+    for gid, vals in (("a1", ["Active"]), ("a2", ["Active", "Waiting on collaborator"]), ("a3", ["Set up", "Active", "Waiting on collaborator"]),
+                      ("a4", ["Backlog"]), ("a5", ["Active", "Backlog"])):
+        multi(fake.tasks[gid], "Statuses", vals)
+    run(eng.asana.refresh())
+    cfg = {"rules": [{"field": "Statuses", "bring": ["Active"], "leave": ["Backlog", "Parked"], "markers": {"Waiting on collaborator": "waiting"}}],
+           "modified_days": 0, "due_days": 0, "tag": None}
+    p = eng.asana.preview(cfg)
+    statuses = next(f for f in p["fields"] if f["name"] == "Statuses")
+    # in Asana's option order, each value once, with how many open tasks have it and how many come in
+    assert [v["name"] for v in statuses["values"]] == ["Active", "Waiting on collaborator", "Set up", "Backlog", "Parked"]
+    assert {v["name"]: (v["count"], v["in"]) for v in statuses["values"]}["Active"] == (4, 3)
+    assert sorted(x["title"] for x in p["sample"]) == ["Fix checkout bug", "Plan Q1 roadmap", "Vendor contract"]  # a5 has Backlog: left out
+    eng.work.update_settings({"asana": {**cfg, "enabled": True}})
+    eng.asana.apply()
+    items = {i["title"]: i for i in asana_items(eng)}
+    assert items["Plan Q1 roadmap"]["waiting"] and not items["Fix checkout bug"]["waiting"]
+    assert items["Plan Q1 roadmap"]["source_status"] == "Active, Waiting on collaborator"
+
+
+def test_several_fields_sort_in_order(eng, fake):
+    """The first field decides, the next settles ties; a dropdown sorts by Asana's option order."""
+    for gid in ("a1", "a2", "a3", "a5"):
+        fake.tasks[gid]["custom_fields"][0]["number_value"] = 50  # a tie on Priority score
+    for gid, effort in (("a1", "L"), ("a2", "S"), ("a3", None), ("a5", "M")):
+        f = fake.tasks[gid]["custom_fields"][2]
+        f["enum_value"] = {"gid": "x", "name": effort} if effort else None
+        f["display_value"] = effort
+        f["enum_options"] = [{"name": "S"}, {"name": "M"}, {"name": "L"}]
+    run(eng.asana.refresh())
+    base = {"modified_days": 0, "due_days": 0, "tag": None}
+    def order(rules_):
+        return [x["title"] for x in eng.asana.preview({**base, "rules": rules_})["sample"]]
+    prio = {"field": "Priority score", "sort": "high", "at_least": 50}
+    assert order([prio, {"field": "Effort", "sort": "first"}])[:5] == \
+        ["Old idea", "Someone else's launch › Review copy", "Plan Q1 roadmap", "Accessibility audit", "Fix checkout bug"]
+    # smallest effort first among the 50s: S, M, L, then no Effort last
+    assert order([prio, {"field": "Effort", "sort": "first"}])[2:6] == ["Plan Q1 roadmap", "Accessibility audit", "Fix checkout bug", "Vendor contract"]
+    assert order([prio, {"field": "Effort", "sort": "last"}])[2:6] == ["Fix checkout bug", "Accessibility audit", "Plan Q1 roadmap", "Vendor contract"]
+    # Effort first, then score: unticked fields don't count
+    assert order([{**prio, "on": False}, {"field": "Effort", "sort": "first", "bring": ["S", "M", "L"]}]) == \
+        ["Plan Q1 roadmap", "Accessibility audit", "Fix checkout bug"]
+    # Lower first, and "at most"
+    sample = eng.asana.preview({**base, "rules": [{"field": "Priority score", "sort": "low", "at_most": 10}]})["sample"]
+    scores = [float(x["fields"][0][1]) for x in sample]
+    assert scores and scores == sorted(scores) and max(scores) <= 10
+
+
+def test_old_settings_move_across(eng):
+    """Settings saved before 0.6 (one priority field, one status field) become two fields."""
+    saved = {"priority_field": "Priority score", "status_field": "Status", "include_statuses": ["Blocked"],
+             "exclude_statuses": ["On hold"], "min_priority": 75, "status_markers": {"Blocked": "waiting"}, "cap": 80}
+    settings = eng.work.settings()
+    settings["asana"] = saved
+    eng.work.db.kv_set("settings", settings)
+    cfg = eng.asana.config()
+    assert cfg["cap"] == 80 and "priority_field" not in cfg
+    assert [(r["field"], r["sort"], r["at_least"], r["bring"], r["leave"], r["markers"]) for r in cfg["rules"]] == [
+        ("Priority score", "high", 75.0, [], [], {}), ("Status", "none", None, ["Blocked"], ["On hold"], {"Blocked": "waiting"})]

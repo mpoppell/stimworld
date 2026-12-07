@@ -84,15 +84,15 @@ Prefer an app password? Put **gmail_address** and **gmail_app_password** in the 
 
 ## Asana
 
-Use **Settings → Connections → Asana → Set up**: make a token in Asana (app.asana.com/0/my-apps → Create new token), paste it into Stimworld, choose your Priority score and Status fields (Stimworld suggests them), choose what comes in while watching the count, and bring them in. Nothing is imported until you do.
+Use **Settings → Connections → Asana → Set up**: make a token in Asana (app.asana.com/0/my-apps → Create new token), paste it into Stimworld, tick the fields you decide by and put them in order (Stimworld suggests them), choose what comes in while watching the count, and bring them in. Nothing is imported until you do.
 
-What comes in: open tasks assigned to you whose Status isn't one you leave out, and which have a Status you always want, a high enough priority score, a recent change, a due date coming up, or the tag `stimworld` in Asana. Highest score first, then most recently changed, up to your limit.
+What comes in: open tasks assigned to you that none of your fields leaves out (*Never*), and that a field brings in (*Always*, or a number past your limit), changed recently, are due soon, or are tagged `stimworld` in Asana. They're ordered by your fields: the first sorts, the next settles ties, then most recently changed and due date. Up to your limit. Add, untick, reorder or remove fields any time in Settings → Asana.
 
 Completing or restoring a task here does the same in Asana; so does ticking a subtask in a task's sheet. Changes in Asana come in within 5 minutes (everything is read again every hour, or with **Read Asana again**). Deleting or archiving an Asana task here only hides it here. Turning Asana off takes its tasks off your lists.
 
 ## Order
 
-Beside the filters: **My order** (drag tasks to arrange them), **Priority** (Asana priority score), **Updated** (most recently changed) or **Due**.
+Beside the filters: **My order** (drag tasks to arrange them), **Priority** (the order your Asana fields give), **Updated** (most recently changed) or **Due**.
 
 ## In Home Assistant
 
