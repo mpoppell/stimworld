@@ -487,7 +487,8 @@ class Engine:
             "items": self.work.items_for_state(seconds, today_seconds), "timer": self.timer.view(now),
             "undo": self.work.pending_undo(), "settings": self.work.settings(),
             "todo_status": self.todo.status(), "email_status": self.email.status(), "asana_status": self.asana.status(),
-            "agenda": {"day": self.agenda.day, "events": self.agenda.events, "status": self.agenda.status},
+            "agenda": {"day": self.agenda.day, "first": self.agenda.first, "last": self.agenda.last,
+                       "events": self.agenda.events, "status": self.agenda.status},
             "setup": self.setup_state(), "connected": self.ha.configured,
         }
 

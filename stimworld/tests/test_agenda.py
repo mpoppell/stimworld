@@ -35,7 +35,7 @@ def test_only_today_and_no_descriptions():
     long = event_for_today(BLACKOUT, "calendar.wrk", "work", DAY.date(), TZ)
     assert long["all_day"] and long["end"] == "2027-01-27" and long["days"] == 66
     late = event_for_today(LATE, "calendar.wrk", "work", DAY.date(), TZ)
-    assert late["continues"] and late["end"] == "2026-12-08T00:00:00+11:00"
+    assert late["start"] == "2026-12-07T23:00:00+11:00" and late["end"] == "2026-12-08T01:00:00+11:00"
     assert event_for_today(CANCELLED, "calendar.wrk", "work", DAY.date(), TZ) is None
 
 
@@ -50,12 +50,22 @@ def test_agenda_reads_chosen_calendars_in_order():
     ag = Agenda(fetch, TZ)
     changed = run(ag.refresh({"calendar.wrk": "work", "calendar.pops": "home", "calendar.birthdays": "off", "calendar.broken": "home"}, DAY))
     assert changed and ag.day == "2026-12-07"
-    assert [e["title"] for e in ag.events] == ["Bin night", "Comms blackout", "Coffee", "BEP Daily Stand-up", "Release"]
-    assert [e["context"] for e in ag.events] == ["home", "work", "home", "work", "work"]
-    assert calls[0][1] == "2026-12-07T00:00:00+11:00" and calls[0][2] == "2026-12-08T00:00:00+11:00"
+    # this week and next (Mon 7 Dec to Sun 20 Dec), by day, all-day first
+    assert [e["title"] for e in ag.events] == ["Comms blackout", "Bin night", "Coffee", "BEP Daily Stand-up", "Release", "Truddle"]
+    assert [e["context"] for e in ag.events] == ["work", "home", "home", "work", "work", "work"]
+    assert calls[0][1] == "2026-12-07T00:00:00+11:00" and calls[0][2] == "2026-12-21T00:00:00+11:00"
+    assert (ag.first, ag.last) == ("2026-12-07", "2026-12-20")
     assert "calendar.birthdays" not in [c[0] for c in calls]
-    assert ag.status["calendar.broken"]["ok"] is False and ag.status["calendar.wrk"]["count"] == 3
+    assert ag.status["calendar.broken"]["ok"] is False and ag.status["calendar.wrk"]["count"] == 4
     assert not run(ag.refresh({"calendar.wrk": "work", "calendar.pops": "home", "calendar.broken": "home"}, DAY))
+
+
+def test_mid_week_reads_from_monday():
+    async def fetch(cal, start, end):
+        fetch.range = (start, end)
+        return []
+    run(Agenda(fetch, TZ).refresh({"calendar.wrk": "work"}, datetime(2026, 12, 10, 9, 0, tzinfo=TZ)))  # a Thursday
+    assert fetch.range == ("2026-12-07T00:00:00+11:00", "2026-12-21T00:00:00+11:00")
 
 
 def test_today_state_and_settings(client, engine, ha):

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0
+
+**Plan your week.**
+
+- **Week**, a new view: a column for each day, Monday to Sunday, plus **Any day** this week, and **Not planned yet** underneath. Drag tasks onto days, between them, or back down to unplan them. **Add** under a day adds a task there.
+- Each day shows its calendar events and a bar for how much of the working day is meetings.
+- Tasks due on a day sit on it until planned; tasks planned earlier and still open sit on today.
+- Arrows to other weeks. Calendars are now read for this week and next.
+- Keys: 1 Today, 2 Week, 3 Streams, 4 Settings.
+- Fixed: on a phone, the filters made every page wider than the screen.
+
 ## 0.8.0
 
 - **Open the original from the list.** Every task from Asana, Gmail or Outlook, and any task with a link, has an open button on its row that goes straight to the task or email, with no need to open the task first. Tasks from a Home Assistant to-do list open that list in Home Assistant.

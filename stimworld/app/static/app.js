@@ -27,7 +27,7 @@ const FILTERS = [["all", "All open"], ["today", "Today"], ["focus", "Focus"], ["
                  ["waiting", "Waiting"], ["watching", "Watching"], ["ongoing", "Ongoing"], ["done", "Completed"]];
 const IMPORTANCE = [["critical", "Critical"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const TITLES = { today: "Today", streams: "Streams", settings: "Settings", display: "Wall" };
+const TITLES = { today: "Today", week: "Week", streams: "Streams", settings: "Settings", display: "Wall" };
 const STREAM_LIMIT = 12;
 const SOURCE_NAMES = { gmail: "Gmail", outlook: "Outlook", asana: "Asana" };
 const SORTS = [["mine", "My order"], ["score", "Priority"], ["updated", "Updated"], ["due", "Due"]];
@@ -420,18 +420,18 @@ function renderToolbar() {
     ui.sort = v; store.set("sw.sort", v); render();
   }, "seg-sm").childNodes);
   document.documentElement.dataset.sort = ui.sort;
-  const showTools = ui.view === "today" || ui.view === "streams";
+  const showTools = ui.view === "today" || ui.view === "streams" || ui.view === "week";
   $(".toolbar").hidden = !showTools;
 }
 
 /* ================= list items ================= */
 
-function itemMeta(item) {
+function itemMeta(item, opts = {}) {
   const bits = [];
   if (item.importance === "critical") bits.push(el("span", { class: "crit" }, "Critical"));
   if (item.importance === "high") bits.push(el("span", { class: "high" }, "High"));
   if (item.carried) bits.push(el("span", { class: "carried" }, `Carried over ×${item.carried}`));
-  else if (item.planned_day && item.status === "open" && item.planned_day !== todayIso()) bits.push(el("span", {}, dayName(item.planned_day)));
+  else if (item.planned_day && item.status === "open" && item.planned_day !== todayIso() && !opts.noDay) bits.push(el("span", {}, dayName(item.planned_day)));
   if (item.overdue) bits.push(el("span", { class: "overdue" }, `Due ${dayName(item.due.slice(0, 10))}`));
   else if (item.due && item.status === "open") bits.push(el("span", {}, `Due ${dayName(item.due.slice(0, 10))}`));
   if (item.waiting) bits.push(el("span", {}, "Waiting"));
@@ -503,7 +503,7 @@ function row(item, opts = {}) {
       ? act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`)
       : act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`),
   }, icon("radio_button_unchecked", "off"), icon("check_circle_fill", "on")),
-  el("div", { class: "body" }, el("div", { class: "headline" }, item.title), itemMeta(item)),
+  el("div", { class: "body" }, el("div", { class: "headline" }, item.title), itemMeta(item, opts)),
   el("span", { class: "acts" },
     originButton(item),
     item.status === "open" && !opts.noTimer
@@ -613,6 +613,17 @@ function dragScroll() {
   if (d.lastY < top) v = -Math.ceil((top - d.lastY) / 6);
   if (d.lastY > window.innerHeight - edge) v = Math.ceil((d.lastY - (window.innerHeight - edge)) / 6);
   if (v) { window.scrollBy(0, v); dragLayout(); }
+  // the week board scrolls sideways on narrower screens: follow the pointer to its edges
+  const board = document.querySelector(".week-board");
+  if (board && board.scrollWidth > board.clientWidth) {
+    const b = board.getBoundingClientRect();
+    let h = 0;
+    if (d.lastY > b.top && d.lastY < b.bottom) {
+      if (d.lastX < b.left + 60) h = -Math.ceil((b.left + 60 - d.lastX) / 4);
+      if (d.lastX > b.right - 60) h = Math.ceil((d.lastX - (b.right - 60)) / 4);
+    }
+    if (h) { board.scrollLeft += h; dragLayout(); }
+  }
   d.raf = requestAnimationFrame(dragScroll);
 }
 
@@ -684,6 +695,19 @@ async function dropInto(item, from, to, prevId, nextId, sameList) {
     if (item.focus) await act("POST", `api/items/${item.id}/markers`, { focus: false });
     await act("PATCH", `api/items/${item.id}`, { planned_day: day });
     message = `Planned ${item.title} for ${dayName(day).toLowerCase() === "tomorrow" ? "tomorrow" : dayName(day)}`;
+  } else if (to.startsWith("day:")) {
+    const day = to.slice(4);
+    if (item.focus && day !== todayIso()) await act("POST", `api/items/${item.id}/markers`, { focus: false });
+    await act("PATCH", `api/items/${item.id}`, { planned_day: day });
+    message = `Planned ${item.title} for ${day === todayIso() ? "today" : dayName(day) === "Tomorrow" ? "tomorrow" : new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}`;
+  } else if (to.startsWith("week:")) {
+    if (item.focus) await act("POST", `api/items/${item.id}/markers`, { focus: false });
+    await act("PATCH", `api/items/${item.id}`, { planned_day: null, planned_week: to.slice(5) });
+    message = `Planned ${item.title} for ${to.slice(5) === mondayOf(todayIso()) ? "this week" : `the week of ${shortDate(to.slice(5))}`}`;
+  } else if (to === "unplanned") {
+    if (item.focus) await act("POST", `api/items/${item.id}/markers`, { focus: false });
+    await act("PATCH", `api/items/${item.id}`, { planned_day: null, planned_week: null });
+    message = `${item.title} isn't planned now`;
   } else if (to.startsWith("stream:")) {
     const target = Number(to.slice(7));
     const source = from && from.startsWith("stream:") ? Number(from.slice(7)) : null;
@@ -735,9 +759,122 @@ function render() {
   if (ui.view === "settings") {
     if (!settingsBusy()) renderSettings(view);
   } else {
-    view.replaceChildren(ui.view === "streams" ? viewStreams() : ui.view === "display" ? viewDisplay() : viewToday());
+    view.replaceChildren(ui.view === "streams" ? viewStreams() : ui.view === "week" ? viewWeek() : ui.view === "display" ? viewDisplay() : viewToday());
   }
   renderPanel();
+}
+
+/* ----- Week: plan the week by dragging tasks onto days, with each day's calendar beside them ----- */
+
+const UNPLANNED_LIMIT = 15;
+function mondayOf(iso) {
+  const d = new Date(`${iso}T12:00:00`);
+  return addDays(iso, -((d.getDay() + 6) % 7));
+}
+function weekLabel(monday) {
+  const sun = addDays(monday, 6);
+  const f = (iso, opts) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, opts);
+  const thisWeek = mondayOf(todayIso());
+  const name = monday === thisWeek ? "This week" : monday === addDays(thisWeek, 7) ? "Next week" : monday === addDays(thisWeek, -7) ? "Last week" : "";
+  return [name, `${f(monday, { day: "numeric", month: "short" })} to ${f(sun, { day: "numeric", month: "short" })}`];
+}
+/* Which day a task sits on in the week: the day it's planned for, or (not planned) the day it's due. */
+function weekDayOf(item) {
+  if (item.planned_day && item.planned_day < todayIso()) return todayIso();  // planned earlier, still open: it's today's now
+  if (item.planned_day) return item.planned_day;
+  if (!item.planned_week && item.due) return item.due.length > 10 ? new Date(item.due).toLocaleDateString("en-CA") : item.due.slice(0, 10);
+  return null;
+}
+
+function viewWeek() {
+  const monday = ui.weekStart || mondayOf(todayIso());
+  const days = [...Array(7)].map((_, n) => addDays(monday, n));
+  const sunday = days[6];
+  const items = visibleItems().filter((i) => i.status === "open");
+  const onDay = (day) => items.filter((i) => weekDayOf(i) === day);
+  const anyDay = items.filter((i) => !i.planned_day && i.planned_week === monday);
+  // not planned: no day, no week, and not due this week (those sit on their due day)
+  const notPlanned = items.filter((i) => !i.planned_day && !i.planned_week && !(weekDayOf(i) >= monday && weekDayOf(i) <= sunday));
+  const [name, range] = weekLabel(monday);
+  const ctx = S.context.context;
+  const st = S.settings;
+  const workMins = (() => { const [a, b] = [st.work_start, st.work_end].map((t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; }); return Math.max(b - a, 60); })();
+
+  const head = el("div", { class: "week-head" },
+    el("div", { class: "week-title" }, el("h2", {}, name || range), name ? el("span", { class: "sub" }, range) : null),
+    el("div", { class: "week-nav" },
+      iconButton("chevron_right", "Previous week", () => { ui.weekStart = addDays(monday, -7); render(); }, "flip"),
+      monday !== mondayOf(todayIso()) ? button("text", "This week", () => { ui.weekStart = null; render(); }) : null,
+      iconButton("chevron_right", "Next week", () => { ui.weekStart = addDays(monday, 7); render(); })));
+
+  const board = el("div", { class: "week-board" });
+  for (const day of days) {
+    const d = new Date(`${day}T12:00:00`);
+    const isToday = day === todayIso();
+    const past = day < todayIso();
+    const weekend = d.getDay() === 0 || d.getDay() === 6;
+    const covered = calendarCovers(day);
+    const evs = covered ? eventsOn(day) : [];
+    const allDay = evs.filter((e) => e.all_day);
+    const timed = evs.filter((e) => !e.all_day && (ctx === "both" || e.context === ctx));
+    const meetingMins = timed.reduce((n, e) => n + Math.round((new Date(e.end) - new Date(e.start)) / 60000), 0);
+    const tasks = onDay(day);
+    const col = el("section", { class: `wk-day${isToday ? " today" : ""}${past ? " past" : ""}${weekend ? " weekend" : ""}${tasks.length ? "" : " no-tasks"}`, "data-zone": `day:${day}`, "aria-label": d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) },
+      el("header", {},
+        el("span", { class: "dow" }, d.toLocaleDateString(undefined, { weekday: "short" })),
+        el("span", { class: "dom" }, String(d.getDate())),
+        isToday ? el("span", { class: "chip sm today-chip" }, "Today") : null,
+        el("span", { class: "count" }, tasks.length ? `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}` : "")),
+      meetingMins ? el("div", { class: "load", title: `${mins(meetingMins)} of meetings` },
+        el("span", { class: "bar", style: { width: `${Math.min(100, Math.round(meetingMins / workMins * 100))}%` } }),
+        el("small", {}, `${timed.length} ${timed.length === 1 ? "event" : "events"}, ${mins(meetingMins)}`)) : null);
+    if (allDay.length || timed.length) {
+      col.append(el("ul", { class: "wk-events" },
+        allDay.map((e) => el("li", { class: `allday-ev ev-${e.context}`, title: `${label(e.context)}${e.days > 1 ? `: ${shortDate(e.start)} to ${shortDate(e.end)}` : ""}` }, el("span", { class: "dot" }), e.title)),
+        timed.map((e) => {
+          const ended = new Date(e.end) <= now();
+          return el("li", { class: `ev-${e.context}${ended ? " ended" : ""}`, title: [e.title, e.location].filter(Boolean).join(", ") },
+            el("span", { class: "dot" }), el("b", {}, e.began ? "…" : hm(new Date(e.start))), " ", e.title,
+            e.join && !ended ? el("a", { class: "join-mini", href: e.join, target: "_blank", rel: "noopener", title: "Join", "aria-label": `Join ${e.title}` }, icon("open_in_new")) : null);
+        })));
+    } else if (!covered && Object.values(st.calendars || {}).some((v) => v !== "off")) {
+      col.append(el("p", { class: "wk-note" }, "Calendar not read for this week"));
+    }
+    col.append(el("ul", { class: "list" }, tasks.map((i) => row(i, { noTimer: true, noDay: true }))));
+    if (ui.addingDay === day) {
+      const input = el("input", { class: "wk-add-input", placeholder: "Task, then Enter", "aria-label": `Add a task on ${dayName(day)}`,
+        onkeydown: async (e) => {
+          if (e.key === "Escape") { ui.addingDay = null; render(); }
+          if (e.key !== "Enter" || !input.value.trim()) return;
+          const text = input.value.trim();
+          input.disabled = true;
+          try { const data = await act("POST", "api/quick-add", { text, context: quickContext(), planned_day: day }); toast(`Added ${data.item.title} on ${dayName(day)}`); }
+          finally { ui.addingDay = day; render(); setTimeout(() => { const again = $(".wk-add-input"); if (again) again.focus(); }, 0); }
+        }, onblur: () => { setTimeout(() => { if (ui.addingDay === day && !(document.activeElement || {}).classList?.contains("wk-add-input")) { ui.addingDay = null; render(); } }, 150); } });
+      col.append(input);
+      setTimeout(() => input.focus(), 0);
+    } else if (!past) {
+      col.append(button("text", "Add", () => { ui.addingDay = day; render(); }, { icon: "add", cls: "wk-add" }));
+    }
+    board.append(col);
+  }
+  const any = el("section", { class: "wk-day anyday", "data-zone": `week:${monday}`, "aria-label": "Any day this week" },
+    el("header", {}, el("span", { class: "dow" }, "Any day"), el("span", { class: "count" }, anyDay.length ? `${anyDay.length}` : "")),
+    el("ul", { class: "list" }, anyDay.map((i) => row(i, { noTimer: true }))),
+    anyDay.length ? null : el("p", { class: "empty drop-hint" }, "For this week, not a set day"));
+  board.append(any);
+
+  const all = ui.showAll.unplanned;
+  const shown = all ? notPlanned : notPlanned.slice(0, UNPLANNED_LIMIT);
+  const lane = el("section", { class: "unplanned", "data-zone": "unplanned" },
+    el("h3", { class: "section-title" }, `Not planned yet${notPlanned.length ? ` (${notPlanned.length})` : ""}`),
+    el("ul", { class: "list" }, shown.map((i) => row(i))),
+    notPlanned.length ? null : el("p", { class: "empty drop-hint" }, "Everything open is planned. Drag a task here to unplan it."),
+    notPlanned.length > UNPLANNED_LIMIT ? button("text", all ? "Show fewer" : `Show ${notPlanned.length - UNPLANNED_LIMIT} more`, () => { ui.showAll.unplanned = !all; render(); }) : null);
+
+  return el("div", { class: "week" }, head,
+    el("p", { class: "muted week-help" }, "Drag tasks onto a day to plan them, between days to move them, or back down to unplan them."),
+    board, lane);
 }
 
 /* ----- Schedule: today's calendar events, in time order, with a line at now ----- */
@@ -746,9 +883,28 @@ function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-d
 function shortDate(iso) { return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
 function mins(n) { return n < 60 ? `${n} min` : n % 60 ? `${Math.floor(n / 60)}h ${n % 60}m` : `${n / 60} h`; }
 
+/* A day's events (the calendars are read for this week and next). Timed events crossing midnight
+   are clipped to the day, marked began (started the day before) or continues (ends the next day). */
+function eventsOn(day) {
+  const start = new Date(`${day}T00:00:00`);
+  const end = new Date(`${addDays(day, 1)}T00:00:00`);
+  const out = [];
+  for (const e of (S.agenda || {}).events || []) {
+    if (e.all_day) { if (e.start <= day && day <= e.end) out.push(e); continue; }
+    const s0 = new Date(e.start), e0 = new Date(e.end);
+    if (!(s0 < end && (e0 > start || (+e0 === +s0 && s0 >= start)))) continue;
+    out.push({ ...e, start: (s0 < start ? start : s0).toISOString(), end: (e0 > end ? end : e0).toISOString(), began: s0 < start, continues: e0 > end });
+  }
+  return out;
+}
+function calendarCovers(day) {
+  const a = S.agenda || {};
+  return !!(a.first && a.first <= day && day <= a.last);
+}
+
 function todaysAgenda() {
   const ctx = S.context.context;
-  const all = (S.agenda || {}).events || [];
+  const all = eventsOn(todayIso());
   // timed events follow Home/Work; all-day events show in every view, coloured by their side
   const events = all.filter((e) => !e.all_day && (ctx === "both" || e.context === ctx));
   // tasks due at a time today sit among the events
@@ -920,7 +1076,7 @@ function addInStream(s) {
   previewQuick();
 }
 function focusQuick() {
-  if (ui.view !== "today" && ui.view !== "streams") location.hash = "#/today";
+  if (ui.view !== "today" && ui.view !== "streams" && ui.view !== "week") location.hash = "#/today";
   setTimeout(() => { window.scrollTo({ top: 0 }); $("#quick-input").focus(); }, 0);
 }
 
@@ -1953,7 +2109,7 @@ document.addEventListener("keydown", (e) => {
   }
   if ((e.ctrlKey || e.metaKey) && e.key === "z" && !typing && S && S.undo) { e.preventDefault(); act("POST", "api/undo"); return; }
   if (typing || e.ctrlKey || e.metaKey || e.altKey || !S) return;
-  const go = { 1: "#/today", 2: "#/streams", 3: "#/settings" }[e.key];
+  const go = { 1: "#/today", 2: "#/week", 3: "#/streams", 4: "#/settings" }[e.key];
   if (go) { location.hash = go; return; }
   const ctx = { h: "home", w: "work", b: "both", a: "auto" }[e.key.toLowerCase()];
   if (ctx) { act("POST", "api/context", { context: ctx }); return; }

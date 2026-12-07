@@ -126,13 +126,23 @@ actions:
     data: {brightness_pct: 30}
 ```
 
+## Week
+
+**Week**, in the navigation, is a board for planning: a column for each day, Monday to Sunday, then **Any day** for things this week without a set day. Under it, **Not planned yet** lists open tasks with no day or week.
+
+- Drag a task onto a day to plan it, between days to move it, onto **Any day**, or down to **Not planned yet** to unplan it. **Add** under a day adds a task on that day (`#stream` and `!` work).
+- Each day shows its calendar events (all-day ones first), and a bar for how much of the working day is in meetings, so you can see which days are full.
+- A task due on a day, and not planned, sits on that day. Tasks planned for an earlier day and still open sit on today.
+- The arrows go to other weeks. Calendars are read for this week and next.
+- The search, filters and Home/Work switch apply here too.
+
 ## Wall view
 
 **Wall**, in the navigation, shows the time, today's tasks and the timer in large type, for a tablet on the wall or the desk. Tap a circle to tick a task off. Esc or **Leave wall view** goes back.
 
 ## Keys
 
-1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+Enter save, Esc close.
+1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+Enter save, Esc close.
 
 ## Calendars
 

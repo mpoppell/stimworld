@@ -1,8 +1,9 @@
-"""Today's calendar events, for the Schedule on Today.
+"""Calendar events for the Schedule on Today and the Week board.
 
 Each Home Assistant calendar you choose belongs to Home or Work (Settings → Calendars), so it shows
-with that side's tasks. Events are read for today every five minutes and kept in memory only:
-title, times, location and a meeting link. Descriptions (often attendee lists) are never kept.
+with that side's tasks. Events from Monday this week to the end of next week are read every five
+minutes and kept in memory only: title, times, location and a meeting link. Descriptions (often
+attendee lists) are never kept.
 """
 
 from __future__ import annotations
@@ -46,16 +47,17 @@ def _when(value: Any, tz: ZoneInfo) -> tuple[datetime | None, bool]:
     return (dt.replace(tzinfo=tz) if dt.tzinfo is None else dt.astimezone(tz)), False
 
 
-def event_for_today(ev: dict, calendar: str, context: str, day: date, tz: ZoneInfo) -> dict | None:
+def event_in_range(ev: dict, calendar: str, context: str, first: date, last: date, tz: ZoneInfo) -> dict | None:
+    """The event as Stimworld shows it, if it touches the days first..last (inclusive)."""
     start, all_day = _when(ev.get("start"), tz)
     end, _ = _when(ev.get("end"), tz)
     if start is None:
         return None
     end = end or start
-    day_start = datetime.combine(day, time.min, tz)
-    day_end = day_start + timedelta(days=1)
-    if not (start < day_end and (end > day_start or end == start >= day_start)):
-        return None  # not today
+    range_start = datetime.combine(first, time.min, tz)
+    range_end = datetime.combine(last + timedelta(days=1), time.min, tz)
+    if not (start < range_end and (end > range_start or end == start >= range_start)):
+        return None
     if (ev.get("status") or "").lower() == "cancelled":
         return None
     title = " ".join(str(ev.get("summary") or "").split())[:200] or "(no title)"
@@ -66,32 +68,45 @@ def event_for_today(ev: dict, calendar: str, context: str, day: date, tz: ZoneIn
         "join": join_link(ev.get("location"), ev.get("description")),
     }
     if all_day:
-        last = (end - timedelta(days=1)).date() if end > start else start.date()
-        out.update(start=start.date().isoformat(), end=last.isoformat(), days=(last - start.date()).days + 1)
+        last_day = (end - timedelta(days=1)).date() if end > start else start.date()
+        out.update(start=start.date().isoformat(), end=last_day.isoformat(), days=(last_day - start.date()).days + 1)
     else:
-        out.update(start=max(start, day_start).isoformat(), end=min(end, day_end).isoformat(),
-                   continues=end > day_end, began=start < day_start)
+        out.update(start=start.isoformat(), end=end.isoformat())
     return out
 
 
+def event_for_today(ev: dict, calendar: str, context: str, day: date, tz: ZoneInfo) -> dict | None:
+    return event_in_range(ev, calendar, context, day, day, tz)
+
+
+def monday_of(day: date) -> date:
+    return day - timedelta(days=day.weekday())
+
+
 def sort_key(e: dict) -> tuple:
-    # all-day first (shorter spans first: a one-day event matters more than a month-long one), then by time
-    return (0, e.get("days", 1), e["title"].lower()) if e["all_day"] else (1, e["start"], e["end"], e["title"].lower())
+    # by day; all-day first (shorter spans first: a one-day event matters more than a month-long one), then by time
+    if e["all_day"]:
+        return (e["start"], 0, e.get("days", 1), "", e["title"].lower())
+    return (e["start"][:10], 1, 0, e["start"], e["title"].lower())
 
 
 class Agenda:
     def __init__(self, fetch: Callable[[str, str, str], Awaitable[list[dict] | None]], tz: ZoneInfo) -> None:
         self.fetch = fetch
         self.tz = tz
-        self.day: str | None = None
+        self.day: str | None = None     # the day it was read (it reads again when the day changes)
+        self.first: str | None = None   # the days it covers: Monday this week ...
+        self.last: str | None = None    # ... to Sunday next week
         self.events: list[dict] = []
         self.status: dict[str, dict] = {}  # calendar -> {ok, error, count}
 
     async def refresh(self, calendars: dict[str, str], now: datetime) -> bool:
-        """Read today from each chosen calendar. True if what's shown changed."""
+        """Read this week and next from each chosen calendar. True if what's shown changed."""
         day = now.astimezone(self.tz).date()
-        start = datetime.combine(day, time.min, self.tz)
-        end = start + timedelta(days=1)
+        first = monday_of(day)
+        last = first + timedelta(days=13)
+        start = datetime.combine(first, time.min, self.tz)
+        end = datetime.combine(last + timedelta(days=1), time.min, self.tz)
         events: list[dict] = []
         status: dict[str, dict] = {}
         for cal, ctx in calendars.items():
@@ -102,10 +117,11 @@ class Agenda:
                 status[cal] = {"ok": False, "error": "Couldn't read this calendar", "count": 0}
                 events.extend(e for e in self.events if e["calendar"] == cal and self.day == day.isoformat())  # keep the last good read
                 continue
-            mine = [e for e in (event_for_today(ev, cal, ctx, day, self.tz) for ev in raw) if e]
+            mine = [e for e in (event_in_range(ev, cal, ctx, first, last, self.tz) for ev in raw) if e]
             status[cal] = {"ok": True, "error": None, "count": len(mine)}
             events.extend(mine)
         events.sort(key=sort_key)
         changed = events != self.events or self.day != day.isoformat()
         self.events, self.day, self.status = events, day.isoformat(), status
+        self.first, self.last = first.isoformat(), last.isoformat()
         return changed

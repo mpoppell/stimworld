@@ -34,7 +34,7 @@ Each step is usable on its own.
 5. **Outlook**: pick the route your work allows (Microsoft 365 connector with a scheduled job, Power Automate, or Graph with IT approval), then send flagged emails through `import_email`.
 6. **Calendars** ✅ (0.7): chosen calendars as a Schedule on Today, in time order with a line at now. Later: meetings could pause or block pomodoro starts.
 7. **HA-triggered chores**: an automation calls `stimworld.add_task` (filter due, washer finished, battery low). Add a blueprint and "repeat every N days" chores.
-8. **Week view**: the planning board from the brief, with day columns, the Week column and carry-over.
+8. **Week view** ✅ (0.9): day columns with each day's events and meeting load, Any day, Not planned yet, carry-over onto today.
 9. **Jira**, if needed, the same way as Asana.
 10. **Checklists and progress notes** on tasks; a daily note.
 11. **Dashboard card** for HA dashboards: today's list and the timer, without opening the app.

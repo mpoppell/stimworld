@@ -168,6 +168,8 @@ Anything else: **Settings → More → Recent activity** shows what Stimworld ha
 
 ## Using Stimworld
 
+- **Week.** Plan the week by dragging tasks onto days, with each day's meetings beside them, an **Any day** column for this week, and **Not planned yet** underneath. Keyboard: 1 Today, 2 Week, 3 Streams, 4 Settings.
+
 - **Open the original.** Tasks from Asana, Gmail, Outlook or a Home Assistant to-do list, and any task with a link, have an open button on their row (the arrow in a box). It goes straight to the task, email or list.
 
 Everything about day-to-day use is in [stimworld/DOCS.md](stimworld/DOCS.md), which is also the app's **Documentation** tab in Home Assistant. It covers adding tasks (`#stream`, `!`, `tomorrow`), dragging between lists, the pomodoro, the wall view, keyboard shortcuts, and the entities and actions for automations.
