@@ -253,6 +253,32 @@ def task_notes(task: dict, cfg: dict) -> list[dict]:
     return out
 
 
+ESTIMATE_NAME = re.compile(r"estimat|duration|time needed", re.I)
+EFFORT_NAME = re.compile(r"effort|size", re.I)
+EFFORT_MINUTES = [  # words in an Effort dropdown, longest match first, to a rough length
+    (re.compile(r"very\s*low|\bxs\b|tiny", re.I), 15), (re.compile(r"very\s*high|\bxl\b|huge", re.I), 180),
+    (re.compile(r"\blow\b|\bs\b|small", re.I), 30), (re.compile(r"\bhigh\b|\bl\b|large", re.I), 120),
+    (re.compile(r"medium|\bmed\b|\bm\b", re.I), 60),
+]
+
+
+def estimate(task: dict) -> tuple[int | None, str | None]:
+    """How long a task should take, in minutes, and the field it came from: a number field like
+    "Estimated time" (minutes, or hours when it's 12 or less), else an Effort dropdown, roughly."""
+    for f in task.get("custom_fields") or []:
+        if f.get("resource_subtype") == "number" and f.get("number_value") and ESTIMATE_NAME.search(f.get("name") or ""):
+            n = float(f["number_value"])
+            minutes = n * 60 if n <= 12 else n
+            return max(5, min(int(round(minutes)), 600)), f["name"]
+    for f in task.get("custom_fields") or []:
+        if f.get("resource_subtype") == "enum" and (f.get("enum_value") or {}).get("name") and EFFORT_NAME.search(f.get("name") or ""):
+            text = f["enum_value"]["name"]
+            for pattern, minutes in EFFORT_MINUTES:
+                if pattern.search(text):
+                    return minutes, f["name"]
+    return None, None
+
+
 def _refs(items: Any) -> list[dict]:
     return [{"gid": d["gid"], "name": " ".join(str(d.get("name") or "").split())[:200], "completed": bool(d.get("completed"))}
             for d in items or [] if isinstance(d, dict) and d.get("gid")]
@@ -840,6 +866,7 @@ class AsanaSync:
         meta = {"status": status, "score": s, "score_field": score_field, "projects": projects,
                 "fields": {n: field_text(t, n) for n in cfg["show_fields"] if field_text(t, n)},
                 "notes": task_notes(t, cfg),
+                "estimate": estimate(t)[0], "estimate_from": estimate(t)[1],
                 "depends_on": [self._ref_info(d, cfg, self._refs, self._ids) for d in _refs(t.get("dependencies"))],
                 "needed_for": [self._ref_info(d, cfg, self._refs, self._ids) for d in _refs(t.get("dependents"))],
                 "why": sel["reasons"].get(gid, []) or (["subtask"] if parent else [])}

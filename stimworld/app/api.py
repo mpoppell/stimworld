@@ -68,6 +68,13 @@ def build_router(engine: Engine) -> APIRouter:
     def preview(payload: dict = Body(...)) -> dict:
         return engine.work.parse_quick(str(payload.get("text") or ""), payload.get("context"))
 
+    @r.post("/plan")
+    async def plan(payload: dict = Body(...)) -> dict:
+        """Times for several tasks on one day: {"day": "2026-12-08", "slots": [{"item": 1, "time": "10:30"}]}."""
+        engine.work.set_plan(payload.get("day"), list(payload.get("slots") or []))
+        await engine.changed("item")
+        return fresh()
+
     @r.post("/links")
     async def link_add(payload: dict = Body(...)) -> dict:
         """Connect two tasks (or a task to a calendar event): kind is subtask, dependency, leads_to or linked."""

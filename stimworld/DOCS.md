@@ -27,7 +27,7 @@ The switch at the top decides what every view shows. A task belongs to Home or W
 | Somewhere else | Working hours on a working day | Work |
 | Anywhere but work | Evenings, weekends, public holidays | Home |
 
-Picking Home, Work or Both yourself lasts until auto would next change: choose Home at 4:30pm on a WFH day and it stays Home, and at 5pm auto agrees anyway. **Back to auto** under the switch returns straight away.
+Picking Home, Work or Both yourself lasts until auto would next change: choose Home at 4:30pm on a WFH day and it stays Home, and at 5pm auto agrees anyway. The dot beside the switch says how it was chosen: hollow for auto, filled when you picked it. Click it for the reason, and **Back to auto** to return straight away.
 
 ## Finding your way
 
@@ -36,6 +36,20 @@ Stimworld keeps detail tucked away until you want it:
 - **Filter and sort**, beside search, opens the filters (All open, Focus, Waiting…) and the order (My order, Priority, Updated, Due). While a filter or order is on, the button says which, and **Show all, my order** resets both.
 - In an open task, the reminder, link, Asana fields, time logged and history are under **More details**. The line beside it says what's in there.
 - In **Settings**, each card shows a one-line summary; click it to open. Connections is always open at the top.
+- Rows say only what helps you choose: importance, when it's planned or due, its status and stream as words, and "Untouched 3 weeks" for an Asana task nobody has changed in two weeks or more.
+- In **Streams**, streams with nothing open shrink to a line underneath ("Nothing open in …"). They still take a dragged task, and **+** adds one.
+- **Ctrl+K** (⌘K on a Mac) finds a task and opens it, goes to a view, switches Home or Work, starts a pomodoro, plans the day, or adds what you typed as a task. Arrow keys move, Enter chooses.
+
+## Planning the day
+
+**Plan the day**, at the top of the Schedule on Today (or **Plan this day** in a day of the Week), shows your day: your meetings down the left, your tasks with a time down the right, and the free gaps between them. The hours are your working hours on a work day (8 am to 9 pm otherwise), stretched to fit any meeting outside them; today starts from now.
+
+- **Drag** a task from **To fit in** onto the day, or **tap it, then tap a time** (or a gap). Drag a task already on the day to move it, or press **×** to take its time off. With the keyboard: tab to it, then ↑ ↓ move it 15 minutes, Delete takes the time off.
+- **Fill the gaps** puts the tasks planned for the day into the first gaps they fit, in your order. **Clear the plan** takes every time off (they stay planned for the day).
+- **How long**: each task's length is its estimate. Change it in the list. Without one set here, it's the Asana task's Estimated time (minutes; 12 or less is read as hours), else its Effort (Very low 15 min, Low 30, Medium 1 h, High 2 h, Very high 3 h), else a guess of 30 minutes, shown with a "?".
+- The line at the top says how much is free, how much is planned and what's to spare (or how much more than fits). A task that overlaps a meeting turns red.
+
+Tasks with a time sit in the Schedule among your meetings, and their rows say "10:15 AM, 1h 30m". When one's time comes, **Start** begins a pomodoro on it.
 
 ## Adding tasks
 
@@ -210,7 +224,7 @@ actions:
 
 ## Keys
 
-1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+Enter save, Esc close.
+Ctrl+K everything, 1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+Enter save, Esc close.
 
 ## Calendars
 

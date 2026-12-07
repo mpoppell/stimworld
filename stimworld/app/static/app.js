@@ -306,6 +306,14 @@ function ago(iso) {
   const d = Math.round(h / 24);
   return d < 30 ? `${d} d ago` : new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
 }
+/* "Untouched 3 weeks": for a task nobody has changed in two weeks or more, else nothing. */
+function untouched(iso) {
+  if (!iso) return null;
+  const days = (now() - new Date(iso)) / 86400000;
+  if (days < 14) return null;
+  if (days < 60) return `Untouched ${Math.floor(days / 7)} weeks`;
+  return `Untouched ${Math.floor(days / 30)} months`;
+}
 function rail(item) {
   if (item.status !== "open") return "";
   if (item.waiting) return "waiting";
@@ -331,10 +339,17 @@ function renderSwitch() {
       type: "button", class: "state", role: "radio", "aria-checked": String(ctx.context === value),
       title: `${text} (${text[0]})`, onclick: () => act("POST", "api/context", { context: value }),
     }, icon(ctx.context === value ? "check" : ic), text)));
-  const note = el("div", { class: "switch-note" },
-    ctx.manual ? `Chosen by hand. Auto would show ${label(ctx.auto)}.` : `Auto: ${ctx.reason.toLowerCase()}`);
-  if (ctx.manual) note.append(el("button", { type: "button", onclick: () => act("POST", "api/context", { context: "auto" }) }, "Back to auto"));
-  $("#switch").replaceChildren(group, note);
+  // a small dot says how it was chosen; the why, and the way back to auto, are behind it
+  const why = ctx.manual ? `Chosen by hand. Auto would show ${label(ctx.auto)}.` : `Auto: ${ctx.reason.toLowerCase()}`;
+  const dot = el("button", { type: "button", class: `ctx-dot${ctx.manual ? " manual" : ""}`, title: why,
+    "aria-label": ctx.manual ? "Chosen by hand: more" : "Chosen automatically: why", "aria-expanded": String(!!ui.ctxOpen),
+    onclick: (e) => { e.stopPropagation(); ui.ctxOpen = !ui.ctxOpen; renderSwitch(); } }, el("span"));
+  const kids = [group, dot];
+  if (ui.ctxOpen) {
+    kids.push(el("div", { class: "ctx-pop", role: "dialog", "aria-label": "How Home or Work is chosen" }, el("p", {}, why),
+      ctx.manual ? button("text", "Back to auto", () => { ui.ctxOpen = false; act("POST", "api/context", { context: "auto" }); }) : null));
+  }
+  $("#switch").replaceChildren(...kids);
 }
 
 function timerItem() {
@@ -457,7 +472,8 @@ function itemMeta(item, opts = {}) {
   if (item.importance === "critical") bits.push(el("span", { class: "crit" }, "Critical"));
   if (item.importance === "high") bits.push(el("span", { class: "high" }, "High"));
   if (item.carried) bits.push(el("span", { class: "carried" }, `Carried over ×${item.carried}`));
-  else if (item.planned_day && item.status === "open" && item.planned_day !== todayIso() && !opts.noDay) bits.push(el("span", {}, dayName(item.planned_day)));
+  else if (item.planned_day && item.status === "open" && item.planned_day !== todayIso() && !opts.noDay) bits.push(el("span", {}, `${dayName(item.planned_day)}${item.planned_time ? ` ${timeLabel(minOf(item.planned_time))}` : ""}`));
+  if (item.planned_time && item.planned_day === todayIso() && item.status === "open") bits.push(el("span", { class: "at" }, `${timeLabel(minOf(item.planned_time))}, ${mins(estimateOf(item).m)}`));
   if (item.overdue) bits.push(el("span", { class: "overdue" }, `Due ${dueText(item.due)}`));
   else if (item.due && item.status === "open") bits.push(el("span", {}, `Due ${dueText(item.due)}`));
   if (item.waiting && !(item.connections || []).some((c) => c.kind === "depends_on" && c.status === "open")) bits.push(el("span", {}, "Waiting"));
@@ -465,16 +481,17 @@ function itemMeta(item, opts = {}) {
   if (ui.view !== "streams" || item.streams.length > 1) {
     for (const sid of item.streams) {
       const s = streamById(sid);
-      if (s) bits.push(smallChip(s.name, s.color));
+      if (s) bits.push(el("span", { class: "strm" }, el("span", { class: "dot", style: { background: s.color } }), s.name));
     }
   }
   if (duration(item.seconds)) bits.push(el("span", { title: "Time logged" }, duration(item.seconds)));
   if (item.source === "ha_todo") bits.push(el("span", { title: item.todo_entity }, item.syncing ? "Sending to list…" : "On HA list"));
   if (item.source === "asana") {
     if (item.source_score !== null && item.source_score !== undefined) bits.unshift(el("span", { class: "score", title: item.source_score_field || "Score in Asana" }, `${Number(item.source_score).toLocaleString()}`));
-    if (item.source_status) bits.push(smallChip(item.source_status));
-    for (const [name, value] of Object.entries(item.source_fields || {})) bits.push(smallChip(`${name}: ${value}`));
-    if (item.source_updated_at) bits.push(el("span", { title: "Last changed in Asana" }, `Updated ${ago(item.source_updated_at)}`));
+    if (item.source_status) bits.push(el("span", { class: "st", title: "Status in Asana" }, item.source_status));
+    for (const [name, value] of Object.entries(item.source_fields || {})) bits.push(el("span", { title: name }, `${name} ${value}`));
+    const quiet = untouched(item.source_updated_at);  // only worth saying when it's been a while
+    if (quiet) bits.push(el("span", { class: "quiet", title: `Last changed in Asana ${ago(item.source_updated_at)}` }, quiet));
   }
   if (item.kind === "email") {
     bits.unshift(el("span", { class: "from", title: item.email_received ? `Received ${new Date(item.email_received).toLocaleString()}` : "" },
@@ -832,6 +849,7 @@ function render() {
     view.replaceChildren(ui.view === "streams" ? viewStreams() : ui.view === "week" ? viewWeek() : ui.view === "display" ? viewDisplay() : viewToday());
   }
   renderPanel();
+  if (ui.planDay && !document.querySelector(".pl-ghost")) drawPlanner();
 }
 
 /* ----- Week: plan the week by dragging tasks onto days, with each day's calendar beside them ----- */
@@ -1061,8 +1079,15 @@ function todaysAgenda(day = todayIso()) {
     .map((i) => ({ i, at: new Date(i.due) }))
     .filter(({ at }) => !isNaN(at) && at.toLocaleDateString("en-CA") === day)
     .map(({ i, at }) => ({ task: i, title: i.title, start: at.toISOString(), end: at.toISOString(), all_day: false, context: i.contexts[0] }));
+  // and tasks planned for a time, as long as their estimate
+  const planned = S.items.filter((i) => i.status === "open" && inContext(i) && i.planned_day === day && i.planned_time)
+    .map((i) => {
+      const start = new Date(`${day}T${i.planned_time}:00`);
+      return { task: i, planned: true, title: i.title, start: start.toISOString(),
+        end: new Date(start.getTime() + estimateOf(i).m * 60000).toISOString(), all_day: false, context: i.contexts[0] };
+    });
   const allDay = all.filter((e) => e.all_day);
-  const list = [...events, ...timed].sort((a, b) => new Date(a.start) - new Date(b.start));
+  const list = [...events, ...timed, ...planned].sort((a, b) => new Date(a.start) - new Date(b.start));
   return { allDay, list };
 }
 
@@ -1081,8 +1106,11 @@ function scheduleSection(day = todayIso()) {
   const cals = Object.values(S.settings.calendars || {}).some((v) => v !== "off");
   const { allDay, list } = todaysAgenda(day);
   const isToday = day === todayIso();
-  const box = el("section", { id: "schedule", class: "schedule", "aria-label": "Schedule" }, el("h3", { class: "section-title" }, "Schedule"));
-  if (!cals && !list.length) return null;
+  const p = dayPlan(day);
+  const box = el("section", { id: "schedule", class: "schedule", "aria-label": "Schedule" },
+    el("div", { class: "sched-head" }, el("h3", { class: "section-title" }, "Schedule"),
+      p.free || p.planned ? el("span", { class: "sched-sum" }, planSummary(p)) : null,
+      button("text", isToday ? "Plan the day" : "Plan this day", () => openPlanner(day), { icon: "schedule" })));
   if (allDay.length) {
     box.append(el("div", { class: "allday" }, el("span", { class: "muted" }, "All day"),
       allDay.map((e) => el("span", { class: `chip sm ev-${e.context}`, title: `${label(e.context)}${e.days > 1 ? `: ${shortDate(e.start)} to ${shortDate(e.end)}` : ""}` },
@@ -1105,19 +1133,21 @@ function scheduleSection(day = todayIso()) {
     const start = new Date(e.start);
     const end = new Date(e.end);
     if (isToday && !nowShown && start > t) { ul.append(nowLine()); nowShown = true; }
-    const past = e.task ? false : end <= t;
-    const current = !e.task && start <= t && end > t;
+    const past = e.task && !e.planned ? false : end <= t;
+    const current = (!e.task || e.planned) && start <= t && end > t;
     const length = Math.round((end - start) / 60000);
     const li = el("li", { class: `ev ev-${e.context}${past ? " past" : ""}${current ? " current" : ""}${e.task ? " task" : ""}`,
       tabindex: e.task ? "0" : null, onclick: e.task ? () => openPanel(e.task.id) : null },
-      el("span", { class: "when" }, el("b", {}, e.began ? "Before" : hm(start)), el("small", {}, e.task ? "due" : length ? mins(length) : "")),
+      el("span", { class: "when" }, el("b", {}, e.began ? "Before" : hm(start)), el("small", {}, e.task && !e.planned ? "due" : length ? mins(length) : "")),
       el("span", { class: "bar" }),
       el("span", { class: "what" },
         el("span", { class: "title" }, e.task ? icon("task_alt") : null, e.title),
         el("small", {}, [current ? `Now, until ${hm(end)}` : "", e.location && !/^microsoft teams meeting$/i.test(e.location) ? e.location : "",
           e.continues ? "continues tomorrow" : ""].filter(Boolean).join(" · "))),
       e.join && !past ? el("a", { class: "btn tonal state join", href: e.join, target: "_blank", rel: "noopener",
-        onclick: (ev) => ev.stopPropagation() }, icon("open_in_new"), "Join") : el("span"));
+        onclick: (ev) => ev.stopPropagation() }, icon("open_in_new"), "Join")
+        : e.planned && current && S.timer.status === "idle" ? button("tonal", "Start", (ev) => { ev.stopPropagation(); startTimer("pomodoro", e.task.id); }, { icon: "play_arrow", cls: "join" })
+          : el("span"));
     ul.append(li);
   }
   if (isToday && !nowShown && list.length) ul.append(nowLine());
@@ -1200,7 +1230,19 @@ function viewStreams() {
   for (const g of groups) {
     const streams = S.streams.filter((s) => s.context === g && !s.archived);
     if (ctx === "both") frag.append(el("h2", { class: `group-name ${g}` }, icon(g), label(g)));
-    frag.append(el("div", { class: "board" }, streams.map((s) => streamColumn(s, items))));
+    // streams with nothing in them shrink to one line underneath, still there to drop on or add to
+    const busy = streams.filter((s) => items.some((i) => i.streams.includes(s.id)));
+    const quiet = streams.filter((s) => !busy.includes(s));
+    if (busy.length) frag.append(el("div", { class: "board" }, busy.map((s) => streamColumn(s, items))));
+    if (quiet.length) {
+      frag.append(el("div", { class: "quiet-streams" }, el("span", { class: "label" }, busy.length ? "Nothing open in" : "Nothing open yet in"),
+        quiet.map((s) => el("section", { class: "stream-pill", "aria-label": `${s.name}, nothing open`, "data-zone": `stream:${s.id}`,
+          title: `Drag a task here to move it to ${s.name}` },
+        el("span", { class: "dot", style: { background: s.color } }), el("span", { class: "name" }, s.name),
+        s.todo_entity ? el("span", { class: "sync", title: `Kept in step with ${s.todo_entity}` }, icon("sync")) : null,
+        iconButton("add", `Add a task to ${s.name}`, () => addInStream(s)),
+        el("ul", { class: "list" })))));
+    }
   }
   const loose = items.filter((i) => !i.streams.length);
   if (loose.length) frag.append(section("Without a stream", loose));
@@ -2331,7 +2373,15 @@ function route() {
   render();
 }
 
+document.addEventListener("click", (e) => {  // a click elsewhere closes the Home/Work note
+  if (ui.ctxOpen && !e.target.closest("#switch")) { ui.ctxOpen = false; renderSwitch(); }
+});
 document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !document.querySelector("dialog[open]:not(#palette)")) {
+    e.preventDefault();
+    openPalette();
+    return;
+  }
   if (document.querySelector("dialog[open]")) return;  // the dialog handles its own keys; Escape closes it
   const typing = e.target.matches && e.target.matches("input, textarea, select");
   if (e.key === "Escape") {
@@ -2803,4 +2853,324 @@ function openMap(rootId) {
   dlg.classList.add("map");
   dlg.addEventListener("close", () => dlg.classList.remove("map"), { once: true });
   if (!dlg.open) dlg.showModal();
+}
+
+
+/* ================= command palette (Ctrl+K) =================
+   One box for everything: find a task and open it, go to a view, switch Home or Work, start a
+   pomodoro, plan the day, or add what you typed as a task. Arrow keys move, Enter runs. */
+function paletteActions(q) {
+  const t = S.timer;
+  const acts = [
+    ["Plan today", "schedule", () => { location.hash = "#/today"; openPlanner(); }, "plan day meetings time"],
+    ["Go to Today", "today", () => { location.hash = "#/today"; }, "today"],
+    ["Go to Week", "view_week", () => { location.hash = "#/week"; }, "week board"],
+    ["Go to Streams", "view_kanban", () => { location.hash = "#/streams"; }, "streams board"],
+    ["Go to Wall", "fullscreen", () => { location.hash = "#/display"; }, "wall display"],
+    ["Go to Settings", "settings", () => { location.hash = "#/settings"; }, "settings"],
+    ["Show Home", "home", () => act("POST", "api/context", { context: "home" }), "home context"],
+    ["Show Work", "work", () => act("POST", "api/context", { context: "work" }), "work context"],
+    ["Show Both", "join", () => act("POST", "api/context", { context: "both" }), "both context"],
+    ["Back to auto Home or Work", "autorenew", () => act("POST", "api/context", { context: "auto" }), "auto context"],
+    t.status === "idle" ? ["Start a pomodoro", "play_arrow", () => startTimer("pomodoro"), "pomodoro focus timer start"]
+      : ["Stop the timer", "stop", () => act("POST", "api/timer/stop"), "stop timer pomodoro"],
+    ["Dark or light", "dark_mode", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"), "theme dark light"],
+  ];
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return acts.filter(([text, , , keys]) => words.every((w) => `${text} ${keys}`.toLowerCase().includes(w)));
+}
+
+function openPalette() {
+  let dlg = $("#palette");
+  if (!dlg) {
+    dlg = el("dialog", { id: "palette", class: "palette", "aria-label": "Find a task or do something" });
+    document.body.append(dlg);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  }
+  if (dlg.open) { dlg.close(); return; }
+  const st = { q: "", at: 0 };
+  const input = el("input", { type: "search", placeholder: "Find a task, or type what to do", "aria-label": "Find a task or do something",
+    autocomplete: "off", "aria-controls": "palette-list" });
+  const list = el("ul", { id: "palette-list", role: "listbox" });
+  let entries = [];
+  const run = (entry) => { dlg.close(); entry.run(); };
+  const draw = () => {
+    const q = st.q.trim();
+    const ql = q.toLowerCase();
+    const tasks = q ? S.items.filter((i) => i.status === "open" && i.title.toLowerCase().includes(ql))
+      .sort((a, b) => a.title.toLowerCase().indexOf(ql) - b.title.toLowerCase().indexOf(ql)).slice(0, 7) : [];
+    entries = [
+      ...tasks.map((i) => ({ text: i.title, sub: [...i.streams.map((sid) => (streamById(sid) || {}).name)].filter(Boolean).join(", "),
+        ic: "radio_button_unchecked", run: () => openPanel(i.id) })),
+      ...paletteActions(q).map(([text, ic, fn]) => ({ text, ic, run: fn })),
+      ...(q ? [{ text: `Add “${q}” as a task`, ic: "add", run: () => act("POST", "api/quick-add", { text: q, context: quickContext() }, `Added ${q}`) }] : []),
+    ];
+    if (!q) entries = entries.slice(0, 8);
+    st.at = Math.min(st.at, Math.max(entries.length - 1, 0));
+    list.replaceChildren(...entries.map((x, n) => el("li", { role: "option", id: `pal-${n}`, "aria-selected": String(n === st.at),
+      class: n === st.at ? "on" : "", onmousemove: () => { if (st.at !== n) { st.at = n; draw(); } }, onclick: () => run(x) },
+    icon(x.ic), el("span", { class: "t" }, x.text, x.sub ? el("small", {}, x.sub) : null))));
+    input.setAttribute("aria-activedescendant", entries.length ? `pal-${st.at}` : "");
+    const on = list.querySelector(".on");
+    if (on) on.scrollIntoView({ block: "nearest" });
+  };
+  input.addEventListener("input", () => { st.q = input.value; st.at = 0; draw(); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); st.at = Math.min(st.at + 1, entries.length - 1); draw(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); st.at = Math.max(st.at - 1, 0); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (entries[st.at]) run(entries[st.at]); }
+    else if (e.key === "Escape") { e.preventDefault(); dlg.close(); }  // a search box would only clear itself
+  });
+  dlg.replaceChildren(el("div", { class: "pal-box" }, icon("search"), input),
+    list, el("div", { class: "pal-foot" }, "↑ ↓ to move, Enter to choose, Esc to close"));
+  draw();
+  dlg.showModal();
+  input.focus();
+}
+
+/* ================= planning the day =================
+   Your day between meetings: the free gaps in your hours (work hours on a work day, 8 am to 9 pm
+   otherwise), tasks dragged (or tapped, then tapped onto a time) into them, sized by their estimate.
+   Estimates: one set here, else Asana's Estimated time, else its Effort, else a 30-minute guess. */
+const PLAN_SNAP = 15;
+const PLAN_GUESS = 30;
+
+function minOf(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }
+function hhmmOf(m) { return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }
+function timeLabel(m) { const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60); return hm(d); }
+
+function estimateOf(item) {
+  if (item.estimate) return { m: item.estimate, from: "set here" };
+  if (item.source_estimate) return { m: item.source_estimate, from: `from ${item.source_estimate_from || "Asana"}` };
+  return { m: PLAN_GUESS, from: "a guess", guess: true };
+}
+
+/* The day as minutes: its hours, its meetings, the tasks with a time, and what's free. */
+function dayPlan(day = todayIso()) {
+  const st = S.settings;
+  const ctx = S.context.context;
+  const workish = ctx !== "home" && isWorkDay(day);
+  let from = workish ? minOf(st.work_start || "09:00") : 8 * 60;
+  let to = workish ? minOf(st.work_end || "17:00") : 21 * 60;
+  const startOfDay = new Date(`${day}T00:00:00`);
+  const minute = (d) => Math.round((new Date(d) - startOfDay) / 60000);
+  const meetings = todaysAgenda(day).list.filter((e) => !e.task && !e.all_day)
+    .map((e) => ({ title: e.title, start: Math.max(0, minute(e.start)), end: Math.min(24 * 60, minute(e.end)), join: e.join, context: e.context }))
+    .filter((e) => e.end > e.start);
+  for (const e of meetings) { from = Math.min(from, e.start); to = Math.max(to, e.end); }
+  const isToday = day === todayIso();
+  const nowM = isToday ? minute(now()) : -1;
+  const tasks = S.items.filter((i) => i.status === "open" && inContext(i) && i.planned_day === day && i.planned_time)
+    .map((i) => { const e = estimateOf(i); const start = minOf(i.planned_time); return { item: i, start, end: start + e.m, est: e }; })
+    .sort((a, b) => a.start - b.start);
+  // free: the hours (from now, today) minus meetings
+  const open = Math.max(from, isToday ? Math.ceil(nowM / 5) * 5 : from);
+  const cut = (spans, blocks) => {
+    let out = spans;
+    for (const b of blocks) {
+      out = out.flatMap(([a, z]) => (b.end <= a || b.start >= z ? [[a, z]] : [[a, b.start], [b.end, z]].filter(([x, y]) => y - x > 0)));
+    }
+    return out;
+  };
+  const freeSpans = cut(open < to ? [[open, to]] : [], meetings);
+  const free = freeSpans.reduce((t, [a, z]) => t + z - a, 0);
+  const plannedLeft = tasks.reduce((t, x) => t + Math.max(0, Math.min(x.end, to) - Math.max(x.start, open)), 0);
+  const gaps = cut(freeSpans, tasks).filter(([a, z]) => z - a >= PLAN_SNAP);
+  return { day, from, to, nowM, open, meetings, tasks, free, planned: plannedLeft, gaps, isToday };
+}
+
+function planSummary(p) {
+  if (!p.free && !p.planned) return p.isToday && p.nowM >= p.to ? "Your hours are over for today." : "No free time in your hours.";
+  const spare = p.free - p.planned;
+  return `${mins(p.free)} free, ${p.planned ? `${mins(p.planned)} planned, ` : ""}${spare >= 0 ? `${mins(spare)} to spare` : `${mins(-spare)} more than fits`}`;
+}
+
+/* The tasks to fit in: planned for the day (or earlier, or in focus, or due by then) first, then the rest. */
+function planCandidates(day) {
+  const open = S.items.filter((i) => i.status === "open" && inContext(i) && !(i.planned_day === day && i.planned_time));
+  const now_ = open.filter((i) => (i.planned_day && i.planned_day <= day) || i.focus || (i.due && i.due.slice(0, 10) <= day));
+  const rest = open.filter((i) => !now_.includes(i));
+  return { now_, rest };
+}
+
+async function placeTask(day, item, minute) {
+  await act("POST", "api/plan", { day, slots: [{ item: item.id, time: minute == null ? null : hhmmOf(minute) }] },
+    minute == null ? `${item.title}: time taken off` : `${item.title} at ${timeLabel(minute)}`);
+}
+
+/* Fill the gaps, in order: each task planned for the day goes in the first gap it fits. */
+function fillPlan(p, list) {
+  const gaps = p.gaps.map(([a, z]) => [a, z]);
+  const slots = [];
+  for (const item of list) {
+    const m = estimateOf(item).m;
+    const g = gaps.find(([a, z]) => z - a >= m);
+    if (!g) continue;
+    const at = Math.ceil(g[0] / 5) * 5;
+    if (g[1] - at < m) continue;
+    slots.push({ item: item.id, time: hhmmOf(at) });
+    g[0] = at + m;
+  }
+  return slots;
+}
+
+function openPlanner(day = todayIso()) {
+  const dlg = connectDialog();
+  ui.planDay = day;
+  ui.planPick = null;  // a task tapped, waiting for a time
+  dlg.classList.add("planner");
+  dlg.addEventListener("close", () => { dlg.classList.remove("planner"); ui.planDay = null; }, { once: true });
+  drawPlanner();
+  if (!dlg.open) dlg.showModal();
+}
+
+/* Redraw the planner if it's open (after anything changes). */
+function drawPlanner() {
+  const dlg = connectDialog();
+  const day = ui.planDay;
+  if (!day) return;
+  const p = dayPlan(day);
+  const { now_, rest } = planCandidates(day);
+  const PX = window.innerWidth < 600 ? 1.1 : 1.3;  // pixels a minute
+  const top = Math.floor(p.from / 60) * 60;
+  const bottom = Math.ceil(p.to / 60) * 60;
+  const y = (m) => (m - top) * PX;
+  const tl = el("div", { class: "pl-timeline", style: { height: `${(bottom - top) * PX}px` }, "aria-label": "Your day" });
+  for (let h = top; h <= bottom; h += 60) tl.append(el("div", { class: "pl-hour", style: { top: `${y(h)}px` } }, el("span", {}, timeLabel(h))));
+  tl.append(el("div", { class: "pl-hours", style: { top: `${y(p.from)}px`, height: `${(p.to - p.from) * PX}px` } }),
+    el("div", { class: "pl-lanes", "aria-hidden": "true" }, el("span", {}, "Meetings"), el("span", {}, "Your tasks")));
+  for (const [a, z] of p.gaps) {
+    tl.append(el("button", { type: "button", class: "pl-gap", style: { top: `${y(a)}px`, height: `${(z - a) * PX}px` },
+      "aria-label": `${mins(z - a)} free from ${timeLabel(a)}`, onclick: (e) => tapTimeline(e, a) },
+    el("span", {}, `${mins(z - a)} free`)));
+  }
+  for (const e of p.meetings) {
+    const short = (e.end - e.start) * PX < 34;  // too short for two lines: one line, name first
+    tl.append(el("div", { class: `pl-ev ev-${e.context}${short ? " short" : ""}`, style: { top: `${y(e.start)}px`, height: `${Math.max((e.end - e.start) * PX, 18)}px` },
+      title: `${e.title}, ${timeLabel(e.start)} to ${timeLabel(e.end)}` },
+    el("b", {}, e.title), el("small", {}, short ? timeLabel(e.start) : `${timeLabel(e.start)} to ${timeLabel(e.end)}`)));
+  }
+  for (const t of p.tasks) {
+    const clash = p.meetings.some((e) => e.start < t.end && e.end > t.start);
+    const short = t.est.m * PX < 34;
+    const b = el("div", { class: `pl-task${clash ? " clash" : ""}${short ? " short" : ""}${ui.planPick === t.item.id ? " picked" : ""}`, tabindex: "0",
+      style: { top: `${y(t.start)}px`, height: `${Math.max(t.est.m * PX, 22)}px` }, "data-id": t.item.id,
+      title: clash ? "Overlaps a meeting" : `${t.item.title}, ${mins(t.est.m)}` },
+    el("b", {}, t.item.title), el("small", {}, `${timeLabel(t.start)}, ${mins(t.est.m)}${t.est.guess ? " (a guess)" : ""}${clash ? ". Overlaps a meeting" : ""}`),
+    iconButton("close", `Take the time off ${t.item.title}`, (ev) => { ev.stopPropagation(); placeTask(day, t.item, null); }));
+    b.addEventListener("pointerdown", (ev) => planDragStart(ev, t.item, "block"));
+    b.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowUp" || ev.key === "ArrowDown") { ev.preventDefault(); placeTask(day, t.item, Math.max(0, t.start + (ev.key === "ArrowUp" ? -PLAN_SNAP : PLAN_SNAP))); }
+      if (ev.key === "Delete" || ev.key === "Backspace") placeTask(day, t.item, null);
+    });
+    tl.append(b);
+  }
+  if (p.isToday && p.nowM >= top && p.nowM <= bottom) tl.append(el("div", { class: "pl-now", style: { top: `${y(p.nowM)}px` } }, el("span", {}, timeLabel(p.nowM))));
+  tl.addEventListener("click", (e) => { if (e.target === tl || e.target.classList.contains("pl-hours") || e.target.closest(".pl-hour")) tapTimeline(e); });
+  tl.dataset.top = top;
+  tl.dataset.px = PX;
+
+  const estPick = (item) => {
+    const e = estimateOf(item);
+    const choices = [15, 30, 45, 60, 90, 120, 180, 240];
+    if (!choices.includes(e.m)) choices.push(e.m);
+    return el("select", { class: "pl-est", "aria-label": `How long ${item.title} takes`, title: `Estimate: ${e.from}`,
+      onclick: (ev) => ev.stopPropagation(), onpointerdown: (ev) => ev.stopPropagation(),
+      onchange: (ev) => act("PATCH", `api/items/${item.id}`, { estimate: Number(ev.target.value) }, `${item.title}: about ${mins(Number(ev.target.value))}`) },
+    choices.sort((a, b) => a - b).map((m) => el("option", { value: m, selected: m === e.m }, `${mins(m)}${m === e.m && e.guess ? "?" : ""}`)));
+  };
+  const card = (item) => {
+    const li = el("li", { class: `pl-card${ui.planPick === item.id ? " picked" : ""}`, tabindex: "0", "data-id": item.id,
+      "aria-pressed": String(ui.planPick === item.id),
+      onkeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pickForPlan(item); } } },
+    el("span", { class: "t" }, item.title, el("small", {}, [item.importance === "critical" ? "Critical" : item.importance === "high" ? "High" : null,
+      item.due ? `Due ${dueText(item.due)}` : null, item.planned_day && item.planned_day < day ? "Carried over" : null].filter(Boolean).join(", "))),
+    estPick(item));
+    li.addEventListener("pointerdown", (ev) => planDragStart(ev, item, "list"));
+    return li;
+  };
+  const more = !!ui.showAll.planMore;
+  const slots = fillPlan(p, now_);
+  const list = el("div", { class: "pl-list" },
+    el("h3", {}, "To fit in"),
+    now_.length ? el("ul", {}, now_.map(card)) : el("p", { class: "empty" }, "Nothing planned for the day without a time."),
+    rest.length ? button("text", more ? "Fewer tasks" : `Other tasks (${rest.length})`, () => { ui.showAll.planMore = !more; drawPlanner(); }, { icon: more ? "expand_less" : "expand_more" }) : null,
+    more ? el("ul", {}, rest.slice(0, 40).map(card)) : null,
+    el("p", { class: "pl-help" }, ui.planPick ? "Now tap a time on the day." : "Drag a task onto your day, or tap it and then tap a time."));
+  dlg.replaceChildren(
+    el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, day === todayIso() ? "Plan today" : `Plan ${dayName(day)}`), iconButton("close", "Close", closeConnect)),
+    el("div", { class: "pl-summary", "aria-live": "polite" }, el("strong", {}, planSummary(p)),
+      el("span", { class: "pl-actions" },
+        slots.length ? button("tonal", `Fill the gaps (${slots.length})`, () => act("POST", "api/plan", { day, slots }, `Planned ${slots.length} task${slots.length > 1 ? "s" : ""}`), { icon: "bolt" }) : null,
+        p.tasks.length ? button("text", "Clear the plan", () => act("POST", "api/plan", { day, slots: p.tasks.map((t) => ({ item: t.item.id, time: null })) }, "Plan cleared")) : null)),
+    el("div", { class: "wizard-body pl-body" }, list, el("div", { class: "pl-day" }, tl)));
+}
+
+function pickForPlan(item) {
+  ui.planPick = ui.planPick === item.id ? null : item.id;
+  drawPlanner();
+}
+
+/* A tap on the day: the time under it, or the start of the gap tapped. */
+function tapTimeline(e, at = null) {
+  if (!ui.planPick) return;
+  const item = S.items.find((i) => i.id === ui.planPick);
+  if (!item) return;
+  let minute = at;
+  if (minute == null) {
+    const tl = e.currentTarget.closest ? e.currentTarget.closest(".pl-timeline") || e.currentTarget : e.currentTarget;
+    const r = tl.getBoundingClientRect();
+    minute = Number(tl.dataset.top) + Math.round((e.clientY - r.top) / Number(tl.dataset.px) / PLAN_SNAP) * PLAN_SNAP;
+  }
+  ui.planPick = null;
+  placeTask(ui.planDay, item, minute);
+}
+
+/* Dragging a task (from the list, or a block already on the day) to a time. A press without
+   moving is a tap: it picks the task. */
+function planDragStart(ev, item, from) {
+  if (ev.button !== 0 || ev.target.closest("button, select, a")) return;
+  const start = { x: ev.clientX, y: ev.clientY };
+  let ghost = null;
+  let preview = null;
+  const tl = () => document.querySelector(".pl-timeline");
+  const minuteAt = (y) => {
+    const t = tl();
+    const r = t.getBoundingClientRect();
+    return Number(t.dataset.top) + Math.round((y - r.top) / Number(t.dataset.px) / PLAN_SNAP) * PLAN_SNAP;
+  };
+  const overTimeline = (x, y) => { const r = tl().getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  const move = (e) => {
+    if (!ghost && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
+    e.preventDefault();
+    if (!ghost) {
+      ghost = el("div", { class: "pl-ghost" }, item.title);
+      document.querySelector("#connect").append(ghost);
+      preview = el("div", { class: "pl-task preview" });
+      tl().append(preview);
+    }
+    ghost.style.left = `${e.clientX + 12}px`;
+    ghost.style.top = `${e.clientY + 8}px`;
+    if (overTimeline(e.clientX, e.clientY)) {
+      const m = minuteAt(e.clientY - (from === "block" ? 0 : 0));
+      const px = Number(tl().dataset.px);
+      preview.style.display = "";
+      preview.style.top = `${(m - Number(tl().dataset.top)) * px}px`;
+      preview.style.height = `${estimateOf(item).m * px}px`;
+      preview.textContent = `${timeLabel(m)}, ${mins(estimateOf(item).m)}`;
+    } else if (preview) preview.style.display = "none";
+  };
+  const up = (e) => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+    if (!ghost) { if (from === "list") pickForPlan(item); return; }
+    ghost.remove();
+    if (preview) preview.remove();
+    if (overTimeline(e.clientX, e.clientY)) placeTask(ui.planDay, item, minuteAt(e.clientY));
+    else if (from === "block" && e.clientX < tl().getBoundingClientRect().left) placeTask(ui.planDay, item, null);  // back onto the list
+  };
+  window.addEventListener("pointermove", move, { passive: false });
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
 }

@@ -170,6 +170,8 @@ Anything else: **Settings → More → Recent activity** shows what Stimworld ha
 
 - **Asana subtasks, dependencies and notes.** Your Asana subtasks come in under their parents, Asana dependencies become dependencies here, and fields like Notes / Next Steps show in the open task. Completing, subtasks, dependencies and Notes / Next Steps go back to Asana too.
 
+- **Plan the day.** Your meetings, the free gaps between them, and tasks dragged into them by their estimates (yours, or Asana's Estimated time or Effort). Ctrl+K finds or does anything.
+
 - **Connected tasks.** Subtasks, dependencies (Waiting until the other is done, then a "Ready to start" notice), what a task leads to (another task or a calendar event, which plans it before the day) and linked tasks. Connect from a task's **Connect** button, by dragging one task onto another and holding, or with `> name` in the add box. **Show the map** draws the web around a task.
 
 - **Chores from appliances.** Automations can add a task when the dishwasher or washer finishes (`stimworld.add_task` with a `key` and `remind_in`) and tick it off when the next cycle starts (`stimworld.complete_task`). See DOCS.md.

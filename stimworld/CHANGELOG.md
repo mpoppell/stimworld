@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.17.0
+
+**Plan the day around your meetings, and a calmer screen.**
+
+- **Plan the day** (Today's Schedule, or Ctrl+K): your meetings, your tasks with a time and the free gaps between them in your hours. Drag a task in (or tap it, then a time), **Fill the gaps** in your order, and watch free, planned and to-spare add up. Tasks with a time join the Schedule, with **Start** when their time comes.
+- **Estimates**: set one per task, or it comes from Asana's Estimated time, else its Effort, else a 30-minute guess.
+- **Ctrl+K**: one box to find a task, go anywhere, switch Home or Work, start a pomodoro, plan the day or add a task.
+- **Quieter rows**: status and streams as words, not chips; "Untouched 3 weeks" only for tasks left alone.
+- **Streams** with nothing open shrink to one line, still ready to drop on.
+- The Home/Work note is now a dot beside the switch: click it for why, and Back to auto.
+
 ## 0.16.0
 
 **See what's in the way, in Stimworld.**

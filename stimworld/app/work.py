@@ -62,9 +62,11 @@ DEFAULT_STREAMS = [
     ("admin-meetings", "Admin & meetings", "work", "#6c757d", None),
 ]
 
-ITEM_EDITABLE = ("title", "description", "link", "importance", "planned_day", "planned_week", "remind_at", "due")
+ITEM_EDITABLE = ("title", "description", "link", "importance", "planned_day", "planned_week", "remind_at", "due",
+                 "planned_time", "estimate")
 UNDO_COLUMNS = ("status", "completed_at", "completed_by", "focus_day", "in_progress", "waiting", "watching",
-                "ongoing", "extra", "planned_day", "planned_week")
+                "ongoing", "extra", "planned_day", "planned_week", "planned_time")
+ESTIMATES = (5, 600)  # minutes a task can be estimated at
 
 
 class ValidationError(Exception):
@@ -87,6 +89,28 @@ def _date(text: Any, field: str) -> str | None:
         return date.fromisoformat(str(text)[:10]).isoformat()
     except ValueError:
         raise ValidationError(f"{field} must be a date") from None
+
+
+def _hhmm(text: Any) -> str | None:
+    """A time of day, "09:30", or None."""
+    if text in (None, ""):
+        return None
+    m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", str(text).strip())
+    if not m:
+        raise ValidationError("Time must look like 09:30")
+    return f"{int(m.group(1)):02d}:{m.group(2)}"
+
+
+def _minutes(value: Any) -> int | None:
+    if value in (None, ""):
+        return None
+    try:
+        n = int(round(float(value)))
+    except (TypeError, ValueError):
+        raise ValidationError("An estimate is a number of minutes") from None
+    if not ESTIMATES[0] <= n <= ESTIMATES[1]:
+        raise ValidationError("Estimate between 5 minutes and 10 hours")
+    return n
 
 
 def _datetime(text: Any, field: str, tz) -> str | None:
@@ -458,6 +482,10 @@ class Work:
             self._set_streams(item_id, stream_ids)
             if data.get("focus") and not data.get("planned_day"):
                 self.db.run("UPDATE items SET planned_day = ? WHERE id = ?", (today, item_id))
+            if data.get("estimate") or data.get("planned_time"):
+                at = _hhmm(data.get("planned_time"))
+                self.db.run("UPDATE items SET estimate = ?, planned_time = ?, planned_day = COALESCE(planned_day, ?) WHERE id = ?",
+                            (_minutes(data.get("estimate")), at, today if at else None, item_id))
             for marker in FLAG_MARKERS:
                 if data.get(marker):
                     self.db.run(f"UPDATE items SET {marker} = 1 WHERE id = ?", (item_id,))
@@ -495,9 +523,18 @@ class Work:
                 value = str(value)[:25] if value else None
             elif field == "remind_at":
                 value = _datetime(value, "Reminder", self.tz)
+            elif field == "planned_time":
+                value = _hhmm(value)
+            elif field == "estimate":
+                value = _minutes(value)
             if value != row[field]:
                 changes[field] = value
         if "planned_day" in changes and changes["planned_day"]:
+            changes["planned_week"] = None
+        if "planned_day" in changes and "planned_time" not in data:
+            changes["planned_time"] = None  # moved to another day: its time there isn't planned yet
+        if changes.get("planned_time") and not (changes.get("planned_day") or row["planned_day"]):
+            changes["planned_day"] = self.today().isoformat()  # a time with no day means today
             changes["planned_week"] = None
         if "remind_at" in changes:
             changes["reminded_at"] = None
@@ -705,6 +742,8 @@ class Work:
                 "importance": r["importance"], "streams": streams, "primary_stream_id": r["primary_stream_id"],
                 "contexts": sorted({contexts[s] for s in streams if s in contexts}),
                 "planned_day": r["planned_day"], "planned_week": r["planned_week"], "due": r["due"],
+                "planned_time": r.get("planned_time"), "estimate": r.get("estimate"),
+                "source_estimate": extra.get("estimate"), "source_estimate_from": extra.get("estimate_from"),
                 "remind_at": r["remind_at"],
                 "focus": r["focus_day"] == today.isoformat(),
                 **{m: bool(r[m]) for m in FLAG_MARKERS},
@@ -816,6 +855,27 @@ class Work:
                 if test(r["title"].lower()):
                     return r
         return None
+
+    def set_plan(self, day: str, slots: list[dict]) -> int:
+        """Times for several tasks on one day at once ("Fill the gaps", "Clear the plan"):
+        [{"item": 12, "time": "10:30"}, {"item": 13, "time": null}]."""
+        day = _date(day, "Day") or self.today().isoformat()
+        changed = 0
+        with self.db.tx():
+            for slot in slots[:100]:
+                item_id = int(slot["item"])
+                row = self._raw(item_id)
+                time_ = _hhmm(slot.get("time"))
+                if row["status"] != "open":
+                    continue
+                if time_ is None and row["planned_time"] is None:
+                    continue
+                if time_ == row["planned_time"] and row["planned_day"] == day:
+                    continue
+                self.db.run("UPDATE items SET planned_day = ?, planned_week = NULL, planned_time = ?, updated_at = ? WHERE id = ?",
+                            (day if time_ else row["planned_day"], time_, self._now_iso(), item_id))
+                changed += 1
+        return changed
 
     def quick_add(self, text: str, context: str | None = None, extra: dict | None = None) -> dict:
         parsed = self.parse_quick(text, context)

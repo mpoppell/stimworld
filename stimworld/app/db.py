@@ -160,6 +160,8 @@ MIGRATIONS: list[str] = [
         fetched_at  TEXT NOT NULL
     );
     """,
+    # 6: planning the day: a time on the planned day, and how long a task should take (minutes).
+    "ALTER TABLE items ADD COLUMN planned_time TEXT; ALTER TABLE items ADD COLUMN estimate INTEGER;",
 ]
 
 
