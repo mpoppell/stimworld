@@ -133,3 +133,7 @@ actions:
 ## Keys
 
 1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+Enter save, Esc close.
+
+## Calendars
+
+**Settings → Calendars**: choose Home, Work or Off for each Home Assistant calendar. Today's events show in the **Schedule** on Today in time order: all-day events on one line, timed events with a line at now, tasks due at a time today in their place, and a **Join** button for Teams, Meet, Zoom and Webex links. Only titles, times, locations and meeting links are read; descriptions never are.

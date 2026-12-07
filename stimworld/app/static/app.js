@@ -719,6 +719,85 @@ function render() {
   renderPanel();
 }
 
+/* ----- Schedule: today's calendar events, in time order, with a line at now ----- */
+
+function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+function shortDate(iso) { return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
+function mins(n) { return n < 60 ? `${n} min` : n % 60 ? `${Math.floor(n / 60)}h ${n % 60}m` : `${n / 60} h`; }
+
+function todaysAgenda() {
+  const ctx = S.context.context;
+  const events = ((S.agenda || {}).events || []).filter((e) => ctx === "both" || e.context === ctx);
+  // tasks due at a time today sit among the events
+  const timed = S.items.filter((i) => i.status === "open" && inContext(i) && i.due && i.due.length > 10)
+    .map((i) => ({ i, at: new Date(i.due) }))
+    .filter(({ at }) => !isNaN(at) && at.toLocaleDateString("en-CA") === todayIso())
+    .map(({ i, at }) => ({ task: i, title: i.title, start: at.toISOString(), end: at.toISOString(), all_day: false, context: i.contexts[0] }));
+  const allDay = events.filter((e) => e.all_day);
+  const list = [...events.filter((e) => !e.all_day), ...timed].sort((a, b) => new Date(a.start) - new Date(b.start));
+  return { allDay, list };
+}
+
+function nextUp() {
+  const { list } = todaysAgenda();
+  const t = now();
+  const current = list.find((e) => !e.task && new Date(e.start) <= t && new Date(e.end) > t);
+  if (current) return `Now: ${current.title}, until ${hm(new Date(current.end))}`;
+  const next = list.find((e) => new Date(e.start) > t);
+  if (!next) return "";
+  const m = Math.round((new Date(next.start) - t) / 60000);
+  return `Next: ${next.title} at ${hm(new Date(next.start))}${m <= 120 ? ` (in ${mins(Math.max(m, 1))})` : ""}`;
+}
+
+function scheduleSection() {
+  const cals = Object.values(S.settings.calendars || {}).some((v) => v !== "off");
+  const { allDay, list } = todaysAgenda();
+  const box = el("section", { id: "schedule", class: "schedule", "aria-label": "Schedule" }, el("h3", { class: "section-title" }, "Schedule"));
+  if (!cals && !list.length) return null;
+  if (allDay.length) {
+    box.append(el("div", { class: "allday" }, el("span", { class: "muted" }, "All day"),
+      allDay.map((e) => el("span", { class: `chip sm ev-${e.context}`, title: e.days > 1 ? `${shortDate(e.start)} to ${shortDate(e.end)}` : "Today" },
+        el("span", { class: "dot" }), e.title, e.days > 1 ? el("small", {}, ` until ${shortDate(e.end)}`) : null))));
+  }
+  const t = now();
+  const ul = el("ul", { class: "agenda" });
+  let nowShown = false;
+  const nowLine = () => el("li", { class: "now-line", "aria-label": `Now, ${hm(t)}` }, el("span", {}, hm(t)));
+  for (const e of list) {
+    const start = new Date(e.start);
+    const end = new Date(e.end);
+    if (!nowShown && start > t) { ul.append(nowLine()); nowShown = true; }
+    const past = e.task ? false : end <= t;
+    const current = !e.task && start <= t && end > t;
+    const length = Math.round((end - start) / 60000);
+    const li = el("li", { class: `ev ev-${e.context}${past ? " past" : ""}${current ? " current" : ""}${e.task ? " task" : ""}`,
+      tabindex: e.task ? "0" : null, onclick: e.task ? () => openPanel(e.task.id) : null },
+      el("span", { class: "when" }, el("b", {}, e.began ? "Before" : hm(start)), el("small", {}, e.task ? "due" : length ? mins(length) : "")),
+      el("span", { class: "bar" }),
+      el("span", { class: "what" },
+        el("span", { class: "title" }, e.task ? icon("task_alt") : null, e.title),
+        el("small", {}, [current ? `Now, until ${hm(end)}` : "", e.location && !/^microsoft teams meeting$/i.test(e.location) ? e.location : "",
+          e.continues ? "continues tomorrow" : ""].filter(Boolean).join(" · "))),
+      e.join && !past ? el("a", { class: "btn tonal state join", href: e.join, target: "_blank", rel: "noopener",
+        onclick: (ev) => ev.stopPropagation() }, icon("open_in_new"), "Join") : el("span"));
+    ul.append(li);
+  }
+  if (!nowShown && list.length) ul.append(nowLine());
+  if (list.length) box.append(ul);
+  else box.append(el("p", { class: "empty" }, allDay.length ? "No meetings today." : "Nothing on your calendars today."));
+  return box;
+}
+
+// keep the Schedule and the line at now current without redrawing the rest
+setInterval(() => {
+  if (!S || ui.view !== "today" || ui.dragging) return;
+  const box = document.getElementById("schedule");
+  const fresh = scheduleSection();
+  if (box && fresh) box.replaceWith(fresh);
+  const next = document.getElementById("next-up");
+  if (next) next.textContent = nextUp();
+}, 30000);
+
 function viewToday() {
   const items = visibleItems();
   const open = items.filter((i) => i.status === "open");
@@ -739,9 +818,14 @@ function viewToday() {
   const frag = el("div", {},
     el("div", { class: "day-head" },
       el("h2", {}, d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })),
-      el("span", { class: "sub" }, `${label(S.context.context)}: ${counts.join(", ")}`)));
+      el("span", { class: "sub" }, `${label(S.context.context)}: ${counts.join(", ")}`),
+      el("span", { class: "sub next-up", id: "next-up" }, nextUp())));
   const setup = ui.filter === "all" && !ui.search ? setupCard() : null;
   if (setup) frag.append(setup);
+  if ((ui.filter === "all" || ui.filter === "today") && !ui.search) {
+    const schedule = scheduleSection();
+    if (schedule) frag.append(schedule);
+  }
   if (ui.filter === "done") {
     frag.append(section("Completed in the last week", done, "Nothing completed in the last week yet."));
     return frag;
@@ -1115,6 +1199,19 @@ function renderSettings(view) {
       outlined("Your work zone", select(o.zones, st.work_zone_name, (v) => saveSettings({ work_zone_name: v }))),
       outlined("Public holidays calendar", select(o.calendar, st.holiday_calendar, (v) => saveSettings({ holiday_calendar: v }), "None"))));
 
+  const calStatus = (S.agenda || {}).status || {};
+  const cals = el("section", { class: "card", id: "card-calendars" },
+    el("h2", {}, "Calendars"),
+    el("p", {}, "Events from these calendars show on Today in time order, with Home or Work tasks. Only each event's title, time, place and meeting link are read: never its description."),
+    o.calendar.length ? el("div", { class: "cal-list" }, o.calendar.map((c) => {
+      const v = (st.calendars || {})[c.entity_id] || "off";
+      const cs = calStatus[c.entity_id];
+      return el("div", { class: "row-line" },
+        el("span", {}, c.name, cs ? el("small", { class: cs.ok ? "muted" : "error-text" }, cs.ok ? ` · ${cs.count} today` : ` · ${cs.error}`) : null),
+        seg([["home", "Home"], ["work", "Work"], ["off", "Off"]], v,
+          (x) => saveSettings({ calendars: { ...(st.calendars || {}), [c.entity_id]: x } }, x === "off" ? `${c.name} is off Today` : `${c.name} shows with ${label(x)}`), "tiny"));
+    })) : el("p", { class: "empty" }, haOptions ? "No calendars in Home Assistant yet." : "Looking for your calendars…"));
+
   const p = st.pomodoro;
   const num = (key, text, max) => outlined(text, el("input", { type: "number", min: "1", max: String(max), value: p[key],
     onchange: (e) => saveSettings({ pomodoro: { [key]: Number(e.target.value) } }) }));
@@ -1215,13 +1312,13 @@ function renderSettings(view) {
     el("div", { id: "more-list" }),
     el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A auto), P pomodoro, D dark or light, Ctrl+Z undo, Esc close.`));
 
-  view.replaceChildren(el("div", { class: "settings" }, connectionsCard(), looks, ctx, pomo, notes, mail, asana, streams, more));
+  view.replaceChildren(el("div", { class: "settings" }, connectionsCard(), looks, ctx, cals, pomo, notes, mail, asana, streams, more));
 }
 
 /* ----- Asana: choose the slice, see what it brings in, then turn it on ----- */
 
 const MARKER_NAMES = [["", "Nothing"], ["in_progress", "In progress"], ["waiting", "Waiting"], ["watching", "Watching"], ["ongoing", "Ongoing"]];
-const WHY = { recent: "changed lately", due: "due soon", tag: "tagged" };
+const WHY = { recent: "changed lately", due: "due soon", tag: "tagged", all: "as open tasks" };
 
 /* ----- Asana: the fields that decide what you work on -----
    An ordered list: the first field sorts, the next settles ties. Tick to use, untick to keep it for later,
@@ -1424,7 +1521,9 @@ function asanaCard() {
     rulesEditor(rules, p.fields, (next) => asanaDraft({ rules: next })));
 
   card.append(el("h3", {}, "Also bring in"),
-    el("p", {}, "An open task comes in when any field above brings it in, or any of these is true, unless a field leaves it out. Up to the most you allow."),
+    switchRow("All my open tasks (unless a field says Never)", !!cfg.all_open, (v) => asanaDraft({ all_open: v })),
+    el("p", {}, cfg.all_open ? "Every open task assigned to you comes in, apart from any a field leaves out. Your fields still set the order. Up to the most you allow."
+      : "An open task comes in when any field above brings it in, or any of these is true, unless a field leaves it out. Up to the most you allow."),
     el("div", { class: "grid2" },
       num("modified_days", "Changed in the last (days)", "0 = off"),
       num("due_days", "Due in the next (days)", "0 = off"),
@@ -1642,7 +1741,7 @@ function asanaWizard(startAt = 0) {
       const cur = c.preview.config;
       c.suggested = !cur.rules.length && (sug.rules || []).length;
       c.cfg = {
-        rules: cur.rules.length ? cur.rules : (sug.rules || []),
+        rules: cur.rules.length ? cur.rules : (sug.rules || []), all_open: cur.all_open,
         modified_days: cur.modified_days, due_days: cur.due_days, default_stream: cur.default_stream,
       };
       c.seeded = true;
@@ -1690,8 +1789,11 @@ function asanaWizard(startAt = 0) {
       const num = (key, text) => outlined(text, el("input", { type: "number", value: c.cfg[key] ?? "", placeholder: " ",
         onchange: (e) => { c.cfg[key] = e.target.value === "" ? null : Number(e.target.value); refresh(c); } }), "dense");
       return el("div", {},
-        el("p", {}, "Only a slice of your Asana comes in: what you'd look at this week. Besides your fields, these bring tasks in too (unless a field says Never)."),
-        el("div", { class: "grid2" },
+        el("p", {}, "Choose a slice of your Asana, what you'd look at this week, or everything that's open."),
+        seg([["slice", "A slice"], ["all", "All my open tasks"]], c.cfg.all_open ? "all" : "slice", (v) => { c.cfg.all_open = v === "all"; c.redraw(); refresh(c); }),
+        el("p", { class: "muted" }, c.cfg.all_open ? "Every open task assigned to you, apart from any a field says Never to, in your fields' order. Up to 150, which you can raise in Settings."
+          : "Besides your fields, these bring tasks in too (unless a field says Never)."),
+        c.cfg.all_open ? null : el("div", { class: "grid2" },
           num("modified_days", "Changed in the last (days)"),
           num("due_days", "Due in the next (days)")),
         previewBlock(p));

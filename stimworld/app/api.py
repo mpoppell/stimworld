@@ -143,6 +143,8 @@ def build_router(engine: Engine) -> APIRouter:
             engine.choose_gmail()
             if engine.email.gmail:
                 await engine.sync_email()
+        if "calendars" in payload:
+            await engine.refresh_agenda()
         engine.holidays = {}
         await engine.refresh_presence()
         await engine.refresh_holiday()

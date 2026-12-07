@@ -88,6 +88,8 @@ Stimworld brings in a **slice** of the tasks assigned to you, the ones you'd loo
    - it's due soon
    - it's tagged `stimworld` in Asana
 
+   Or choose **All my open tasks** to bring in everything that's open (your fields still set the order, and *Never* still leaves tasks out), up to the most you allow.
+
    *Never* always wins, so a Backlog task stays out even with a high score. The count and the top tasks update as you change things, and there's a limit (150) so a loose rule can't flood your lists.
 6. **Bring them in.** Choose the stream they go to (Projects by default) and press **Bring them in**.
 
@@ -108,6 +110,23 @@ Fine-tune any time in **Settings → Asana**, for example:
 To stop, press **Disconnect Asana**.
 
 *Prefer Home Assistant's app configuration?* Put the token in **asana_token** under **Settings → Apps → Stimworld → Configuration** and restart Stimworld instead of steps 2 and 3.
+
+### Calendars
+
+Your calendar events show on **Today**, in time order, above your tasks.
+
+1. In Stimworld: **Settings → Calendars**.
+2. For each Home Assistant calendar choose **Home**, **Work** or **Off**. Wrk (Work) and Pops (Home) are on from the start.
+
+On Today, the **Schedule** shows:
+- all-day events on one line at the top (long ones say when they end);
+- timed events in order, with past ones faded, the one happening now highlighted, and a red line at the current time;
+- tasks due at a time today, in their place among the events (open one by clicking it);
+- a **Join** button when an event has a Teams, Google Meet, Zoom or Webex link.
+
+Next to the date, Stimworld says what's on now or next ("Next: Activations Meeting at 6:08 pm (in 59 min)"). Calendars follow Home and Work like tasks do: Work calendars show in Work and Both.
+
+Stimworld reads only each event's title, times, location and meeting link, every 5 minutes, and keeps them in memory. It never reads or stores descriptions (often full attendee lists).
 
 ### Outlook
 

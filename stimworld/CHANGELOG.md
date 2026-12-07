@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0
+
+**Your calendars on Today, and all of Asana if you want it.**
+
+- **Schedule on Today**: today's events from the calendars you choose, in time order. All-day events on one line, past events faded, the current one highlighted, a red line at now, and tasks due at a time today in their place. **Join** for Teams, Google Meet, Zoom and Webex links.
+- **What's on now or next** beside the date.
+- **Settings → Calendars**: Home, Work or Off for each Home Assistant calendar. Wrk is Work and Pops is Home to start with. Calendars follow the Home/Work switch like tasks.
+- Only titles, times, locations and meeting links are read, every 5 minutes, and kept in memory. Descriptions never are.
+- **Asana: All my open tasks.** Bring in everything that's open instead of a slice. Your fields still order them and *Never* still leaves tasks out.
+
 ## 0.6.0
 
 **Asana: decide by as many fields as you like.**

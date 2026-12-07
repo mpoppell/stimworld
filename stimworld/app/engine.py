@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from . import __version__
 from .context import LABELS, auto_context, effective, in_working_hours, where
 from .db import Database
+from .agenda import Agenda
 from .asana import AsanaClient
 from .asana_sync import AsanaSync
 from .email_sync import EmailSync
@@ -34,6 +35,7 @@ PRESENCE_SECONDS = 60
 TODO_SECONDS = 300
 EMAIL_SECONDS = 180
 ASANA_SECONDS = 300
+AGENDA_SECONDS = 300
 OVERRIDE_KEY = "context_override"
 UPDATED_EVENT = "stimworld_updated"
 TIMER_EVENT = "stimworld_timer"
@@ -64,6 +66,7 @@ class Engine:
         self.asana = AsanaSync(db, self.work, self.clock, asana)
         self.make_asana = AsanaClient  # how a pasted token becomes a client
         self._asana_task: asyncio.Task | None = None
+        self.agenda = Agenda(self.ha.calendar_events, self.tz)
         self.presence: str | None = None
         self.holidays: dict[str, bool] = {}
         self.last_context: str | None = None
@@ -338,6 +341,13 @@ class Engine:
         except Exception:  # noqa: BLE001
             log.exception("Asana sync failed")
 
+    async def refresh_agenda(self) -> None:
+        try:
+            if await self.agenda.refresh(self.work.settings().get("calendars") or {}, self.clock()):
+                await self.changed("agenda")
+        except Exception:  # noqa: BLE001
+            log.exception("Calendar read failed")
+
     async def sync_todos(self) -> None:
         if await self.todo.sync_all():
             await self.changed("todo")
@@ -436,7 +446,7 @@ class Engine:
             await self._check_context()
 
     async def run(self) -> None:
-        last_presence = last_todo = last_email = last_asana = 0.0
+        last_presence = last_todo = last_email = last_asana = last_agenda = 0.0
         loop = asyncio.get_running_loop()
         while True:
             try:
@@ -445,6 +455,9 @@ class Engine:
                     last_presence = t
                     await self.refresh_presence()
                     await self.refresh_holiday()
+                if t - last_agenda >= AGENDA_SECONDS or self.agenda.day != self.clock().date().isoformat():
+                    last_agenda = t
+                    await self.refresh_agenda()
                 if t - last_todo >= TODO_SECONDS:
                     last_todo = t
                     await self.sync_todos()
@@ -474,6 +487,7 @@ class Engine:
             "items": self.work.items_for_state(seconds, today_seconds), "timer": self.timer.view(now),
             "undo": self.work.pending_undo(), "settings": self.work.settings(),
             "todo_status": self.todo.status(), "email_status": self.email.status(), "asana_status": self.asana.status(),
+            "agenda": {"day": self.agenda.day, "events": self.agenda.events, "status": self.agenda.status},
             "setup": self.setup_state(), "connected": self.ha.configured,
         }
 

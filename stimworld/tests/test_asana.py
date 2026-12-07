@@ -327,3 +327,16 @@ def test_old_settings_move_across(eng):
     assert cfg["cap"] == 80 and "priority_field" not in cfg
     assert [(r["field"], r["sort"], r["at_least"], r["bring"], r["leave"], r["markers"]) for r in cfg["rules"]] == [
         ("Priority score", "high", 75.0, [], [], {}), ("Status", "none", None, ["Blocked"], ["On hold"], {"Blocked": "waiting"})]
+
+
+def test_all_open_tasks(eng):
+    """Every open task comes in, except what a field leaves out, up to the most you allow."""
+    run(eng.asana.refresh())
+    cfg = {"all_open": True, "rules": [{"field": "Status", "leave": ["On hold"]}], "modified_days": 0, "due_days": 0, "tag": None, "cap": 1000}
+    p = eng.asana.preview(cfg)
+    open_tasks = [t for t in eng.asana.feed() if not t.get("completed")]
+    on_hold = [t for t in open_tasks if (t["custom_fields"][1].get("enum_value") or {}).get("name") == "On hold"]
+    nested = sum(1 for t in open_tasks if (t.get("parent") or {}).get("gid") in {"a1"})
+    assert p["bringing"] == len(open_tasks) - len(on_hold) - nested
+    assert p["by_reason"]["all"] > 200
+    assert eng.asana.preview({**cfg, "cap": 50})["over_cap"] > 0

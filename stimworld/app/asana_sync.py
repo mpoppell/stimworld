@@ -51,6 +51,7 @@ DEFAULT_ASANA: dict[str, Any] = {
     # The fields that decide what you work on, in order: the first sorts, the next settles ties.
     # Each: {"field", "on", "sort", "at_least", "at_most", "bring": [values], "leave": [values], "markers": {value: marker}}
     "rules": [],
+    "all_open": False,          # every open task comes in (unless a field says Never), up to the cap
     "modified_days": 14,        # in when changed in the last N days (0 = off)
     "due_days": 14,             # in when due in the next N days or overdue (0 = off)
     "tag": "stimworld",         # in when tagged with this
@@ -136,7 +137,7 @@ def clean_config(current: dict, changes: dict) -> dict:
     for key, value in (changes or {}).items():
         if key not in DEFAULT_ASANA:
             continue
-        if key == "enabled":
+        if key in ("enabled", "all_open"):
             cfg[key] = bool(value)
         elif key in ("workspace", "default_stream"):
             cfg[key] = str(value).strip() or None if value is not None else None
@@ -255,7 +256,7 @@ def rule_matches(task: dict, rule: dict) -> tuple[bool, bool]:
 
 
 def reasons(task: dict, cfg: dict, today: date, now: datetime) -> list[str]:
-    """Why a task is in the slice (tag, a field's name, recent, due); empty when it isn't."""
+    """Why a task is in the slice (tag, a field's name, recent, due, or all); empty when it isn't."""
     if task.get("completed"):
         return []
     why = []
@@ -280,6 +281,8 @@ def reasons(task: dict, cfg: dict, today: date, now: datetime) -> list[str]:
                 why.append("due")
         except ValueError:
             pass
+    if cfg.get("all_open") and not why:
+        why.append("all")  # nothing else brought it in
     return why
 
 

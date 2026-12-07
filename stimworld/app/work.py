@@ -41,6 +41,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "email_done_archive": True,
     "gmail_bridge_url": "",
     "asana": {},
+    "calendars": {"calendar.wrk": "work", "calendar.pops": "home"},  # calendar -> home, work or off
 }
 # Sources whose items are kept in step both ways: completing here changes them there.
 TWO_WAY = ("ha_todo", "gmail", "asana")
@@ -201,6 +202,16 @@ class Work:
                               **{c: str(v) for c, v in (value or {}).items() if c in ("home", "work") and v}}
             elif key in ("holiday_calendar", "presence_entity", "work_zone_name"):
                 clean[key] = str(value).strip() or None
+            elif key == "calendars":
+                if not isinstance(value, dict):
+                    raise ValidationError("Calendars are a list of calendar: home, work or off")
+                cals = {}
+                for cal, ctx in value.items():
+                    cal = str(cal).strip()
+                    if not cal.startswith("calendar.") or ctx not in ("home", "work", "off"):
+                        raise ValidationError("Each calendar is Home, Work or Off")
+                    cals[cal] = ctx
+                clean[key] = cals
         with self.db.tx():
             saved = self.db.kv_get(SETTINGS_KEY, {}) or {}
             saved.update(clean)

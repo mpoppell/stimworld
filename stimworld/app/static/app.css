@@ -650,3 +650,37 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
 }
 .rule-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .rule-summary .btn { height: 32px; }
+
+/* ----- Schedule on Today ----- */
+.schedule { max-width: 880px; }
+.next-up:empty { display: none; }
+.next-up { color: var(--md-sys-color-primary); }
+.allday { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 8px 16px; }
+.allday .chip small { color: var(--md-sys-color-on-surface-variant); }
+.ev-home .dot, .ev-home .bar { background: var(--sw-home); }
+.ev-work .dot, .ev-work .bar { background: var(--sw-work); }
+.agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border-radius: var(--md-shape-lg); overflow: hidden; }
+.agenda .ev { display: grid; grid-template-columns: 76px 4px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 56px;
+  padding: 6px 12px 6px 16px; background: var(--md-sys-color-surface-container-low); }
+.agenda .ev .when { display: grid; font-variant-numeric: tabular-nums; }
+.agenda .ev .when b { font: 500 14px/20px var(--md-ref-typeface); }
+.agenda .ev .when small, .agenda .ev .what small { color: var(--md-sys-color-on-surface-variant); font: 400 12px/16px var(--md-ref-typeface); }
+.agenda .ev .bar { align-self: stretch; border-radius: 2px; margin: 2px 0; }
+.agenda .ev .what { display: grid; min-width: 0; }
+.agenda .ev .title { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agenda .ev .title .ic { width: 18px; height: 18px; flex: none; color: var(--md-sys-color-primary); }
+.agenda .ev.past { opacity: 0.55; }
+.agenda .ev.current { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.agenda .ev.task { cursor: pointer; }
+.agenda .ev.task:hover { background: var(--md-sys-color-surface-container); }
+.agenda .join { height: 32px; padding: 0 12px; }
+.agenda .now-line { position: relative; height: 18px; background: transparent; display: flex; align-items: center; }
+.agenda .now-line::after { content: ""; flex: 1; height: 2px; background: var(--md-sys-color-error); margin-right: 4px; }
+.agenda .now-line span { font: 500 11px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-error); background: var(--md-sys-color-error);
+  border-radius: var(--md-shape-full); padding: 0 8px; margin-left: 16px; font-variant-numeric: tabular-nums; }
+.cal-list { display: grid; gap: 4px; }
+.cal-list .row-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 599px) {
+  .agenda .ev { grid-template-columns: 58px 4px minmax(0, 1fr); padding-left: 12px; }
+  .agenda .ev .join { grid-column: 3; justify-self: start; margin-top: 4px; }
+}

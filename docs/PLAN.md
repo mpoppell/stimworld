@@ -32,7 +32,7 @@ Each step is usable on its own.
 3. ✅ **0.3**: Asana: a previewed slice of your assigned tasks by Status, priority score, recent changes, due dates and a tag; subtasks inside their parents; two-way completion; sort by priority, updated or due.
 4. ✅ **0.4**: Gmail through your own Google Apps Script (no password, outbound only); app password kept as a fallback.
 5. **Outlook**: pick the route your work allows (Microsoft 365 connector with a scheduled job, Power Automate, or Graph with IT approval), then send flagged emails through `import_email`.
-6. **Calendars**: `calendar.wrk` on Work days and `calendar.pops` on Home days, shown as meeting lines on Today; meetings can block pomodoro starts.
+6. **Calendars** ✅ (0.7): chosen calendars as a Schedule on Today, in time order with a line at now. Later: meetings could pause or block pomodoro starts.
 7. **HA-triggered chores**: an automation calls `stimworld.add_task` (filter due, washer finished, battery low). Add a blueprint and "repeat every N days" chores.
 8. **Week view**: the planning board from the brief, with day columns, the Week column and carry-over.
 9. **Jira**, if needed, the same way as Asana.
