@@ -29,11 +29,12 @@ Each step is usable on its own.
 
 1. ✅ **0.1**: tasks, streams (several per task), Home / Work / Both with auto switching, Today and Streams views, task panel, undo, priority order by drag, pomodoro and timer with phone notifications, two-way to-do list sync, wall view, companion integration.
 2. ✅ **0.2**: starred Gmail as tasks (IMAP, two-way: done = unstar and archive); `stimworld.import_email` for Outlook.
-3. **Outlook**: pick the route your work allows (Microsoft 365 connector with a scheduled job, Power Automate, or Graph with IT approval), then send flagged emails through `import_email`.
-4. **Calendars**: `calendar.wrk` on Work days and `calendar.pops` on Home days, shown as meeting lines on Today; meetings can block pomodoro starts.
-5. **HA-triggered chores**: an automation calls `stimworld.add_task` (filter due, washer finished, battery low). Add a blueprint and "repeat every N days" chores.
-6. **Week view**: the planning board from the brief, with day columns, the Week column and carry-over.
-7. **Jira and Asana**, through feed files (brief section 15), metadata only, each with a provider panel.
-8. **Checklists and progress notes** on tasks; a daily note.
-9. **Dashboard card** for HA dashboards: today's list and the timer, without opening the app.
-10. **Game view**, then rewards, if still wanted.
+3. ✅ **0.3**: Asana: a previewed slice of your assigned tasks by Status, priority score, recent changes, due dates and a tag; subtasks inside their parents; two-way completion; sort by priority, updated or due.
+4. **Outlook**: pick the route your work allows (Microsoft 365 connector with a scheduled job, Power Automate, or Graph with IT approval), then send flagged emails through `import_email`.
+5. **Calendars**: `calendar.wrk` on Work days and `calendar.pops` on Home days, shown as meeting lines on Today; meetings can block pomodoro starts.
+6. **HA-triggered chores**: an automation calls `stimworld.add_task` (filter due, washer finished, battery low). Add a blueprint and "repeat every N days" chores.
+7. **Week view**: the planning board from the brief, with day columns, the Week column and carry-over.
+8. **Jira**, if needed, the same way as Asana.
+9. **Checklists and progress notes** on tasks; a daily note.
+10. **Dashboard card** for HA dashboards: today's list and the timer, without opening the app.
+11. **Game view**, then rewards, if still wanted.

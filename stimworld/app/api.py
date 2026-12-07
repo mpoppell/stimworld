@@ -137,6 +137,8 @@ def build_router(engine: Engine) -> APIRouter:
     @r.patch("/settings")
     async def settings(payload: dict = Body(...)) -> dict:
         engine.work.update_settings(payload)
+        if "asana" in payload and engine.asana.client:
+            engine.asana.apply()
         engine.holidays = {}
         await engine.refresh_presence()
         await engine.refresh_holiday()
@@ -164,10 +166,47 @@ def build_router(engine: Engine) -> APIRouter:
             raise ValidationError(st.get("error") or "Couldn't check Gmail")
         return fresh(message=f"Checked Gmail: {st.get('starred', 0)} starred")
 
+    # ----- Asana -----
+
+    def _asana_ready():
+        from .work import ValidationError
+        if not engine.asana.client:
+            raise ValidationError("Add your Asana token in the app's Configuration tab first")
+
+    @r.post("/asana/refresh")
+    async def asana_refresh() -> dict:
+        """Read everything from Asana again (Settings → Asana → Refresh)."""
+        _asana_ready()
+        await engine.sync_asana(full=True)
+        st = engine.asana.status()
+        if not st.get("ok"):
+            from .work import ValidationError
+            raise ValidationError(st.get("error") or "Couldn't read Asana")
+        return fresh(message=f"Read {st.get('cached', 0)} open Asana tasks")
+
+    @r.post("/asana/preview")
+    def asana_preview(payload: dict | None = Body(None)) -> dict:
+        """What a slice would bring in: send draft settings, nothing is saved."""
+        _asana_ready()
+        return engine.asana.preview(payload or {})
+
+    @r.post("/asana/subtask")
+    async def asana_subtask(payload: dict = Body(...)) -> dict:
+        _asana_ready()
+        from .asana import AsanaError
+        from .work import ValidationError
+        try:
+            await engine.asana.set_subtask(str(payload["gid"]), bool(payload.get("completed", True)))
+        except AsanaError as err:
+            raise ValidationError(str(err)) from err
+        await engine.changed("asana")
+        return fresh()
+
     @r.post("/sync")
     async def sync() -> dict:
         await engine.sync_todos()
         await engine.sync_email()
+        await engine.sync_asana()
         await engine.refresh_presence()
         return fresh()
 

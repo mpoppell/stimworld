@@ -17,6 +17,8 @@ from zoneinfo import ZoneInfo
 from . import __version__
 from .context import LABELS, auto_context, effective, in_working_hours, where
 from .db import Database
+from .asana import AsanaClient
+from .asana_sync import AsanaSync
 from .email_sync import EmailSync
 from .gmail import GmailMailbox
 from .ha import HomeAssistant
@@ -30,6 +32,7 @@ TICK_SECONDS = 5
 PRESENCE_SECONDS = 60
 TODO_SECONDS = 300
 EMAIL_SECONDS = 180
+ASANA_SECONDS = 300
 OVERRIDE_KEY = "context_override"
 UPDATED_EVENT = "stimworld_updated"
 TIMER_EVENT = "stimworld_timer"
@@ -43,7 +46,8 @@ def _iso(dt: datetime) -> str:
 
 class Engine:
     def __init__(self, db: Database, ha: HomeAssistant, tz: ZoneInfo | None = None,
-                 panel_path: str | None = None, clock=None, gmail: GmailMailbox | None = None) -> None:
+                 panel_path: str | None = None, clock=None, gmail: GmailMailbox | None = None,
+                 asana: AsanaClient | None = None) -> None:
         self.db = db
         self.ha = ha
         self.tz = tz or ZoneInfo("Australia/Melbourne")
@@ -54,6 +58,8 @@ class Engine:
         self.todo = TodoSync(db, self.work, ha, self.clock)
         self.email = EmailSync(db, self.work, self.clock, gmail)
         self._email_task: asyncio.Task | None = None
+        self.asana = AsanaSync(db, self.work, self.clock, asana)
+        self._asana_task: asyncio.Task | None = None
         self.presence: str | None = None
         self.holidays: dict[str, bool] = {}
         self.last_context: str | None = None
@@ -298,6 +304,26 @@ class Engine:
         except Exception:  # noqa: BLE001
             log.exception("Email sync failed")
 
+    def asana_soon(self) -> None:
+        if not self.asana.client or (self._asana_task and not self._asana_task.done()):
+            return
+        try:
+            self._asana_task = asyncio.get_running_loop().create_task(self._asana_later())
+        except RuntimeError:
+            pass
+
+    async def _asana_later(self) -> None:
+        await asyncio.sleep(1)
+        if await self.asana.push_soon():
+            await self.changed("asana")
+
+    async def sync_asana(self, full: bool | None = None) -> None:
+        try:
+            if await self.asana.refresh(full):
+                await self.changed("asana")
+        except Exception:  # noqa: BLE001
+            log.exception("Asana sync failed")
+
     async def sync_todos(self) -> None:
         if await self.todo.sync_all():
             await self.changed("todo")
@@ -309,6 +335,8 @@ class Engine:
             self.sync_soon(item["todo_entity"])
         if item.get("source") == "gmail":
             self.email_soon()
+        if item.get("source") == "asana":
+            self.asana_soon()
         await self.changed(what)
         return item
 
@@ -394,7 +422,7 @@ class Engine:
             await self._check_context()
 
     async def run(self) -> None:
-        last_presence = last_todo = last_email = 0.0
+        last_presence = last_todo = last_email = last_asana = 0.0
         loop = asyncio.get_running_loop()
         while True:
             try:
@@ -409,6 +437,9 @@ class Engine:
                 if self.email.gmail and t - last_email >= EMAIL_SECONDS:
                     last_email = t
                     await self.sync_email()
+                if self.asana.client and t - last_asana >= ASANA_SECONDS:
+                    last_asana = t
+                    await self.sync_asana()
                 await self.tick()
             except asyncio.CancelledError:
                 raise
@@ -428,7 +459,7 @@ class Engine:
             "context": self.context_info(), "streams": self.work.streams(include_archived=True),
             "items": self.work.items_for_state(seconds, today_seconds), "timer": self.timer.view(now),
             "undo": self.work.pending_undo(), "settings": self.work.settings(),
-            "todo_status": self.todo.status(), "email_status": self.email.status(), "connected": self.ha.configured,
+            "todo_status": self.todo.status(), "email_status": self.email.status(), "asana_status": self.asana.status(), "connected": self.ha.configured,
         }
 
     def overview(self) -> dict:

@@ -39,9 +39,12 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "default_stream": {"home": "chores", "work": "admin-meetings"},
     "email_stream": {"gmail": "life-admin", "outlook": "admin-meetings"},
     "email_done_archive": True,
+    "asana": {},
 }
 # Sources whose items are kept in step both ways: completing here changes them there.
-TWO_WAY = ("ha_todo", "gmail")
+TWO_WAY = ("ha_todo", "gmail", "asana")
+# Sources where deleting a task here removes it there too (Asana: deleting only hides it here).
+REMOVE_THERE = ("ha_todo", "gmail")
 
 DEFAULT_STREAMS = [
     ("chores", "Chores", "home", "#b07a3a", None),
@@ -172,6 +175,9 @@ class Work:
                 clean[key] = pomo
             elif key == "notify_targets":
                 clean[key] = [str(t) for t in value if str(t).startswith("notify.")]
+            elif key == "asana":
+                from .asana_sync import clean_config
+                clean[key] = clean_config(current.get("asana") or {}, value or {})
             elif key == "email_stream":
                 clean[key] = {**current["email_stream"],
                               **{c: str(v) for c, v in (value or {}).items() if c in ("gmail", "outlook") and v}}
@@ -239,7 +245,7 @@ class Work:
                 else:
                     extra["push"] = now_extra.get("push")
                 before["extra"] = json.dumps({k: v for k, v in extra.items() if v is not None})
-            elif current["source"] == "gmail":
+            elif current["source"] in ("gmail", "asana"):
                 extra = json.loads(before.get("extra") or "{}")
                 extra["push"] = "update"  # star it again (or unstar), to match
                 before["extra"] = json.dumps(extra)
@@ -587,7 +593,7 @@ class Work:
         row = self._raw(item_id)
         extra = json.loads(row["extra"] or "{}")
         extra["deleted"] = True
-        if row["source"] in TWO_WAY and row["source_id"]:
+        if row["source"] in REMOVE_THERE and row["source_id"]:
             extra["push"] = "remove"
         with self.db.tx():
             self._save_undo(f"Deleted {row['title']}", item_id, row)
@@ -602,7 +608,8 @@ class Work:
     # ----- priority order -----
 
     def _ordered_open(self) -> list[dict]:
-        rows = self.db.all("SELECT id, weight, importance, created_at, key FROM items WHERE status = 'open'")
+        rows = self.db.all("SELECT id, weight, importance, created_at, key, source_rank, source_updated_at "
+                           "FROM items WHERE status = 'open'")
         return sorted(rows, key=_order_key)
 
     def move(self, item_id: int, before_id: int | None = None, after_id: int | None = None) -> dict:
@@ -672,6 +679,10 @@ class Work:
                 "overdue": open_ and due_day is not None and due_day < today,
                 "todo_entity": extra.get("todo_entity"), "syncing": bool(extra.get("push")),
                 "email_from": extra.get("from"), "email_received": extra.get("received"),
+                "source_status": extra.get("status") if r["source"] == "asana" else None,
+                "source_score": extra.get("score") if r["source"] == "asana" else None,
+                "source_fields": extra.get("fields") or {}, "source_projects": extra.get("projects") or [],
+                "subtasks": extra.get("subtasks") or [], "source_updated_at": r.get("source_updated_at"),
                 "seconds": (seconds or {}).get(r["id"], 0), "seconds_today": (seconds_today or {}).get(r["id"], 0),
             })
         return out
@@ -752,9 +763,22 @@ class Work:
 
 
 def _order_key(r: dict) -> tuple:
+    """Your order first; then importance; then a source's own priority score (highest first) and
+    how recently the source changed it; then oldest first."""
     w = r.get("weight")
+    rank = r.get("source_rank")
+    updated = r.get("source_updated_at") or ""
     return (0 if w is not None else 1, w if w is not None else 0,
-            IMPORTANCE_RANK.get(r.get("importance"), 2), r.get("created_at") or "", r.get("key") or "")
+            IMPORTANCE_RANK.get(r.get("importance"), 2),
+            0 if rank is not None else 1, -(rank or 0), -_epoch(updated),
+            r.get("created_at") or "", r.get("key") or "")
+
+
+def _epoch(text: str) -> float:
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp() if text else 0.0
+    except ValueError:
+        return 0.0
 
 
 def _one_line(text: Any) -> str:

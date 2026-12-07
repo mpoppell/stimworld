@@ -1,0 +1,251 @@
+"""Asana against a pretend Asana API (httpx MockTransport): ~400 tasks with custom fields,
+projects, subtasks and tags."""
+
+import json
+import random
+from datetime import datetime, timedelta, timezone
+
+import httpx
+import pytest
+
+from app.asana import AsanaClient
+from app.main import create_app
+
+from .conftest import make_settings, run
+
+NOW = datetime(2026, 12, 6, 23, 0, tzinfo=timezone.utc)  # 10:00 Monday in Melbourne
+STATUSES = ["Backlog", "Next", "In progress", "Blocked", "In review", "On hold"]
+PROJECTS = [("p1", "Website rebuild"), ("p2", "BAU"), ("p3", "Design system"), ("p4", "Analytics")]
+
+
+def make_task(gid, name, status="Backlog", score=10, project=0, modified_days=40, due=None, completed=False,
+              parent=None, tags=(), effort=None):
+    fields = [
+        {"gid": "f1", "name": "Priority score", "resource_subtype": "number", "number_value": score,
+         "display_value": str(score) if score is not None else None, "enum_value": None},
+        {"gid": "f2", "name": "Status", "resource_subtype": "enum", "number_value": None, "display_value": status,
+         "enum_value": {"gid": f"e{STATUSES.index(status)}", "name": status} if status else None},
+        {"gid": "f3", "name": "Effort", "resource_subtype": "enum", "number_value": None, "display_value": effort,
+         "enum_value": {"gid": "x", "name": effort} if effort else None},
+    ]
+    pid, pname = PROJECTS[project]
+    return {
+        "gid": gid, "name": name, "permalink_url": f"https://app.asana.com/0/{pid}/{gid}", "completed": completed,
+        "completed_at": None, "due_on": due, "due_at": None,
+        "modified_at": (NOW - timedelta(days=modified_days)).isoformat().replace("+00:00", "Z"),
+        "created_at": "2026-01-01T00:00:00Z", "parent": parent, "num_subtasks": 0,
+        "memberships": [{"project": {"gid": pid, "name": pname}}] if parent is None else [],
+        "custom_fields": fields, "tags": [{"name": t} for t in tags],
+    }
+
+
+class FakeAsana:
+    def __init__(self):
+        rnd = random.Random(7)
+        self.tasks = {}
+        for i in range(400):  # the long tail: old backlog, low scores
+            t = make_task(f"t{i}", f"Backlog item {i}", status=rnd.choice(["Backlog", "On hold", "Next"]),
+                          score=rnd.randint(0, 40), project=rnd.randint(0, 3), modified_days=rnd.randint(30, 400))
+            self.tasks[t["gid"]] = t
+        self.add(make_task("a1", "Fix checkout bug", "In progress", 95, 0, 1, effort="M"))
+        self.add(make_task("a2", "Plan Q1 roadmap", "Next", 80, 0, 20, due="2026-12-10"))
+        self.add(make_task("a3", "Vendor contract", "Blocked", 70, 1, 3))
+        self.add(make_task("a4", "Old idea", "Backlog", 90, 2, 200))
+        self.add(make_task("a5", "Accessibility audit", "In review", 60, 2, 2))
+        self.add(make_task("a6", "Tagged thing", "On hold", 5, 3, 100, tags=["Stimworld"]))
+        self.add(make_task("s1", "Write test plan", "In progress", 50, 0, 1, parent={"gid": "a1", "name": "Fix checkout bug"}))
+        self.add(make_task("s2", "Deploy fix", "Next", 40, 0, 1, parent={"gid": "a1", "name": "Fix checkout bug"}))
+        self.add(make_task("s3", "Review copy", "Next", 85, 0, 1, parent={"gid": "zz", "name": "Someone else's launch"}))
+        self.calls = []
+
+    def add(self, t):
+        self.tasks[t["gid"]] = t
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.calls.append((request.method, request.url.path, dict(request.url.params)))
+        if request.headers.get("Authorization") != "Bearer good-token":
+            return httpx.Response(401, json={"errors": [{"message": "Not Authorized"}]})
+        path = request.url.path.replace("/api/1.0", "")
+        if path == "/users/me":
+            return httpx.Response(200, json={"data": {"gid": "u1", "name": "Matthew Poppell",
+                                                      "workspaces": [{"gid": "w1", "name": "Acme"}]}})
+        if path == "/tasks" and request.method == "GET":
+            p = request.url.params
+            since = datetime.fromisoformat(p["completed_since"].replace("Z", "+00:00")) if p["completed_since"] != "now" else None
+            mod = datetime.fromisoformat(p["modified_since"].replace("Z", "+00:00")) if p.get("modified_since") else None
+            rows = [t for t in self.tasks.values()
+                    if (not t["completed"] or since is not None)
+                    and (mod is None or datetime.fromisoformat(t["modified_at"].replace("Z", "+00:00")) >= mod)]
+            start = int(p.get("offset") or 0)
+            limit = int(p["limit"])
+            page = rows[start:start + limit]
+            nxt = {"offset": str(start + limit)} if start + limit < len(rows) else None
+            return httpx.Response(200, json={"data": page, "next_page": nxt})
+        if path.startswith("/tasks/") and request.method == "PUT":
+            gid = path.split("/")[2]
+            body = json.loads(request.content)["data"]
+            t = self.tasks[gid]
+            t["completed"] = body["completed"]
+            t["modified_at"] = NOW.isoformat().replace("+00:00", "Z")
+            return httpx.Response(200, json={"data": t})
+        return httpx.Response(404, json={})
+
+
+SLICE = {"priority_field": "Priority score", "status_field": "Status",
+         "include_statuses": ["In progress", "Blocked", "In review"], "exclude_statuses": ["On hold"],
+         "min_priority": 75, "modified_days": 7, "due_days": 14,
+         "status_markers": {"In progress": "in_progress", "Blocked": "waiting"},
+         "high_at": 80, "critical_at": 95, "project_streams": {"p2": "support-bau", "p3": "design"},
+         "show_fields": ["Effort"]}
+
+
+@pytest.fixture
+def fake():
+    return FakeAsana()
+
+
+@pytest.fixture
+def eng(tmp_path, clock, ha, fake):
+    client = AsanaClient("good-token", transport=httpx.MockTransport(fake.handler))
+    return create_app(make_settings(tmp_path), clock=clock, ha=ha, asana=client).state.engine
+
+
+def asana_items(engine, status="open"):
+    return [i for i in engine.work.items_for_state({}, {}) if i["source"] == "asana" and i["status"] == status]
+
+
+def test_nothing_comes_in_until_turned_on(eng, fake):
+    run(eng.asana.refresh())
+    assert eng.asana.status()["cached"] == 409 and eng.asana.status()["user"] == "Matthew Poppell"
+    assert asana_items(eng) == []
+    # pagination: 409 tasks in pages of 100
+    assert sum(1 for c in fake.calls if c[1].endswith("/tasks")) == 5
+
+
+def test_preview_counts_and_fields(eng, fake):
+    run(eng.asana.refresh())
+    p = eng.asana.preview(SLICE)
+    titles = [x["title"] for x in p["sample"]]
+    # Old idea (score 90, Backlog) is in by priority; Tagged thing is On hold, which is excluded
+    assert titles[:5] == ["Fix checkout bug", "Old idea", "Someone else's launch › Review copy", "Plan Q1 roadmap",
+                          "Vendor contract"]
+    assert "Tagged thing" not in titles and not any(t.startswith("Backlog item") for t in titles)
+    assert p["bringing"] == 6 and p["subtasks_inside"] == 2
+    fields = {f["name"]: f for f in p["fields"]}
+    assert fields["Priority score"]["type"] == "number" and fields["Priority score"]["max"] == 95
+    assert {v["name"] for v in fields["Status"]["values"]} >= {"Backlog", "In progress", "On hold"}
+    # nothing saved by a preview
+    assert eng.asana.config()["priority_field"] is None
+
+
+def test_turning_on_brings_in_the_slice_with_mapping(eng, fake):
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
+    eng.asana.apply()
+    items = {i["title"]: i for i in asana_items(eng)}
+    assert set(items) == {"Fix checkout bug", "Old idea", "Someone else's launch › Review copy", "Plan Q1 roadmap",
+                          "Vendor contract", "Accessibility audit"}
+    fix = items["Fix checkout bug"]
+    assert fix["importance"] == "critical" and fix["in_progress"] and fix["source_status"] == "In progress"
+    assert [s["name"] for s in fix["subtasks"]] == ["Write test plan", "Deploy fix"]
+    assert fix["source_fields"] == {"Effort": "M"} and fix["link"].endswith("/a1")
+    assert items["Vendor contract"]["waiting"]
+    assert items["Vendor contract"]["streams"] == [eng.work.find_stream("support-bau")["id"]]
+    assert items["Plan Q1 roadmap"]["importance"] == "high" and items["Plan Q1 roadmap"]["due"] == "2026-12-10"
+    # default order: importance, then score, then most recently changed
+    order = [i["title"] for i in asana_items(eng)]
+    assert order[0] == "Fix checkout bug"
+    assert "baseline" in [a["kind"] for a in eng.work.activity()]
+
+
+def test_cap(eng):
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True, "min_priority": 0, "cap": 25}})
+    eng.asana.apply()
+    assert len(asana_items(eng)) == 25
+    assert eng.asana.preview()["over_cap"] > 200  # everything open and not On hold
+
+
+def test_complete_and_subtasks_go_back_to_asana(eng, fake):
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
+    eng.asana.apply()
+    fix = next(i for i in asana_items(eng) if i["title"] == "Fix checkout bug")
+    run(eng.asana.set_subtask("s1", True))
+    assert fake.tasks["s1"]["completed"]
+    fix = eng.work.item(fix["id"])
+    assert [s["completed"] for s in fix["subtasks"]] == [True, False]
+    eng.work.complete(fix["id"])
+    run(eng.asana.push_soon())
+    assert fake.tasks["a1"]["completed"]
+    run(eng.asana.refresh(full=True))
+    assert eng.work.item(fix["id"])["status"] == "done"  # stays done, not "left"
+    eng.work.reopen(fix["id"])
+    run(eng.asana.push_soon())
+    assert not fake.tasks["a1"]["completed"]
+
+
+def test_changes_in_asana_flow_in(eng, fake):
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
+    eng.asana.apply()
+    vendor = next(i for i in asana_items(eng) if i["title"] == "Vendor contract")
+    # unblocked and moved to In progress, renamed
+    t = fake.tasks["a3"]
+    t["custom_fields"][1]["enum_value"] = {"gid": "e2", "name": "In progress"}
+    t["custom_fields"][1]["display_value"] = "In progress"
+    t["name"] = "Vendor contract renewal"
+    t["modified_at"] = NOW.isoformat().replace("+00:00", "Z")
+    run(eng.asana.refresh(full=False))
+    v = eng.work.item(vendor["id"])
+    assert v["title"] == "Vendor contract renewal" and v["in_progress"] and not v["waiting"]
+    # completed in Asana
+    fake.tasks["a5"]["completed"] = True
+    fake.tasks["a5"]["modified_at"] = NOW.isoformat().replace("+00:00", "Z")
+    run(eng.asana.refresh(full=True))
+    audit = next(i for i in eng.work.items_for_state({}, {}) if i["title"] == "Accessibility audit")
+    assert audit["status"] == "done" and audit["completed_by"] == "source"
+    # put on hold: leaves the lists quietly
+    t = fake.tasks["a2"]
+    t["custom_fields"][1]["enum_value"] = {"gid": "e5", "name": "On hold"}
+    t["custom_fields"][1]["display_value"] = "On hold"
+    run(eng.asana.refresh(full=True))
+    assert "Plan Q1 roadmap" not in [i["title"] for i in asana_items(eng)]
+
+
+def test_your_edits_win_and_deleting_only_hides(eng, fake):
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
+    eng.asana.apply()
+    plan = next(i for i in asana_items(eng) if i["title"] == "Plan Q1 roadmap")
+    eng.work.update_item(plan["id"], {"title": "Q1 roadmap draft", "importance": "low"})
+    fake.tasks["a2"]["custom_fields"][0]["number_value"] = 99
+    run(eng.asana.refresh(full=True))
+    p = eng.work.item(plan["id"])
+    assert p["title"] == "Q1 roadmap draft" and p["importance"] == "low"
+    eng.work.delete(plan["id"])
+    run(eng.asana.refresh(full=True))
+    assert "Q1 roadmap draft" not in [i["title"] for i in asana_items(eng)]
+    assert not fake.tasks["a2"]["completed"] and not any(c[0] == "PUT" for c in fake.calls)
+
+
+def test_turning_off_hides_and_bad_token_is_reported(eng, fake, tmp_path, clock, ha):
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
+    eng.asana.apply()
+    eng.work.update_settings({"asana": {"enabled": False}})
+    eng.asana.apply()
+    assert asana_items(eng) == []
+    bad = AsanaClient("nope", transport=httpx.MockTransport(fake.handler))
+    e2 = create_app(make_settings(tmp_path / "b"), clock=clock, ha=ha, asana=bad).state.engine
+    run(e2.asana.refresh())
+    st = e2.asana.status()
+    assert not st["ok"] and "refused the token" in st["error"]
+
+
+def test_settings_validation(eng):
+    from app.work import ValidationError
+    with pytest.raises(ValidationError):
+        eng.work.update_settings({"asana": {"cap": 5}})
+    s = eng.work.update_settings({"asana": {"tag": "#Stimworld", "status_markers": {"Blocked": "waiting", "X": "bogus"}}})
+    assert s["asana"]["tag"] == "stimworld" and s["asana"]["status_markers"] == {"Blocked": "waiting"}

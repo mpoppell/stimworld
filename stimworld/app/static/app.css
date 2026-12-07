@@ -499,3 +499,19 @@ body.display .view { padding: 32px 40px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { transition: none !important; animation: none !important; }
 }
+
+/* ---------- sources: Asana and friends ---------- */
+.meta .score { font-weight: 500; color: var(--md-sys-color-on-surface); font-variant-numeric: tabular-nums; }
+.meta .score::before { content: "▲ "; color: var(--md-sys-color-primary); font-size: 10px; }
+.subtasks { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.subtasks label { display: flex; gap: 12px; align-items: center; min-height: 40px; cursor: pointer; }
+.subtasks input { width: 18px; height: 18px; accent-color: var(--md-sys-color-primary); }
+.preview { background: var(--md-sys-color-surface-container); border-radius: var(--md-shape-md); padding: 16px; display: grid; gap: 8px; }
+.preview .big { font: 400 32px/40px var(--md-ref-typeface); }
+.preview .big span { font: 400 16px/24px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.preview p { margin: 0; color: var(--md-sys-color-on-surface-variant); }
+.preview .log li { display: block; padding: 2px 0; }
+.muted { color: var(--md-sys-color-on-surface-variant); }
+.find { flex-wrap: wrap; }
+.sort { flex: none; }
+:root:not([data-sort="mine"]) .item .handle { display: none; }

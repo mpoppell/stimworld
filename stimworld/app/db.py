@@ -114,6 +114,22 @@ MIGRATIONS: list[str] = [
         used   INTEGER NOT NULL DEFAULT 0
     );
     """,
+    # 2: Asana. A local copy of the tasks assigned to you (the feed), and two item columns
+    # for ordering work from a source: its priority score and when the source last changed it.
+    """
+    ALTER TABLE items ADD COLUMN source_rank REAL;
+    ALTER TABLE items ADD COLUMN source_updated_at TEXT;
+
+    CREATE TABLE asana_tasks (
+        gid          TEXT PRIMARY KEY,
+        data         TEXT NOT NULL,
+        modified_at  TEXT,
+        completed    INTEGER NOT NULL DEFAULT 0,
+        parent_gid   TEXT,
+        seen_at      TEXT NOT NULL
+    );
+    CREATE INDEX asana_parent ON asana_tasks (parent_gid);
+    """,
 ]
 
 

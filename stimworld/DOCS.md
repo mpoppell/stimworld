@@ -78,6 +78,20 @@ To set it up:
 
 **Outlook.** Flagged Outlook emails can be sent in with the `stimworld.import_email` action: `id` (the email's id, so it's never added twice), `subject`, `sender`, `received`, `link` and `flagged` (false takes the task off your lists).
 
+## Asana
+
+1. In Asana, make a personal access token: app.asana.com/0/my-apps → **Create new token**. Call it Stimworld.
+2. In Home Assistant: Settings → Apps → Stimworld → Configuration. Paste it into **asana_token**, save, and restart Stimworld.
+3. In Stimworld's Settings → Asana, choose your **Priority score** and **Status** fields, then the rules for what comes in. The preview shows how many tasks the rules would bring in and which. Nothing is imported until you press **Bring in these**.
+
+What comes in: open tasks assigned to you whose Status isn't one you leave out, and which have a Status you always want, a high enough priority score, a recent change, a due date coming up, or the tag `stimworld` in Asana. Highest score first, then most recently changed, up to your limit.
+
+Completing or restoring a task here does the same in Asana; so does ticking a subtask in a task's sheet. Changes in Asana come in within 5 minutes (everything is read again every hour, or with **Read Asana again**). Deleting or archiving an Asana task here only hides it here. Turning Asana off takes its tasks off your lists.
+
+## Order
+
+Beside the filters: **My order** (drag tasks to arrange them), **Priority** (Asana priority score), **Updated** (most recently changed) or **Due**.
+
 ## In Home Assistant
 
 | Entity | What it is |

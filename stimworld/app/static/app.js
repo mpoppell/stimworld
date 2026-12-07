@@ -18,6 +18,8 @@ const ui = {
   search: "",
   showAll: {},
   theme: store.get("sw.theme", "auto"),   // auto (Home Assistant, else the system), light or dark
+  sort: store.get("sw.sort", "mine"),     // mine (your order), score, updated or due
+  asana: { draft: {}, preview: null, loading: false },
 };
 const MARKERS = [["focus", "Focus", "target"], ["in_progress", "In progress", "autorenew"], ["waiting", "Waiting", "hourglass_top"],
                  ["watching", "Watching", "visibility"], ["ongoing", "Ongoing", "history"]];
@@ -27,7 +29,8 @@ const IMPORTANCE = [["critical", "Critical"], ["high", "High"], ["normal", "Norm
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const TITLES = { today: "Today", streams: "Streams", settings: "Settings", display: "Wall" };
 const STREAM_LIMIT = 12;
-const SOURCE_NAMES = { gmail: "Gmail", outlook: "Outlook" };
+const SOURCE_NAMES = { gmail: "Gmail", outlook: "Outlook", asana: "Asana" };
+const SORTS = [["mine", "My order"], ["score", "Priority"], ["updated", "Updated"], ["due", "Due"]];
 
 /* ================= helpers ================= */
 
@@ -274,7 +277,28 @@ function matchesSearch(item) {
   return !q || item.title.toLowerCase().includes(q) || (item.description || "").toLowerCase().includes(q);
 }
 function visibleItems() {
-  return S.items.filter((i) => inContext(i) && matchesFilter(i) && matchesSearch(i));
+  const items = S.items.filter((i) => inContext(i) && matchesFilter(i) && matchesSearch(i));
+  return ui.sort === "mine" ? items : sortItems(items, ui.sort);
+}
+/* Other orders than yours: by priority score, most recently updated, or due date. Ties keep your order. */
+function sortItems(items, how) {
+  const pos = new Map(items.map((it, n) => [it.id, n]));
+  const key = {
+    score: (i) => (i.source_score ?? -Infinity),
+    updated: (i) => new Date(i.source_updated_at || i.updated_at || 0).getTime(),
+    due: (i) => -(new Date(i.due || i.planned_day || "9999-12-31").getTime()),
+  }[how];
+  return [...items].sort((a, b) => (key(b) - key(a)) || (pos.get(a.id) - pos.get(b.id)));
+}
+function ago(iso) {
+  if (!iso) return "";
+  const mins = Math.round((now() - new Date(iso)) / 60000);
+  if (mins < 2) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const h = Math.round(mins / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d < 30 ? `${d} d ago` : new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
 }
 function rail(item) {
   if (item.status !== "open") return "";
@@ -389,6 +413,10 @@ function renderToolbar() {
   $("#filters").replaceChildren(...FILTERS.map(([value, text]) => chip(text, {
     pressed: ui.filter === value, onclick: () => { ui.filter = value; render(); },
   })));
+  $("#sort").replaceChildren(...seg(SORTS, ui.sort, (v) => {
+    ui.sort = v; store.set("sw.sort", v); render();
+  }, "seg-sm").childNodes);
+  document.documentElement.dataset.sort = ui.sort;
   const showTools = ui.view === "today" || ui.view === "streams";
   $(".toolbar").hidden = !showTools;
 }
@@ -413,6 +441,15 @@ function itemMeta(item) {
   }
   if (duration(item.seconds)) bits.push(el("span", { title: "Time logged" }, duration(item.seconds)));
   if (item.source === "ha_todo") bits.push(el("span", { title: item.todo_entity }, item.syncing ? "Sending to list…" : "On HA list"));
+  if (item.source === "asana") {
+    if (item.source_score !== null && item.source_score !== undefined) bits.unshift(el("span", { class: "score", title: "Priority score in Asana" }, `${Number(item.source_score).toLocaleString()}`));
+    if (item.source_status) bits.push(smallChip(item.source_status));
+    for (const [name, value] of Object.entries(item.source_fields || {})) bits.push(smallChip(`${name}: ${value}`));
+    if (item.subtasks && item.subtasks.length) {
+      bits.push(el("span", { title: "Subtasks assigned to you" }, `${item.subtasks.filter((x) => x.completed).length} of ${item.subtasks.length} subtasks`));
+    }
+    if (item.source_updated_at) bits.push(el("span", { title: "Last changed in Asana" }, `Updated ${ago(item.source_updated_at)}`));
+  }
   if (item.kind === "email") {
     bits.unshift(el("span", { class: "from", title: item.email_received ? `Received ${new Date(item.email_received).toLocaleString()}` : "" },
       icon(item.source === "gmail" ? "star_fill" : "flag_fill"), item.email_from ? `From ${item.email_from}` : SOURCE_NAMES[item.source]));
@@ -465,6 +502,10 @@ const DRAG_START_PX = { handle: 3, row: 6 };
 
 function dragStart(e, li, item) {
   if (drag || e.button !== 0) return;
+  if (ui.sort !== "mine") {
+    if (e.target.closest(".handle")) toast("Choose My order to drag tasks into your own order");
+    return;
+  }
   const onHandle = !!e.target.closest(".handle");
   if (!onHandle && (e.pointerType !== "mouse" || e.target.closest("button, a, input, textarea, select"))) return;
   if (onHandle) e.preventDefault();  // no text selection or scrolling from the handle
@@ -857,8 +898,8 @@ function renderPanel() {
 
   const head = el("div", { class: "head" }, el("h2", {}, open ? "Task" : "Completed task"),
     item.link ? el("a", { href: item.link, target: "_blank", rel: "noopener", class: "icon-btn state",
-      title: item.kind === "email" ? `Open in ${SOURCE_NAMES[item.source] || "your email"}` : "Open link",
-      "aria-label": item.kind === "email" ? `Open in ${SOURCE_NAMES[item.source] || "your email"}` : "Open link" }, icon(item.kind === "email" ? "mail" : "link")) : null,
+      title: SOURCE_NAMES[item.source] ? `Open in ${SOURCE_NAMES[item.source]}` : "Open link",
+      "aria-label": SOURCE_NAMES[item.source] ? `Open in ${SOURCE_NAMES[item.source]}` : "Open link" }, icon(item.kind === "email" ? "mail" : "open_in_new")) : null,
     iconButton("close", "Close (Esc)", closePanel));
   const acts = el("div", { class: "acts" },
     open ? button("filled", "Complete", () => act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`), { icon: "check" })
@@ -923,6 +964,13 @@ function renderPanel() {
   form.append(outlined("Link", el("input", { type: "url", value: val(item, "link") || "", placeholder: "https://",
     oninput: (e) => setDraft(item, "link", e.target.value || null) })));
 
+  if (item.source === "asana" && item.subtasks && item.subtasks.length) {
+    form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Subtasks (assigned to you)"),
+      el("ul", { class: "subtasks" }, item.subtasks.map((st) => el("li", {},
+        el("label", {}, el("input", { type: "checkbox", checked: st.completed,
+          onchange: (e) => act("POST", "api/asana/subtask", { gid: st.gid, completed: e.target.checked },
+            e.target.checked ? `Ticked off ${st.name} in Asana` : `Reopened ${st.name} in Asana`) }), el("span", {}, st.name)))))));
+  }
   form.append(el("div", { class: "save-line" },
     button("filled", "Save", null, { submit: true, id: "save", disabled: !dirty(item.id) }),
     el("small", {}, "Ctrl+Enter saves")));
@@ -930,6 +978,12 @@ function renderPanel() {
   const facts = el("div", { class: "facts" });
   if (duration(item.seconds)) facts.append(el("div", {}, `Time logged: ${duration(item.seconds)}${duration(item.seconds_today) ? `, ${duration(item.seconds_today)} today` : ""}`));
   if (item.source === "ha_todo") facts.append(el("div", {}, `On the Home Assistant list ${item.todo_entity}${item.syncing ? ", sending changes" : ""}`));
+  if (item.source === "asana") {
+    const bits = [];
+    if (item.source_projects && item.source_projects.length) bits.push(`In ${item.source_projects.join(", ")}`);
+    if (item.source_updated_at) bits.push(`changed in Asana ${ago(item.source_updated_at)}`);
+    facts.append(el("div", {}, `${bits.join(", ")}. Completing it here completes it in Asana; deleting it only hides it here.`));
+  }
   if (item.kind === "email") {
     facts.append(el("div", {}, `Email from ${item.email_from || "someone"}${item.email_received ? `, ${new Date(item.email_received).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : ""}`));
     if (item.source === "gmail") facts.append(el("div", {}, S.settings.email_done_archive
@@ -968,6 +1022,7 @@ async function savePanel(item) {
 
 document.addEventListener("focusout", () => {
   setTimeout(() => {
+    if (ui.settingsPending && ui.view === "settings" && !settingsBusy()) { ui.settingsPending = false; render(); }
     const panel = $("#panel");
     if (panel.dataset.stale === "1" && !panelEditing()) renderPanel();
   }, 0);
@@ -1139,6 +1194,8 @@ function renderSettings(view) {
       outlined("Flagged Outlook goes to", select(S.streams.filter((x) => !x.archived).map((x) => [x.key, `${x.name} (${label(x.context)})`]),
         st.email_stream.outlook, (v) => saveSettings({ email_stream: { outlook: v } })))));
 
+  const asana = asanaCard();
+
   const more = el("section", { class: "card" }, el("h2", {}, "More"),
     el("div", { class: "inline" },
       button("tonal", "Sync to-do lists now", () => act("POST", "api/sync", undefined, "Synced with Home Assistant"), { icon: "sync" }),
@@ -1147,7 +1204,140 @@ function renderSettings(view) {
     el("div", { id: "more-list" }),
     el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A auto), P pomodoro, D dark or light, Ctrl+Z undo, Esc close.`));
 
-  view.replaceChildren(el("div", { class: "settings" }, looks, ctx, pomo, notes, mail, streams, more));
+  view.replaceChildren(el("div", { class: "settings" }, looks, ctx, pomo, notes, mail, asana, streams, more));
+}
+
+/* ----- Asana: choose the slice, see what it brings in, then turn it on ----- */
+
+const MARKER_NAMES = [["", "Nothing"], ["in_progress", "In progress"], ["waiting", "Waiting"], ["watching", "Watching"], ["ongoing", "Ongoing"]];
+const WHY = { status: "by Status", priority: "by priority score", recent: "changed lately", due: "due soon", tag: "tagged" };
+
+function asanaDraft(changes) {
+  Object.assign(ui.asana.draft, changes);
+  asanaPreview();
+}
+let asanaTimer = null;
+function asanaPreview(immediate) {
+  clearTimeout(asanaTimer);
+  asanaTimer = setTimeout(async () => {
+    ui.asana.loading = true;
+    try { ui.asana.preview = await api("POST", "api/asana/preview", ui.asana.draft); }
+    catch (err) { toast(err.message, { error: true }); }
+    ui.asana.loading = false;
+    if (ui.view !== "settings") return;
+    const box = document.getElementById("asana-preview");
+    if (settingsBusy() && box && ui.asana.preview) {
+      // someone's typing in Settings: update the counts only, and redraw the rest when they're done
+      box.replaceWith(previewBlock(ui.asana.preview));
+      const bring = document.getElementById("asana-bring");
+      if (bring) bring.lastChild.textContent = `Bring in these ${ui.asana.preview.bringing}`;
+      ui.settingsPending = true;
+    } else render();
+  }, immediate ? 0 : 250);
+}
+async function asanaSave(extra = {}) {
+  const body = { ...ui.asana.draft, ...extra };
+  await act("PATCH", "api/settings", { asana: body }, extra.enabled === true ? "Asana is on: your slice is coming in"
+    : extra.enabled === false ? "Asana is off: its tasks have left your lists" : "Saved");
+  ui.asana.draft = {};
+  asanaPreview(true);
+}
+
+function previewBlock(p) {
+  const reasons = Object.entries(p.by_reason).map(([k, n]) => `${n} ${WHY[k] || k}`).join(", ");
+  return el("div", { class: "preview", id: "asana-preview", "aria-live": "polite" },
+    el("div", { class: "big" }, `${p.bringing}`, el("span", {}, ` of ${p.open} open tasks would come in`)),
+    el("p", {}, [p.subtasks_inside ? `${p.subtasks_inside} subtasks inside them. ` : "", p.over_cap ? `${p.over_cap} more match but are over your limit. ` : "",
+      reasons ? `Why: ${reasons}.` : ""].join("")),
+    p.sample.length ? el("ul", { class: "log" }, p.sample.map((x) => el("li", {},
+      el("b", {}, x.score ?? "–"), " ", x.title, el("span", { class: "muted" }, ` · ${[x.status, x.project, x.modified ? `updated ${ago(x.modified)}` : ""].filter(Boolean).join(", ")}`)))) : null);
+}
+
+function asanaCard() {
+  const st = S.asana_status || {};
+  const card = el("section", { class: "card" }, el("h2", {}, "Asana"));
+  if (!st.configured) {
+    card.append(el("p", {}, "Not set up. Make a personal access token at app.asana.com/0/my-apps, then in Home Assistant open Settings → Apps → Stimworld → Configuration, paste it into asana_token, save and restart Stimworld. Nothing comes in until you've previewed it here and turned it on."));
+    return card;
+  }
+  if (!ui.asana.preview && !ui.asana.loading && st.ok) asanaPreview(true);
+  const p = ui.asana.preview;
+  const cfg = p ? { ...p.config } : {};
+  card.append(
+    el("p", { class: st.ok === false ? "error-text" : "" }, st.ok === false ? st.error
+      : `Connected as ${st.user || "you"}. ${st.cached || 0} open tasks assigned to you, read ${st.last_sync ? ago(st.last_sync) : "not yet"}.`),
+    el("div", { class: "inline" },
+      button("tonal", "Read Asana again", () => act("POST", "api/asana/refresh").then(() => asanaPreview(true)), { icon: "sync" }),
+      (st.workspaces || []).length > 1 ? outlined("Workspace", select(st.workspaces.map((w) => [w.gid, w.name]), cfg.workspace || st.workspace,
+        (v) => asanaDraft({ workspace: v })), "dense") : null));
+  if (!p) { card.append(el("p", { class: "empty" }, "Reading your tasks…")); return card; }
+
+  const fieldNames = p.fields.map((f) => [f.name, `${f.name} (${f.type === "number" ? "number" : "dropdown"}, on ${f.used})`]);
+  const statusField = p.fields.find((f) => f.name === cfg.status_field);
+  const statusValues = statusField ? statusField.values.map((v) => v.name) : [];
+  const scoreField = p.fields.find((f) => f.name === cfg.priority_field);
+  const pickSet = (key, value) => {
+    const set = new Set(cfg[key] || []);
+    if (set.has(value)) set.delete(value); else set.add(value);
+    asanaDraft({ [key]: [...set] });
+  };
+  const num = (key, text, hint) => outlined(text, el("input", { type: "number", value: cfg[key] ?? "", placeholder: hint || "",
+    onchange: (e) => asanaDraft({ [key]: e.target.value === "" ? null : Number(e.target.value) }) }), "dense");
+
+  card.append(el("h3", {}, "Your fields"), el("div", { class: "grid2" },
+    outlined("Priority score field", select(fieldNames, cfg.priority_field, (v) => asanaDraft({ priority_field: v || null }), "None")),
+    outlined("Status field", select(fieldNames, cfg.status_field, (v) => asanaDraft({ status_field: v || null }), "None"))));
+  if (scoreField && scoreField.max !== null) card.append(el("p", { class: "empty" }, `Scores on your open tasks run from ${scoreField.min} to ${scoreField.max}.`));
+
+  card.append(el("h3", {}, "What comes in"),
+    el("p", {}, "An open task comes in when any of these is true, unless its Status is one you leave out. The highest priority scores come first, then the most recently changed, up to the most you allow."));
+  if (statusValues.length) {
+    card.append(
+      el("div", { class: "group" }, el("span", { class: "label" }, "These Statuses always come in"),
+        el("div", { class: "chips" }, statusValues.map((v) => chip(v, { pressed: (cfg.include_statuses || []).includes(v), onclick: () => pickSet("include_statuses", v) })))),
+      el("div", { class: "group" }, el("span", { class: "label" }, "These Statuses never come in"),
+        el("div", { class: "chips" }, statusValues.map((v) => chip(v, { pressed: (cfg.exclude_statuses || []).includes(v), onclick: () => pickSet("exclude_statuses", v) })))));
+  }
+  card.append(el("div", { class: "grid2" },
+    num("min_priority", "Priority score at least", "off"),
+    num("modified_days", "Changed in the last (days)", "0 = off"),
+    num("due_days", "Due in the next (days)", "0 = off"),
+    outlined("Tagged in Asana with", el("input", { value: cfg.tag || "", placeholder: "stimworld", onchange: (e) => asanaDraft({ tag: e.target.value }) }), "dense"),
+    num("cap", "The most to bring in", "150")));
+
+  card.append(previewBlock(p));
+
+  card.append(el("h3", {}, "How they look here"), el("div", { class: "grid2" },
+    num("high_at", "High importance from score", "off"), num("critical_at", "Critical from score", "off"),
+    outlined("Projects go to", select(S.streams.filter((x) => !x.archived).map((x) => [x.key, `${x.name} (${label(x.context)})`]), cfg.default_stream,
+      (v) => asanaDraft({ default_stream: v })))));
+  if (statusValues.length) {
+    card.append(el("div", { class: "group" }, el("span", { class: "label" }, "Status sets a marker"),
+      el("div", { class: "grid2" }, statusValues.map((v) => outlined(v, select(MARKER_NAMES, (cfg.status_markers || {})[v] || "",
+        (m) => { const sm = { ...(cfg.status_markers || {}) }; if (m) sm[v] = m; else delete sm[v]; asanaDraft({ status_markers: sm }); }), "dense")))));
+  }
+  const others = p.fields.filter((f) => f.name !== cfg.priority_field && f.name !== cfg.status_field && f.used);
+  if (others.length) {
+    card.append(el("div", { class: "group" }, el("span", { class: "label" }, "Also show these fields on tasks"),
+      el("div", { class: "chips" }, others.slice(0, 16).map((f) => chip(f.name, { pressed: (cfg.show_fields || []).includes(f.name), onclick: () => pickSet("show_fields", f.name) })))));
+  }
+  const projects = p.projects.filter((x) => x.gid).slice(0, 12);
+  if (projects.length) {
+    card.append(el("div", { class: "group" }, el("span", { class: "label" }, "Send some projects to their own stream"),
+      el("div", { class: "grid2" }, projects.map((pr) => outlined(`${pr.name} (${pr.count} coming in)`,
+        select(S.streams.filter((x) => !x.archived).map((x) => [x.key, x.name]), (cfg.project_streams || {})[pr.gid] || "",
+          (v) => { const ps = { ...(cfg.project_streams || {}) }; if (v) ps[pr.gid] = v; else delete ps[pr.gid]; asanaDraft({ project_streams: ps }); },
+          "Same as the rest"), "dense")))));
+  }
+  const dirtyDraft = Object.keys(ui.asana.draft).length > 0;
+  card.append(el("div", { class: "inline" },
+    cfg.enabled
+      ? [button("filled", "Save", () => asanaSave(), { disabled: !dirtyDraft, icon: "check" }),
+         button("text", "Turn Asana off", () => asanaSave({ enabled: false }), { cls: "danger" })]
+      : [button("filled", `Bring in these ${p.bringing}`, () => asanaSave({ enabled: true }), { icon: "check", disabled: !p.bringing, id: "asana-bring" }),
+         button("outlined", "Save without turning on", () => asanaSave(), { disabled: !dirtyDraft })],
+    dirtyDraft ? el("small", { class: "muted" }, "Not saved yet: the counts above show what these settings would do.") : null));
+  return card;
 }
 
 function moveStream(live, pos, dir) {

@@ -22,6 +22,7 @@ from . import __version__, companion
 from .api import build_router
 from .db import Conflict, Database, NotFound
 from .engine import Engine
+from .asana import AsanaClient
 from .gmail import GmailMailbox
 from .ha import HomeAssistant
 from .settings import INGRESS_IP, Settings, load_settings
@@ -41,7 +42,7 @@ def _zone(name: str | None) -> ZoneInfo | None:
 
 
 def create_app(settings: Settings, background: bool = False, clock=None, ha: HomeAssistant | None = None,
-               gmail: GmailMailbox | None = None) -> FastAPI:
+               gmail: GmailMailbox | None = None, asana: AsanaClient | None = None) -> FastAPI:
     db = Database(settings.db_path)
     version = db.migrate()
     log.info("Database ready at %s (schema v%s)", settings.db_path, version)
@@ -50,7 +51,10 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     token = companion.integration_token(settings.data_dir)
     if gmail is None and settings.gmail_address and settings.gmail_app_password:
         gmail = GmailMailbox(settings.gmail_address, settings.gmail_app_password)
-    engine = Engine(db, ha, tz=_zone(os.environ.get("TZ")), panel_path=settings.panel_path, clock=clock, gmail=gmail)
+    if asana is None and settings.asana_token:
+        asana = AsanaClient(settings.asana_token)
+    engine = Engine(db, ha, tz=_zone(os.environ.get("TZ")), panel_path=settings.panel_path, clock=clock, gmail=gmail,
+                    asana=asana)
     engine.work.seed()
 
     @asynccontextmanager
@@ -84,6 +88,8 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
             t.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         await ha.close()
+        if engine.asana.client:
+            await engine.asana.client.close()
 
     app = FastAPI(title="Stimworld", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.db = db

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+**Asana: the slice of your work that matters now, not all of it.**
+
+- **Connect with a personal access token** (app.asana.com/0/my-apps → Create new token), pasted into **asana_token** in the app's Configuration in Home Assistant. Stimworld reads every task assigned to you, but **nothing comes in until you've previewed it and turned it on** in Settings → Asana.
+- **Choose the slice.** Pick your Priority score and Status fields, then the rules. An open task comes in when its Status is one you always want, its priority score is high enough, it changed in the last few days, it's due soon, or it's tagged `stimworld`. Statuses you leave out (On hold, say) never come in. The highest scores come first, then the most recently changed, up to a limit (150 to start). The preview shows how many would come in, why, and the top dozen, and updates as you change the rules.
+- **How they look here.** Each task shows its priority score, Status, other fields you choose, subtask progress and when it last changed in Asana; the open button takes you to it in Asana. Scores can set High and Critical importance, Statuses can set markers (Blocked → Waiting, say), and projects can go to their own streams.
+- **Subtasks** of a task that's in the slice are listed inside it: tick them off in its sheet and they're ticked off in Asana. A subtask whose parent isn't in the slice comes in as "Parent › Subtask".
+- **Two-way where it counts.** Completing or restoring a task here does the same in Asana, and changes in Asana (completed, renamed, re-prioritised, new Status) come in within 5 minutes. Your own edits here (title, importance) aren't overwritten. Deleting or archiving an Asana task only hides it here. A task that leaves the slice leaves your lists quietly.
+- **Sort lists your way:** My order, Priority, Updated or Due, beside the filters. Drag tasks in My order.
+
 ## 0.2.0
 
 **Starred Gmail becomes tasks.**
