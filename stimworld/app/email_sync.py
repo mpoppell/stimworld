@@ -47,7 +47,8 @@ class EmailSync:
         saved = self.db.kv_get(STATUS_KEY, {}) or {}
         gmail = {"configured": bool(self.gmail), **(saved.get("gmail") or {})}
         if self.gmail:
-            gmail["account"] = self.gmail.address
+            gmail["account"] = self.gmail.address or gmail.get("account")
+            gmail["method"] = getattr(self.gmail, "kind", "app_password")
         return {"gmail": gmail, "outlook": saved.get("outlook") or {}}
 
     def _set_status(self, source: str, **fields) -> None:
@@ -100,7 +101,8 @@ class EmailSync:
                                     (json.dumps(extra), "starred" if push.action == "open" else "unstarred", row["id"]))
                         changed = True
                 changed = self._apply("gmail", result.starred) or changed
-            self._set_status("gmail", ok=True, error=None, at=_iso(self.clock()), starred=len(result.starred))
+            self._set_status("gmail", ok=True, error=None, at=_iso(self.clock()), starred=len(result.starred),
+                             account=self.gmail.address or None)
             return changed
 
     def _apply(self, source: str, messages: list[dict]) -> bool:

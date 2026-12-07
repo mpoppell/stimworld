@@ -21,6 +21,7 @@ from .asana import AsanaClient
 from .asana_sync import AsanaSync
 from .email_sync import EmailSync
 from .gmail import GmailMailbox
+from .gmail_bridge import GmailBridge, bridge_key, valid_url
 from .ha import HomeAssistant
 from .timer import PHASE_NAMES, Timer, TimerError
 from .todo_sync import TodoSync
@@ -56,7 +57,9 @@ class Engine:
         self.work = Work(db, self.clock)
         self.timer = Timer(db, self.clock, self.work.settings)
         self.todo = TodoSync(db, self.work, ha, self.clock)
+        self._imap = gmail  # the app-password mailbox, if set up in the app's Configuration
         self.email = EmailSync(db, self.work, self.clock, gmail)
+        self.choose_gmail()
         self._email_task: asyncio.Task | None = None
         self.asana = AsanaSync(db, self.work, self.clock, asana)
         self._asana_task: asyncio.Task | None = None
@@ -283,6 +286,16 @@ class Engine:
                 await self.changed("todo")
         except Exception:  # noqa: BLE001
             log.exception("To-do sync failed")
+
+    def choose_gmail(self) -> None:
+        """The Apps Script bridge when its address is saved, otherwise the app password (if any)."""
+        url = self.work.settings().get("gmail_bridge_url") or ""
+        current = self.email.gmail
+        if url and valid_url(url):
+            if not (isinstance(current, GmailBridge) and current.url == url):
+                self.email.gmail = GmailBridge(url, bridge_key(self.db))
+        else:
+            self.email.gmail = self._imap
 
     def email_soon(self) -> None:
         """Send a change to Gmail shortly (once, however many changes asked)."""

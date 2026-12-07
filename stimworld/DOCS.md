@@ -70,11 +70,16 @@ The shopping list can't hold notes or due dates, so those stay in Stimworld.
 
 **Gmail.** Star an email and it becomes a task. Tick the task off and the email is unstarred and archived; restore the task and it's starred again. Delete or archive the task and the email is just unstarred. Unstar in Gmail and the task comes off your lists. Only the subject, sender, date and a link are read, never the email itself.
 
-To set it up:
+To set it up (about 5 minutes, no password):
 
-1. Turn on 2-Step Verification for your Google account, then create an app password at myaccount.google.com/apppasswords. Call it Stimworld. (IMAP is always on in Gmail now, so there's nothing to switch on there.)
-2. In Home Assistant: Settings → Apps → Stimworld → Configuration. Fill in **gmail_address** and **gmail_app_password**, save, and restart Stimworld.
-3. In Stimworld's Settings → Email, choose the stream starred email goes to, and whether completing a task archives the email.
+1. In Stimworld's Settings → Email, press **Copy script**.
+2. Open script.google.com/create, signed in to the Google account you want. Replace everything there with the script, name the project Stimworld, and save.
+3. **Deploy → New deployment**, gear → **Web app**. Execute as: **Me**. Who has access: **Anyone**. Deploy, and allow access. Google says it hasn't verified the app, because it's your own script: choose **Advanced → Go to Stimworld**.
+4. Copy the web app URL, paste it into Stimworld's Settings → Email, and press **Connect**.
+
+The script only answers Stimworld, which knows the key written into it. If you ever paste the script again, deploy a new version (Deploy → Manage deployments → edit → New version) so the address stays the same.
+
+Prefer an app password? Put **gmail_address** and **gmail_app_password** in the app's Configuration in Home Assistant instead (myaccount.google.com/apppasswords). The script wins when both are set.
 
 **Outlook.** Flagged Outlook emails can be sent in with the `stimworld.import_email` action: `id` (the email's id, so it's never added twice), `subject`, `sender`, `received`, `link` and `flagged` (false takes the task off your lists).
 

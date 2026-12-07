@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+**Connect Gmail through your own Google script: no password.**
+
+- In Settings → Email, **Copy script**, paste it into a new Google Apps Script project, deploy it as a web app (Execute as: Me, Who has access: Anyone), and paste its address back into Stimworld. That's it: no app password, no restart.
+- The script runs as you inside Google. Stimworld calls it every 3 minutes (and straight after you change an email task) to read your starred emails' subject, sender and date, and to unstar, archive or star them again. Nothing in Home Assistant is opened to the internet, and a key unique to your Stimworld, written into the script, stops anyone else using it.
+- Already using the app password? Switching keeps every email task, with its history and your own titles. Remove the script's address and Stimworld goes back to the app password.
+- Errors say what to fix: a wrong key, an address that isn't a web app, or a deployment that needs a sign-in.
+
 ## 0.3.0
 
 **Asana: the slice of your work that matters now, not all of it.**

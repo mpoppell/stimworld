@@ -138,9 +138,12 @@ async function act(method, path, body, ok) {
     return data;
   } catch (err) {
     toast(err.message, { error: true });
+    err.shown = true;  // already in the snackbar
     throw err;
   }
 }
+// A failed change has already said why in the snackbar; don't report it again as an uncaught error.
+window.addEventListener("unhandledrejection", (e) => { if (e.reason && e.reason.shown) e.preventDefault(); });
 
 let toastTimer = null;
 function toast(text, opts = {}) {
@@ -1174,13 +1177,46 @@ function renderSettings(view) {
 
   const em = S.email_status || { gmail: {} };
   const g = em.gmail || {};
-  const gmailLine = !g.configured
-    ? el("p", {}, "Not set up. In Home Assistant, open Settings → Apps → Stimworld → Configuration, add your Gmail address and an app password, then restart Stimworld. Make the app password in your Google account under Security → 2-Step Verification → App passwords.")
+  const viaScript = g.method === "bridge";
+  const status = !g.configured ? null
     : g.ok === false ? el("p", { class: "error-text" }, g.error)
-      : el("p", {}, `Connected as ${g.account}. ${g.at ? `Checked ${new Date(g.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, ${g.starred || 0} starred.` : "Not checked yet."}`);
+      : el("p", {}, `Connected ${viaScript ? "through your Google script" : "with an app password"}${g.account ? ` as ${g.account}` : ""}. `
+        + (g.at ? `Checked ${new Date(g.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, ${g.starred || 0} starred.` : "Not checked yet."));
+  const urlInput = el("input", { type: "url", value: st.gmail_bridge_url || "", placeholder: "https://script.google.com/macros/s/…/exec" });
+  const scriptBox = el("textarea", { class: "script-box", readonly: true, rows: "8", hidden: true, "aria-label": "Gmail script" });
+  const copyScript = async () => {
+    const { script } = await api("GET", "api/email/bridge-script");
+    scriptBox.value = script;
+    try {
+      await navigator.clipboard.writeText(script);
+      toast("Script copied. Paste it into Google Apps Script.");
+    } catch {
+      scriptBox.hidden = false;  // the panel can't use the clipboard: copy it by hand
+      scriptBox.focus();
+      scriptBox.select();
+      toast("Select all and copy the script below.");
+    }
+  };
+  const steps = el("ol", { class: "steps" },
+    el("li", {}, "Copy the script. ", button("tonal", "Copy script", copyScript, { icon: "content_copy" }), scriptBox),
+    el("li", {}, "Open ", el("a", { href: "https://script.google.com/create", target: "_blank", rel: "noopener" }, "a new Google Apps Script project"),
+      ", signed in to the Google account you want. Replace everything there with the script, name the project Stimworld, and save."),
+    el("li", {}, "Choose ", el("b", {}, "Deploy → New deployment"), ", then the gear → ", el("b", {}, "Web app"), ". Set ",
+      el("b", {}, "Execute as: Me"), " and ", el("b", {}, "Who has access: Anyone"), ", and deploy. Google warns it hasn't verified the app because it's your own script: choose ",
+      el("b", {}, "Advanced → Go to Stimworld"), " and allow it."),
+    el("li", {}, "Copy the web app URL, paste it here and connect.",
+      el("div", { class: "inline url-line" }, el("div", { class: "field outlined dense grow" }, urlInput),
+        button("filled", st.gmail_bridge_url ? "Update" : "Connect", () => saveSettings({ gmail_bridge_url: urlInput.value.trim() }, "Gmail script saved, checking now")))));
+  const gmailBlock = [el("h3", {}, "Gmail"), status,
+    viaScript ? el("details", {}, el("summary", {}, "Script steps, or a new address"), steps,
+      el("div", {}, button("text", "Stop using the script", () => saveSettings({ gmail_bridge_url: "" }, "Gmail script removed"), { cls: "danger" })))
+      : el("div", { class: "group" },
+        el("span", { class: "label" }, g.configured ? "Better: connect through a Google script instead of the app password" : "Connect through a Google script (5 minutes, no password)"),
+        el("p", { class: "muted" }, "The script runs as you inside Google and only reads starred emails' subject, sender and date, and stars, unstars or archives them. Nothing in Home Assistant is opened to the internet."),
+        steps)];
   const mail = el("section", { class: "card" }, el("h2", {}, "Email"),
     el("p", {}, "Star an email in Gmail and it becomes a task. Only the subject, sender, date and a link come across; the email itself stays in Gmail."),
-    el("h3", {}, "Gmail"), gmailLine,
+    ...gmailBlock,
     el("div", { class: "grid2" },
       outlined("Starred Gmail goes to", select(S.streams.filter((x) => !x.archived).map((x) => [x.key, `${x.name} (${label(x.context)})`]),
         st.email_stream.gmail, (v) => saveSettings({ email_stream: { gmail: v } })))),

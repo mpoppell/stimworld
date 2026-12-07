@@ -139,6 +139,10 @@ def build_router(engine: Engine) -> APIRouter:
         engine.work.update_settings(payload)
         if "asana" in payload and engine.asana.client:
             engine.asana.apply()
+        if "gmail_bridge_url" in payload:
+            engine.choose_gmail()
+            if engine.email.gmail:
+                await engine.sync_email()
         engine.holidays = {}
         await engine.refresh_presence()
         await engine.refresh_holiday()
@@ -154,11 +158,17 @@ def build_router(engine: Engine) -> APIRouter:
                             [], "stimworld_test", "test")
         return fresh()
 
+    @r.get("/email/bridge-script")
+    def bridge_script() -> dict:
+        """The Gmail script to paste into Google Apps Script, with this install's key in it."""
+        from .gmail_bridge import script_for
+        return {"script": script_for(engine.db)}
+
     @r.post("/email/sync")
     async def email_sync() -> dict:
         if not engine.email.gmail:
             from .work import ValidationError
-            raise ValidationError("Add your Gmail address and app password in the app's Configuration tab first")
+            raise ValidationError("Set up Gmail first: paste your script's web app address in Settings → Email")
         await engine.sync_email()
         st = engine.email.status()["gmail"]
         if not st.get("ok"):

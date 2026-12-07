@@ -39,6 +39,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "default_stream": {"home": "chores", "work": "admin-meetings"},
     "email_stream": {"gmail": "life-admin", "outlook": "admin-meetings"},
     "email_done_archive": True,
+    "gmail_bridge_url": "",
     "asana": {},
 }
 # Sources whose items are kept in step both ways: completing here changes them there.
@@ -178,6 +179,13 @@ class Work:
             elif key == "asana":
                 from .asana_sync import clean_config
                 clean[key] = clean_config(current.get("asana") or {}, value or {})
+            elif key == "gmail_bridge_url":
+                from .gmail_bridge import valid_url
+                url = str(value or "").strip()
+                if url and not valid_url(url):
+                    raise ValidationError("That isn't a web app address. It looks like "
+                                          "https://script.google.com/macros/s/…/exec")
+                clean[key] = url
             elif key == "email_stream":
                 clean[key] = {**current["email_stream"],
                               **{c: str(v) for c, v in (value or {}).items() if c in ("gmail", "outlook") and v}}
