@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0
+
+**Asana matches both ways for notes, subtasks and dependencies.**
+
+- **Notes / Next Steps**: **Edit** in the open task and **Save to Asana**. Tasks without any have **Add Notes / Next Steps**. The description too, if you bring it in.
+- **Subtasks**: making one Asana task a subtask of another here moves it in Asana. A subtask you add to an Asana task (in the sheet, the Connect dialog, or `thing > task` in the add box) is made in Asana, assigned to you.
+- **Dependencies** between Asana tasks made here are set in Asana.
+- Removing one of these asks, then removes it in Asana too. Asana is changed first; if it says no, nothing changes here.
+
 ## 0.14.0
 
 **Asana's subtasks, dependencies and notes.**

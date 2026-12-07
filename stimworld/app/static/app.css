@@ -909,3 +909,6 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
 .src-notes a { color: var(--md-sys-color-primary); }
 .conn-list .from-asana { font: 500 11px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant);
   padding: 2px 8px; margin-right: 8px; border-radius: var(--md-shape-full); background: var(--md-sys-color-surface-container-high); }
+.src-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.src-notes .src-add { justify-self: start; margin-left: -12px; }
+.src-actions { display: flex; gap: 8px; }

@@ -377,13 +377,43 @@ class Engine:
                               [{"action": f"{ACTION_PREFIX}DONE_{item_id}", "title": "Done"}],
                               f"stimworld_item_{item_id}", "reminders")
 
+    async def _asana_mirror(self, kind: str, item_id: int, target_id: int, adding: bool) -> bool:
+        from .asana import AsanaError
+        from .work import ValidationError
+        try:
+            return await self.asana.mirror_link(kind, item_id, target_id, adding)
+        except AsanaError as err:
+            raise ValidationError(f"Asana didn't take that change: {err}") from err
+
     async def link_add(self, data: dict) -> None:
-        self.work.links.add(str(data.get("kind") or ""), data.get("item"), data.get("target"),
-                            data.get("event"), data.get("lead_days"))
+        """Connect two tasks. A subtask or dependency between Asana tasks is made in Asana too (first,
+        so nothing changes here if Asana says no)."""
+        kind = str(data.get("kind") or "")
+        item, target = data.get("item"), data.get("target")
+        if kind in ("subtask", "dependency") and item and target and not data.get("event"):
+            self.work.links._row(int(item))  # both still here, before asking Asana
+            self.work.links._row(int(target))
+            if await self._asana_mirror(kind, int(item), int(target), True):
+                self.work.links.add(kind, int(item), int(target), origin="asana")
+                await self.changed("item")
+                return
+        self.work.links.add(kind, item, target, data.get("event"), data.get("lead_days"))
         await self.changed("item")
 
     async def link_remove(self, link_id: int) -> None:
+        row = self.db.one("SELECT * FROM links WHERE id = ?", (int(link_id),))
+        if row and row["origin"] == "asana":
+            await self._asana_mirror(row["kind"], row["item_id"], row["target_id"], False)
         self.work.links.remove(link_id)
+        await self.changed("item")
+
+    async def asana_notes(self, item_id: int, name: str, text: str) -> None:
+        from .asana import AsanaError
+        from .work import ValidationError
+        try:
+            await self.asana.set_notes(item_id, name, text)
+        except AsanaError as err:
+            raise ValidationError(str(err)) from err
         await self.changed("item")
 
     async def after_item(self, item: dict, what: str = "item") -> dict:
@@ -403,7 +433,12 @@ class Engine:
         ctx = context if context in ("home", "work") else None
         if ctx is None and self.context_info()["context"] in ("home", "work"):
             ctx = self.context_info()["context"]
-        return await self.after_item(self.work.quick_add(text, ctx, extra))
+        item = self.work.quick_add(text, ctx, extra)
+        up = next((c for c in item["connections"] if c["kind"] == "parent"), None)
+        if up and await self._asana_mirror("subtask", item["id"], up["other"], True):  # "> an Asana task"
+            self.work.links.add("subtask", item["id"], up["other"], origin="asana")
+            item = self.work.item(item["id"])
+        return await self.after_item(item)
 
     def remind_time(self, minutes: float) -> str:
         """In this many minutes, but never overnight: a reminder due 10 pm to 7 am waits until 7:30 am."""

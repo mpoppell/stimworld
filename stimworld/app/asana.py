@@ -89,6 +89,38 @@ class AsanaClient:
         log.warning("Stopped reading Asana after %s pages", MAX_PAGES)
         return out
 
+    async def task(self, gid: str) -> dict:
+        body = await self._call("GET", f"/tasks/{gid}", params={"opt_fields": TASK_FIELDS})
+        return body["data"]
+
+    async def update(self, gid: str, data: dict) -> dict:
+        """Change a task: {"notes": ...} or {"custom_fields": {field_gid: text}}."""
+        body = await self._call("PUT", f"/tasks/{gid}", json={"data": data}, params={"opt_fields": TASK_FIELDS})
+        return body["data"]
+
+    async def add_dependency(self, gid: str, on: str) -> None:
+        """gid can't start until `on` is done."""
+        await self._call("POST", f"/tasks/{gid}/addDependencies", json={"data": {"dependencies": [on]}})
+
+    async def remove_dependency(self, gid: str, on: str) -> None:
+        await self._call("POST", f"/tasks/{gid}/removeDependencies", json={"data": {"dependencies": [on]}})
+
+    async def set_parent(self, gid: str, parent: str | None) -> dict:
+        """Make gid a subtask of parent (None: a task of its own again)."""
+        body = await self._call("POST", f"/tasks/{gid}/setParent", json={"data": {"parent": parent}},
+                                params={"opt_fields": TASK_FIELDS})
+        return body["data"]
+
+    async def add_subtask(self, parent: str, name: str, notes: str = "", due_on: str | None = None) -> dict:
+        """A new subtask, assigned to you."""
+        data = {"name": name, "assignee": "me"}
+        if notes:
+            data["notes"] = notes
+        if due_on:
+            data["due_on"] = due_on
+        body = await self._call("POST", f"/tasks/{parent}/subtasks", json={"data": data}, params={"opt_fields": TASK_FIELDS})
+        return body["data"]
+
     async def set_completed(self, gid: str, completed: bool) -> dict:
         body = await self._call("PUT", f"/tasks/{gid}", json={"data": {"completed": completed}},
                                 params={"opt_fields": TASK_FIELDS})

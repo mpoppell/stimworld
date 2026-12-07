@@ -242,11 +242,12 @@ def task_notes(task: dict, cfg: dict) -> list[dict]:
     out = []
     for name in notes_fields(task, cfg):
         f = field(task, name)
-        text = (f or {}).get("text_value") or (f or {}).get("display_value")
-        if text and str(text).strip():
-            out.append({"name": name, "text": str(text).strip()[:NOTES_MAX]})
-    if cfg.get("description") and str(task.get("notes") or "").strip():
-        out.append({"name": "Description", "text": str(task["notes"]).strip()[:NOTES_MAX]})
+        if f is None:
+            continue  # not a field on this task's projects
+        text = f.get("text_value") or f.get("display_value") or ""
+        out.append({"name": name, "text": str(text).strip()[:NOTES_MAX]})  # empty ones too, to fill in
+    if cfg.get("description"):
+        out.append({"name": "Description", "text": str(task.get("notes") or "").strip()[:NOTES_MAX]})
     return out
 
 
@@ -846,6 +847,80 @@ class AsanaSync:
             except AsanaError as err:
                 self._set_status(ok=False, error=str(err), at=_iso(self.clock()))
                 return False
+
+    # ----- connections and notes, sent to Asana -----
+
+    def _gid(self, item_id: int) -> str | None:
+        row = self.db.one("SELECT source, source_id FROM items WHERE id = ?", (int(item_id),))
+        return row["source_id"] if row and row["source"] == "asana" and row["source_id"] else None
+
+    async def _reread(self, *gids: str) -> None:
+        """Read tasks again after changing them, so the next apply sees Asana as it now is."""
+        tasks = [await self.client.task(g) for g in dict.fromkeys(g for g in gids if g)]
+        self._store(tasks, replace=False)
+
+    async def mirror_link(self, kind: str, item_id: int, target_id: int, adding: bool) -> bool:
+        """Make (or undo) a subtask or dependency in Asana too, when both tasks are from Asana.
+        A task of yours made a subtask of an Asana task goes to Asana as a new subtask first.
+        True if Asana now has it (the connection here then follows Asana)."""
+        if not self.client or kind not in ("subtask", "dependency"):
+            return False
+        a, b = self._gid(item_id), self._gid(target_id)
+        async with self._lock:
+            if kind == "subtask" and b and not a and adding:
+                a = await self._send_new_subtask(item_id, b)
+                if not a:
+                    return False
+            if not a or not b:
+                return False
+            if kind == "dependency":
+                if adding:
+                    await self.client.add_dependency(a, b)
+                else:
+                    await self.client.remove_dependency(a, b)
+                await self._reread(a, b)
+            else:
+                task = await self.client.set_parent(a, b if adding else None)
+                self._store([task], replace=False)
+            self.apply()
+        return True
+
+    async def _send_new_subtask(self, item_id: int, parent: str) -> str | None:
+        """A task made here becomes a subtask in Asana (assigned to you), and from then on is that task."""
+        row = self.db.one("SELECT * FROM items WHERE id = ?", (int(item_id),))
+        if not row or row["source"] != "local" or row["status"] != "open":
+            return None
+        due = row["due"][:10] if row["due"] else None
+        task = await self.client.add_subtask(parent, row["title"], row["description"] or "", due)
+        self._store([task], replace=False)
+        now = _iso(self.clock())
+        self.db.run("UPDATE items SET key = ?, source = 'asana', source_id = ?, source_title = ?, source_status = 'open', "
+                    "source_due = ?, source_seen_at = ?, link = ?, updated_at = ? WHERE id = ?",
+                    (f"asana:task:{task['gid']}", task["gid"], row["title"], task.get("due_at") or task.get("due_on"), now,
+                     task.get("permalink_url"), now, row["id"]))
+        self.work.log("sent", row["id"], {"to": "asana"})
+        return task["gid"]
+
+    async def set_notes(self, item_id: int, name: str, text: str) -> None:
+        """Change a notes field (or the description) in Asana."""
+        if not self.client:
+            raise AsanaError("Asana isn't connected")
+        gid = self._gid(item_id)
+        if not gid:
+            raise AsanaError("That task isn't from Asana")
+        text = str(text or "")[:NOTES_MAX]
+        if name == "Description":
+            data = {"notes": text}
+        else:
+            stored = self.db.one("SELECT data FROM asana_tasks WHERE gid = ?", (gid,))
+            f = field(json.loads(stored["data"]), name) if stored else None
+            if not f or not f.get("gid"):
+                raise AsanaError(f"That task has no {name} field in Asana")
+            data = {"custom_fields": {f["gid"]: text}}
+        async with self._lock:
+            task = await self.client.update(gid, data)
+            self._store([task], replace=False)
+            self.apply()
 
     async def set_subtask(self, gid: str, completed: bool) -> None:
         if not self.client:

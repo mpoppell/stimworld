@@ -83,13 +83,50 @@ class FakeAsana:
             page = rows[start:start + limit]
             nxt = {"offset": str(start + limit)} if start + limit < len(rows) else None
             return httpx.Response(200, json={"data": page, "next_page": nxt})
-        if path.startswith("/tasks/") and request.method == "PUT":
-            gid = path.split("/")[2]
+        parts = path.split("/")
+        stamp = NOW.isoformat().replace("+00:00", "Z")
+        if len(parts) == 3 and parts[1] == "tasks" and request.method == "GET":
+            return httpx.Response(200, json={"data": self.tasks[parts[2]]})
+        if len(parts) == 3 and parts[1] == "tasks" and request.method == "PUT":
+            gid = parts[2]
             body = json.loads(request.content)["data"]
             t = self.tasks[gid]
-            t["completed"] = body["completed"]
-            t["modified_at"] = NOW.isoformat().replace("+00:00", "Z")
+            if "completed" in body:
+                t["completed"] = body["completed"]
+            if "notes" in body:
+                t["notes"] = body["notes"]
+            for fgid, text in (body.get("custom_fields") or {}).items():
+                f = next(f for f in t["custom_fields"] if f["gid"] == fgid)
+                f["display_value"] = text
+            t["modified_at"] = stamp
             return httpx.Response(200, json={"data": t})
+        if len(parts) == 4 and parts[1] == "tasks" and request.method == "POST":
+            gid, verb = parts[2], parts[3]
+            body = json.loads(request.content)["data"]
+            t = self.tasks[gid]
+            t["modified_at"] = stamp
+            if verb in ("addDependencies", "removeDependencies"):
+                for on in body["dependencies"]:
+                    other = self.tasks[on]
+                    deps = [d for d in t.get("dependencies") or [] if d["gid"] != on]
+                    back = [d for d in other.get("dependents") or [] if d["gid"] != gid]
+                    if verb == "addDependencies":
+                        deps.append({"gid": on, "name": other["name"], "completed": other["completed"]})
+                        back.append({"gid": gid, "name": t["name"], "completed": t["completed"]})
+                    t["dependencies"], other["dependents"] = deps, back
+                    other["modified_at"] = stamp
+                return httpx.Response(200, json={"data": {}})
+            if verb == "setParent":
+                par = body["parent"]
+                t["parent"] = {"gid": par, "name": self.tasks[par]["name"]} if par else None
+                return httpx.Response(200, json={"data": t})
+            if verb == "subtasks":
+                new = make_task(f"n{len(self.tasks)}", body["name"], "Next", None, 0, 0, due=body.get("due_on"),
+                                parent={"gid": gid, "name": t["name"]})
+                new["notes"] = body.get("notes", "")
+                self.add(new)
+                self.created = getattr(self, "created", []) + [body]
+                return httpx.Response(201, json={"data": new})
         return httpx.Response(404, json={})
 
 
@@ -409,3 +446,65 @@ def test_reads_on_when_asana_wont_give_dependencies(eng, fake):
     fake.no_dependencies = True
     run(eng.asana.refresh())
     assert eng.asana.status()["ok"] and eng.asana.status()["cached"] == 409
+
+
+
+def on_with(eng, **extra):
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True, **extra}})
+    eng.asana.apply()
+    return {i["title"]: i for i in asana_items(eng)}
+
+
+def test_dependencies_made_here_go_to_asana(eng, fake):
+    items = on_with(eng)
+    vendor, plan = items["Vendor contract"], items["Plan Q1 roadmap"]
+    run(eng.link_add({"kind": "dependency", "item": vendor["id"], "target": plan["id"]}))
+    assert [d["gid"] for d in fake.tasks["a3"]["dependencies"]] == ["a2"]
+    [c] = [c for c in eng.work.item(vendor["id"])["connections"] if c["kind"] == "depends_on"]
+    assert c["origin"] == "asana" and c["title"] == "Plan Q1 roadmap"
+    # still there after Asana is read again (it's in Asana now)
+    run(eng.asana.refresh(full=True))
+    assert any(c["kind"] == "depends_on" for c in eng.work.item(vendor["id"])["connections"])
+    run(eng.link_remove(c["link"]))
+    assert fake.tasks["a3"]["dependencies"] == []
+    run(eng.asana.refresh(full=True))
+    assert not any(c["kind"] == "depends_on" for c in eng.work.item(vendor["id"])["connections"])
+
+
+def test_subtasks_made_here_go_to_asana(eng, fake):
+    items = on_with(eng)
+    fix, audit = items["Fix checkout bug"], items["Accessibility audit"]
+    # an Asana task made a subtask of another
+    run(eng.link_add({"kind": "subtask", "item": audit["id"], "target": fix["id"]}))
+    assert fake.tasks["a5"]["parent"]["gid"] == "a1"
+    assert eng.work.item(fix["id"])["subtask_progress"]["total"] == 3
+    # a task of yours added as a subtask becomes an Asana subtask, assigned to you
+    mine = eng.work.create_item({"title": "Check the refund emails", "description": "Use the template"})
+    run(eng.link_add({"kind": "subtask", "item": mine["id"], "target": fix["id"]}))
+    assert fake.created[-1] == {"name": "Check the refund emails", "assignee": "me", "notes": "Use the template"}
+    mine = eng.work.item(mine["id"])
+    assert mine["source"] == "asana" and mine["link"].startswith("https://app.asana.com/")
+    # and through quick add
+    item = run(eng.quick_add("Tell support > fix checkout", "work"))
+    assert fake.created[-1]["name"] == "Tell support" and eng.work.item(item["id"])["source"] == "asana"
+    run(eng.asana.refresh(full=True))
+    assert eng.work.item(fix["id"])["subtask_progress"]["total"] == 5
+    # ticked off here: done in Asana
+    eng.work.complete(mine["id"])
+    run(eng.asana.push_soon())
+    gid = eng.db.one("SELECT source_id FROM items WHERE id = ?", (mine["id"],))["source_id"]
+    assert fake.tasks[gid]["completed"]
+
+
+def test_notes_edited_here_go_to_asana(eng, fake):
+    fake.tasks["a1"]["custom_fields"].append({"gid": "f9", "name": "Notes / Next Steps", "resource_subtype": "text",
+                                              "display_value": None, "number_value": None, "enum_value": None})
+    items = on_with(eng, description=True)
+    fix = items["Fix checkout bug"]
+    assert fix["source_notes"] == [{"name": "Notes / Next Steps", "text": ""}, {"name": "Description", "text": ""}]
+    run(eng.asana_notes(fix["id"], "Notes / Next Steps", "Deploy Thursday"))
+    assert fake.tasks["a1"]["custom_fields"][-1]["display_value"] == "Deploy Thursday"
+    run(eng.asana_notes(fix["id"], "Description", "Background"))
+    assert fake.tasks["a1"]["notes"] == "Background"
+    assert eng.work.item(fix["id"])["source_notes"][0]["text"] == "Deploy Thursday"

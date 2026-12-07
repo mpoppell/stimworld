@@ -253,6 +253,13 @@ def build_router(engine: Engine) -> APIRouter:
         _asana_ready()
         return engine.asana.preview(payload or {})
 
+    @r.post("/asana/notes")
+    async def asana_notes(payload: dict = Body(...)) -> dict:
+        """Change a notes field (Notes / Next Steps) or the description, in Asana."""
+        _asana_ready()
+        await engine.asana_notes(int(payload["item"]), str(payload.get("name") or ""), str(payload.get("text") or ""))
+        return fresh()
+
     @r.post("/asana/subtask")
     async def asana_subtask(payload: dict = Body(...)) -> dict:
         _asana_ready()

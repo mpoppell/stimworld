@@ -116,11 +116,20 @@ Use **Settings → Connections → Asana → Set up**: make a token in Asana (ap
 
 What comes in: open tasks assigned to you that none of your fields leaves out (*Never*), and that a field brings in (*Always*, or a number past your limit), changed recently, are due soon, or are tagged `stimworld` in Asana. They're ordered by your fields: the first sorts, the next settles ties, then most recently changed and due date. Up to your limit. Add, untick, reorder or remove fields any time in Settings → Asana.
 
-**Subtasks and dependencies.** Your subtasks of a task that comes in come with it, as its subtasks here (in its stream, just under it), so its row shows "1 of 3 subtasks". Only subtasks assigned to you: Asana doesn't share the rest. Where Asana says one task depends on another and both are here, it's a dependency here too: Waiting until the other is done, then "Ready to start". A dependency on a task that isn't here is listed in the open task with a link to it in Asana. Connections from Asana are marked **Asana** and follow Asana; change them there. Ones you make here stay.
+**Subtasks and dependencies.** Your subtasks of a task that comes in come with it, as its subtasks here (in its stream, just under it), so its row shows "1 of 3 subtasks". Only subtasks assigned to you: Asana doesn't share the rest. Where Asana says one task depends on another and both are here, it's a dependency here too: Waiting until the other is done, then "Ready to start". A dependency on a task that isn't here is listed in the open task with a link to it in Asana. Connections that are in Asana are marked **Asana**.
 
-**Notes.** Text fields called Notes or Next steps (yours is **Notes / Next Steps**) show in the open task, under its own notes. Choose other text fields, or add each task's description too, in **Settings → Asana → Notes to read on tasks**. They're read from Asana every 5 minutes; edit them there.
+They match both ways:
 
-**What goes back to Asana:** completing or restoring a task (or subtask) here does the same in Asana. Nothing else does: titles, notes, due dates, markers, importance and connections you change here stay in Stimworld. Changes in Asana come in within 5 minutes (everything is read again every hour, or with **Read Asana again**). Deleting or archiving an Asana task here only hides it here. Turning Asana off takes its tasks off your lists.
+- Make one Asana task a subtask of another here (Connect, drag and hold, or `> name` in the add box) and it's moved under that task in Asana. Add a subtask of your own to an Asana task (**Add a subtask**, or `New thing > asana task`) and it's made in Asana as a subtask assigned to you, and from then on is that Asana task.
+- A dependency between two Asana tasks made here is set in Asana.
+- Removing one asks first, then does the same in Asana. A subtask taken out of its parent stays in Asana as a task of its own.
+- Asana is changed first: if it says no, nothing changes here and the snackbar says why.
+
+Connections to tasks that aren't from Asana (your own, a to-do list, an email) stay in Stimworld.
+
+**Notes.** Text fields called Notes or Next steps (yours is **Notes / Next Steps**) show in the open task, under its own notes. **Edit** changes it, and **Save to Asana** saves it there; a task with none yet has **Add Notes / Next Steps**. Choose other text fields, or each task's description too, in **Settings → Asana → Notes to read on tasks**. Changes made in Asana come in within 5 minutes.
+
+**What goes back to Asana:** completing or restoring a task or subtask, subtasks and dependencies between Asana tasks, and the notes fields. Titles, due dates, markers, importance and your own Notes box stay in Stimworld. Changes in Asana come in within 5 minutes (everything is read again every hour, or with **Read Asana again**). Deleting or archiving an Asana task here only hides it here. Turning Asana off takes its tasks off your lists.
 
 ## Order
 

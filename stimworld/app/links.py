@@ -97,9 +97,11 @@ class Links:
             raise LinkError("A task can't connect to itself")
         if kind == "linked" and item_id > target_id:
             item_id, target_id = target_id, item_id  # one row either way round
-        exists = self.db.one("SELECT id FROM links WHERE kind = ? AND item_id = ? AND target_id = ?",
+        exists = self.db.one("SELECT id, origin FROM links WHERE kind = ? AND item_id = ? AND target_id = ?",
                              (kind, item_id, target_id))
         if exists:
+            if origin and exists["origin"] != origin:  # yours, and now Asana has it too: it follows Asana
+                self.db.run("UPDATE links SET origin = ? WHERE id = ?", (origin, exists["id"]))
             return {"id": exists["id"]}
         if kind == "subtask" and target_id in self._subtree(item_id):
             raise LinkError("That would make it a subtask of its own subtask")

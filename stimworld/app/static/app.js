@@ -1353,10 +1353,7 @@ function renderPanel() {
   const notes = el("textarea", { rows: "4", oninput: (e) => setDraft(item, "description", e.target.value) });
   notes.value = val(item, "description") || "";
   form.append(outlined("Notes", notes));
-  for (const n of item.source_notes || []) {
-    form.append(el("div", { class: "src-notes" }, el("span", { class: "label" }, n.name), el("p", {}, n.text),
-      el("small", {}, "From Asana. ", item.link ? el("a", { href: item.link, target: "_blank", rel: "noopener" }, "Edit it in Asana") : "Edit it in Asana", ".")));
-  }
+  for (const n of item.source_notes || []) form.append(asanaNote(item, n));
 
   // streams: toggle any number; tap a chosen one again to make it the main one
   const chosen = val(item, "streams");
@@ -2435,6 +2432,43 @@ async function completeItem(item) {
   }
 }
 
+/* A notes field from Asana (Notes / Next Steps, or the description): read here, and edited here
+   straight into Asana. Its own Save, separate from the task's. */
+function asanaNote(item, n) {
+  const key = `${item.id}:${n.name}`;
+  const box = el("div", { class: "src-notes" });
+  const draw = () => {
+    const editing = ui.noteEditing === key;
+    if (!editing) {
+      box.replaceChildren(
+        el("div", { class: "src-head" }, el("span", { class: "label" }, n.name),
+          n.text ? button("text", "Edit", () => { ui.noteEditing = key; draw(); }, { icon: "edit_note" }) : null),
+        n.text ? el("p", {}, n.text)
+          : button("text", `Add ${n.name}`, () => { ui.noteEditing = key; draw(); }, { icon: "add", cls: "src-add" }),
+        n.text ? el("small", {}, "In Asana. Changes here go to Asana.") : null);
+      return;
+    }
+    const ta = el("textarea", { rows: "4", maxlength: "4000",
+      onkeydown: (e) => {
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); ui.noteEditing = null; draw(); }
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); save(); }
+      } });
+    ta.value = n.text;
+    const save = async () => {
+      try {
+        await act("POST", "api/asana/notes", { item: item.id, name: n.name, text: ta.value }, `Saved ${n.name} in Asana`);
+        ui.noteEditing = null;
+        renderPanelForce();
+      } catch { /* the snackbar says why */ }
+    };
+    box.replaceChildren(outlined(n.name, ta),
+      el("div", { class: "src-actions" }, button("tonal", "Save to Asana", save), button("text", "Cancel", () => { ui.noteEditing = null; draw(); })));
+    setTimeout(() => ta.focus(), 0);
+  };
+  draw();
+  return box;
+}
+
 /* Asana dependencies on tasks that aren't in Stimworld: listed, with a link to Asana. */
 function asanaOnly(item) {
   const here = new Set((item.connections || []).map((c) => c.title));
@@ -2480,9 +2514,13 @@ function connRow(c, ic) {
     : el("button", { type: "button", class: "t", title: "Open this task", onclick: () => openPanel(c.other) }, c.title,
       c.planned_day && !done ? el("small", {}, dayName(c.planned_day)) : null);
   return el("li", { class: done ? "done" : "", "data-kind": c.kind, title: ic === "hourglass_top" && !done && c.kind === "depends_on" ? "Waiting for this" : null }, lead, name,
-    c.origin === "asana"
-      ? el("span", { class: "from-asana", title: "From Asana. Change it there." }, "Asana")
-      : iconButton("close", `Remove the connection to ${c.event ? c.event.title : c.title}`, () => act("DELETE", `api/links/${c.link}`, undefined, "Connection removed")));
+    c.origin === "asana" ? el("span", { class: "from-asana", title: "In Asana too: changes here go to Asana" }, "Asana") : null,
+    iconButton("close", `Remove the connection to ${c.event ? c.event.title : c.title}`, () => {
+      if (c.origin === "asana" && !confirm(c.kind === "subtask" || c.kind === "parent"
+        ? "Take it out of its parent task in Asana too? It stays in Asana as a task of its own."
+        : "Remove this dependency in Asana too?")) return;
+      act("DELETE", `api/links/${c.link}`, undefined, c.origin === "asana" ? "Removed here and in Asana" : "Connection removed");
+    }));
 }
 function addSubtaskField(item) {
   const input = el("input", { placeholder: " ", maxlength: "300",
@@ -2538,9 +2576,9 @@ function openConnect(item, kind = "subtask") {
       el("div", { class: "chips conn-kinds", role: "group", "aria-label": "How they're connected" },
         CONNECT_KINDS.map(([v, text]) => chip(text, { pressed: st.kind === v, onclick: () => { st.kind = v; draw(); } }))),
       el("p", { class: "conn-explain" }, {
-        subtask: `Choose or add a task that's part of ${item.title}.`,
+        subtask: `Choose or add a task that's part of ${item.title}.${item.source === "asana" ? " It's added in Asana too, assigned to you." : ""}`,
         parent: `Choose the bigger task ${item.title} is part of.`,
-        dependency: `Choose what has to be done first. ${item.title} waits until it is, then your phone says it's ready.`,
+        dependency: `Choose what has to be done first. ${item.title} waits until it is, then your phone says it's ready.${item.source === "asana" ? " Between two Asana tasks, it's set in Asana too." : ""}`,
         leads_to: `Choose the event or task ${item.title} builds up to. Leading to an event plans it before the day.`,
         linked: `Choose a task that belongs with ${item.title}.`,
       }[st.kind]),
