@@ -73,7 +73,7 @@ To set it up (about 5 minutes, no password), use **Settings → Connections → 
 
 1. Press **Copy script**.
 2. Open script.google.com/create, signed in to the Google account you want. Replace everything there with the script, name the project Stimworld, and save.
-3. **Deploy → New deployment**, gear → **Web app**. Execute as: **Me**. Who has access: **Anyone**. Deploy, and allow access. Google says it hasn't verified the app, because it's your own script: choose **Advanced → Go to Stimworld**.
+3. **Deploy → New deployment**, gear → **Web app**. Execute as: **Me**. Who has access: **Anyone**. Deploy, and allow access. Google says it hasn't verified the app, because it's your own script: choose **Advanced → Go to Stimworld**. If Google never asked, pick **authorize** next to **Run** in the editor and press **Run**.
 4. Copy the web app URL, paste it into Stimworld, and press **Connect**.
 
 The script only answers Stimworld, which knows the key written into it. If you ever paste the script again, deploy a new version (Deploy → Manage deployments → edit → New version) so the address stays the same.

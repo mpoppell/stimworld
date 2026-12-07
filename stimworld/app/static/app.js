@@ -1441,7 +1441,7 @@ function linkButton(text, href) {
 
 function gmailWizard(startAt = 0) {
   const ctx = { copied: false, url: S.settings.gmail_bridge_url || "" };
-  const fixStep = (msg) => /different key/i.test(msg) ? 0 : /Anyone|sign-in|deploy/i.test(msg) ? 2 : 3;
+  const fixStep = (msg) => /different key/i.test(msg) ? 0 : /Anyone|sign-in|deploy|permission/i.test(msg) ? 2 : 3;
   const steps = [
     { title: "Copy the script", nextLabel: "I've copied it", body: (c) => {
       const box = el("textarea", { class: "script-box", readonly: true, rows: "7", hidden: !c.showScript, "aria-label": "Gmail script" });
@@ -1476,7 +1476,8 @@ function gmailWizard(startAt = 0) {
         el("div", { class: "mock-row" }, el("span", {}, "Who has access"), el("b", { class: "hl" }, "Anyone"))),
       stepsFrom(3,
         ["Click ", el("b", {}, "Deploy"), ", then ", el("b", {}, "Authorise access"), " and pick your account."],
-        ["Google says it hasn't verified the app, because it's your own script. Click ", el("b", {}, "Advanced"), ", then ", el("b", {}, "Go to Stimworld (unsafe)"), ", then ", el("b", {}, "Allow"), "."]),
+        ["Google says it hasn't verified the app, because it's your own script. Click ", el("b", {}, "Advanced"), ", then ", el("b", {}, "Go to Stimworld (unsafe)"), ", then ", el("b", {}, "Allow"), "."],
+        ["If Google didn't ask, pick ", el("b", {}, "authorize"), " in the menu next to ", el("b", {}, "Run"), " at the top, press ", el("b", {}, "Run"), " and allow access the same way."]),
       note("\"Anyone\" only lets Stimworld reach the script. It answers nothing without the key Stimworld wrote into it, and that key is unique to your Home Assistant."),
       c.error && fixStep(c.error) === 2 ? note(c.error, "error") : null) },
     { title: "Connect", hideNext: true, body: (c) => {

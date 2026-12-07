@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import re
 import secrets
+from html import unescape
 from email.utils import parseaddr
 
 import httpx
@@ -58,6 +59,11 @@ function doPost(e) {
   return out_({ ok: true, account: Session.getEffectiveUser().getEmail(), starred: starred, pushed: pushed });
 }
 
+// Run this once from the editor (pick "authorize" next to Run) so Google asks for Gmail access.
+function authorize() {
+  GmailApp.search('is:starred', 0, 1);
+}
+
 function doGet() {
   return out_({ ok: true, app: 'stimworld-gmail', note: 'Stimworld calls this with POST.' });
 }
@@ -83,6 +89,28 @@ function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 """
+
+
+def page_text(page: str) -> str:
+    """The readable text of a page Google sent instead of the script's JSON."""
+    page = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", page)
+    return " ".join(unescape(re.sub(r"<[^>]+>", " ", page)).split())
+
+
+def page_error(url: str, page: str) -> str:
+    """Turn the web page Google sent back into what went wrong and how to fix it."""
+    text = page_text(page)
+    log.warning("Gmail script answered with a page, not JSON (%s): %s", url[:80], text[:500])
+    if "accounts.google.com" in url or "ServiceLogin" in page[:5000]:
+        return "Google asked for a sign-in. Redeploy the script with 'Who has access: Anyone'."
+    if re.search(r"authori[sz]ation is required|needs your permission|permission to access", text, re.I):
+        return ("Google hasn't given your script permission to read Gmail yet. In the script editor, pick authorize "
+                "in the menu next to Run, press Run and allow access, then connect again.")
+    if re.search(r"script function not found|doPost", text, re.I):
+        return ("Your Gmail script is missing part of its code. Copy the script from Stimworld again, paste it over the "
+                "old one, and deploy a new version (Deploy → Manage deployments → pencil → New version).")
+    detail = re.sub(r"^(Google Apps Script|Error)\s*", "", text).strip()[:200]
+    return f"Your Gmail script stopped with an error: {detail or 'no details from Google'}"
 
 
 def bridge_key(db: Database) -> str:
@@ -137,9 +165,7 @@ class GmailBridge:
         try:
             data = resp.json()
         except ValueError:
-            if "accounts.google.com" in str(resp.url) or "<html" in resp.text[:200].lower():
-                raise MailError("Google asked for a sign-in. Redeploy the script with 'Who has access: Anyone'.") from None
-            raise MailError("Your Gmail script didn't answer as expected. Is the latest version deployed?") from None
+            raise MailError(page_error(str(resp.url), resp.text)) from None
         if not data.get("ok"):
             error = data.get("error") or "unknown error"
             if error == "Wrong key":

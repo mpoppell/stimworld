@@ -26,6 +26,7 @@ class FakeScript:
                                           "starred": True, "inbox": True, "thread": "18c2a1b3f4d5e6f0"}}
         self.pending = None
         self.signin = False
+        self.page = None
         self.requests = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -39,6 +40,8 @@ class FakeScript:
         if request.url.host == "accounts.google.com":
             return httpx.Response(200, text="<html>Sign in</html>")
         assert request.method == "GET"  # the redirect is followed with GET
+        if self.page:
+            return httpx.Response(200, text=self.page)
         req = self.pending
         if req["key"] != self.key:
             return httpx.Response(200, json={"ok": False, "error": "Wrong key"})
@@ -86,6 +89,19 @@ def test_bridge_errors_are_plain():
     fake.signin = True
     with pytest.raises(MailError, match="Anyone"):
         GmailBridge(URL, "right", transport=httpx.MockTransport(fake.handler)).run([])
+    fake.signin = False
+    bridge = GmailBridge(URL, "right", transport=httpx.MockTransport(fake.handler))
+    # Google's own error pages are web pages too, and aren't a sign-in
+    fake.page = "<html><head><title>Error</title><style>b{}</style></head><body>Authorization is required to perform that action.</body></html>"
+    with pytest.raises(MailError, match="permission to read Gmail") as err:
+        bridge.run([])
+    assert "Anyone" not in str(err.value)
+    fake.page = "<html><title>Error</title><body>Script function not found: doPost</body></html>"
+    with pytest.raises(MailError, match="missing part of its code"):
+        bridge.run([])
+    fake.page = "<html><title>Error</title><body>TypeError: Cannot read properties of null (line 55, file &quot;Code&quot;)</body></html>"
+    with pytest.raises(MailError, match='stopped with an error: TypeError: Cannot read properties of null \\(line 55, file "Code"\\)'):
+        bridge.run([])
 
 
 def test_script_has_this_installs_key(app):
@@ -94,7 +110,7 @@ def test_script_has_this_installs_key(app):
     key = db.kv_get("gmail_bridge_key")
     assert f"const KEY = '{key}';" in script and "__KEY__" not in script
     assert script_for(db) == script  # the key stays the same
-    assert "doPost" in script and "GmailApp.search('is:starred'" in script
+    assert "function authorize()" in script and "doPost" in script and "GmailApp.search('is:starred'" in script
 
 
 def test_switching_from_app_password_keeps_tasks(tmp_path, clock, ha, monkeypatch):

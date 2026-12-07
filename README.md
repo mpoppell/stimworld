@@ -133,6 +133,8 @@ Check or change it in **Settings → Home and Work**: your working days and hour
 | --- | --- |
 | Gmail: "Your Gmail script has a different key" | You pasted an older copy of the script. Copy it again in Stimworld, paste it over the old one, then **Deploy → Manage deployments → edit → Version: New version → Deploy**. The address stays the same. |
 | Gmail: "Google asked for a sign-in" | The deployment isn't open to Stimworld. Edit the deployment and set **Who has access: Anyone**. |
+| Gmail: "hasn't given your script permission" | In the script editor, pick **authorize** in the menu next to **Run**, press **Run** and allow access. (On an older copy of the script, pick **doPost** instead.) |
+| Gmail: "stopped with an error" | Google's own message follows. Copy the script from Stimworld again, paste it over the old one and deploy a new version. |
 | Gmail: "address wasn't found" | Copy the URL again from **Deploy → Manage deployments**. It ends in `/exec`. |
 | Asana: "refused the token" | The token was revoked or mistyped. Make a new one and paste it in **Settings → Connections → Asana**. |
 | Asana: too many or too few tasks | **Settings → Asana**: change the Statuses, minimum score or days, and watch the count before saving. |

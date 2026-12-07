@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+- **Gmail errors say what really went wrong.** Any web page from Google used to be reported as "Google asked for a sign-in", even when the script was open to Anyone and had actually stopped on an error. Stimworld now tells a sign-in apart from missing Gmail permission or a script error, shows Google's own message, and points to the right step.
+- The Gmail script has an **authorize** function to run once from the editor if Google never asked for Gmail access.
+
 ## 0.5.0
 
 **Guided setup: connect everything in a few clicks.**
