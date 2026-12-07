@@ -1,23 +1,31 @@
 "use strict";
-/* Stimworld: plain view.
+/* Stimworld, Material Design 3.
    One state from the server (GET api/state), redrawn on every change. Open screens hear about
-   changes on api/stream. Unsaved edits in the task panel survive redraws. */
+   changes on api/stream. Unsaved edits in the task sheet survive redraws. */
 
 let S = null;                     // the state from the server
 let skew = 0;                     // server clock minus ours, ms
+const store = {
+  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
 const ui = {
   view: "today",
   openId: null,
   drafts: {},                     // item id -> {field: value} not yet saved
-  quickCtx: localStorage.getItem("sw.quickCtx") || "home",
+  quickCtx: store.get("sw.quickCtx", "home"),
   filter: "all",
   search: "",
-  showAll: {},                    // stream id -> show every item
+  showAll: {},
+  theme: store.get("sw.theme", "auto"),   // auto (Home Assistant, else the system), light or dark
 };
-const MARKERS = [["focus", "Focus"], ["in_progress", "In progress"], ["waiting", "Waiting"],
-                 ["watching", "Watching"], ["ongoing", "Ongoing"]];
+const MARKERS = [["focus", "Focus", "target"], ["in_progress", "In progress", "autorenew"], ["waiting", "Waiting", "hourglass_top"],
+                 ["watching", "Watching", "visibility"], ["ongoing", "Ongoing", "history"]];
+const FILTERS = [["all", "All open"], ["today", "Today"], ["focus", "Focus"], ["in_progress", "In progress"],
+                 ["waiting", "Waiting"], ["watching", "Watching"], ["ongoing", "Ongoing"], ["done", "Completed"]];
 const IMPORTANCE = [["critical", "Critical"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const TITLES = { today: "Today", streams: "Streams", settings: "Settings", display: "Wall" };
 const STREAM_LIMIT = 12;
 
 /* ================= helpers ================= */
@@ -27,9 +35,8 @@ function el(tag, attrs = {}, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === null || v === undefined || v === false) continue;
     if (k === "class") node.className = v;
-    else if (k === "style" && typeof v === "object") Object.assign(node.style, v);
+    else if (k === "style" && typeof v === "object") { for (const [p, val] of Object.entries(v)) node.style.setProperty(p, val); }
     else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
-    else if (k === "html") node.innerHTML = v;
     else if (v === true) node.setAttribute(k, "");
     else node.setAttribute(k, v);
   }
@@ -40,25 +47,63 @@ function el(tag, attrs = {}, ...kids) {
   return node;
 }
 const $ = (sel) => document.querySelector(sel);
-const ICONS = {
-  play: '<path d="M7 5l12 7-12 7z"/>',
-  pause: '<path d="M8 5v14M16 5v14"/>',
-  stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
-  skip: '<path d="M6 5l9 7-9 7zM18 5v14"/>',
-  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/>',
-  close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
-};
-function icon(name) {
+
+function icon(name, cls = "") {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("viewBox", "0 -960 960 960");
   svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = ICONS[name];
+  svg.setAttribute("class", `ic ${cls}`.trim());
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", (window.SW_ICONS || {})[name] || "");
+  svg.append(path);
   return svg;
 }
 function iconButton(name, label, onclick, cls = "") {
-  return el("button", { type: "button", class: `icon-btn ${cls}`, title: label, "aria-label": label, onclick }, icon(name));
+  return el("button", { type: "button", class: `icon-btn state ${cls}`, title: label, "aria-label": label, onclick }, icon(name));
+}
+function button(kind, text, onclick, opts = {}) {
+  return el("button", { type: opts.submit ? "submit" : "button", class: `btn ${kind} state ${opts.cls || ""}`,
+    onclick, disabled: opts.disabled, id: opts.id, title: opts.title }, opts.icon ? icon(opts.icon) : null, text);
+}
+function chip(text, opts = {}) {
+  return el("button", { type: "button", class: "chip state", "aria-pressed": opts.pressed === undefined ? null : String(!!opts.pressed),
+    onclick: opts.onclick, disabled: opts.disabled, "data-m": opts.marker, title: opts.title },
+  opts.pressed && !opts.dot ? icon("check") : opts.icon ? icon(opts.icon) : null,
+  opts.dot ? el("span", { class: "dot", style: { background: opts.dot } }) : null, text,
+  opts.trail || null);
+}
+function smallChip(text, colour) {
+  return el("span", { class: "chip sm" }, colour ? el("span", { class: "dot", style: { background: colour } }) : null, text);
+}
+function seg(options, current, onpick, cls = "") {
+  return el("div", { class: `seg ${cls}`, role: "group" }, options.map(([value, text]) => el("button", {
+    type: "button", class: "state", "aria-pressed": String(current === value), onclick: () => onpick(value),
+  }, current === value ? icon("check") : null, text)));
+}
+function outlined(labelText, control, cls = "") {
+  const id = `f${Math.random().toString(36).slice(2, 8)}`;
+  control.id = id;
+  const wrap = el("div", { class: `field outlined ${cls}` }, control, el("label", { for: id }, labelText));
+  if (control.tagName === "SELECT") wrap.append(el("span", { class: "arrow" }, icon("keyboard_arrow_down")));
+  return wrap;
+}
+function select(opts, current, onchange, blank) {
+  const s = el("select", { onchange: (e) => onchange(e.target.value) });
+  if (blank) s.append(el("option", { value: "" }, blank));
+  const seen = new Set();
+  for (const o of opts) {
+    const [v, text] = Array.isArray(o) ? o : typeof o === "string" ? [o, o] : [o.entity_id, `${o.name} (${o.entity_id})`];
+    seen.add(v);
+    s.append(el("option", { value: v, selected: v === current }, text));
+  }
+  if (current && !seen.has(current)) s.append(el("option", { value: current, selected: true }, current));
+  return s;
+}
+function switchRow(text, checked, onchange) {
+  return el("label", { class: "row-line" }, el("span", {}, text),
+    el("span", { class: "m3-switch" },
+      el("input", { type: "checkbox", role: "switch", checked, onchange: (e) => onchange(e.target.checked) }),
+      el("span", { class: "track" }), el("span", { class: "handle" })));
 }
 
 async function api(method, path, body) {
@@ -77,27 +122,31 @@ async function api(method, path, body) {
   return data;
 }
 
-/* Run a change, take the fresh state it returns, report errors in the toast. */
+/* Run a change, take the fresh state it returns, report errors in the snackbar. */
 async function act(method, path, body, ok) {
   try {
     const data = await api(method, path, body);
     if (data && data.items) setState(data);
-    if (ok) toast(typeof ok === "function" ? ok(data) : ok);
+    if (ok) {
+      const msg = typeof ok === "function" ? ok(data) : ok;
+      toast(msg, { undo: !!(data && data.undo) && /^(Completed|Archived|Deleted)/.test(msg) });
+    }
     return data;
   } catch (err) {
-    toast(err.message, true);
+    toast(err.message, { error: true });
     throw err;
   }
 }
 
 let toastTimer = null;
-function toast(text, error = false) {
+function toast(text, opts = {}) {
   if (!text) return;
   const t = $("#toast");
-  t.textContent = text;
-  t.className = `toast show${error ? " error" : ""}`;
+  t.replaceChildren(el("span", {}, text));
+  if (opts.undo) t.append(button("text", "Undo", () => { t.className = "snackbar"; act("POST", "api/undo"); }));
+  t.className = `snackbar show${opts.error ? " error" : ""}`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.className = "toast"; }, error ? 6000 : 2600);
+  toastTimer = setTimeout(() => { t.className = `snackbar${opts.error ? " error" : ""}`; }, opts.error ? 7000 : opts.undo ? 6000 : 3000);
 }
 
 function now() { return new Date(Date.now() + skew); }
@@ -131,6 +180,45 @@ function duration(seconds) {
   return `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ""}`.trim();
 }
 function streamById(id) { return S.streams.find((s) => s.id === id); }
+function label(ctx) { return { home: "Home", work: "Work", both: "Both" }[ctx] || ctx; }
+
+/* ================= theme: light, dark, or follow Home Assistant ================= */
+
+function haIsDark() {
+  try {
+    if (window.parent === window) return null;
+    const ha = window.parent.document.querySelector("home-assistant");
+    const hass = ha && ha.hass;
+    if (hass && hass.themes && typeof hass.themes.darkMode === "boolean") return hass.themes.darkMode;
+    const bg = window.parent.getComputedStyle(window.parent.document.documentElement).getPropertyValue("--primary-background-color").trim();
+    if (!bg) return null;
+    const probe = el("span", { style: { color: bg, display: "none" } });
+    document.body.append(probe);
+    const [r, g, b] = (getComputedStyle(probe).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+    probe.remove();
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.45;
+  } catch { return null; }
+}
+function applyTheme() {
+  let dark;
+  if (ui.theme === "dark") dark = true;
+  else if (ui.theme === "light") dark = false;
+  else {
+    const ha = haIsDark();
+    dark = ha !== null ? ha : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const b = $("#theme");
+  b.replaceChildren(icon(dark ? "light_mode" : "dark_mode"));
+  b.title = dark ? "Use light theme" : "Use dark theme";
+  b.setAttribute("aria-label", b.title);
+}
+function setTheme(choice) {
+  ui.theme = choice;
+  store.set("sw.theme", choice);
+  applyTheme();
+  if (ui.view === "settings") render();
+}
 
 /* ================= state ================= */
 
@@ -174,7 +262,8 @@ function inContext(item) {
 function matchesFilter(item) {
   const f = ui.filter;
   if (f === "done") return item.status === "done";
-  if (item.status === "done") return item.completed_at >= `${todayIso()}T00:00`;  // today's done stays, greyed
+  // today's finished work stays in view, greyed, so the day's progress shows
+  if (item.status === "done") return (f === "all" || f === "today") && item.completed_at >= `${todayIso()}T00:00`;
   if (f === "all") return true;
   if (f === "today") return item.today;
   return !!item[f];
@@ -196,34 +285,26 @@ function rail(item) {
   return "";
 }
 
-/* ================= top bar ================= */
+/* ================= app bar ================= */
+
+function onBreak() {
+  const t = S.timer;
+  return t.status === "running" && (t.phase === "short_break" || t.phase === "long_break");
+}
 
 function renderSwitch() {
-  const box = $("#switch");
   const ctx = S.context;
-  document.body.dataset.context = ctx.context;
-  const pill = el("div", { class: "pill" });
-  box.replaceChildren(pill);
-  const opts = [["home", "Home", "h"], ["work", "Work", "w"], ["both", "Both", "b"]];
-  for (const [value, label, key] of opts) {
-    pill.append(el("button", {
-      type: "button", role: "radio", "aria-checked": String(ctx.context === value), "data-value": value,
-      title: `${label} (${key.toUpperCase()})`,
-      onclick: () => act("POST", "api/context", { context: value }),
-    }, label));
-  }
-  const thumb = el("span", { class: "thumb", "aria-hidden": "true" });
-  pill.prepend(thumb);
-  requestAnimationFrame(() => {
-    const on = pill.querySelector('[aria-checked="true"]');
-    if (on) { thumb.style.left = `${on.offsetLeft}px`; thumb.style.width = `${on.offsetWidth}px`; }
-  });
+  document.documentElement.dataset.context = onBreak() ? "break" : ctx.context;
+  const group = el("div", { class: "seg", role: "radiogroup", "aria-label": "Show tasks for" },
+    [["home", "Home", "home"], ["work", "Work", "work"], ["both", "Both", "join"]].map(([value, text, ic]) => el("button", {
+      type: "button", class: "state", role: "radio", "aria-checked": String(ctx.context === value),
+      title: `${text} (${text[0]})`, onclick: () => act("POST", "api/context", { context: value }),
+    }, icon(ctx.context === value ? "check" : ic), text)));
   const note = el("div", { class: "switch-note" },
     ctx.manual ? `Chosen by hand. Auto would show ${label(ctx.auto)}.` : `Auto: ${ctx.reason.toLowerCase()}`);
   if (ctx.manual) note.append(el("button", { type: "button", onclick: () => act("POST", "api/context", { context: "auto" }) }, "Back to auto"));
-  box.append(note);
+  $("#switch").replaceChildren(group, note);
 }
-function label(ctx) { return { home: "Home", work: "Work", both: "Both" }[ctx] || ctx; }
 
 function timerItem() {
   return S.timer.item_id ? S.items.find((i) => i.id === S.timer.item_id) : null;
@@ -242,14 +323,10 @@ function timerRemaining() {
 function renderTimer() {
   const box = $("#timer");
   const t = S.timer;
-  document.body.dataset.break = String(t.status === "running" && (t.phase === "short_break" || t.phase === "long_break"));
-  box.replaceChildren();
   if (t.status === "idle") {
-    box.append(
-      el("button", { type: "button", class: "primary", onclick: () => startTimer("pomodoro"), title: "Start a pomodoro (P)" },
-        "Start pomodoro"),
-      iconButton("timer", "Start a plain timer", () => startTimer("timer")),
-    );
+    box.replaceChildren(
+      button("tonal", "Pomodoro", () => startTimer("pomodoro"), { icon: "play_arrow", title: "Start a pomodoro (P)" }),
+      iconButton("timer", "Start a plain timer", () => startTimer("timer")));
     return;
   }
   const item = timerItem();
@@ -257,19 +334,21 @@ function renderTimer() {
   if (t.mode === "pomodoro") for (let i = 1; i <= t.rounds; i++) dots.append(el("i", { class: i <= t.round ? "on" : "" }));
   let heading = t.phase_name;
   if (t.status === "paused") heading += ", paused";
-  if (t.status === "waiting") heading = t.next === "focus" ? "Break's over" : "Focus round done";
-  box.append(el("div", { class: "what" },
-    el("span", {}, heading, t.mode === "pomodoro" ? dots : null),
-    el("small", {}, item ? item.title : (t.intent || (t.mode === "pomodoro" ? "No task chosen" : "General")))));
-  if (t.status !== "waiting") box.append(el("span", { class: "clock", id: "clock" }, clock(timerRemaining())));
-  if (t.status === "running") box.append(iconButton("pause", "Pause", () => act("POST", "api/timer/pause")));
-  if (t.status === "paused") box.append(iconButton("play", "Resume", () => act("POST", "api/timer/resume")));
+  if (t.status === "waiting") heading = t.next === "focus" ? "Break's over" : "Round done";
+  const tile = el("div", { class: "tile" },
+    el("div", { class: "what" },
+      el("b", {}, heading, t.mode === "pomodoro" ? dots : null),
+      el("small", {}, item ? item.title : (t.intent || (t.mode === "pomodoro" ? "No task chosen" : "General")))));
+  if (t.status !== "waiting") tile.append(el("span", { class: "clock", id: "clock" }, clock(timerRemaining())));
+  if (t.status === "running") tile.append(iconButton("pause", "Pause", () => act("POST", "api/timer/pause")));
+  if (t.status === "paused") tile.append(iconButton("play_arrow", "Resume", () => act("POST", "api/timer/resume")));
   if (t.status === "waiting") {
-    box.append(el("button", { type: "button", class: "primary", onclick: () => act("POST", "api/timer/next") },
-      t.next === "focus" ? "Start focus" : `Start ${t.next === "long_break" ? "long" : "short"} break`));
+    tile.append(button("filled", t.next === "focus" ? "Start focus" : `Start ${t.next === "long_break" ? "long" : "short"} break`,
+      () => act("POST", "api/timer/next")));
   }
-  if (t.mode === "pomodoro" && t.status !== "waiting") box.append(iconButton("skip", "Skip to the next phase", () => act("POST", "api/timer/skip")));
-  box.append(iconButton("stop", "Stop", () => act("POST", "api/timer/stop", undefined, "Timer stopped")));
+  if (t.mode === "pomodoro" && t.status !== "waiting") tile.append(iconButton("skip_next", "Skip to the next phase", () => act("POST", "api/timer/skip")));
+  tile.append(iconButton("stop", "Stop", () => act("POST", "api/timer/stop", undefined, "Timer stopped")));
+  box.replaceChildren(tile);
 }
 
 function tickClock() {
@@ -293,22 +372,27 @@ function renderUndo() {
   const b = $("#undo");
   if (!S.undo) { b.hidden = true; return; }
   b.hidden = false;
-  b.textContent = `Undo: ${S.undo.label}`;
-  b.title = "Undo (Ctrl+Z)";
+  b.title = `Undo: ${S.undo.label} (Ctrl+Z)`;
+  b.setAttribute("aria-label", b.title);
 }
 
-function renderQuickCtx() {
+function renderToolbar() {
   const box = $("#quick-ctx");
   const both = S.context.context === "both";
   box.hidden = !both;
-  if (!both) return;
-  box.replaceChildren(...["home", "work"].map((c) => el("button", {
-    type: "button", "aria-pressed": String(ui.quickCtx === c), title: `New tasks go to ${label(c)}`,
-    onclick: () => { ui.quickCtx = c; localStorage.setItem("sw.quickCtx", c); renderQuickCtx(); },
-  }, label(c))));
+  if (both) {
+    box.replaceChildren(...seg([["home", "Home"], ["work", "Work"]], ui.quickCtx, (c) => {
+      ui.quickCtx = c; store.set("sw.quickCtx", c); renderToolbar(); previewQuick();
+    }, "seg-sm").childNodes);
+  }
+  $("#filters").replaceChildren(...FILTERS.map(([value, text]) => chip(text, {
+    pressed: ui.filter === value, onclick: () => { ui.filter = value; render(); },
+  })));
+  const showTools = ui.view === "today" || ui.view === "streams";
+  $(".toolbar").hidden = !showTools;
 }
 
-/* ================= rows ================= */
+/* ================= list items ================= */
 
 function itemMeta(item) {
   const bits = [];
@@ -320,10 +404,10 @@ function itemMeta(item) {
   else if (item.due && item.status === "open") bits.push(el("span", {}, `Due ${dayName(item.due.slice(0, 10))}`));
   if (item.waiting) bits.push(el("span", {}, "Waiting"));
   if (item.ongoing) bits.push(el("span", {}, "Ongoing"));
-  if (ui.view === "today" || item.streams.length > 1) {
+  if (ui.view !== "streams" || item.streams.length > 1) {
     for (const sid of item.streams) {
       const s = streamById(sid);
-      if (s) bits.push(el("span", { class: "chip" }, el("i", { style: { background: s.color } }), s.name));
+      if (s) bits.push(smallChip(s.name, s.color));
     }
   }
   if (duration(item.seconds)) bits.push(el("span", { title: "Time logged" }, duration(item.seconds)));
@@ -334,7 +418,7 @@ function itemMeta(item) {
 function row(item, opts = {}) {
   const timing = S.timer.status !== "idle" && S.timer.item_id === item.id;
   const li = el("li", {
-    class: `row${item.status === "done" ? " done" : ""}${item.focus ? " focus" : ""}${ui.openId === item.id ? " selected" : ""}${timing ? " timing" : ""}`,
+    class: `item state${item.status === "done" ? " done" : ""}${ui.openId === item.id ? " selected" : ""}${timing ? " timing" : ""}`,
     "data-id": item.id, "data-rail": rail(item), tabindex: "0",
     draggable: opts.drag && item.status === "open" ? "true" : null,
     onclick: (e) => {
@@ -348,17 +432,17 @@ function row(item, opts = {}) {
       if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); nudge(item, e.key === "ArrowUp" ? -1 : 1, e.currentTarget); }
     },
   },
-  el("span", { class: "rail" }),
+  el("span", { class: "rail-bar" }),
   el("button", {
-    type: "button", class: "check", "aria-label": item.status === "done" ? `Restore ${item.title}` : `Complete ${item.title}`,
+    type: "button", class: "check state", "aria-label": item.status === "done" ? `Restore ${item.title}` : `Complete ${item.title}`,
     onclick: () => item.status === "done"
-      ? act("POST", `api/items/${item.id}/reopen`, undefined, "Restored")
+      ? act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`)
       : act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`),
-  }, icon("check")),
-  el("div", { class: "body" }, el("div", { class: "title" }, item.title), itemMeta(item)),
+  }, icon("radio_button_unchecked", "off"), icon("check_circle_fill", "on")),
+  el("div", { class: "body" }, el("div", { class: "headline" }, item.title), itemMeta(item)),
   item.status === "open" && !opts.noTimer
-    ? iconButton(timing ? "pause" : "play", timing ? "Timer running on this" : "Start a pomodoro on this",
-      () => timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id), "go ghost")
+    ? iconButton(timing ? "pause" : "play_arrow", timing ? "Pause the timer" : "Start a pomodoro on this",
+      () => timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id), "go")
     : el("span"));
   if (opts.drag) dragRow(li, item);
   return li;
@@ -378,14 +462,12 @@ function dragRow(li, item) {
   });
 }
 function nudge(item, dir, li) {
-  const list = li.parentElement;
-  const rows = [...list.querySelectorAll(".row")].filter((r) => !r.classList.contains("done"));
-  const i = rows.indexOf(li);
-  const target = rows[i + dir];
+  const rows = [...li.parentElement.querySelectorAll(".item")].filter((r) => !r.classList.contains("done"));
+  const target = rows[rows.indexOf(li) + dir];
   if (!target) return;
   const body = dir < 0 ? { item_id: item.id, before_id: Number(target.dataset.id) } : { item_id: item.id, after_id: Number(target.dataset.id) };
   act("POST", "api/order", body).then(() => {
-    const again = document.querySelector(`.row[data-id="${item.id}"]`);
+    const again = document.querySelector(`.item[data-id="${item.id}"]`);
     if (again) again.focus();
   });
 }
@@ -394,28 +476,27 @@ function nudge(item, dir, li) {
 
 function render() {
   if (!S) return;
-  const display = ui.view === "display";
-  document.body.classList.toggle("display", display);
-  for (const a of document.querySelectorAll(".tabs a")) a.setAttribute("aria-selected", String(a.dataset.view === ui.view));
+  document.body.classList.toggle("display", ui.view === "display");
+  for (const a of document.querySelectorAll("[data-view]")) {
+    if (a.dataset.view === ui.view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  $("#title").textContent = TITLES[ui.view] || "Stimworld";
   renderSwitch();
   renderTimer();
   renderUndo();
-  renderQuickCtx();
+  renderToolbar();
   const view = $("#view");
-  const keep = view.scrollTop;
   if (ui.view === "settings") {
     if (!settingsBusy()) renderSettings(view);
   } else {
     view.replaceChildren(ui.view === "streams" ? viewStreams() : ui.view === "display" ? viewDisplay() : viewToday());
   }
-  view.scrollTop = keep;
   renderPanel();
 }
 
 function viewToday() {
   const items = visibleItems();
   const open = items.filter((i) => i.status === "open");
-  const showDone = ui.filter === "done";
   const today = open.filter((i) => i.today);
   const carried = today.filter((i) => i.carried);
   const planned = today.filter((i) => !i.carried);
@@ -434,13 +515,12 @@ function viewToday() {
     el("div", { class: "day-head" },
       el("h2", {}, d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })),
       el("span", { class: "sub" }, `${label(S.context.context)}: ${counts.join(", ")}`)));
-  if (showDone) {
+  if (ui.filter === "done") {
     frag.append(section("Completed in the last week", done, "Nothing completed in the last week yet."));
     return frag;
   }
   if (!today.length && !done.length) {
-    frag.append(el("p", { class: "empty" }, "Nothing planned for today. Add a task above with ", el("b", {}, "today"),
-      " at the end, or open Streams and mark something as Focus."));
+    frag.append(el("p", { class: "empty" }, "Nothing planned for today. Add a task above, or open Streams and mark something as Focus."));
   }
   if (focus.length) frag.append(section("Focus", focus));
   if (carried.length) frag.append(section("Carried over", carried));
@@ -451,7 +531,7 @@ function viewToday() {
 }
 
 function section(title, items, empty) {
-  const box = el("div", {}, el("h3", {}, title));
+  const box = el("section", {}, el("h3", { class: "section-title" }, title));
   if (!items.length) box.append(el("p", { class: "empty" }, empty || "Nothing here."));
   else box.append(el("ul", { class: "list" }, items.map((i) => row(i))));
   return box;
@@ -464,10 +544,8 @@ function viewStreams() {
   const frag = el("div");
   for (const g of groups) {
     const streams = S.streams.filter((s) => s.context === g && !s.archived);
-    if (ctx === "both") frag.append(el("h2", { class: `group-name ${g}` }, label(g)));
-    const board = el("div", { class: "board" });
-    for (const s of streams) board.append(streamColumn(s, items));
-    frag.append(board);
+    if (ctx === "both") frag.append(el("h2", { class: `group-name ${g}` }, icon(g), label(g)));
+    frag.append(el("div", { class: "board" }, streams.map((s) => streamColumn(s, items))));
   }
   const loose = items.filter((i) => !i.streams.length);
   if (loose.length) frag.append(section("Without a stream", loose));
@@ -480,24 +558,22 @@ function streamColumn(s, items) {
   const done = mine.filter((i) => i.status === "done");
   const all = ui.showAll[s.id];
   const shown = all ? open : open.slice(0, STREAM_LIMIT);
-  const col = el("section", { class: "stream", style: { "--stream": s.color }, "aria-label": s.name,
+  const col = el("section", { class: "stream", "aria-label": s.name,
     oncontextmenu: (e) => { e.preventDefault(); addInStream(s); } },
   el("header", {},
+    el("span", { class: "dot", style: { background: s.color } }),
     el("h3", {}, s.name),
     el("span", { class: "count" }, open.length ? `${open.length} open` : ""),
-    el("button", { type: "button", class: "ghost", title: `Add a task to ${s.name}`, "aria-label": `Add a task to ${s.name}`,
-      onclick: () => addInStream(s) }, "+")));
+    iconButton("add", `Add a task to ${s.name}`, () => addInStream(s))));
   if (s.todo_entity) {
     const st = (S.todo_status || {})[s.todo_entity];
-    col.append(el("div", { class: `linked${st && !st.ok ? " bad" : ""}` },
+    col.append(el("div", { class: `linked${st && !st.ok ? " bad" : ""}` }, icon("sync"),
       st && !st.ok ? st.error : `Kept in step with ${s.todo_entity}`));
   }
-  const list = el("ul", { class: "list" }, shown.map((i) => row(i, { drag: true })), done.map((i) => row(i)));
-  col.append(list);
-  if (!open.length && !done.length) col.append(el("p", { class: "empty" }, "Nothing open."));
+  if (open.length || done.length) col.append(el("ul", { class: "list" }, shown.map((i) => row(i, { drag: true })), done.map((i) => row(i))));
+  else col.append(el("p", { class: "empty" }, "Nothing open."));
   if (open.length > STREAM_LIMIT) {
-    col.append(el("button", { type: "button", class: "ghost more",
-      onclick: () => { ui.showAll[s.id] = !all; render(); } }, all ? "Show fewer" : `${open.length - STREAM_LIMIT} more`));
+    col.append(button("text", all ? "Show fewer" : `Show ${open.length - STREAM_LIMIT} more`, () => { ui.showAll[s.id] = !all; render(); }));
   }
   return col;
 }
@@ -506,8 +582,12 @@ function addInStream(s) {
   const input = $("#quick-input");
   const tag = `#${s.key}`;
   if (!input.value.includes(tag)) input.value = `${input.value.trim()} ${tag} `.trimStart();
-  input.focus();
+  focusQuick();
   previewQuick();
+}
+function focusQuick() {
+  if (ui.view !== "today" && ui.view !== "streams") location.hash = "#/today";
+  setTimeout(() => { window.scrollTo({ top: 0 }); $("#quick-input").focus(); }, 0);
 }
 
 function viewDisplay() {
@@ -518,7 +598,7 @@ function viewDisplay() {
   const side = el("div", { class: "side" });
   if (t.status === "idle") {
     side.append(el("div", { class: "phase" }, "No timer running"),
-      el("button", { type: "button", class: "primary", onclick: () => startTimer("pomodoro") }, "Start pomodoro"));
+      button("filled", "Start pomodoro", () => startTimer("pomodoro"), { icon: "play_arrow" }));
   } else {
     const item = timerItem();
     side.append(
@@ -526,26 +606,27 @@ function viewDisplay() {
       el("div", { class: "phase" }, t.status === "waiting" ? (t.next === "focus" ? "Break's over" : "Round done") : t.phase_name,
         item ? `: ${item.title}` : ""),
       t.status === "waiting"
-        ? el("button", { type: "button", class: "primary", onclick: () => act("POST", "api/timer/next") }, t.next === "focus" ? "Start focus" : "Start break")
-        : el("button", { type: "button", onclick: () => act("POST", `api/timer/${t.status === "running" ? "pause" : "resume"}`) }, t.status === "running" ? "Pause" : "Resume"));
+        ? button("filled", t.next === "focus" ? "Start focus" : "Start break", () => act("POST", "api/timer/next"))
+        : button("tonal", t.status === "running" ? "Pause" : "Resume", () => act("POST", `api/timer/${t.status === "running" ? "pause" : "resume"}`),
+          { icon: t.status === "running" ? "pause" : "play_arrow" }));
   }
   return el("div", { class: "wall" },
     el("div", {},
       el("div", { class: "now", id: "wall-clock" }, now().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })),
       el("div", { class: "ctx" }, `${label(S.context.context)}, ${today.length} to do today`),
-      today.length ? el("ul", { class: "list" }, today.map((i) => row(i, { noTimer: true })), done.map((i) => row(i, { noTimer: true })))
+      today.length || done.length ? el("ul", { class: "list" }, today.map((i) => row(i, { noTimer: true })), done.map((i) => row(i, { noTimer: true })))
         : el("p", { class: "empty" }, "All clear for today.")),
     side,
-    el("a", { class: "exit", href: "#/today" }, "Leave wall view"));
+    el("a", { class: "btn tonal state exit", href: "#/today" }, icon("close"), "Leave wall view"));
 }
 
-/* ================= panel ================= */
+/* ================= task sheet ================= */
 
 function openPanel(id) {
+  if (ui.openId && ui.openId !== id && dirty(ui.openId) && !confirm("Leave this task without saving your changes?")) return;
+  if (ui.openId && ui.openId !== id) delete ui.drafts[ui.openId];
   ui.openId = id;
   render();
-  const t = document.querySelector("#panel .title-input");
-  if (t && !ui.drafts[id]) t.blur();
 }
 function closePanel() {
   if (ui.openId && dirty(ui.openId) && !confirm("Close without saving your changes?")) return;
@@ -561,13 +642,11 @@ function val(item, field) {
 }
 function setDraft(item, field, value) {
   const d = draft(item.id);
-  const base = item[field];
-  if (JSON.stringify(value ?? "") === JSON.stringify(base ?? "")) delete d[field];
+  if (JSON.stringify(value ?? "") === JSON.stringify(item[field] ?? "")) delete d[field];
   else d[field] = value;
   const save = document.getElementById("save");
   if (save) save.disabled = !dirty(item.id);
 }
-
 function panelEditing() {
   const a = document.activeElement;
   return a && a.closest && a.closest("#panel") && a.matches("input, textarea, select");
@@ -576,110 +655,106 @@ function panelEditing() {
 function renderPanel() {
   const panel = $("#panel");
   const item = ui.openId ? S.items.find((i) => i.id === ui.openId) : null;
+  const scrim = $("#scrim");
   if (!item) {
-    if (ui.openId) { ui.openId = null; }
+    ui.openId = null;
     panel.hidden = true;
-    document.body.classList.remove("panel-open");
+    scrim.hidden = true;
+    document.body.classList.remove("sheet-open");
     return;
   }
   if (panelEditing() && panel.dataset.id === String(item.id)) { panel.dataset.stale = "1"; return; }
+  const scroll = panel.dataset.id === String(item.id) ? panel.scrollTop : 0;
   panel.dataset.id = item.id;
   panel.dataset.stale = "";
   panel.hidden = false;
-  document.body.classList.add("panel-open");
+  scrim.hidden = window.innerWidth >= 840;
+  document.body.classList.add("sheet-open");
   const timing = S.timer.status !== "idle" && S.timer.item_id === item.id;
   const open = item.status === "open";
 
-  const markers = el("div", { class: "line markers" }, MARKERS.map(([m, text]) => el("button", {
-    type: "button", "data-m": m, "aria-pressed": String(!!item[m]), disabled: !open,
+  const head = el("div", { class: "head" }, el("h2", {}, open ? "Task" : "Completed task"),
+    item.link ? el("a", { href: item.link, target: "_blank", rel: "noopener", class: "icon-btn state", title: "Open link", "aria-label": "Open link" }, icon("link")) : null,
+    iconButton("close", "Close (Esc)", closePanel));
+  const acts = el("div", { class: "acts" },
+    open ? button("filled", "Complete", () => act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`), { icon: "check" })
+      : button("filled", "Restore", () => act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`), { icon: "undo" }),
+    open && !timing ? button("tonal", "Pomodoro", () => startTimer("pomodoro", item.id), { icon: "play_arrow" }) : null,
+    open && !timing ? button("outlined", "Timer", () => startTimer("timer", item.id), { icon: "timer" }) : null,
+    timing ? button("tonal", "Stop timer", () => act("POST", "api/timer/stop", undefined, "Timer stopped"), { icon: "stop" }) : null);
+  const markers = el("div", { class: "chips markers" }, MARKERS.map(([m, text, ic]) => chip(text, {
+    marker: m, pressed: !!item[m], disabled: !open, icon: ic,
     onclick: () => act("POST", `api/items/${item.id}/markers`, { [m]: !item[m] }),
-  }, text)));
-
-  const actions = el("div", { class: "actions" },
-    el("div", { class: "line" },
-      open
-        ? el("button", { type: "button", class: "primary", onclick: () => act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`) }, "Complete")
-        : el("button", { type: "button", onclick: () => act("POST", `api/items/${item.id}/reopen`, undefined, "Restored") }, "Restore"),
-      open && !timing ? el("button", { type: "button", onclick: () => startTimer("pomodoro", item.id) }, "Pomodoro") : null,
-      open && !timing ? el("button", { type: "button", onclick: () => startTimer("timer", item.id) }, "Timer") : null,
-      timing ? el("button", { type: "button", onclick: () => act("POST", "api/timer/stop", undefined, "Timer stopped") }, "Stop timer") : null,
-      el("span", { class: "spacer" }),
-      item.link ? el("a", { href: item.link, target: "_blank", rel: "noopener", class: "icon-btn", title: "Open link" }, icon("link")) : null,
-      iconButton("close", "Close (Esc)", closePanel, "close-x ghost")),
-    markers);
+  })));
 
   const form = el("form", {
     onsubmit: (e) => { e.preventDefault(); savePanel(item); },
     onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); savePanel(item); } },
   });
-  const title = el("input", { class: "title-input", value: val(item, "title"), "aria-label": "Title", maxlength: "300",
-    oninput: (e) => setDraft(item, "title", e.target.value) });
-  form.append(title);
-  form.append(el("label", { class: "field" }, el("span", {}, "Notes"),
-    el("textarea", { rows: "4", oninput: (e) => setDraft(item, "description", e.target.value) }, val(item, "description") || "")));
+  form.append(outlined("Title", el("input", { value: val(item, "title"), maxlength: "300",
+    oninput: (e) => setDraft(item, "title", e.target.value) }), "big"));
+  const notes = el("textarea", { rows: "4", oninput: (e) => setDraft(item, "description", e.target.value) });
+  notes.value = val(item, "description") || "";
+  form.append(outlined("Notes", notes));
 
-  // streams: toggle any number; the starred one sets the colour
+  // streams: toggle any number; tap a chosen one again to make it the main one
   const chosen = val(item, "streams");
   const primary = val(item, "primary_stream_id");
-  const pick = el("div", { class: "pick-streams" });
+  const pick = el("div", { class: "group" }, el("span", { class: "label" }, "Streams"));
   for (const ctx of ["home", "work"]) {
-    const chips = el("div", { class: "chips" });
-    for (const s of S.streams.filter((x) => x.context === ctx && !x.archived)) {
-      const on = chosen.includes(s.id);
-      chips.append(el("button", {
-        type: "button", "aria-pressed": String(on), title: on && primary !== s.id ? "Click again to make it the main stream" : "",
-        onclick: () => {
-          let next = [...val(item, "streams")];
-          let prim = val(item, "primary_stream_id");
-          if (!on) { next.push(s.id); if (!next.includes(prim)) prim = s.id; }
-          else if (prim !== s.id) { prim = s.id; }
-          else if (next.length > 1) { next = next.filter((x) => x !== s.id); prim = next[0]; }
-          setDraft(item, "streams", next);
-          setDraft(item, "primary_stream_id", prim);
-          renderPanelForce();
-        },
-      }, el("i", { style: { background: s.color } }), s.name, on && primary === s.id && chosen.length > 1 ? el("span", { class: "star", title: "Main stream" }, "★") : null));
-    }
-    pick.append(el("div", { class: "ctx" }, label(ctx)), chips);
+    pick.append(el("div", { class: "sub" }, label(ctx)), el("div", { class: "chips" },
+      S.streams.filter((x) => x.context === ctx && !x.archived).map((s) => {
+        const on = chosen.includes(s.id);
+        return chip(s.name, {
+          pressed: on, dot: s.color,
+          title: on && primary !== s.id ? "Tap again to make this the main stream" : on ? "Main stream. Tap again to remove." : "",
+          trail: on && primary === s.id && chosen.length > 1 ? icon("star", "star") : null,
+          onclick: () => {
+            let next = [...val(item, "streams")];
+            let prim = val(item, "primary_stream_id");
+            if (!on) { next.push(s.id); if (!next.includes(prim)) prim = s.id; }
+            else if (prim !== s.id) prim = s.id;
+            else if (next.length > 1) { next = next.filter((x) => x !== s.id); prim = next[0]; }
+            setDraft(item, "streams", next);
+            setDraft(item, "primary_stream_id", prim);
+            renderPanelForce();
+          },
+        });
+      })));
   }
-  form.append(el("div", { class: "field" }, el("span", {}, "Streams"), pick));
+  form.append(pick);
 
-  const imp = el("div", { class: "seg", role: "group", "aria-label": "Importance" }, IMPORTANCE.map(([v, t]) => el("button", {
-    type: "button", "aria-pressed": String(val(item, "importance") === v),
-    onclick: () => { setDraft(item, "importance", v); renderPanelForce(); },
-  }, t)));
-  form.append(el("div", { class: "field" }, el("span", {}, "Importance"), imp));
+  form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Importance"),
+    seg(IMPORTANCE, val(item, "importance"), (v) => { setDraft(item, "importance", v); renderPanelForce(); })));
 
   const planned = val(item, "planned_day") || "";
-  const dayInput = el("input", { type: "date", value: planned, onchange: (e) => setDraft(item, "planned_day", e.target.value || null) });
-  const quickDay = (text, iso) => el("button", { type: "button", onclick: () => { setDraft(item, "planned_day", iso); renderPanelForce(); } }, text);
-  form.append(el("div", { class: "field" }, el("span", {}, "Planned for"),
-    el("div", { class: "inline" }, dayInput, quickDay("Today", todayIso()), quickDay("Tomorrow", addDays(todayIso(), 1)),
-      planned ? quickDay("Clear", null) : null)));
+  const dayChip = (text, iso) => chip(text, { pressed: planned === (iso || ""), onclick: () => { setDraft(item, "planned_day", iso); renderPanelForce(); } });
+  form.append(el("div", { class: "group" },
+    outlined("Planned for", el("input", { type: "date", value: planned, onchange: (e) => setDraft(item, "planned_day", e.target.value || null) })),
+    el("div", { class: "chips" }, dayChip("Today", todayIso()), dayChip("Tomorrow", addDays(todayIso(), 1)), planned ? chip("Clear", { onclick: () => { setDraft(item, "planned_day", null); renderPanelForce(); } }) : null)));
 
   const remind = val(item, "remind_at");
-  form.append(el("label", { class: "field" }, el("span", {}, "Remind me on my phone at"),
-    el("input", { type: "datetime-local", value: remind ? remind.slice(0, 16) : "",
-      onchange: (e) => setDraft(item, "remind_at", e.target.value || null) })));
-  form.append(el("label", { class: "field" }, el("span", {}, "Link"),
-    el("input", { type: "url", value: val(item, "link") || "", placeholder: "https://",
-      oninput: (e) => setDraft(item, "link", e.target.value || null) })));
+  form.append(outlined("Remind me on my phone at", el("input", { type: "datetime-local", value: remind ? remind.slice(0, 16) : "",
+    onchange: (e) => setDraft(item, "remind_at", e.target.value || null) })));
+  form.append(outlined("Link", el("input", { type: "url", value: val(item, "link") || "", placeholder: "https://",
+    oninput: (e) => setDraft(item, "link", e.target.value || null) })));
 
   form.append(el("div", { class: "save-line" },
-    el("button", { type: "submit", class: "primary", id: "save", disabled: !dirty(item.id) }, "Save"),
+    button("filled", "Save", null, { submit: true, id: "save", disabled: !dirty(item.id) }),
     el("small", {}, "Ctrl+Enter saves")));
 
   const facts = el("div", { class: "facts" });
-  if (duration(item.seconds)) facts.append(el("div", {}, `Time logged: ${duration(item.seconds)}${item.seconds_today ? `, ${duration(item.seconds_today)} today` : ""}`));
+  if (duration(item.seconds)) facts.append(el("div", {}, `Time logged: ${duration(item.seconds)}${duration(item.seconds_today) ? `, ${duration(item.seconds_today)} today` : ""}`));
   if (item.source === "ha_todo") facts.append(el("div", {}, `On the Home Assistant list ${item.todo_entity}${item.syncing ? ", sending changes" : ""}`));
   facts.append(el("div", {}, `Added ${new Date(item.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`));
   if (item.completed_at) facts.append(el("div", {}, `Completed ${new Date(item.completed_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}${item.completed_by === "source" ? " in Home Assistant" : ""}`));
   form.append(facts);
   form.append(el("div", { class: "foot" },
-    open ? el("button", { type: "button", onclick: () => act("POST", `api/items/${item.id}/archive`, undefined, "Archived. Undo is at the top.") }, "Archive") : el("span"),
-    el("button", { type: "button", class: "danger", onclick: () => act("POST", `api/items/${item.id}/delete`, undefined, "Deleted. Undo is at the top.").then(() => { delete ui.drafts[item.id]; ui.openId = null; render(); }) }, "Delete")));
+    open ? button("text", "Archive", () => act("POST", `api/items/${item.id}/archive`, undefined, `Archived ${item.title}`), { icon: "archive" }) : el("span"),
+    button("text", "Delete", () => act("POST", `api/items/${item.id}/delete`, undefined, `Deleted ${item.title}`).then(() => { delete ui.drafts[item.id]; ui.openId = null; render(); }), { icon: "delete", cls: "danger" })));
 
-  panel.replaceChildren(actions, form);
+  panel.replaceChildren(head, acts, markers, form);
+  panel.scrollTop = scroll;
 }
 function renderPanelForce() {
   const a = document.activeElement;
@@ -699,7 +774,7 @@ async function savePanel(item) {
     await act("PATCH", `api/items/${item.id}`, body, "Saved");
     delete ui.drafts[item.id];
     renderPanelForce();
-  } catch { /* the toast says why; the draft is kept */ }
+  } catch { /* the snackbar says why; the draft is kept */ }
 }
 
 document.addEventListener("focusout", () => {
@@ -727,12 +802,12 @@ function previewQuick() {
       const keys = p.streams.length ? p.streams : [S.settings.default_stream[quickContext()]];
       for (const key of keys) {
         const s = S.streams.find((x) => x.key === key);
-        if (s) bits.push(el("span", { class: "chip" }, el("i", { style: { background: s.color } }), s.name));
+        if (s) bits.push(smallChip(s.name, s.color));
       }
-      if (p.importance && p.importance !== "normal") bits.push(el("span", { class: "chip" }, p.importance === "critical" ? "Critical" : p.importance === "high" ? "High" : "Low"));
-      if (p.planned_day) bits.push(el("span", { class: "chip" }, dayName(p.planned_day)));
+      if (p.importance && p.importance !== "normal") bits.push(smallChip(p.importance === "critical" ? "Critical" : p.importance === "high" ? "High" : "Low"));
+      if (p.planned_day) bits.push(smallChip(dayName(p.planned_day)));
       box.replaceChildren(...bits);
-    } catch { /* preview is a nicety */ }
+    } catch { /* the preview is a nicety */ }
   }, 150);
 }
 
@@ -747,7 +822,7 @@ async function submitQuick(e) {
     input.value = "";
     $("#quick-preview").replaceChildren();
     toast(`Added ${data.item.title}`);
-  } catch { /* toast already shown */ }
+  } catch { /* the snackbar says why */ }
 }
 
 /* ================= settings ================= */
@@ -755,21 +830,10 @@ async function submitQuick(e) {
 let haOptions = null;
 function settingsBusy() {
   const a = document.activeElement;
-  return a && a.closest && a.closest(".settings") && a.matches("input, select, textarea");
+  return a && a.closest && a.closest(".settings") && a.matches("input:not([type=checkbox]), select, textarea");
 }
 async function saveSettings(changes, message = "Saved") {
   await act("PATCH", "api/settings", changes, message);
-}
-function options(list, current, blank) {
-  const opts = [blank ? el("option", { value: "" }, blank) : null];
-  const seen = new Set();
-  for (const o of list) {
-    const v = typeof o === "string" ? o : o.entity_id;
-    seen.add(v);
-    opts.push(el("option", { value: v, selected: v === current }, typeof o === "string" ? o : `${o.name} (${o.entity_id})`));
-  }
-  if (current && !seen.has(current)) opts.push(el("option", { value: current, selected: true }, current));
-  return opts;
 }
 
 function renderSettings(view) {
@@ -777,107 +841,102 @@ function renderSettings(view) {
   const o = haOptions || { todo: [], notify: [], person: [], calendar: [], zones: [] };
   if (!haOptions) api("GET", "api/ha/options").then((x) => { haOptions = x; if (ui.view === "settings") render(); }).catch(() => { haOptions = { todo: [], notify: [], person: [], calendar: [], zones: [] }; });
 
-  const days = el("div", { class: "days" }, DAYS.map((d, i) => el("label", {},
-    el("input", { type: "checkbox", checked: st.working_days.includes(i),
-      onchange: (e) => {
-        const set = new Set(st.working_days);
-        if (e.target.checked) set.add(i); else set.delete(i);
-        saveSettings({ working_days: [...set] });
-      } }), d)));
+  const looks = el("section", { class: "card" },
+    el("h2", {}, "Appearance"),
+    el("p", {}, "Match Home Assistant follows its light or dark theme (or your device's, outside Home Assistant). Saved for this browser."),
+    seg([["auto", "Match Home Assistant"], ["light", "Light"], ["dark", "Dark"]], ui.theme, setTheme));
 
-  const ctx = el("section", {},
+  const days = el("div", { class: "chips" }, DAYS.map((d, i) => chip(d, {
+    pressed: st.working_days.includes(i),
+    onclick: () => {
+      const set = new Set(st.working_days);
+      if (set.has(i)) set.delete(i); else set.add(i);
+      saveSettings({ working_days: [...set] });
+    },
+  })));
+  const ctx = el("section", { class: "card" },
     el("h2", {}, "Home and Work"),
     el("p", {}, `Auto shows Work at your work zone, the working-from-home choice when you're home during working hours, and Home the rest of the time. Right now: ${S.context.auto_reason.toLowerCase()}.`),
-    el("div", { class: "field" }, el("span", {}, "Working days"), days),
+    el("div", { class: "group" }, el("span", { class: "label" }, "Working days"), days),
     el("div", { class: "grid2" },
-      el("label", { class: "field" }, el("span", {}, "Work starts"),
-        el("input", { type: "time", value: st.work_start, onchange: (e) => saveSettings({ work_start: e.target.value }) })),
-      el("label", { class: "field" }, el("span", {}, "Work ends"),
-        el("input", { type: "time", value: st.work_end, onchange: (e) => saveSettings({ work_end: e.target.value }) })),
-      el("label", { class: "field" }, el("span", {}, "Working from home shows"),
-        el("select", { onchange: (e) => saveSettings({ wfh_context: e.target.value }) },
-          ["both", "work", "home"].map((c) => el("option", { value: c, selected: st.wfh_context === c }, label(c))))),
-      el("label", { class: "field" }, el("span", {}, "Where you are comes from"),
-        el("select", { onchange: (e) => saveSettings({ presence_entity: e.target.value }) }, options(o.person, st.presence_entity, "Nobody (time only)"))),
-      el("label", { class: "field" }, el("span", {}, "Your work zone"),
-        el("select", { onchange: (e) => saveSettings({ work_zone_name: e.target.value }) }, options(o.zones, st.work_zone_name))),
-      el("label", { class: "field" }, el("span", {}, "Public holidays calendar"),
-        el("select", { onchange: (e) => saveSettings({ holiday_calendar: e.target.value }) }, options(o.calendar, st.holiday_calendar, "None")))));
+      outlined("Work starts", el("input", { type: "time", value: st.work_start, onchange: (e) => saveSettings({ work_start: e.target.value }) })),
+      outlined("Work ends", el("input", { type: "time", value: st.work_end, onchange: (e) => saveSettings({ work_end: e.target.value }) })),
+      outlined("Working from home shows", select([["both", "Both"], ["work", "Work"], ["home", "Home"]], st.wfh_context, (v) => saveSettings({ wfh_context: v }))),
+      outlined("Where you are comes from", select(o.person, st.presence_entity, (v) => saveSettings({ presence_entity: v }), "Nobody (time only)")),
+      outlined("Your work zone", select(o.zones, st.work_zone_name, (v) => saveSettings({ work_zone_name: v }))),
+      outlined("Public holidays calendar", select(o.calendar, st.holiday_calendar, (v) => saveSettings({ holiday_calendar: v }), "None"))));
 
   const p = st.pomodoro;
-  const num = (key, text, max) => el("label", { class: "field" }, el("span", {}, text),
-    el("input", { type: "number", min: "1", max: String(max), value: p[key],
-      onchange: (e) => saveSettings({ pomodoro: { [key]: Number(e.target.value) } }) }));
-  const pomo = el("section", {},
+  const num = (key, text, max) => outlined(text, el("input", { type: "number", min: "1", max: String(max), value: p[key],
+    onchange: (e) => saveSettings({ pomodoro: { [key]: Number(e.target.value) } }) }));
+  const pomo = el("section", { class: "card" },
     el("h2", {}, "Pomodoro"),
     el("div", { class: "grid2" }, num("focus", "Focus (minutes)", 240), num("short_break", "Short break (minutes)", 240),
       num("long_break", "Long break (minutes)", 240), num("rounds", "Rounds before a long break", 12)),
-    el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: p.auto_start_breaks,
-      onchange: (e) => saveSettings({ pomodoro: { auto_start_breaks: e.target.checked } }) }), "Start breaks by themselves"),
-    el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: p.auto_start_focus,
-      onchange: (e) => saveSettings({ pomodoro: { auto_start_focus: e.target.checked } }) }), "Start the next focus round by itself"));
+    el("div", {},
+      switchRow("Start breaks by themselves", p.auto_start_breaks, (v) => saveSettings({ pomodoro: { auto_start_breaks: v } })),
+      switchRow("Start the next focus round by itself", p.auto_start_focus, (v) => saveSettings({ pomodoro: { auto_start_focus: v } }))));
 
-  const targets = el("div", { class: "days" }, o.notify.length ? o.notify.map((n) => el("label", {},
-    el("input", { type: "checkbox", checked: st.notify_targets.includes(n),
-      onchange: (e) => {
-        const set = new Set(st.notify_targets);
-        if (e.target.checked) set.add(n); else set.delete(n);
-        saveSettings({ notify_targets: [...set] });
-      } }), n.replace("notify.mobile_app_", "").replace("notify.", ""))) : el("span", { class: "empty" }, "Looking for your phones…"));
-  const notes = el("section", {},
+  const targets = o.notify.length ? el("div", { class: "chips" }, o.notify.map((n) => chip(n.replace("notify.mobile_app_", "").replace("notify.", ""), {
+    pressed: st.notify_targets.includes(n), icon: "notifications",
+    onclick: () => {
+      const set = new Set(st.notify_targets);
+      if (set.has(n)) set.delete(n); else set.add(n);
+      saveSettings({ notify_targets: [...set] });
+    },
+  }))) : el("p", { class: "empty" }, haOptions ? "No phones found. Install the Home Assistant Companion app and sign in." : "Looking for your phones…");
+  const notes = el("section", { class: "card" },
     el("h2", {}, "Phone notifications"),
     el("p", {}, "Sent through the Home Assistant Companion app, with buttons to start the next round, skip, or tick a reminder off."),
-    el("div", { class: "field" }, el("span", {}, "Send to"), targets),
-    el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: st.notify_pomodoro,
-      onchange: (e) => saveSettings({ notify_pomodoro: e.target.checked }) }), "When a focus round or break ends"),
-    el("label", { class: "toggle" }, el("input", { type: "checkbox", checked: st.notify_reminders,
-      onchange: (e) => saveSettings({ notify_reminders: e.target.checked }) }), "Task reminders"),
-    st.notify_targets.length ? el("button", { type: "button", onclick: () => act("POST", "api/notify-test", undefined, "Sent a test notification") }, "Send a test") : null);
+    el("div", { class: "group" }, el("span", { class: "label" }, "Send to"), targets),
+    el("div", {},
+      switchRow("When a focus round or break ends", st.notify_pomodoro, (v) => saveSettings({ notify_pomodoro: v })),
+      switchRow("Task reminders", st.notify_reminders, (v) => saveSettings({ notify_reminders: v }))),
+    st.notify_targets.length ? el("div", {}, button("outlined", "Send a test", () => act("POST", "api/notify-test", undefined, "Sent a test notification"), { icon: "notifications" })) : null);
 
-  const streams = el("section", {}, el("h2", {}, "Streams"),
+  const streams = el("section", { class: "card" }, el("h2", {}, "Streams"),
     el("p", {}, "Streams group your tasks. Each belongs to Home or Work, and a task can sit in several. Link a stream to a Home Assistant to-do list to keep the two in step."));
   for (const g of ["home", "work"]) {
     streams.append(el("h3", {}, label(g)));
     const mine = S.streams.filter((s) => s.context === g);
-    mine.forEach((s, idx) => {
-      const live = mine.filter((x) => !x.archived);
+    const live = mine.filter((x) => !x.archived);
+    for (const s of mine) {
       const pos = live.indexOf(s);
       streams.append(el("div", { class: `stream-edit${s.archived ? " archived" : ""}` },
-        el("input", { type: "color", value: s.color, "aria-label": `${s.name} colour`, onchange: (e) => act("PATCH", `api/streams/${s.id}`, { color: e.target.value }) }),
-        el("input", { value: s.name, "aria-label": "Name", onchange: (e) => act("PATCH", `api/streams/${s.id}`, { name: e.target.value }, "Renamed") }),
-        el("select", { "aria-label": "Home or Work", onchange: (e) => act("PATCH", `api/streams/${s.id}`, { context: e.target.value }) },
-          ["home", "work"].map((c) => el("option", { value: c, selected: s.context === c }, label(c)))),
-        el("select", { "aria-label": "To-do list", onchange: (e) => act("PATCH", `api/streams/${s.id}`, { todo_entity: e.target.value || null }, e.target.value ? "Linked. Syncing now." : "Unlinked") },
-          options(o.todo, s.todo_entity, "No to-do list")),
+        el("input", { type: "color", class: "swatch", value: s.color, "aria-label": `${s.name} colour`, onchange: (e) => act("PATCH", `api/streams/${s.id}`, { color: e.target.value }) }),
+        outlined("Name", el("input", { value: s.name, onchange: (e) => act("PATCH", `api/streams/${s.id}`, { name: e.target.value }, "Renamed") }), "dense"),
+        outlined("Side", select([["home", "Home"], ["work", "Work"]], s.context, (v) => act("PATCH", `api/streams/${s.id}`, { context: v })), "dense"),
+        outlined("To-do list", select(o.todo, s.todo_entity, (v) => act("PATCH", `api/streams/${s.id}`, { todo_entity: v || null }, v ? "Linked. Syncing now." : "Unlinked"), "None"), "dense"),
         el("div", { class: "moves" },
-          s.archived ? el("button", { type: "button", onclick: () => act("PATCH", `api/streams/${s.id}`, { archived: false }) }, "Restore") : [
-            el("button", { type: "button", title: "Move up", "aria-label": `Move ${s.name} up`, disabled: pos <= 0, onclick: () => moveStream(live, pos, -1) }, "↑"),
-            el("button", { type: "button", title: "Move down", "aria-label": `Move ${s.name} down`, disabled: pos >= live.length - 1, onclick: () => moveStream(live, pos, 1) }, "↓"),
-            el("button", { type: "button", onclick: () => act("PATCH", `api/streams/${s.id}`, { archived: true }, `Archived ${s.name}`) }, "Archive")])));
-      void idx;
-    });
+          s.archived ? button("text", "Restore", () => act("PATCH", `api/streams/${s.id}`, { archived: false })) : [
+            iconButton("arrow_upward", `Move ${s.name} up`, () => moveStream(live, pos, -1)),
+            iconButton("arrow_downward", `Move ${s.name} down`, () => moveStream(live, pos, 1)),
+            iconButton("archive", `Archive ${s.name}`, () => act("PATCH", `api/streams/${s.id}`, { archived: true }, `Archived ${s.name}`))])));
+      const moves = streams.lastChild.querySelectorAll(".moves .icon-btn");
+      if (moves.length) { moves[0].disabled = pos <= 0; moves[1].disabled = pos >= live.length - 1; }
+    }
   }
-  const newName = el("input", { placeholder: "New stream name", "aria-label": "New stream name" });
-  const newCtx = el("select", { "aria-label": "Home or Work" }, ["home", "work"].map((c) => el("option", { value: c }, label(c))));
-  streams.append(el("form", { class: "inline", style: { marginTop: "12px" }, onsubmit: (e) => {
+  const newName = el("input", { placeholder: " " });
+  let newCtx = "home";
+  const ctxPick = select([["home", "Home"], ["work", "Work"]], "home", (v) => { newCtx = v; });
+  streams.append(el("form", { class: "inline", onsubmit: (e) => {
     e.preventDefault();
-    act("POST", "api/streams", { name: newName.value, context: newCtx.value }, `Added ${newName.value}`).then(() => { newName.value = ""; });
-  } }, newName, newCtx, el("button", { type: "submit" }, "Add stream")));
-  streams.append(el("div", { class: "grid2", style: { marginTop: "14px" } },
-    ...["home", "work"].map((c) => el("label", { class: "field" }, el("span", {}, `New ${label(c)} tasks go to`),
-      el("select", { onchange: (e) => saveSettings({ default_stream: { [c]: e.target.value } }) },
-        S.streams.filter((s) => s.context === c && !s.archived).map((s) => el("option", { value: s.key, selected: S.settings.default_stream[c] === s.key }, s.name)))))));
+    act("POST", "api/streams", { name: newName.value, context: newCtx }, `Added ${newName.value}`).then(() => { newName.value = ""; });
+  } }, outlined("New stream", newName, "dense"), outlined("Side", ctxPick, "dense"), button("tonal", "Add stream", null, { submit: true, icon: "add" })));
+  streams.append(el("div", { class: "grid2" },
+    ...["home", "work"].map((c) => outlined(`New ${label(c)} tasks go to`,
+      select(S.streams.filter((s) => s.context === c && !s.archived).map((s) => [s.key, s.name]), S.settings.default_stream[c],
+        (v) => saveSettings({ default_stream: { [c]: v } }))))));
 
-  const more = el("section", {}, el("h2", {}, "More"),
+  const more = el("section", { class: "card" }, el("h2", {}, "More"),
     el("div", { class: "inline" },
-      el("a", { href: "#/display" }, "Open the wall view"),
-      el("button", { type: "button", onclick: () => act("POST", "api/sync", undefined, "Synced with Home Assistant") }, "Sync to-do lists now"),
-      el("button", { type: "button", onclick: showArchive }, "Archived tasks"),
-      el("button", { type: "button", onclick: showActivity }, "Recent activity")),
+      button("tonal", "Sync to-do lists now", () => act("POST", "api/sync", undefined, "Synced with Home Assistant"), { icon: "sync" }),
+      button("outlined", "Archived tasks", showArchive, { icon: "archive" }),
+      button("outlined", "Recent activity", showActivity, { icon: "history" })),
     el("div", { id: "more-list" }),
-    el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch, P pomodoro, Esc close.`));
+    el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A auto), P pomodoro, D dark or light, Ctrl+Z undo, Esc close.`));
 
-  view.replaceChildren(el("div", { class: "settings" }, ctx, pomo, notes, streams, more));
+  view.replaceChildren(el("div", { class: "settings" }, looks, ctx, pomo, notes, streams, more));
 }
 
 function moveStream(live, pos, dir) {
@@ -888,11 +947,10 @@ function moveStream(live, pos, dir) {
 
 async function showArchive() {
   const list = await api("GET", "api/archive");
-  const box = $("#more-list");
-  box.replaceChildren(el("h3", {}, "Archived tasks"),
-    list.length ? el("ul", { class: "list" }, list.map((i) => el("li", { class: "row", "data-rail": "" },
-      el("span", { class: "rail" }), el("span"), el("div", { class: "body" }, el("div", { class: "title" }, i.title)),
-      el("button", { type: "button", onclick: () => act("POST", `api/items/${i.id}/reopen`, undefined, "Restored").then(showArchive) }, "Restore"))))
+  $("#more-list").replaceChildren(el("h3", {}, "Archived tasks"),
+    list.length ? el("ul", { class: "list" }, list.map((i) => el("li", { class: "item" },
+      el("span", { class: "rail-bar" }), el("span"), el("div", { class: "body" }, el("div", { class: "headline" }, i.title)),
+      button("text", "Restore", () => act("POST", `api/items/${i.id}/reopen`, undefined, `Restored ${i.title}`).then(showArchive)))))
       : el("p", { class: "empty" }, "Nothing archived."));
 }
 
@@ -914,7 +972,8 @@ async function showActivity() {
 
 function route() {
   const v = (location.hash.replace(/^#\/?/, "") || "today").split("/")[0];
-  ui.view = ["today", "streams", "settings", "display"].includes(v) ? v : "today";
+  ui.view = TITLES[v] ? v : "today";
+  window.scrollTo({ top: 0 });
   render();
 }
 
@@ -927,48 +986,35 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key === "z" && !typing && S && S.undo) { e.preventDefault(); act("POST", "api/undo"); return; }
-  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || !S) return;
   const go = { 1: "#/today", 2: "#/streams", 3: "#/settings" }[e.key];
   if (go) { location.hash = go; return; }
   const ctx = { h: "home", w: "work", b: "both", a: "auto" }[e.key.toLowerCase()];
   if (ctx) { act("POST", "api/context", { context: ctx }); return; }
-  if (e.key === "n") { e.preventDefault(); $("#quick-input").focus(); return; }
+  if (e.key === "n") { e.preventDefault(); focusQuick(); return; }
   if (e.key === "/") { e.preventDefault(); $("#search").focus(); return; }
-  if (e.key === "p" && S) {
-    act("POST", "api/timer/toggle");
-  }
+  if (e.key === "p") { act("POST", "api/timer/toggle"); return; }
+  if (e.key === "d") setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 });
 
-/* Dark or light: follow Home Assistant's own theme when we're inside it, otherwise the system. */
-function applyTheme() {
-  let dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  try {
-    if (window.parent !== window) {
-      const bg = window.parent.getComputedStyle(window.parent.document.documentElement).getPropertyValue("--primary-background-color").trim();
-      if (bg) {
-        const probe = el("span", { style: { color: bg, display: "none" } });
-        document.body.append(probe);
-        const [r, g, b] = (getComputedStyle(probe).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
-        probe.remove();
-        dark = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.45;
-      }
-    }
-  } catch { /* not inside Home Assistant */ }
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-}
-
 function start() {
+  for (const node of document.querySelectorAll("[data-icon]")) node.prepend(icon(node.dataset.icon));
+  for (const b of document.querySelectorAll("[data-add]")) { b.append(icon("add")); b.addEventListener("click", focusQuick); }
+  for (const b of document.querySelectorAll(".icon-btn, .rail a, .navbar a")) b.classList.add("state");
   applyTheme();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) applyTheme(); });
+  setInterval(() => { if (ui.theme === "auto") applyTheme(); }, 10000);  // follows Home Assistant switching themes
+  $("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
   $("#quick").addEventListener("submit", submitQuick);
   $("#quick-input").addEventListener("input", previewQuick);
   $("#search").addEventListener("input", (e) => { ui.search = e.target.value; render(); });
-  $("#filter").addEventListener("change", (e) => { ui.filter = e.target.value; render(); });
   $("#undo").addEventListener("click", () => act("POST", "api/undo"));
+  $("#scrim").addEventListener("click", closePanel);
+  window.addEventListener("scroll", () => $(".appbar").classList.toggle("scrolled", window.scrollY > 4), { passive: true });
   window.addEventListener("hashchange", route);
   window.addEventListener("beforeunload", (e) => { if (ui.openId && dirty(ui.openId)) e.preventDefault(); });
-  window.addEventListener("resize", () => S && renderSwitch());
+  window.addEventListener("resize", () => { if (ui.openId) $("#scrim").hidden = window.innerWidth >= 840; });
   setInterval(tickClock, 1000);
   setInterval(() => { if (S && S.undo && new Date(S.undo.expires_at) <= now()) { S.undo = null; renderUndo(); } }, 5000);
   refresh().then(route);

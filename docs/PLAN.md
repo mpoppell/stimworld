@@ -13,6 +13,7 @@ Stimworld adapts the "Personal work hub with a game mode" design brief (Eden) in
 | Time | A per-task timer and a pomodoro (25 / 5 / 20 after 4 rounds). No sessions, cost centres or timesheet for now. |
 | Game mode and rewards | Plain view first. Game view later, once the plain view is in daily use. |
 | Name | Stimworld. |
+| Design | Material Design 3, light and dark. A generated colour scheme per side (Home, Work, Both) and a near-grey one for breaks. Follows Home Assistant's theme unless set by hand. |
 
 ## Where Stimworld departs from the brief
 

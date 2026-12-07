@@ -50,6 +50,8 @@ cd integration_tests && python -m pytest -q
 | Pomodoro and timer | `stimworld/app/timer.py` |
 | To-do list sync | `stimworld/app/todo_sync.py` |
 | Background loop, notifications, Home Assistant events | `stimworld/app/engine.py` |
-| Screens | `stimworld/app/static/app.js`, `app.css` |
+| Screens | `stimworld/app/static/app.js`, `app.css` (Material Design 3 tokens and components) |
+| Colour schemes (generated: edit the seeds, then `cd scripts/theme && npm install && npm run build`) | `scripts/theme/make-theme.mjs` → `stimworld/app/static/theme.css` |
+| Icons (Material Symbols, only the ones used) | `stimworld/app/static/icons.js` |
 | Database tables (add migrations at the end, never edit one that has run) | `stimworld/app/db.py` |
 | Entities and actions in Home Assistant | `stimworld/integration/stimworld/` |

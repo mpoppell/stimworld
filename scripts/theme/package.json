@@ -1,0 +1,13 @@
+{
+  "name": "stimworld-theme",
+  "private": true,
+  "type": "module",
+  "description": "Generates Stimworld's Material Design 3 colour schemes",
+  "scripts": {
+    "build": "esbuild make-theme.mjs --bundle --platform=node --format=esm --outfile=.build/make-theme.mjs && node .build/make-theme.mjs"
+  },
+  "dependencies": {
+    "@material/material-color-utilities": "^0.4.0",
+    "esbuild": "^0.25.0"
+  }
+}

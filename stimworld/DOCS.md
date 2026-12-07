@@ -11,6 +11,10 @@ Home and work tasks in one place, with a Home / Work / Both switch, a pomodoro t
    - tick your phone under **Phone notifications** and press **Send a test**
    - check which streams are linked to which to-do lists.
 
+## Light and dark
+
+Stimworld follows Home Assistant's light or dark theme. To choose one yourself, use the sun or moon button at the top right, press D, or go to **Settings → Appearance**. The choice is saved for each browser, so your phone and your desktop can differ.
+
 ## Home, Work and Both
 
 The switch at the top decides what every view shows. A task belongs to Home or Work through its streams; a task in a Home stream and a Work stream shows on both sides.
@@ -40,7 +44,7 @@ Right-click a stream, or press its **+**, to start a task in that stream.
 
 ## Working with tasks
 
-Click a task to open its panel. Ctrl or Cmd + click opens its link instead.
+Click a task to open its sheet. Ctrl or Cmd + click opens its link instead.
 
 - **Focus** marks it as one of today's chosen tasks (and plans it for today). Focus clears itself overnight.
 - **In progress**, **Waiting**, **Watching** and **Ongoing** stay until you turn them off. The coloured edge of each row shows the most important one.
@@ -51,7 +55,7 @@ Click a task to open its panel. Ctrl or Cmd + click opens its link instead.
 
 ## Pomodoro and timer
 
-**Start pomodoro** in the top bar, or the ▶ on any task, starts 25 minutes of focus. When it ends, the break starts by itself and your phone is told. When the break ends, the next round waits for you: press **Start focus** on the phone or in the app. Every 4th break is a long one. All the lengths are in Settings.
+**Pomodoro** in the top bar, or the ▶ on any task, starts 25 minutes of focus. When it ends, the break starts by itself and your phone is told. When the break ends, the next round waits for you: press **Start focus** on the phone or in the app. Every 4th break is a long one. All the lengths are in Settings.
 
 The clock icon next to Start pomodoro starts a plain timer that counts up. Only one timer runs at a time; starting another stops the first. Time is logged against the task from plain timers and focus rounds.
 
@@ -95,8 +99,8 @@ actions:
 
 ## Wall view
 
-**Settings → More → Open the wall view** shows the time, today's tasks and the timer in large type, for a tablet on the wall or the desk. Tap a circle to tick a task off. Esc or **Leave wall view** returns.
+**Wall**, in the navigation, shows the time, today's tasks and the timer in large type, for a tablet on the wall or the desk. Tap a circle to tick a task off. Esc or **Leave wall view** goes back.
 
 ## Keys
 
-1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, Ctrl+Z undo, Ctrl+Enter save, Esc close.
+1 Today, 2 Streams, 3 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+Enter save, Esc close.
