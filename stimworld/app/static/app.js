@@ -443,14 +443,22 @@ function renderToolbar() {
 
 /* ================= list items ================= */
 
+/* "Today 8am" for a due time (a dose from Wellbeing), "Friday" for a due day. */
+function dueText(due) {
+  const day = dayName(due.slice(0, 10));
+  if (due.length <= 10 || /T00:00(:00)?/.test(due)) return day;
+  const t = new Date(due);
+  if (Number.isNaN(t.getTime())) return day;
+  return `${day} ${t.toLocaleTimeString([], { hour: "numeric", minute: t.getMinutes() ? "2-digit" : undefined }).replace(/\s/g, "").toLowerCase()}`;
+}
 function itemMeta(item, opts = {}) {
   const bits = [];
   if (item.importance === "critical") bits.push(el("span", { class: "crit" }, "Critical"));
   if (item.importance === "high") bits.push(el("span", { class: "high" }, "High"));
   if (item.carried) bits.push(el("span", { class: "carried" }, `Carried over ×${item.carried}`));
   else if (item.planned_day && item.status === "open" && item.planned_day !== todayIso() && !opts.noDay) bits.push(el("span", {}, dayName(item.planned_day)));
-  if (item.overdue) bits.push(el("span", { class: "overdue" }, `Due ${dayName(item.due.slice(0, 10))}`));
-  else if (item.due && item.status === "open") bits.push(el("span", {}, `Due ${dayName(item.due.slice(0, 10))}`));
+  if (item.overdue) bits.push(el("span", { class: "overdue" }, `Due ${dueText(item.due)}`));
+  else if (item.due && item.status === "open") bits.push(el("span", {}, `Due ${dueText(item.due)}`));
   if (item.waiting && !(item.connections || []).some((c) => c.kind === "depends_on" && c.status === "open")) bits.push(el("span", {}, "Waiting"));
   if (item.ongoing) bits.push(el("span", {}, "Ongoing"));
   if (ui.view !== "streams" || item.streams.length > 1) {

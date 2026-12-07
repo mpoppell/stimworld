@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1
+
+- A task due at a time shows it: "Due Today 8am". Medication doses from Wellbeing's to-do list come with their time.
+
 ## 0.13.0
 
 **Connect tasks to each other.**
