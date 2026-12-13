@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.4
+
+- Container homes are painted steel only (rust red, blue, green, grey, white-grey). Tiny houses are dark stained timber, barn red or teal. Neither is a pale yellow any more.
+
 ## 0.21.3
 
 - Fixed: a hard vertical seam in the valley's aurora, behind the town.
