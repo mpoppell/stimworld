@@ -224,7 +224,8 @@ actions:
 **Valley** opens the game view: a valley being reclaimed, built from your work.
 
 - **Supplies** come from finished tasks (low 1, normal 3, high 5, critical 8; email and to-do list items 1) and focus time (1 for every 6 minutes). A day earns at most 40.
-- **Today's tasks** stand in their stream's district. Select one to complete it, reopen it, mark it focus or start a pomodoro.
+- **Today in the colony** lists the same tasks as Today. Each stands as a building in its stream's district. Select one to see its details in the sidebar, then finish it, reopen it, mark it focus or start a pomodoro. **← Today in the colony** goes back to the list.
+- **The clinic** shows today's doses from the Wellbeing Tracker (`sensor.wellbeing_pops_reminders_waiting`). When a dose is due, a note above the clinic offers **Taken** (`wellbeing_tracker.log_dose`) and **Snooze** (`wellbeing_tracker.answer_reminder`). The clinic grows with the days you take every dose: 7 for a timber clinic, 30 for a small hospital.
 - **Build** spends supplies on roads, zones, homes and decorations. **Edit** moves, adds and swaps buildings.
 - **Readings**: battery and solar (`sensor.garage_sigen_inverter_battery_state_of_charge`, `sensor.garage_sigen_inverter_pv_power`), `weather.forecast_home` and `vacuum.dee`.
 - The layout and edit notes are kept in Stimworld (`/api/game/doc/...`). **Stimworld** at the top returns to your tasks.

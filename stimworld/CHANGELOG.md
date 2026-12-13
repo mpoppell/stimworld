@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.22.0
+
+**The valley's clinic runs on your Wellbeing Tracker, and Today in the colony matches Today.**
+
+- **Today in the colony lists what Stimworld's Today lists**: tasks planned or due today, carried over, or in focus, plus what you finished today. Tasks that are only "in progress" in Asana no longer appear. Dose to-dos ("Take Vyvanse") are left to the clinic. If a bank runs out of plots, the extra tasks are still listed, without a building.
+- **Task details open in the sidebar**, with a back button at the top left to return to the list. They show where the task came from, its importance, time spent, and whether it's overdue or carried over.
+- **The clinic reads your Wellbeing Tracker**: today's doses (taken, due now or later), supplies running low, script alerts and when to see the doctor. It grows with the days you take every dose since the valley began: a timber clinic at 7, a small hospital at 30. A missed day doesn't count, and takes nothing away.
+- **A note pops up above the clinic when a dose is due.** Taken logs the dose in Wellbeing, which counts towards the reminder and takes it off the supply. Snooze puts the reminder back 15 minutes, the same as on your phone.
+
 ## 0.21.4
 
 - Container homes are painted steel only (rust red, blue, green, grey, white-grey). Tiny houses are dark stained timber, barn red or teal. Neither is a pale yellow any more.

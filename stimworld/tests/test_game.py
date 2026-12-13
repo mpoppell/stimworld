@@ -84,3 +84,70 @@ def test_restart_starts_the_valley_from_now(engine, clock, client):
     run(engine.item_action(item["id"], "complete"))
     view = run(game.game_view(engine))
     assert (view["points"], view["finished"], view["day"]) == (3, 1, 1)
+
+
+def _well(ha, doses, inbox=()):
+    ha.states[game.WELLBEING] = {"entity_id": game.WELLBEING, "state": str(len(inbox)), "attributes": {
+        "person": "Pops", "inbox": list(inbox), "doses": doses, "panel_path": "/wellbeing",
+        "supply": [{"tracker_id": 18, "name": "Vyvanse", "days_left": 5, "runs_out_text": "12 Dec",
+                    "alerts": [{"kind": "script", "level": "danger", "text": "Script expired. See your doctor"}]}],
+        "doctor": {"by_text": "11 Dec"}}}
+
+
+def test_valley_lists_what_stimworld_lists_for_today(engine, clock, ha):
+    on_today = engine.work.create_item({"title": "Planned today", "streams": ["projects"], "planned_day": clock().date().isoformat()})
+    busy = engine.work.create_item({"title": "Under way in Asana, not today", "streams": ["projects"]})
+    engine.work.set_markers(busy["id"], {"in_progress": True})
+    _well(ha, [{"dose_id": 1, "tracker_id": 18, "name": "Vyvanse", "amount": "40 mg", "time": "08:00", "status": "scheduled"}])
+    dose = engine.work.create_item({"title": "Take Vyvanse (8:00am)", "streams": ["projects"], "planned_day": clock().date().isoformat()})
+    engine.db.run("UPDATE items SET source = 'ha_todo' WHERE id = ?", (dose["id"],))
+    titles = [t["title"] for t in run(game.game_view(engine))["tasks"]]
+    assert titles == ["Planned today"]
+    assert run(game.game_view(engine))["tasks"][0]["source"] == "Stimworld"
+    assert on_today["id"] == run(game.game_view(engine))["tasks"][0]["id"]
+
+
+def test_tasks_past_the_plots_are_listed_without_a_building(engine, clock):
+    for n in range(game.MAX_PER_SIDE + 2):
+        engine.work.create_item({"title": f"Job {n}", "streams": ["projects"], "planned_day": clock().date().isoformat()})
+    tasks = run(game.game_view(engine))["tasks"]
+    assert len(tasks) == game.MAX_PER_SIDE + 2
+    assert [t.get("plot", True) for t in tasks].count(False) == 2
+
+
+def test_clinic_reads_the_wellbeing_tracker(engine, clock, ha):  # clock: 10:00
+    _well(ha, [{"dose_id": 1, "tracker_id": 24, "name": "CBD", "amount": "5 ml", "time": "06:00", "status": "taken"},
+               {"dose_id": 2, "tracker_id": 18, "name": "Vyvanse", "amount": "40 mg", "time": "08:00", "status": "scheduled"},
+               {"dose_id": 3, "tracker_id": 19, "name": "Dex", "amount": "5 mg", "time": "16:06", "status": "scheduled"}],
+          inbox=[{"id": 77, "kind": "dose", "tracker_id": 18, "title": "Time for Vyvanse"}])
+    w = run(game.game_view(engine))["wellbeing"]
+    by = {d["name"]: d for d in w["doses"]}
+    assert by["CBD"]["taken"] and not by["CBD"]["due"]
+    assert by["Vyvanse"]["due"] and by["Vyvanse"]["at"] == "8:00am" and by["Vyvanse"]["reminder"] == 77
+    assert not by["Dex"]["due"] and by["Dex"]["at"] == "4:06pm"
+    assert w["alerts"][0]["text"].startswith("Script expired") and w["low"][0]["name"] == "Vyvanse"
+
+
+def test_logging_a_dose_from_the_valley(engine, client, ha):
+    _well(ha, [{"dose_id": 2, "tracker_id": 18, "name": "Vyvanse", "amount": "40 mg", "time": "08:00", "status": "scheduled"}],
+          inbox=[{"id": 77, "kind": "dose", "tracker_id": 18}])
+    assert client.post("/api/game/dose", json={"tracker": 18}).status_code == 200
+    assert ("wellbeing_tracker", "log_dose", {"medication": "Vyvanse", "person": "Pops"}) in ha.calls
+    assert client.post("/api/game/dose", json={"reminder": 77, "answer": "snooze"}).status_code == 200
+    assert ("wellbeing_tracker", "answer_reminder", {"reminder_id": 77, "answer": "snooze"}) in ha.calls
+    assert client.post("/api/game/dose", json={"tracker": 999}).status_code == 422
+
+
+def test_clinic_counts_days_with_every_dose_taken(engine, clock, ha):
+    run(game.game_view(engine))
+    client_restart = game.restart(engine.db, clock())
+    assert client_restart
+    doses = [{"dose_id": 1, "tracker_id": 24, "name": "CBD", "time": "06:00", "status": "taken"},
+             {"dose_id": 2, "tracker_id": 18, "name": "Vyvanse", "time": "08:00", "status": "scheduled"}]
+    _well(ha, doses)
+    assert run(game.game_view(engine))["well_days"] == 0
+    doses[1]["status"] = "taken"
+    assert run(game.game_view(engine))["well_days"] == 1
+    clock.advance(days=1)
+    doses[1]["status"] = "scheduled"
+    assert run(game.game_view(engine))["well_days"] == 1  # a missed day doesn't count, and takes nothing away

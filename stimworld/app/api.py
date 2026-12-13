@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from fastapi import APIRouter, Body, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from .engine import Engine
@@ -293,6 +293,17 @@ def build_router(engine: Engine) -> APIRouter:
     @r.get("/game")
     async def game_view() -> dict:
         """The valley's live data: today's tasks as buildings, stream progress, supplies earned and readings."""
+        return await game.game_view(engine)
+
+    @r.post("/game/dose")
+    async def game_dose(body: dict) -> dict:
+        """Log a dose as taken (body: {"tracker": id}) or snooze its reminder (body: {"reminder": id, "answer": "snooze"})."""
+        if body.get("answer") == "snooze" and body.get("reminder"):
+            ok = await game.snooze_dose(engine, int(body["reminder"]))
+        else:
+            ok = await game.log_dose(engine, int(body.get("tracker") or 0))
+        if not ok:
+            raise HTTPException(status_code=422, detail="Wellbeing didn't take that")
         return await game.game_view(engine)
 
     @r.post("/game/restart")
