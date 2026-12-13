@@ -70,3 +70,17 @@ def test_page_is_served_with_live_data(client):
     assert client.get("/api/game/doc/layout/valley").json()["exists"] is True
     assert client.get("/static/landfall/three.min.js").status_code == 200
     assert client.get("/api/game").json()["live"] is True
+
+
+def test_restart_starts_the_valley_from_now(engine, clock, client):
+    for n in range(3):
+        item = engine.work.create_item({"title": f"Old {n}", "streams": ["projects"], "importance": "critical"})
+        run(engine.item_action(item["id"], "complete"))
+    clock.advance(minutes=5)
+    view = client.post("/api/game/restart").json()
+    assert (view["points"], view["finished"], view["day"], view["streamDone"]) == (0, 0, 0, {})
+    clock.advance(minutes=5)
+    item = engine.work.create_item({"title": "New", "streams": ["projects"]})
+    run(engine.item_action(item["id"], "complete"))
+    view = run(game.game_view(engine))
+    assert (view["points"], view["finished"], view["day"]) == (3, 1, 1)

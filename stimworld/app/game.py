@@ -15,7 +15,7 @@ Nothing decays and there are no streaks: "days in the valley" counts the days yo
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any
 
 IMPORTANCE_POINTS = {"low": 1, "normal": 3, "high": 5, "critical": 8}
@@ -41,10 +41,39 @@ def _local_day(stamp: str | None, tz) -> date | None:
     return (dt if dt.tzinfo else dt.replace(tzinfo=tz)).astimezone(tz).date()
 
 
+def _moment(stamp: str | None) -> datetime | None:
+    try:
+        dt = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def started(db) -> datetime | None:
+    """When this valley began: work before it doesn't count (a fresh valley starts with nothing reclaimed)."""
+    doc = get_doc(db, START_DOC)["data"] or {}
+    return _moment(doc.get("at"))
+
+
+def _counts(stamp: str | None, start: datetime | None) -> bool:
+    if start is None:
+        return True
+    at = _moment(stamp)
+    return at is not None and at >= start
+
+
+def restart(db, now: datetime) -> dict:
+    """Start the valley again from now: no supplies, days or reclaimed ruins yet. Work stays in Stimworld."""
+    return set_doc(db, START_DOC, {"at": now.astimezone(timezone.utc).isoformat()})
+
+
 def ledger(db, tz) -> dict[str, dict]:
-    """Supplies earned per local day: {day: {"tasks": n, "focus": n, "total": n}}."""
+    """Supplies earned per local day since the valley began: {day: {"tasks": n, "focus": n, "total": n}}."""
     days: dict[str, dict] = {}
+    start = started(db)
     for r in db.all("SELECT source, importance, completed_at FROM items WHERE status = 'done' AND completed_at IS NOT NULL"):
+        if not _counts(r["completed_at"], start):
+            continue
         d = _local_day(r["completed_at"], tz)
         if not d:
             continue
@@ -52,6 +81,8 @@ def ledger(db, tz) -> dict[str, dict]:
         e = days.setdefault(d.isoformat(), {"tasks": 0, "focus_s": 0})
         e["tasks"] += pts
     for r in db.all("SELECT started_at, ended_at FROM time_entries WHERE ended_at IS NOT NULL"):
+        if not _counts(r["started_at"], start):
+            continue
         d = _local_day(r["started_at"], tz)
         try:
             secs = (datetime.fromisoformat(r["ended_at"].replace("Z", "+00:00")) - datetime.fromisoformat(r["started_at"].replace("Z", "+00:00"))).total_seconds()
@@ -135,12 +166,20 @@ def tasks_for(items: list[dict], streams: dict[int, dict], today: date, tz) -> l
 
 def stream_done(db, streams: dict[int, dict]) -> dict[str, int]:
     counts: dict[str, int] = {}
-    for r in db.all("SELECT COALESCE(i.primary_stream_id, (SELECT stream_id FROM item_streams s WHERE s.item_id = i.id LIMIT 1)) AS sid, COUNT(*) AS n "
-                    "FROM items i WHERE i.status = 'done' GROUP BY sid"):
+    start = started(db)
+    for r in db.all("SELECT COALESCE(i.primary_stream_id, (SELECT stream_id FROM item_streams s WHERE s.item_id = i.id LIMIT 1)) AS sid, i.completed_at "
+                    "FROM items i WHERE i.status = 'done'"):
+        if not _counts(r["completed_at"], start):
+            continue
         s = streams.get(r["sid"])
         name = s["name"] if s else "Other"
-        counts[name] = counts.get(name, 0) + r["n"]
+        counts[name] = counts.get(name, 0) + 1
     return counts
+
+
+def finished_count(db) -> int:
+    start = started(db)
+    return sum(1 for r in db.all("SELECT completed_at FROM items WHERE status = 'done'") if _counts(r["completed_at"], start))
 
 
 async def _state(ha, entity: str) -> dict | None:
@@ -170,7 +209,7 @@ async def game_view(engine) -> dict:
         if e.get("all_day") or str(e.get("start", ""))[:10] != today.isoformat():
             continue
         meetings.append({"title": e["title"], "at": _time_label(e.get("start"), tz)})
-    finished = engine.db.one("SELECT COUNT(*) AS n FROM items WHERE status = 'done'")["n"]
+    finished = finished_count(engine.db)
     return {
         "live": True,
         "day": len(days),
@@ -189,6 +228,9 @@ async def game_view(engine) -> dict:
 
 
 # ----- the valley's own saved data: your layout and your edit notes, by path (e.g. layout/valley, review/notes) -----
+
+START_DOC = "valley/start"
+
 
 def doc_key(path: str) -> str:
     path = "/".join(p for p in str(path).split("/") if p)

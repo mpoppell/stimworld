@@ -250,7 +250,7 @@ body.building #toast{bottom:200px}
 /* ---------------- sample data, shaped like Stimworld's state ---------------- */
 const SUPPLY = { n: null }; // supplies to build with (worked out in Build mode, below)
 const DATA = {
-  day: 42, finished: 31, points: 400, // points: supplies earned by work, all time (sample)
+  day: 1, finished: 3, points: 400, // the starting point: day one, only today's three finished (nothing reclaimed yet); points: sample supplies to try building with
   power: { battery: 74, solar: 1.2, grid: 0.0 },
   weather: "Clear",
   dee: "cleaning",
@@ -292,7 +292,7 @@ const STAGE = { planned: "Planned", started: "Under way", built: "Done today", w
 const STAGE_MARK = { planned: "·", started: "▲", built: "✓", waiting: "‖" };
 const IMP = { low: 0.85, normal: 1, high: 1.35, critical: 1.7 };
 // Sample all-time counts of finished tasks per stream: these set each building's tier
-DATA.streamDone = { "Development": 14, "Design": 3, "Admin and meetings": 6, "Projects": 1, "Home projects": 17, "Chores": 22 };
+if (!LIVE) DATA.streamDone = { "Development": 1, "Admin and meetings": 1, "Chores": 1 }; // the starting point: only today's finished work
 const TIER_AT = [0, 5, 15]; // finished tasks in a stream needed for tier 1, 2 and 3
 const tierFor = (t) => (t.tier ?? (DATA.streamDone[t.stream] >= TIER_AT[2] ? 3 : DATA.streamDone[t.stream] >= TIER_AT[1] ? 2 : 1));
 
@@ -1998,7 +1998,7 @@ function aimBattery() { // keep the gauge facing the main view, however the powe
 }
 // clinic: Wellbeing, on the home bank. It grows with how steadily doses are taken: a field tent, then a timber clinic,
 // then a small hospital with a ward wing and a glass atrium. Supply crates stand outside at every tier.
-DATA.wellDays = LIVE ? 0 : 12; // sample: days in a row with every dose taken (live: waits for the Wellbeing tracker)
+DATA.wellDays = 0; // days in a row with every dose taken: the clinic starts as the field tent (live: waits for the Wellbeing tracker)
 const CLINIC_AT = [0, 7, 30];
 const clinicState = { preview: undefined };
 const clinicTier = () => clinicState.preview ?? (DATA.wellDays >= CLINIC_AT[2] ? 3 : DATA.wellDays >= CLINIC_AT[1] ? 2 : 1);

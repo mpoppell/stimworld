@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1
+
+- **The valley can start again.** It counts supplies, days, finished tasks and reclaimed ruins from when it began, not from Stimworld's whole history. Your tasks and their history stay as they are. (`POST /api/game/restart`.)
+- Fixed: the valley showed sample stream totals instead of yours, so task homes looked further along than they were.
+- The clinic starts as the field tent until the Wellbeing tracker is connected.
+
 ## 0.21.0
 
 **Landfall valley, the game view.** Open **Valley** in the side or bottom bar.

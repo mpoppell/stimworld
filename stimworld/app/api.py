@@ -295,6 +295,12 @@ def build_router(engine: Engine) -> APIRouter:
         """The valley's live data: today's tasks as buildings, stream progress, supplies earned and readings."""
         return await game.game_view(engine)
 
+    @r.post("/game/restart")
+    async def game_restart() -> dict:
+        game.restart(engine.db, engine.clock())
+        await engine.changed("game")
+        return await game.game_view(engine)
+
     @r.get("/game/doc/{path:path}")
     def game_doc(path: str) -> dict:
         return game.get_doc(engine.db, path)
