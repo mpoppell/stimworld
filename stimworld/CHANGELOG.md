@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.21.0
+
+**Landfall valley, the game view.** Open **Valley** in the side or bottom bar.
+
+- **Your work builds the town.** Finishing a task earns supplies by its importance: low 1, normal 3, high 5, critical 8 (email and to-do list items 1). Every 6 minutes of focus earns 1. A day earns at most 40, so a long day doesn't outrun a steady week.
+- **Today's tasks** stand as buildings in their stream's district, from planned to built. Their cards complete, reopen, mark focus and start a pomodoro on the real task.
+- **The valley follows Stimworld**: a change made here, on your phone or in Asana updates supplies and readings, and offers to redraw today's tasks.
+- **Home Assistant readings**: the battery and solar from the Sigenergy inverter, the forecast, and Dee the vacuum.
+- **Your layout and edit notes are kept in Stimworld.** The first visit starts from the layout made in the Claude artifact.
+- three.js comes with the app, so the valley needs no internet.
+
 ## 0.20.0
 
 - **Fixed: a task due tomorrow morning showed as today.** Asana gives due times in UTC, and the day was read before moving to your timezone, so 9:15am tomorrow in Melbourne counted as today. Due days are now always your local day, for Today, overdue, Asana's "due soon" rule and to-do lists.

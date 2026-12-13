@@ -219,6 +219,16 @@ actions:
     data: {brightness_pct: 30}
 ```
 
+## Landfall valley
+
+**Valley** opens the game view: a valley being reclaimed, built from your work.
+
+- **Supplies** come from finished tasks (low 1, normal 3, high 5, critical 8; email and to-do list items 1) and focus time (1 for every 6 minutes). A day earns at most 40.
+- **Today's tasks** stand in their stream's district. Select one to complete it, reopen it, mark it focus or start a pomodoro.
+- **Build** spends supplies on roads, zones, homes and decorations. **Edit** moves, adds and swaps buildings.
+- **Readings**: battery and solar (`sensor.garage_sigen_inverter_battery_state_of_charge`, `sensor.garage_sigen_inverter_pv_power`), `weather.forecast_home` and `vacuum.dee`.
+- The layout and edit notes are kept in Stimworld (`/api/game/doc/...`). **Stimworld** at the top returns to your tasks.
+
 ## Week
 
 **Week**, in the navigation, is a board for planning: a column for each day, then **Any day** for things this week without a set day. Under it, **Not planned yet** lists open tasks with no day or week.

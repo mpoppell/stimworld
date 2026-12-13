@@ -6,6 +6,8 @@ refused, except the companion integration's, which carry its own key.
 
 from __future__ import annotations
 
+import json
+
 import asyncio
 import logging
 import os
@@ -20,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, companion
 from .api import build_router
+from . import game
 from .db import Conflict, Database, NotFound
 from .engine import Engine
 from .asana import AsanaClient
@@ -208,6 +211,25 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     @app.get("/", include_in_schema=False)
     def index() -> HTMLResponse:
         return HTMLResponse(index_html, headers={"Cache-Control": "no-cache"})
+
+    @app.get("/landfall", include_in_schema=False)
+    async def landfall() -> HTMLResponse:
+        """Landfall valley, the game view: the page with your live data written in, so it builds straight away.
+        three.js comes from this app, not the internet; your layout and notes are kept here (see game.py)."""
+        live = await game.game_view(engine)
+        seed = {}
+        for path in ("layout/valley", "review/notes"):  # first visit: start from the layout made in the Claude artifact
+            if not game.get_doc(engine.db, path)["exists"] and (STATIC_DIR / "landfall" / "seed.json").exists():
+                seed = json.loads((STATIC_DIR / "landfall" / "seed.json").read_text())
+                break
+        for path, data in seed.items():
+            if not game.get_doc(engine.db, path)["exists"]:
+                game.set_doc(engine.db, path, data)
+        page = (STATIC_DIR / "landfall" / "index.html").read_text()
+        page = page.replace("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", f"static/landfall/three.min.js?v={__version__}")
+        boot = "<script>window.STIMWORLD = " + json.dumps(live).replace("</", "<\\/") + ";</script>"
+        page = page.replace("<script src=", boot + "\n<script src=", 1)
+        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Body, Request
 from fastapi.responses import StreamingResponse
 
 from .engine import Engine
+from . import game
 
 
 def build_router(engine: Engine) -> APIRouter:
@@ -286,6 +287,21 @@ def build_router(engine: Engine) -> APIRouter:
         await engine.sync_asana()
         await engine.refresh_presence()
         return fresh()
+
+    # ----- Landfall valley, the game view -----
+
+    @r.get("/game")
+    async def game_view() -> dict:
+        """The valley's live data: today's tasks as buildings, stream progress, supplies earned and readings."""
+        return await game.game_view(engine)
+
+    @r.get("/game/doc/{path:path}")
+    def game_doc(path: str) -> dict:
+        return game.get_doc(engine.db, path)
+
+    @r.put("/game/doc/{path:path}")
+    def game_doc_set(path: str, payload: dict = Body(...)) -> dict:
+        return game.set_doc(engine.db, path, payload)
 
     @r.get("/ha/options")
     async def ha_options() -> dict:

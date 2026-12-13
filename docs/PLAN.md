@@ -38,4 +38,4 @@ Each step is usable on its own.
 9. **Jira**, if needed, the same way as Asana.
 10. **Checklists and progress notes** on tasks; a daily note.
 11. **Dashboard card** for HA dashboards: today's list and the timer, without opening the app.
-12. **Game view**, then rewards, if still wanted.
+12. **Game view** ✅ (0.21): Landfall valley, under Valley. Done tasks and focus time earn supplies (capped each day) to build the town; tasks, streams, meetings and Home Assistant readings drive what you see. Next: the Wellbeing tracker for doses and supplies, then defence.
