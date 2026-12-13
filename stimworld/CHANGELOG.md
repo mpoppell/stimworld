@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.2
+
+- Container homes in the valley are painted like shipping containers (rust red, blue, green, grey, brown), not a yellow that looked like a lit window.
+
 ## 0.21.1
 
 - **The valley can start again.** It counts supplies, days, finished tasks and reclaimed ruins from when it began, not from Stimworld's whole history. Your tasks and their history stay as they are. (`POST /api/game/restart`.)
