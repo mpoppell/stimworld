@@ -808,10 +808,11 @@ c+=hor*0.16*(1.-smoothstep(0.,0.2,abs(h)));
 vec3 p=floor(d*480.);float r=fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);
 c+=night*step(0.9978,r)*smoothstep(0.03,0.3,h)*vec3(1.,.95,.85);
 /* aurora australis: hanging curtains, strongest towards the south but reaching overhead, slowly folding */
-if(night>0.01){float az=atan(d.x,d.z),south=0.6+0.4*max(dot(normalize(vec2(d.x,d.z)),vec2(0.7071,0.7071)),0.);
-float fold=vn(vec2(az*3.+time*.05,time*.03))*1.6+vn(vec2(az*9.-time*.08,1.7))*.5;
+if(night>0.01){vec2 q=normalize(vec2(d.x,d.z)+1e-5);float south=0.6+0.4*max(dot(q,vec2(0.7071,0.7071)),0.);
+/* the pattern is read at points round a circle, not by angle, so it has no join where the angle wraps (that made a seam) */
+float fold=vn(q*3.+vec2(time*.05,time*.03))*1.6+vn(q*9.+vec2(-time*.08,1.7))*.5;
 float hb=h-fold*.06;float band=smoothstep(.0,.07,hb)*(1.-smoothstep(.16,.5,hb));
-float rays=.55+.45*vn(vec2(az*60.+fold*8.,time*.4));
+float rays=.55+.45*vn(q*60.+vec2(fold*8.,time*.4));
 float a=band*rays*south*night;
 vec3 ac=mix(vec3(.36,.92,.57),vec3(.2,.75,.66),smoothstep(.05,.3,h));ac=mix(ac,vec3(.85,.4,.6),smoothstep(.25,.5,hb)*.8);
 c+=ac*a*1.05;}

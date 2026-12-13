@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.3
+
+- Fixed: a hard vertical seam in the valley's aurora, behind the town.
+
 ## 0.21.2
 
 - Container homes in the valley are painted like shipping containers (rust red, blue, green, grey, brown), not a yellow that looked like a lit window.
