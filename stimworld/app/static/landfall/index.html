@@ -53,7 +53,16 @@ button{font:inherit;color:inherit}
 .tool:hover,#ctx button:hover{background:rgba(43,34,48,.08)}
 #ctx button[aria-pressed=true]:hover{background:var(--ink)}
 #shift{display:none}#shift.on{display:inline-flex}
-#lookBox,#timeBox{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;font-weight:700;font-size:14px}
+#setWrap{position:relative}
+#setBtn{min-height:52px;padding:0 18px;border:0;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px}
+#setBtn[aria-expanded=true]{background:var(--ink);color:#fff}
+#settings{position:absolute;top:calc(100% + 8px);left:0;z-index:6;width:290px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+#settings[hidden]{display:none}
+#settings h2{font-size:17px}
+#settings .row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:14px}
+#settings select{min-height:40px;border-radius:12px;border:2px solid rgba(43,34,48,.18);background:#fffaf2;padding:0 8px;font:inherit;font-weight:700}
+#dataLine{margin:0;font-size:13px;color:var(--soft);line-height:1.35}
+#dataLine b{color:var(--ink)}
 select,option{color-scheme:light}
 select option{background:#fffaf2;color:#2b2230}
 #look,#timeSel{min-height:44px;border:0;border-radius:14px;padding:0 12px;background:rgba(43,34,48,.07);font:700 15px Nunito,sans-serif;color:var(--ink);cursor:pointer}
@@ -66,20 +75,20 @@ body.live #sample,body.live #bbSample{display:none!important}
     <p id="dayLine">Day 42 on the surface</p>
     <div class="chips" id="chips"></div>
   </div>
-  <div id="ctx" class="panel" role="group" aria-label="Show">
-    <button type="button" data-ctx="home" aria-pressed="false">Home</button>
-    <button type="button" data-ctx="work" aria-pressed="false">Work</button>
-    <button type="button" data-ctx="both" aria-pressed="true">Both</button>
-  </div>
-  <label id="lookBox" class="panel"><span>Look</span>
+  <button id="buildBtn" class="panel" type="button">Build</button>
+  <div id="setWrap">
+    <button id="setBtn" class="panel" type="button" aria-expanded="false" aria-controls="settings"><span aria-hidden="true">⚙</span> Settings</button>
+    <div id="settings" class="panel" hidden>
+      <h2>Settings</h2>
+      <label class="row"><span>Look</span>
     <select id="look">
       <option value="diorama">Toy diorama</option>
       <option value="storybook">Storybook ink</option>
       <option value="pixel">Hi-bit pixel</option>
       <option value="watercolour">Watercolour</option>
     </select>
-  </label>
-  <label id="timeBox" class="panel"><span>Time</span>
+      </label>
+      <label class="row" id="timeRow"><span>Time of day</span>
     <select id="timeSel">
       <option value="now">Now</option>
       <option value="6.3">Dawn</option>
@@ -87,9 +96,12 @@ body.live #sample,body.live #bbSample{display:none!important}
       <option value="20.4">Dusk</option>
       <option value="22.5">Night</option>
     </select>
-  </label>
-  <button id="buildBtn" class="panel" type="button">Build</button>
-  <button id="editBtn" class="panel" type="button">Edit</button>
+      </label>
+      <button id="editBtn" class="btn" type="button">Edit the valley</button>
+      <p id="dataLine"></p>
+      <button id="connectBtn" class="btn" type="button" hidden>Connect to Stimworld</button>
+    </div>
+  </div>
 </div>
 <div id="tools" class="panel">
   <button class="tool" type="button" id="zin" aria-label="Zoom in">+</button>
@@ -108,6 +120,37 @@ body.live #sample,body.live #bbSample{display:none!important}
 #list ul{list-style:none;margin:0;padding:0}
 #list li button{width:100%;display:flex;gap:10px;align-items:center;min-height:44px;padding:6px 8px;border:0;border-radius:12px;background:transparent;text-align:left;cursor:pointer}
 #list li button:hover,#list li button[aria-current=true]{background:rgba(15,143,134,.12)}
+.sideHead{padding:0 8px 4px}.sideHead h2{padding:0!important}
+.sum{margin:2px 0 10px;color:var(--soft);font-size:14px}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(43,34,48,.07)}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:11px;background:transparent;font-weight:800;cursor:pointer}
+.tabs button[aria-selected=true]{background:#fffaf2;box-shadow:0 1px 4px rgba(43,34,48,.18)}
+.seg{display:flex;gap:2px;margin:10px 8px 2px;padding:0;background:none;box-shadow:none}
+.seg button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:14px;cursor:pointer}
+.seg button:hover{background:rgba(43,34,48,.08)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#list li.row{display:flex;align-items:center;gap:0}
+#list li.row .open{flex:1;min-width:0}
+.tick{flex:none;width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;position:relative;padding:0}
+#list li.row .tick{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;flex:none}
+#list li.row .tick:hover{background:transparent}
+.tick::before{content:"";position:absolute;inset:11px;border-radius:50%;border:2.5px solid var(--soft)}
+.tick:hover::before{border-color:var(--accent);background:rgba(15,143,134,.12)}
+.tick.on::before{background:#3c8231;border-color:#3c8231}
+.tick span{position:relative;color:#fff;font-weight:900;font-size:13px}
+.pin{flex:none;color:#b8521d;font-size:15px;margin-left:auto;padding-left:6px}
+.go{flex:none;margin-left:auto;color:var(--soft);font-size:20px;padding-left:6px}
+.empty{margin:12px 8px;color:var(--soft);font-size:14px;line-height:1.4}
+details.done{margin-top:6px}
+details.done summary{list-style:none;cursor:pointer;font-size:13px;color:var(--soft);font-weight:700;padding:10px 8px 4px;min-height:32px}
+details.done summary::-webkit-details-marker{display:none}
+details.done summary::before{content:"▸";display:inline-block;margin-right:6px;transition:transform .15s}
+details.done[open] summary::before{transform:rotate(90deg)}
+details.done .open .t{color:var(--soft)}
+.reads{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 8px 6px}
+.reads div{padding:8px 10px;border-radius:12px;background:rgba(43,34,48,.06)}
+.reads dt{font-size:12px;color:var(--soft);font-weight:700}.reads dd{margin:0;font-weight:800;font-size:15px}
+.meet{padding:0 8px!important}.meet li{padding:4px 0;font-size:14px}.meet b{display:inline-block;min-width:62px}
 .st{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
 .st.planned{background:#27799a}.st.started{background:#b8521d}.st.built{background:#3c8231}.st.waiting{background:#776c7e}
 .t{display:flex;flex-direction:column;line-height:1.25}.t small{color:var(--soft);font-size:13px}
@@ -161,8 +204,8 @@ body.live #sample,body.live #bbSample{display:none!important}
 
 <style>
 /* the editor: an outliner of every model and area by type, with an inspector for whatever's picked */
-#editBtn{min-height:52px;padding:0 18px;border:0;font-weight:800;cursor:pointer}
-body.editing #day,body.editing #ctx,body.editing #timeBox,body.editing #editBtn,body.editing #side,body.editing #phoneList,body.editing #sample{display:none!important}
+
+body.editing #day,body.editing #timeRow,body.editing #editBtn,body.editing #buildBtn,body.editing #side,body.editing #phoneList,body.editing #sample{display:none!important}
 #editor{position:fixed;top:12px;right:12px;bottom:12px;width:340px;display:none;flex-direction:column;overflow:hidden}
 body.editing #editor{display:flex}
 #edHead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px}
@@ -205,7 +248,7 @@ body.editing #editor{display:flex}
 canvas.moving{cursor:move}
 /* build mode: a toolbar along the bottom */
 #buildBtn{min-height:52px;padding:0 18px;border:0;font-weight:800;cursor:pointer}
-body.building #side,body.building #phoneList,body.building #sample,body.building #ctx,body.building #editBtn,body.building #buildBtn,body.building #timeBox{display:none!important}
+body.building #side,body.building #phoneList,body.building #sample,body.building #setWrap,body.building #buildBtn{display:none!important}
 #buildBar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(820px,calc(100vw - 24px));display:none;flex-direction:column;gap:6px;padding:10px 12px}
 body.building #buildBar{display:flex}
 body.building #tools{bottom:auto;top:12px;left:auto;right:12px}
@@ -291,16 +334,48 @@ const DATA = {
    each stream's progress, days active, supplies earned, and readings from Home Assistant. The valley then keeps your
    layout and edit notes in Stimworld (api/game/doc/...) instead of this artifact's storage, and its buttons act on your
    real tasks. Opened anywhere else, it runs on the sample data above. */
-const LIVE = window.STIMWORLD || null;
+/* Where the live data comes from:
+   - SERVED: Stimworld's Valley view serves this page with your data written in (window.STIMWORLD) and its own API beside it.
+   - the Claude artifact: your Home Assistant connector reaches the same Stimworld API (ha_manage_app, through Home
+     Assistant's ingress), with your consent. The last answer is kept in this browser, so the valley opens straight
+     onto your day and then refreshes.
+   - neither: the sample day, nothing saved to Stimworld. */
+const SERVED = !!window.STIMWORLD;
+const SW = { slug: "46bb3d1f_stimworld", server: "Home Assistant", tool: "ha_manage_app", cache: "landfall-live" };
+let CACHED_LIVE = null;
+if (!SERVED) try { CACHED_LIVE = JSON.parse(localStorage.getItem(SW.cache) || "null"); } catch (e) {}
+const LIVE = window.STIMWORLD || CACHED_LIVE || null;
 let refreshLiveNow = () => {};
-const liveApi = (path, opts) => fetch(path, opts).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+const LINK = { state: SERVED ? "served" : "sample", at: null }; // what the settings menu says about the data
+let MCP_P = null;
+const mcpBridge = () => MCP_P || (MCP_P = (async () => {
+  if (SERVED || !window.claude || !window.claude.use) return null;
+  try { return await window.claude.use("mcp"); } catch (e) { return null; }
+})());
+async function liveApi(path, opts = {}) {
+  if (SERVED) return fetch(path, opts).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+  const mcp = await mcpBridge();
+  if (!mcp) throw Object.assign(new Error("No connector here"), { code: "offline" });
+  const input = { slug: SW.slug, path: "/" + path, method: opts.method || "GET" };
+  if (opts.body) input.body = JSON.parse(opts.body);
+  const r = await mcp.callTool(SW.server, SW.tool, input, { cache: false });
+  const p = r && r.payload;
+  if (!p || p.success === false || (p.status_code || 0) >= 300) throw Object.assign(new Error("Stimworld said no"), { code: "stimworld" });
+  return p.response;
+}
+/* the valley's layout and edit notes: kept in Stimworld when live, in this artifact's own storage otherwise */
+const SW_DOCS = { doc: (path) => ({
+  get: async () => { const r = await liveApi("api/game/doc/" + path); return { exists: r.exists, data: () => r.data }; },
+  set: (data) => liveApi("api/game/doc/" + path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }) }) };
+async function getStore() {
+  if (SERVED || (LIVE && await mcpBridge())) return SW_DOCS;
+  return window.claude && window.claude.use ? window.claude.use("db") : null;
+}
 if (LIVE) {
   ["day", "finished", "points", "tasks", "streamDone", "meetings"].forEach((k) => { if (LIVE[k] !== undefined && LIVE[k] !== null) DATA[k] = LIVE[k]; });
   DATA.power = { battery: LIVE.power ? LIVE.power.battery : null, solar: LIVE.power ? LIVE.power.solar : null, grid: null };
   DATA.weather = LIVE.weather || null; DATA.dee = LIVE.dee || null;
   applyWell(LIVE); DATA.checks = [];
-  const put = (path, data) => liveApi("api/game/doc/" + path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-  window.claude = { use: async (name) => (name === "db" ? { doc: (path) => ({ get: async () => { const r = await liveApi("api/game/doc/" + path); return { exists: r.exists, data: () => r.data }; }, set: (data) => put(path, data) }) } : null) };
 }
 /* the clinic's view of your Wellbeing Tracker: today's doses (and which are due now), supplies running low, alerts */
 function applyWell(d) {
@@ -328,14 +403,11 @@ const d = new Date();
 $("#dayTitle").textContent = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 function drawHud() {
   const open = DATA.tasks.filter((t) => t.stage !== "built").length, done = DATA.tasks.filter((t) => t.stage === "built").length;
-  $("#dayLine").textContent = `Day ${DATA.day} in the valley. ${open} to do, ${done} done today`;
+  $("#dayLine").textContent = `Day ${DATA.day} in the valley`;
   const next = DATA.doses.find((x) => !x.taken);
   $("#chips").innerHTML = [
-    LIVE ? `<a class="chip back" href="./" title="Back to your tasks in Stimworld">Stimworld</a>` : "",
+    SERVED ? `<a class="chip back" href="./" title="Back to your tasks in Stimworld">Stimworld</a>` : "",
     SUPPLY.n !== null ? `<span class="chip"><i style="background:#c9a15a"></i>Supplies ${SUPPLY.n}${LIVE && LIVE.today_points && LIVE.today_points.total ? ` (+${LIVE.today_points.total} today)` : ""}</span>` : "",
-    `<span class="chip"><i style="background:#9bea91"></i>Battery ${pct(DATA.power.battery)}</span>`,
-    `<span class="chip"><i style="background:#e1b463"></i>Solar ${kw(DATA.power.solar)}</span>`,
-    DATA.weather ? `<span class="chip"><i style="background:#b1dbeb"></i>${esc(DATA.weather)}</span>` : "",
     next ? `<span class="chip"><i style="background:#82bf79"></i>${esc(next.name)} ${next.due ? "due now" : "due " + esc(next.at)}</span>` : "",
     `<span class="chip" id="shift"><i style="background:#cf8a51"></i><span id="shiftT"></span></span>`,
   ].join("");
@@ -2071,7 +2143,7 @@ const clinicTier = () => clinicState.preview ?? (DATA.wellDays >= CLINIC_AT[2] ?
       ...DATA.supplies.filter((x) => x.low).map((x) => [x.name, `${x.left} of supply left`]),
       ...(DATA.alerts || []).map((a) => [a.name, a.text]), ...(DATA.doctor ? [["See the doctor by", DATA.doctor]] : [])],
     note: "It grows with the days you take every dose: a field tent, then a timber clinic (7 days), then a small hospital (30). A missed day doesn't count, and takes nothing away.",
-    doses: true, link: LIVE && DATA.wellPanel ? { href: DATA.wellPanel, label: "Open Wellbeing", top: true } : null,
+    doses: true, link: SERVED && DATA.wellPanel ? { href: DATA.wellPanel, label: "Open Wellbeing", top: true } : null,
     tiers: { get: clinicTier, previewing: () => clinicState.preview !== undefined, set: (v) => { if (v) clinicState.preview = v; else delete clinicState.preview; build(); } } });
   let tierNow = clinicTier(); rebuildClinic = () => { if (clinicTier() !== tierNow) { tierNow = clinicTier(); build(); renderer.shadowMap.needsUpdate = true; } };
 }
@@ -2163,7 +2235,7 @@ const HOUSE = (() => {
     clearTimeout(syncT); syncT = setTimeout(() => { if (dbRef) dbRef.doc("layout/house").set(L).catch(() => {}); }, 700); }
   try { applyLayout(JSON.parse(localStorage.getItem(POS_KEY) || "null")); } catch (e) {}
   // the artifact's storage: newer wins; your earlier moves are uploaded the first time
-  (async () => { try { if (!window.claude || !window.claude.use) return; const db = await window.claude.use("db"); if (!db) return; dbRef = db;
+  (async () => { try { const db = await getStore(); if (!db) return; dbRef = db;
     const snap = await db.doc("layout/house").get(), local = (() => { try { return JSON.parse(localStorage.getItem(POS_KEY) || "null"); } catch (e) { return null; } })();
     if (snap.exists) { const remote = snap.data(); if (!local || (remote.savedAt || 0) > (local.savedAt || 0)) { applyLayout(JSON.parse(JSON.stringify(remote))); try { localStorage.setItem(POS_KEY, JSON.stringify(remote)); } catch (e) {} if (window.HOUSE_REBUILD) window.HOUSE_REBUILD(); } else if ((local.savedAt || 1) !== (remote.savedAt || 0)) db.doc("layout/house").set(local.v === 2 ? local : layoutNow()).catch(() => {}); }
     else if (!(snap.metadata && snap.metadata.fromCache) && local) db.doc("layout/house").set(local.v === 2 ? local : layoutNow()).catch(() => {}); } catch (e) {} })();
@@ -2782,11 +2854,11 @@ function act(what, id) {
     if (shift && shift.id === id) stopShift();
     rec.grow = Math.min(rec.grow, 0.45); stageOf(rec); launch(rec);
     greenGoal = greenR + 4; drawCables(); drawList(); drawHud();
-    toast(`Finished: ${t.title}`, () => { if (LIVE) liveApi(`api/items/${id}/reopen`, { method: "POST" }).catch(() => {}); t.stage = before; DATA.finished--; stageOf(rec); greenGoal = greenR - 4; drawCables(); drawList(); drawHud(); select("task:" + id); });
+    toast(`Finished: ${t.title}`, () => { if (LIVE) liveApi(`api/items/${id}/reopen`, { method: "POST" }).catch(() => {}); t.stage = before; DATA.finished--; stageOf(rec); greenGoal = greenR - 4; drawCables(); drawList(); drawHud(); if (selected === "task:" + id) select("task:" + id); });
   } else if (what === "reopen") { t.stage = "planned"; DATA.finished--; greenGoal = greenR - 4; stageOf(rec); drawCables(); drawList(); drawHud(); }
   else if (what === "focus") { t.focus = !t.focus; stageOf(rec); drawList(); }
   else if (what === "shift") { if (shift && shift.id === id) stopShift(); else startShift(id); }
-  select("task:" + id);
+  if (selected === "task:" + id) select("task:" + id); else drawList(); // from the list, stay on the list
 }
 function startShift(id) {
   stopShift();
@@ -2845,27 +2917,77 @@ function placeClinicNote() {
 NOTE_READY = true; drawClinicNote();
 
 /* ---------------- the task list ---------------- */
+let sideTab = "tasks", ctx = "both", DONE_OPEN = false;
+const TASK_META = (t) => [t.stream, t.stage === "built" ? "done" : STAGE[t.stage].toLowerCase(), t.overdue && "overdue", t.waiting && `waiting on ${t.waiting}`,
+  shift && shift.id === t.id && "shift on"].filter(Boolean).join(", ");
+function taskRow(t) {
+  const done = t.stage === "built";
+  return `<li class="row"><button class="tick${done ? " on" : ""}" type="button" data-${done ? "undo" : "done"}="${t.id}" aria-label="${done ? "Reopen" : "Finish"} ${esc(t.title)}"><span aria-hidden="true">${done ? "✓" : ""}</span></button>
+    <button class="open" type="button" data-key="task:${t.id}"><span class="t">${esc(t.title)}<small>${esc(TASK_META(t))}</small></span>${t.focus ? '<span class="pin" aria-label="In focus">★</span>' : ""}</button></li>`;
+}
 function drawList() {
   if (selected) { select(selected); return; } // the sidebar is showing something's details: refresh those instead
-  const show = (t) => ctx === "both" || t.ctx === ctx;
-  const groups = [["Focus", DATA.tasks.filter((t) => t.focus && t.stage !== "built" && show(t))],
-    ["Today", DATA.tasks.filter((t) => !t.focus && t.stage !== "built" && show(t))],
-    ["Done today", DATA.tasks.filter((t) => t.stage === "built" && show(t))]];
-  const nextRuin = ruins.findIndex((r) => DATA.finished < r.R.at);
-  const placesList = [["ruin:" + (nextRuin < 0 ? 0 : nextRuin), "Ruins", `${ruins.filter((r) => DATA.finished >= r.R.at).length} of ${ruins.length} reclaimed`], ["ship", "The hauler", "Daily checks"], ["power", "Power plant", `Battery ${DATA.power.battery}%`], ["clinic", "Clinic", "Wellbeing"], ["plaza", "Meeting plaza", `${DATA.meetings.length} meetings`], ["oasis", "The spring", `Day ${DATA.day}`]];
-  $("#list").innerHTML = `<h2>Today in the colony</h2>` + groups.filter(([, l]) => l.length).map(([name, l]) => `<h3>${name}</h3><ul>${l.map((t) =>
-    `<li><button type="button" data-key="task:${t.id}"><span class="st ${t.stage}" aria-hidden="true">${STAGE_MARK[t.stage]}</span><span class="t">${esc(t.title)}<small>${esc(t.stream)}, ${STAGE[t.stage].toLowerCase()}${shift && shift.id === t.id ? ", shift on" : ""}</small></span></button></li>`).join("")}</ul>`).join("")
-    + `<h3>Around the colony</h3><ul>${placesList.map(([k, a, b]) => `<li><button type="button" data-key="${k}"><span class="st" style="background:#486060" aria-hidden="true">◆</span><span class="t">${esc(a)}<small>${esc(b)}</small></span></button></li>`).join("")}</ul>`;
-  $("#list").querySelectorAll("button[data-key]").forEach((b) => (b.onclick = () => select(b.dataset.key)));
+  const L = $("#list"); L.classList.remove("detail");
+  const show = (t) => ctx === "both" || t.ctx === ctx, mine = DATA.tasks.filter(show);
+  const focus = mine.filter((t) => t.focus && t.stage !== "built"), todo = mine.filter((t) => !t.focus && t.stage !== "built"), done = mine.filter((t) => t.stage === "built");
+  const earned = LIVE && LIVE.today_points ? LIVE.today_points.total : 0;
+  let html = `<div class="sideHead"><h2>Today in the colony</h2>
+    <p class="sum">${focus.length + todo.length} to do, ${done.length} done${earned ? `, ${earned} ${earned === 1 ? "supply" : "supplies"} earned` : ""}</p>
+    <div class="tabs" role="tablist" aria-label="Sidebar">
+      <button type="button" role="tab" data-tab="tasks" aria-selected="${sideTab === "tasks"}">Tasks</button>
+      <button type="button" role="tab" data-tab="colony" aria-selected="${sideTab === "colony"}">Colony</button></div></div>`;
+  if (sideTab === "tasks") {
+    html += `<div class="seg" role="group" aria-label="Show tasks for">${[["home", "Home"], ["work", "Work"], ["both", "Both"]].map(([k, n]) =>
+      `<button type="button" data-ctx="${k}" aria-pressed="${ctx === k}">${n}</button>`).join("")}</div>`;
+    if (focus.length) html += `<h3>In focus</h3><ul>${focus.map(taskRow).join("")}</ul>`;
+    if (todo.length) html += `<h3>To do</h3><ul>${todo.map(taskRow).join("")}</ul>`;
+    if (!focus.length && !todo.length) html += `<p class="empty">${done.length ? "All done for today." : `Nothing on Today${ctx !== "both" ? " for " + ctx : ""} yet.`} Plan tasks in Stimworld and they'll stand here as buildings.</p>`;
+    if (done.length) html += `<details class="done"${DONE_OPEN ? " open" : ""}><summary>Done today (${done.length})</summary><ul>${done.map(taskRow).join("")}</ul></details>`;
+  } else {
+    const nextRuin = ruins.findIndex((r) => DATA.finished < r.R.at);
+    const read = [["Battery", pct(DATA.power.battery)], ["Solar", kw(DATA.power.solar)], ["Weather", DATA.weather || "—"], DATA.dee && ["Dee", DATA.dee[0].toUpperCase() + DATA.dee.slice(1)]].filter(Boolean);
+    const due = DATA.doses.filter((x) => x.due && !x.taken).length, next = DATA.doses.find((x) => !x.taken);
+    const placesList = [["clinic", "Clinic", due ? `${due} dose${due > 1 ? "s" : ""} due now` : next ? `Next: ${next.name}, ${next.at}` : "All doses taken"],
+      ["power", "Power plant", `Battery ${pct(DATA.power.battery)}`], ["plaza", "Meeting plaza", DATA.meetings.length ? `${DATA.meetings.length} meeting${DATA.meetings.length > 1 ? "s" : ""} today` : "No meetings today"],
+      ["ruin:" + (nextRuin < 0 ? 0 : nextRuin), "Ruins", `${ruins.filter((r) => DATA.finished >= r.R.at).length} of ${ruins.length} reclaimed`], ["ship", "The hauler", "Daily checks"], ["oasis", "The spring", `Day ${DATA.day}`]];
+    html += `<dl class="reads">${read.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <ul>${placesList.map(([k, a, b]) => `<li><button class="open" type="button" data-key="${k}"><span class="t">${esc(a)}<small>${esc(b)}</small></span><span class="go" aria-hidden="true">›</span></button></li>`).join("")}</ul>`;
+    if (DATA.meetings.length) html += `<h3>Meetings today</h3><ul class="meet">${DATA.meetings.map((m) => `<li><b>${esc(m.at)}</b> ${esc(m.title)}</li>`).join("")}</ul>`;
+  }
+  L.innerHTML = html;
+  L.querySelectorAll("button[data-key]").forEach((b) => (b.onclick = () => select(b.dataset.key)));
+  L.querySelectorAll("button[data-done]").forEach((b) => (b.onclick = () => act("done", +b.dataset.done)));
+  L.querySelectorAll("button[data-undo]").forEach((b) => (b.onclick = () => act("reopen", +b.dataset.undo)));
+  L.querySelectorAll("button[data-tab]").forEach((b) => (b.onclick = () => { sideTab = b.dataset.tab; drawList(); L.querySelector(`[data-tab="${sideTab}"]`).focus(); }));
+  L.querySelectorAll("button[data-ctx]").forEach((b) => (b.onclick = () => setCtx(b.dataset.ctx)));
+  const det = L.querySelector("details.done"); if (det) det.ontoggle = () => (DONE_OPEN = det.open);
 }
-let ctx = "both";
-document.querySelectorAll("#ctx button").forEach((b) => (b.onclick = () => {
-  ctx = b.dataset.ctx;
-  document.querySelectorAll("#ctx button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+function setCtx(v) {
+  ctx = v;
   tasks.forEach((rec) => (rec.dim = ctx !== "both" && rec.t.ctx !== ctx));
   fly(ctx === "home" ? { target: new THREE.Vector3(-600, 0, 200), dist: 1700 } : ctx === "work" ? { target: new THREE.Vector3(640, 0, 20), dist: 1700 } : HOME);
-  drawList();
-}));
+  drawList(); const b = $("#list").querySelector(`[data-ctx="${v}"]`); if (b) b.focus();
+}
+/* the settings menu: Look, time of day, the editor, and where the data comes from */
+function drawSettings() {
+  const line = $("#dataLine"); if (!line) return;
+  const at = LINK.at ? `, updated ${LINK.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(" ", "")}` : "";
+  line.innerHTML = `<b>Data:</b> ${esc(LINK_TEXT[LINK.state] || "")}${LINK.state === "live" || LINK.state === "served" ? at : ""}.`;
+  $("#connectBtn").hidden = SERVED || !(LINK.state === "sample" || LINK.state === "offline");
+}
+function toggleSettings(open) {
+  const p = $("#settings"), b = $("#setBtn"), on = open ?? p.hidden;
+  p.hidden = !on; b.setAttribute("aria-expanded", String(on)); if (on) { drawSettings(); p.querySelector("select").focus(); }
+}
+$("#setBtn").onclick = () => toggleSettings();
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#settings").hidden) { toggleSettings(false); $("#setBtn").focus(); } });
+document.addEventListener("pointerdown", (e) => { if (!$("#settings").hidden && !$("#setWrap").contains(e.target)) toggleSettings(false); });
+$("#editBtn").addEventListener("click", () => toggleSettings(false));
+$("#connectBtn").onclick = async () => {
+  setLink("waiting");
+  try { const d = await liveApi("api/game"); keepLive(d); try { sessionStorage.setItem("landfall-reloaded", "1"); } catch (e) {} location.reload(); }
+  catch (e) { setLink(e.code === "offline" ? "sample" : "offline", e.code); toast(e.code === "offline" ? "The Home Assistant connector isn't available here" : "Stimworld didn't answer: check Home Assistant is up"); }
+};
 function toggleList(on) { const l = $("#list"); const open = on ?? !l.classList.contains("on"); l.classList.toggle("on", open); document.body.classList.toggle("sheet", open); $("#phoneList").setAttribute("aria-expanded", String(open)); }
 $("#phoneList").onclick = () => toggleList(true);
 drawList();
@@ -3213,7 +3335,7 @@ function frame(now) {
     try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) {}
     clearTimeout(dbTimer); dbTimer = setTimeout(() => { if (dbRef) dbRef.doc("review/notes").set(doc).catch(() => {}); }, 700);
   }
-  (async () => { try { if (!window.claude || !window.claude.use) return; const db = await window.claude.use("db"); if (!db) return; dbRef = db;
+  (async () => { try { const db = await getStore(); if (!db) return; dbRef = db;
     const snap = await db.doc("review/notes").get();
     if (snap.exists) { const r = snap.data(); if ((r.savedAt || 0) > savedAt) { NOTES = r.notes || {}; savedAt = r.savedAt; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {} if (E.on) draw(); } else if (savedAt > (r.savedAt || 0)) saveNotes(); }
     else if (Object.keys(NOTES).length) saveNotes(); } catch (e) {} })();
@@ -3378,7 +3500,7 @@ function frame(now) {
     const n = Math.max(2, Math.min(40, view.dist * 0.02)); // the near plane follows the zoom, so close-ups don't clip
     if (Math.abs(camera.near - n) > 0.5) { camera.near = n; camera.updateProjectionMatrix(); setNear(n); }
     ORIG.forEach((B) => { if (B.swapped) B.movers.forEach((o) => { if (o.visible) o.visible = false; }); }); };
-  (async () => { try { if (!window.claude || !window.claude.use) return; const db = await window.claude.use("db"); if (!db) return; dbRef = db;
+  (async () => { try { const db = await getStore(); if (!db) return; dbRef = db;
     const snap = await db.doc("layout/valley").get();
     if (snap.exists) { const r = snap.data(); if ((r.savedAt || 0) > LAY.savedAt) { LAY = { moves: {}, swaps: {}, added: [], ...r }; try { localStorage.setItem(LKEY, JSON.stringify(LAY)); } catch (e) {} applyAll(); if (E.on) draw(); } else if (LAY.savedAt > (r.savedAt || 0)) saveLayout(); }
     else if (LAY.savedAt) saveLayout(); } catch (e) {} })();
@@ -3447,7 +3569,7 @@ function frame(now) {
     if (!E.on) return; E.moving = false; E.adding = false; canvas.classList.remove("moving"); choose(null, false); E.on = false; document.body.classList.remove("editing"); yard.visible = false; E.spin = false; $("#edSpin").setAttribute("aria-pressed", "false");
     $("#timeSel").dispatchEvent(new Event("change")); fly(HOME); goal.pitch = Math.max(0.22, goal.pitch);
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-    $("#editBtn").focus();
+    $("#setBtn").focus();
   }
   $("#editBtn").onclick = () => enter();
   $("#edDone").onclick = exit;
@@ -3809,22 +3931,49 @@ function frame(now) {
 
 $("#loading").remove();
 /* live: follow Stimworld. When your tasks change there (here, on your phone or in Asana), the readings and supplies
-   update quietly; if today's tasks themselves changed, a prompt offers to redraw the valley with them. */
+   update quietly; if today's tasks themselves changed, the valley redraws with them (or offers to, while you're busy). */
+const liveSig = (list) => JSON.stringify((list || []).map((t) => [t.id, t.stage, !!t.focus, t.title]).sort((a, b) => a[0] - b[0]));
+function keepLive(d) { if (SERVED) return; try { localStorage.setItem(SW.cache, JSON.stringify(d)); } catch (e) {} }
+const LINK_TEXT = { served: "Live from Stimworld", live: "Live from Stimworld, through your Home Assistant connector", sample: "Sample day: nothing here is saved",
+  waiting: "Connecting to Stimworld…", offline: "Stimworld didn't answer, so this is the last day it sent" };
+function setLink(state, err) {
+  LINK.state = state; LINK.err = err || null; if (state === "live" || state === "served") LINK.at = new Date();
+  document.body.classList.toggle("live", !!LIVE && state !== "sample");
+  if (typeof drawSettings === "function") drawSettings();
+}
 if (LIVE) {
   document.body.classList.add("live");
-  const sig = (list) => JSON.stringify((list || []).map((t) => [t.id, t.stage, !!t.focus, t.title]).sort((a, b) => a[0] - b[0]));
   let liveT = null, offered = false;
-  refreshLiveNow = () => refreshLive();
-  const refreshLive = async () => {
-    let d; try { d = await liveApi("api/game"); } catch (e) { return; }
+  const refreshLive = async (first) => {
+    let d;
+    try { d = await liveApi("api/game"); } catch (e) { if (!SERVED) setLink(e.code === "offline" ? "offline" : "offline", e.code); return; }
+    keepLive(d); setLink(SERVED ? "served" : "live");
+    const changed = liveSig(d.tasks) !== liveSig(DATA.tasks);
+    if (changed && first && !selected && !EDIT.on) { try { sessionStorage.setItem("landfall-reloaded", "1"); } catch (e) {} location.reload(); return; } // the copy this opened with was out of date
     Object.assign(LIVE, d); applyWell(d); if (typeof rebuildClinic === "function") rebuildClinic(); DATA.points = d.points; DATA.day = d.day; DATA.finished = d.finished; DATA.streamDone = d.streamDone; DATA.meetings = d.meetings;
     DATA.power = { battery: d.power.battery, solar: d.power.solar, grid: null }; DATA.weather = d.weather || null; DATA.dee = d.dee || null;
     if (batteryBar) batteryBar.scale.y = Math.max(0.02, (DATA.power.battery || 0) / 100);
-    if (EDIT.refreshSupplies) EDIT.refreshSupplies(); drawHud();
-    if (!offered && sig(d.tasks) !== sig(DATA.tasks)) { offered = true; toast("Your tasks have changed in Stimworld", () => location.reload(), "Show them"); setTimeout(() => (offered = false), 60000); }
+    if (EDIT.refreshSupplies) EDIT.refreshSupplies(); drawHud(); drawList();
+    if (changed && !offered) { offered = true; toast("Your tasks have changed in Stimworld", () => location.reload(), "Show them"); setTimeout(() => (offered = false), 60000); }
   };
-  try { const es = new EventSource("api/stream"); es.addEventListener("change", () => { clearTimeout(liveT); liveT = setTimeout(refreshLive, 1500); }); } catch (e) {}
-  setInterval(refreshLive, 5 * 60 * 1000); // readings like the battery change without Stimworld changing
+  refreshLiveNow = () => refreshLive();
+  if (SERVED) {
+    try { const es = new EventSource("api/stream"); es.addEventListener("change", () => { clearTimeout(liveT); liveT = setTimeout(refreshLive, 1500); }); } catch (e) {}
+    setInterval(refreshLive, 5 * 60 * 1000); // readings like the battery change without Stimworld changing
+  } else {
+    setLink("waiting");
+    let once = false; try { once = sessionStorage.getItem("landfall-reloaded") === "1"; sessionStorage.removeItem("landfall-reloaded"); } catch (e) {}
+    refreshLive(!once).catch(() => {});
+    setInterval(() => { if (!document.hidden) refreshLive(); }, 60 * 1000); // no live stream through the connector: look again each minute
+  }
+} else if (!SERVED) {
+  /* the first visit with the connector: once Stimworld answers, open again on your own day */
+  (async () => {
+    const mcp = await mcpBridge(); if (!mcp) { setLink("sample"); return; }
+    setLink("waiting");
+    try { const d = await liveApi("api/game"); keepLive(d); if (localStorage.getItem(SW.cache)) { sessionStorage.setItem("landfall-reloaded", "1"); location.reload(); } }
+    catch (e) { setLink("sample", e.code); }
+  })();
 }
 { const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()), seen = new Set(); // full filtering on every painted texture, so far-off surfaces don't crawl
   scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach((m) => { if (m.uniforms) Object.values(m.uniforms).forEach((u) => u.value && u.value.isTexture && seen.add(u.value)); ["map", "envMap"].forEach((k) => m[k] && m[k].isTexture && seen.add(m[k])); }); });

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.0
+
+**A tidier valley, and the Claude artifact runs on the same data.**
+
+- **Today in the colony has two tabs.** **Tasks** shows what's in focus and to do. Each task has a circle that finishes it without leaving the list, and **Done today** is folded away until you open it. **Home**, **Work** and **Both** moved here from the top bar, because they filter this list. **Colony** holds the places and readings: battery, solar, weather and Dee, the clinic's next dose, the meeting plaza with today's meetings, the ruins, the hauler and the spring.
+- **Settings** gathers **Look**, **Time of day** and **Edit the valley**, and says where the data comes from. The top bar keeps the day, your supplies, a dose that's due and **Build**.
+- **The Landfall valley artifact in Claude** now reads and acts through your Home Assistant connector, with your consent. It shows the same tasks, doses and readings as this view, and keeps its layout and edit notes in Stimworld.
+
 ## 0.22.0
 
 **The valley's clinic runs on your Wellbeing Tracker, and Today in the colony matches Today.**
