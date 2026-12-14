@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.1
+
+- **Your supplies pile up beside the hauler**: one crate for every 5, stacked into a stepped pile on pallets, growing as you finish tasks and shrinking as you build. Lanterns rise from it when supplies come in. Select it (or **Supplies** in the Colony tab) to see the count and go straight to **Build**.
+- Fixed: the valley could show negative supplies. A layout saved in the browser for the sample valley could stand in for yours in Stimworld, without the supplies that paid for it. The live valley now keeps its own copy, so Stimworld's layout always counts.
+
 ## 0.24.0
 
 - **Tasks earn supplies, not buildings.** Finishing a task earns supplies by its importance (low 1, normal 3, high 5, critical 8; email and to-do list items 1), to spend in **Build**. Lanterns rise from the spring when they come in. Task details say what a task earns.

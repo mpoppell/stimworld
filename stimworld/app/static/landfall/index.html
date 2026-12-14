@@ -314,6 +314,7 @@ body.building #toast{bottom:200px}
 <script>
 {
 /* ---------------- sample data, shaped like Stimworld's state ---------------- */
+var STORES_READY = false;
 const SUPPLY = { n: null }; // supplies to build with (worked out in Build mode, below)
 const DATA = {
   day: 1, finished: 3, points: 400, // the starting point: day one, only today's three finished (nothing reclaimed yet); points: sample supplies to try building with
@@ -444,6 +445,7 @@ function drawHud() {
     `<span class="chip" id="shift"><i style="background:#cf8a51"></i><span id="shiftT"></span></span>`,
   ].join("");
   drawWater();
+  if (STORES_READY && SUPPLY.n !== null) STORES.update(SUPPLY.n);
   if (NOTE_READY) drawClinicNote(); // a dose due shows above the clinic
 }
 drawHud();
@@ -2099,6 +2101,56 @@ const HQ = (() => {
   for (let t = -1; t <= 1; t += 0.5) clear(HQ.x - Math.cos(HQ.ry) * t * 400, HQ.z + Math.sin(HQ.ry) * t * 400, 280); // the whole landing field, nose to ramp
   place("ship", g, { kind: "Headquarters", title: "The hauler", body: () => DATA.checks.map((c) => [c.name, c.done ? "Done" : "Not yet"]), note: "The cargo ship that brought everyone here. Each daily check switches on a light along its hull." });
 }
+/* ---------------- the stores: your supplies, piled beside the hauler ----------------
+   One crate for every 5 supplies, stacked on pallets in rows; spending in Build takes crates away. */
+const STORES = (() => {
+  const c = Math.cos(HQ.ry), sn = Math.sin(HQ.ry), at = (lx, lz) => [HQ.x + lx * c + lz * sn, HQ.z - lx * sn + lz * c];
+  const PER = 5, ROWS = 4, COLS = 6, root = new THREE.Group();
+  /* a stepped pile: each layer a crate narrower and shallower than the one below, filled bottom up */
+  const CELLS = []; for (let layer = 0; layer < 4; layer++) { const cols = COLS - layer, rows = ROWS - layer; if (rows < 1) break;
+    for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) CELLS.push([layer, (col - (cols - 1) / 2) * 34, (r - (rows - 1) / 2) * 34]); }
+  const MAX = CELLS.length;
+  /* clear of the hull and its solar wing (starboard), the river and the roads: the first spot that fits */
+  const SPOT = [[120, -620], [300, -600], [-120, -640], [420, -480], [40, -760]].find(([lx, lz]) => { const [x, z] = at(lx, lz);
+    return riverDist(x, z) > 180 && roadDist(x, z) > 110 && !KEEP_CLEAR.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + 60); }) || [120, -620];
+  const [ox, oz] = at(...SPOT);
+  const crate = mesh(new THREE.BoxGeometry(30, 26, 30), "#9a6a3f", { wood: true, seed: 7 });
+  const im = new THREE.InstancedMesh(crate.geometry, crate.material, MAX); im.castShadow = im.receiveShadow = true;
+  const band = mesh(new THREE.BoxGeometry(31, 4, 31), "#4f3a2a", { seed: 8 });
+  const ib = new THREE.InstancedMesh(band.geometry, band.material, MAX); ib.castShadow = false;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < MAX; i++) {
+    const [layer, lx, lz] = CELLS[i], [wx, wz] = at(SPOT[0] + lx, SPOT[1] + lz);
+    const y = height(ox, oz) + 13 + 6 + layer * 26, j = ((i * 37) % 11 - 5) * 0.012;
+    e.set(0, -HQ.ry + j, 0); q.setFromEuler(e); v.set(wx - ox, y, wz - oz);
+    m4.compose(v, q, one); im.setMatrixAt(i, m4);
+    v.y = y; m4.compose(v, q, one); ib.setMatrixAt(i, m4);
+  }
+  im.frustumCulled = ib.frustumCulled = false; // instances sit far from the mesh's own origin
+  im.count = ib.count = 0; root.add(im, ib); root.position.set(ox, 0, oz);
+  const local = (o) => { o.position.x -= ox; o.position.z -= oz; return o; }; // everything below is placed in the world, then hung off the pile
+  /* pallets under the bottom layer, and a painted board that says what this is */
+  for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col += 2) {
+    const [px, pz] = at(SPOT[0] + (col + 0.5 - (COLS - 1) / 2) * 34, SPOT[1] + (r - (ROWS - 1) / 2) * 34);
+    const p = box(66, 6, 32, "#7a5a3a", px, height(ox, oz) + 3, pz, { wood: true, seed: 20 + r * 3 + col }); p.rotation.y = -HQ.ry; root.add(local(p));
+  }
+  const [sx, sz] = at(SPOT[0] - COLS * 17 - 30, SPOT[1] + ROWS * 17 + 10);
+  const post = box(5, 70, 5, "#5a3f2a", sx, height(sx, sz) + 35, sz, { wood: true }); root.add(local(post));
+  const sign = box(56, 26, 4, "#2f5d4f", sx, height(sx, sz) + 64, sz, { seed: 31 }); sign.rotation.y = -HQ.ry + Math.PI / 2; root.add(local(sign));
+  scene.add(root);
+  let shown = -1;
+  function update(n) {
+    const k = Math.max(0, Math.min(MAX, Math.ceil((n || 0) / PER)));
+    if (k === shown) return; shown = k; im.count = ib.count = k; renderer.shadowMap.needsUpdate = true;
+  }
+  const centre = () => new THREE.Vector3(ox, height(ox, oz) + 40, oz);
+  place("stores", root, { kind: "Stores", title: "Supplies", body: () => [["To build with", SUPPLY.n ?? 0], ["Earned today", LIVE && LIVE.today_points ? LIVE.today_points.total : "—"],
+      ["Crates", `${shown} (one for every ${PER} supplies)`]],
+    note: "What your work brings in, stacked beside the hauler. Finishing a task adds crates (low 1, normal 3, high 5, critical 8 supplies); building in Build takes them away.",
+    open: { label: "Build with them", fn: () => { select(null); $("#buildBtn").click(); } } });
+  return { update, centre, MAX, PER };
+})();
+STORES_READY = true;
 // the solar farm and battery: home side, just up from the settlement
 let batteryBar, BATT = null;
 function aimBattery() { // keep the gauge facing the main view, however the power plant has been moved or turned
@@ -2257,7 +2309,7 @@ const HOUSE = (() => {
   ];
   const roomOf = (f, x, z) => ROOMS.find((R) => R.f === f && R.r.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d));
   // where you've moved things to, kept in this browser
-  const POS_KEY = "landfall-house-pos";
+  const POS_KEY = "landfall-house-pos" + (LIVE ? "-live" : "");
   let FEDIT = {}; // furniture edits by piece id: { dx, dz (metres), sx, sz (scale), rot (degrees) }
   const layoutNow = () => { const devices = {}; DEV.forEach((d) => { devices[d.id] = { at: [d.at[0], d.at[1]], room: d.room, removed: !!d.removed, rot: d.rot || 0, sx: d.sx || 1, sz: d.sz || 1 }; }); return { v: 2, savedAt: Date.now(), devices, furniture: FEDIT }; };
   function applyLayout(o) { if (!o) return; const devs = o.v === 2 ? o.devices || {} : o; // version 1 was just the devices
@@ -2716,11 +2768,10 @@ tasks.forEach(stageOf);
 
 /* lanterns rise from a finished task */
 const lanterns = [];
-/* supplies earned: a few lanterns rise from the spring, where the colony keeps its stores */
+/* supplies earned: a few lanterns rise from the stores beside the hauler */
 let SPRING_AT = null;
 function supplyBurst(n) {
-  if (!places.oasis) return;
-  if (!SPRING_AT) SPRING_AT = new THREE.Box3().setFromObject(places.oasis.group).getCenter(new THREE.Vector3());
+  if (!SPRING_AT) SPRING_AT = STORES.centre();
   for (let k = 0; k < Math.min(6, Math.max(2, n)); k++) {
     const l = mesh(new THREE.OctahedronGeometry(7, 0), "#e1b463", { glow: true });
     l.position.copy(SPRING_AT).add(new THREE.Vector3((k - 2.5) * 22, 60 + (k % 3) * 12, ((k * 37) % 50) - 25));
@@ -3002,7 +3053,7 @@ function drawList() {
     const nextRuin = ruins.findIndex((r) => DATA.finished < r.R.at);
     const read = [DATA.water && ["Water", `${DATA.water.today} of ${DATA.water.goal || 8}`], ["Battery", pct(DATA.power.battery)], ["Solar", kw(DATA.power.solar)], ["Weather", DATA.weather || "—"], DATA.dee && ["Dee", DATA.dee[0].toUpperCase() + DATA.dee.slice(1)]].filter(Boolean);
     const due = DATA.doses.filter((x) => x.due && !x.taken).length, next = DATA.doses.find((x) => !x.taken);
-    const placesList = [["clinic", "Clinic", due ? `${due} dose${due > 1 ? "s" : ""} due now` : next ? `Next: ${next.name}, ${next.at}` : "All doses taken"],
+    const placesList = [["stores", "Supplies", `${SUPPLY.n ?? 0} to build with, stacked by the hauler`], ["clinic", "Clinic", due ? `${due} dose${due > 1 ? "s" : ""} due now` : next ? `Next: ${next.name}, ${next.at}` : "All doses taken"],
       ["power", "Power plant", `Battery ${pct(DATA.power.battery)}`], ["plaza", "Meeting plaza", DATA.meetings.length ? `${DATA.meetings.length} meeting${DATA.meetings.length > 1 ? "s" : ""} today` : "No meetings today"],
       ["ruin:" + (nextRuin < 0 ? 0 : nextRuin), "Ruins", `${ruins.filter((r) => DATA.finished >= r.R.at).length} of ${ruins.length} reclaimed`], ["ship", "The hauler", "Daily checks"], ["oasis", "The spring", `Day ${DATA.day}`]];
     html += `<dl class="reads">${read.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
@@ -3373,7 +3424,7 @@ function frame(now) {
   }
 
   /* --- notes for Claude --- */
-  const KEY = "landfall-notes";
+  const KEY = "landfall-notes" + (LIVE ? "-live" : "");
   let NOTES = {}, savedAt = 0, dbRef = null, dbTimer;
   try { const j = JSON.parse(localStorage.getItem(KEY) || "null"); if (j) { NOTES = j.notes || {}; savedAt = j.savedAt || 0; } } catch (e) {}
   { // bring across notes from the old in-game review list, once
@@ -3514,7 +3565,7 @@ function frame(now) {
 
   /* --- the layout: buildings moved, turned, replaced or added in the editor. Saved here and in the artifact
      ("layout/valley"), and applied every time the valley loads, so the game shows them too. --- */
-  const LKEY = "landfall-layout";
+  const LKEY = "landfall-layout" + (LIVE ? "-live" : ""); // live and sample layouts never mix: Stimworld's copy is the one that counts
   let LAY = { moves: {}, swaps: {}, added: [], savedAt: 0 }, layTimer, nextAdd = 1;
   try { const j = JSON.parse(localStorage.getItem(LKEY) || "null"); if (j) LAY = { moves: {}, swaps: {}, added: [], ...j }; } catch (e) {}
   const ORIG = new Map(), REPL = new Map(), ADDED = new Map();
