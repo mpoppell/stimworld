@@ -230,6 +230,8 @@ actions:
 - Finishing a task earns supplies; it doesn't raise a building.
 - **The clinic** shows today's doses from the Wellbeing Tracker (`sensor.wellbeing_pops_reminders_waiting`). When a dose is due, a note above the clinic offers **Taken** (`wellbeing_tracker.log_dose`) and **Snooze** (`wellbeing_tracker.answer_reminder`). The clinic grows with the days you take every dose: 7 for a timber clinic, 30 for a small hospital.
 - **Build** spends supplies on roads, zones, homes and decorations. **Edit** moves, adds and swaps buildings.
+- **Colonists**: two for each home in use (the hauler's crew is three and the spring one), up to 24. They walk between homes and services only.
+- **Notes for Claude** in Edit the valley take pictures too: **Add a picture**, or paste one into the notes. Each is stored as its own document (`review/img-<id>`), and the note lists them.
 - **Readings**: battery and solar (`sensor.garage_sigen_inverter_battery_state_of_charge`, `sensor.garage_sigen_inverter_pv_power`), `weather.forecast_home` and `vacuum.dee`.
 - The layout and edit notes are kept in Stimworld (`/api/game/doc/...`). **Stimworld** at the top returns to your tasks.
 

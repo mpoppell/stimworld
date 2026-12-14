@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.24.5
+
+- **Pictures in Notes for Claude.** In Edit the valley, **Add a picture** under a model's notes, or paste one straight into the notes box. Each picture shows as a thumbnail you can open full size or remove with ×. Pictures are shrunk to at most 1,000 px and kept in Stimworld beside your notes.
+- **Fewer colonists, going where they live and work.** The colony starts with six people: three from the hauler's crew, two at Unit 1 and one at the spring. Each reclaimed building, home added in the editor and home grown in Build brings two more, up to 24. They walk between those homes and the services (the clinic, Supplies, the gazebo, the power plant, the station, and any services you build), go inside for a while, then carry on. They no longer wander the whole town.
+- **Supplies is stacked tidily.** Pieces sit square in bays rather than tipped on a loose pile. Each one rests only on something at least as big and flat: nothing goes on sacks, and only a barrel goes on a barrel. The middle bays fill and rise first, up to five high.
+- **The meeting plaza is now a garden gazebo**: a large white octagonal timber pavilion standing on the grass with no base. It has a sage shingle roof with a lantern, benches and a table inside, a hanging lamp, and flower beds, clipped shrubs and stepping stones around it.
+
 ## 0.24.4
 
 - **Edit the valley: set how high things sit.** **Raise** and **Lower** under **Place it** (E and Q while Move is on, Shift for finer steps) lift anything you can move off the ground or sink it in. **Put it back** resets the height too.

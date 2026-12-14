@@ -262,6 +262,14 @@ canvas.moving{cursor:move}
 #edInsp .acts{margin-top:6px;gap:6px}
 #edInsp .btn{min-height:40px;padding:0 11px;font-size:13.5px}
 #edInsp [aria-label=Verdict]{flex-wrap:nowrap}
+#edInsp .pics{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+#edInsp .pic{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid #c9ccc4;background:#eef0ea;padding:0;cursor:zoom-in}
+#edInsp .pic img{width:100%;height:100%;object-fit:cover;display:block}
+#edInsp .pic .x{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(27,32,30,.78);color:#fff;font-size:14px;line-height:22px;padding:0;cursor:pointer}
+#edInsp .addpic{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px dashed #8f948a;color:#2f3a35;font-size:14px;cursor:pointer;background:#fff}
+#edInsp .addpic input{position:absolute;width:1px;height:1px;opacity:0}
+#picView{position:fixed;inset:0;z-index:60;background:rgba(15,18,17,.82);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+#picView img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 #edInsp textarea{display:block;width:100%;margin-top:6px;border-radius:12px;padding:8px 10px;font:inherit;font-size:15px;border:1px solid #c9ccc4;resize:vertical}
 .vlabel{font-weight:700;font-size:14px;margin:12px 0 0}
 .edSel{display:block;width:100%;margin-top:6px;min-height:40px;border-radius:12px;border:1px solid #c9ccc4;padding:0 10px;font:inherit;font-size:15px;background:#fff}
@@ -2127,8 +2135,7 @@ const STORES = (() => {
   const groundAt = (x, z) => height(ox + x * ct + z * st, oz - x * st + z * ct) - y0; // the ground under a point of the heap
 
   /* A heap of supplies: wooden boxes in three sizes, bundles of planks and of pipe on pallets, sacks and barrels.
-     Each piece is dropped somewhere over the heap and comes to rest on whatever is already there, so the heap
-     grows up and out the way a real pile does, the upper pieces tipped a little. */
+     They're stacked in bays (below), so the heap grows up and out but stays tidy enough to find things in. */
   const W = ["#8a5a35", "#9a6a3f", "#7d5232", "#a27046", "#93603a"];
   const KIND = {
     big: { w: 44, d: 40, h: 34, parts: (k) => [[new THREE.BoxGeometry(44, 34, 40), W[k % 5], 0, 17, 0, { wood: true, seed: 40 + k }],
@@ -2147,28 +2154,38 @@ const STORES = (() => {
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const pick = () => { let r = rnd() * MIXSUM; for (const [k, w] of MIX) if ((r -= w) < 0) return k; return "med"; };
 
-  const MAX = 160, CELL = 6, tops = new Map();
+  const MAX = 160;
   /* what each piece costs: one for every 5 supplies to begin with, then one for every 10, so the heap keeps growing for a long while */
   const COST = (i) => (i < 40 ? (i + 1) * 5 : 200 + (i - 39) * 10), TOP = COST(MAX - 1);
-  const cellH = (i, j) => (tops.has(i + "," + j) ? tops.get(i + "," + j) : groundAt(i * CELL, j * CELL));
+  /* Stacked the way a yard crew would: on a grid of bays, each piece square to its bay (a hair off true, by hand),
+     only ever on something at least as big and flat (nothing goes on sacks, only a barrel on a barrel), filling
+     the bays nearest the middle first and keeping the stacks lower towards the edge, so the heap rises in the
+     middle and spreads as it grows. */
+  const BAY_X = 72, BAY_Z = 48, SIGN = [-70, -150], bays = [];
+  for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const x = i * BAY_X, z = j * BAY_Z, d = Math.hypot(x, z / 0.8);
+    if (Math.hypot(x - SIGN[0], z - SIGN[1]) < 70) continue;
+    const base = Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([a, b]) => groundAt(x + a * BAY_X * 0.45, z + b * BAY_Z * 0.45)));
+    bays.push({ x, z, d, y: base, top: null, n: 0 }); }
+  bays.sort((p, q) => p.d - q.d);
+  const flatTop = { big: 1, med: 1, small: 1, planks: 1, pipes: 0.5, sacks: 0, barrel: 0 };
+  const canGoOn = (K, kind, top) => !top || (kind === "barrel" ? top.kind === "barrel" || flatTop[top.kind] === 1 : flatTop[top.kind] === 1 && K.w <= top.w + 2 && K.d <= top.d + 2);
   const pieces = [];
   for (let i = 0; i < MAX; i++) {
-    const kind = pick(), K = KIND[kind], turn = rnd() * Math.PI;
-    const hx = (Math.abs(K.w * Math.cos(turn)) + Math.abs(K.d * Math.sin(turn))) * 0.42, hz = (Math.abs(K.w * Math.sin(turn)) + Math.abs(K.d * Math.cos(turn))) * 0.42;
-    /* settle like loose material: try a few spots and keep one that stays inside a cone over the heap, low and central first */
-    const R = 40 + 15 * Math.sqrt(i); let best = null;
-    for (let t = 0; t < 12; t++) {
-      const u = Math.sqrt(rnd()) * R, ang = rnd() * Math.PI * 2, x = Math.cos(ang) * u, z = Math.sin(ang) * u * 0.85;
-      const cells = []; let y = -Infinity, low = Infinity;
-      for (let a = Math.floor((x - hx) / CELL); a <= Math.ceil((x + hx) / CELL); a++) for (let b = Math.floor((z - hz) / CELL); b <= Math.ceil((z + hz) / CELL); b++) {
-        const h = cellH(a, b); cells.push([a, b]); y = Math.max(y, h); low = Math.min(low, h); }
-      const above = y - groundAt(x, z), cone = 0.55 * (R - u) + 20, score = Math.max(0, above + K.h - cone) * 4 + above * 0.4 + u * 0.06;
-      if (!best || score < best.score) best = { x, z, y, low, cells, score };
+    const kind = pick(), K = KIND[kind], R = 70 + 22 * Math.sqrt(i);
+    let best = null;
+    for (const B of bays) {
+      if (B.n >= 5 || !canGoOn(K, kind, B.top)) continue;
+      const above = B.top ? B.top.y + B.top.h - B.y : 0, cone = 0.55 * (R - B.d) + 26;
+      if (B.top && above + K.h > cone) continue; // too high for how far out this bay is
+      if (!B.top && B.d > R) continue;
+      const score = B.d * 0.5 + above * 0.9 + (B.top ? 0 : 14); // stack where it's low and central; start a new bay only when that's nearer
+      if (!best || score < best.score) best = { B, score };
     }
-    const { x, z, y, low, cells } = best;
-    const onPile = y - groundAt(x, z) > 4, tip = onPile ? Math.min(0.16, (y - low) / 120) + 0.03 : 0;
-    pieces.push({ kind, x, y: y - (onPile ? 2 : 0), z, turn, rx: (rnd() - 0.5) * 2 * tip, rz: (rnd() - 0.5) * 2 * tip, k: i });
-    cells.forEach(([a, b]) => tops.set(a + "," + b, y + K.h * 0.92));
+    if (!best) best = { B: bays.find((b) => !b.top) || bays[i % bays.length] };
+    const B = best.B, y = B.top ? B.top.y + B.top.h : B.y, flip = rnd() < 0.5 ? 0 : Math.PI;
+    const jit = () => (rnd() - 0.5) * 3, turn = flip + (rnd() - 0.5) * 0.06;
+    pieces.push({ kind, x: B.x + jit(), y: y - 0.3, z: B.z + jit(), turn, rx: 0, rz: 0, k: i });
+    B.top = { kind, w: K.w, d: K.d, h: kind === "sacks" ? K.h * 0.9 : K.h, y }; B.n++;
   }
   /* merged in chunks of four, so a big heap is still only a few dozen meshes */
   const CHUNK = 4, chunks = [], tmp = new THREE.Object3D();
@@ -2288,14 +2305,56 @@ const clinicTier = () => clinicState.preview ?? (DATA.wellDays >= CLINIC_AT[2] ?
     tiers: { get: clinicTier, previewing: () => clinicState.preview !== undefined, set: (v) => { if (v) clinicState.preview = v; else delete clinicState.preview; build(); } } });
   let tierNow = clinicTier(); rebuildClinic = () => { if (clinicTier() !== tierNow) { tierNow = clinicTier(); build(); renderer.shadowMap.needsUpdate = true; } };
 }
-// meeting plaza: on the work bank by the lower bridge
+// meeting plaza: a large garden gazebo on the work bank by the lower bridge, standing on the grass (no base),
+// with benches inside and flower beds and clipped shrubs around it
 {
-  const g = new THREE.Group(), cx = 620, cz = 800;
-  const floor = mesh(new THREE.CylinderGeometry(115, 115, 18, 10), "#e9c892", { seed: 140 }); at(floor, cx, cz, -4); g.add(floor);
-  const hall = mesh(new THREE.BoxGeometry(70, 52, 52), "#d9ddc6", { seed: 141 }); at(hall, cx, cz - 50, 26); g.add(hall);
-  const roof = mesh(new THREE.ConeGeometry(58, 30, 4), PAL.teal, { seed: 142 }); at(roof, cx, cz - 50, 67).rotation.y = Math.PI / 4; g.add(roof);
+  const g = new THREE.Group(), cx = 620, cz = 800, gz = new THREE.Group(); gz.position.set(cx, height(cx, cz), cz); g.add(gz);
+  const add = (m, x, y, z) => { m.position.set(x, y, z); gz.add(m); return m; }, at0 = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+  const N = 8, R = 72, H = 58, PAINTED = "#efe9da", TIMBER = "#b0814f", ROOF = "#5f7a62", TRIM = "#e2d6b8";
+  const ang = (k) => (k / N) * Math.PI * 2 + Math.PI / N;
+  for (let k = 0; k < N; k++) { const a = ang(k), x = Math.cos(a) * R, z = Math.sin(a) * R;
+    add(mesh(new THREE.CylinderGeometry(3.2, 3.8, H, 8), PAINTED, { seed: 1400 + k, jitter: 0.05 }), x, H / 2, z); // turned column
+    add(mesh(new THREE.BoxGeometry(9, 4, 9), TRIM, { seed: 1410 + k, jitter: 0.05 }), x, 2, z); // plinth block on the grass
+    add(mesh(new THREE.BoxGeometry(8, 3, 8), TRIM, { seed: 1420 + k, jitter: 0.05 }), x, H - 1.5, z); // capital
+    const b = ang(k + 1), x2 = Math.cos(b) * R, z2 = Math.sin(b) * R, mx = (x + x2) / 2, mz = (z + z2) / 2, len = Math.hypot(x2 - x, z2 - z), ry = -Math.atan2(z2 - z, x2 - x);
+    add(mesh(new THREE.BoxGeometry(len, 5, 3.4), PAINTED, { seed: 1430 + k, jitter: 0.04 }), mx, H - 4, mz).rotation.y = ry; // beam
+    // a curved bracket under the beam's ends: a pair of short struts
+    [-1, 1].forEach((sd) => { const t = 0.5 + sd * 0.36, sx = x + (x2 - x) * t, sz = z + (z2 - z) * t;
+      const st = add(mesh(new THREE.BoxGeometry(12, 1.6, 1.6), PAINTED, { seed: 1440 + k, jitter: 0.04 }), sx, H - 10, sz); st.rotation.y = ry; st.rotation.z = sd * 0.6; });
+    if (k !== 0 && k !== 4) { // railings, open on the two entrance sides
+      add(mesh(new THREE.BoxGeometry(len - 6, 2.2, 2.6), PAINTED, { seed: 1450 + k, jitter: 0.04 }), mx, 16, mz).rotation.y = ry;
+      add(mesh(new THREE.BoxGeometry(len - 6, 1.6, 2), PAINTED, { seed: 1460 + k, jitter: 0.04 }), mx, 3, mz).rotation.y = ry;
+      for (let i = 1; i < 7; i++) { const t = i / 7; add(mesh(new THREE.BoxGeometry(1.3, 13, 1.3), PAINTED, { seed: 1470 + k * 7 + i, jitter: 0.04 }), x + (x2 - x) * t, 9.5, z + (z2 - z) * t); }
+      // a bench along the inside of each railed side
+      const bx = mx * 0.82, bz = mz * 0.82, bn = new THREE.Group();
+      bn.add(at0(mesh(new THREE.BoxGeometry(len * 0.62, 1.8, 9), TIMBER, { wood: true, seed: 1500 + k }), 0, 8.5, 0));
+      bn.add(at0(mesh(new THREE.BoxGeometry(len * 0.62, 7, 1.5), TIMBER, { wood: true, seed: 1510 + k }), 0, 14, -4.4));
+      [-1, 1].forEach((sd) => bn.add(at0(mesh(new THREE.BoxGeometry(1.6, 8, 8), "#6d5038", { seed: 1520 + k }), sd * len * 0.27, 4, 0)));
+      bn.position.set(bx, 0, bz); gz.add(bn); bn.lookAt(gz.position.x, gz.position.y, gz.position.z); // faces the table (lookAt takes world points)
+    }
+  }
+  // the roof: a deep octagonal pyramid with flared eaves, a lantern on top and a finial
+  const eave = add(mesh(new THREE.CylinderGeometry(R + 6, R + 13, 5, N), ROOF, { seed: 1530, jitter: 0.06 }), 0, H + 2.5, 0); eave.rotation.y = Math.PI / N;
+  add(mesh(new THREE.CylinderGeometry(R + 13.5, R + 13.5, 2.4, N), TRIM, { seed: 1531, jitter: 0.04 }), 0, H + 0.2, 0).rotation.y = Math.PI / N; // fascia
+  add(mesh(new THREE.ConeGeometry(R + 7, 34, N), ROOF, { seed: 1532, jitter: 0.08 }), 0, H + 5 + 17, 0).rotation.y = Math.PI / N;
+  add(mesh(new THREE.CylinderGeometry(11, 11, 12, N), PAINTED, { seed: 1533, jitter: 0.05 }), 0, H + 36, 0).rotation.y = Math.PI / N; // lantern
+  add(mesh(new THREE.ConeGeometry(15, 11, N), ROOF, { seed: 1534, jitter: 0.06 }), 0, H + 47.5, 0).rotation.y = Math.PI / N;
+  add(mesh(new THREE.SphereGeometry(2.4, 8, 6), "#c8a55a", { seed: 1535, jitter: 0 }), 0, H + 55, 0); // brass finial
+  const glow = add(mesh(new THREE.SphereGeometry(4.2, 10, 8), "#ffd89a", { glow: true }), 0, H - 9, 0); // a pendant lamp
+  add(mesh(new THREE.CylinderGeometry(0.4, 0.4, 10, 4), "#2b2230"), 0, H - 3, 0);
+  // a round table in the middle
+  add(mesh(new THREE.CylinderGeometry(13, 13, 1.8, 12), TIMBER, { wood: true, seed: 1536 }), 0, 12, 0);
+  add(mesh(new THREE.CylinderGeometry(2, 3, 11, 8), "#6d5038", { seed: 1537 }), 0, 6, 0);
+  // garden: a ring of flower beds and clipped shrubs between the entrances, and stepping stones to each entrance
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, d = R + 30 + (k % 2) * 6, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const nearDoor = [ang(0) + Math.PI / N, ang(4) + Math.PI / N].some((e) => Math.abs(Math.atan2(Math.sin(a - e), Math.cos(a - e))) < 0.32); if (nearDoor) continue;
+    if (k % 2) { add(mesh(new THREE.IcosahedronGeometry(9 + hash(k, 3) * 3, 1), PAL.leaf, { seed: 1540 + k }), x, 7, z); }
+    else { add(mesh(new THREE.CylinderGeometry(15, 16, 3, 10), "#5a4434", { seed: 1560 + k }), x, 1, z); flowers(gz, x, 3, z, 14, 1580 + k); flowers(gz, x, 4, z, 9, 1600 + k); } }
+  [ang(0) + Math.PI / N, ang(4) + Math.PI / N].forEach((e, j) => { for (let i = 0; i < 5; i++) { const d = R + 12 + i * 16;
+    add(mesh(new THREE.CylinderGeometry(6.5, 7, 1.4, 7), "#cfc6b0", { seed: 1620 + j * 5 + i, jitter: 0.12 }), Math.cos(e) * d + (hash(i, j) - 0.5) * 4, 0.4, Math.sin(e) * d + (hash(j, i) - 0.5) * 4).rotation.y = hash(i, j + 3) * 3; } });
+  gz.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
   clear(cx, cz, 150);
-  place("plaza", g, { kind: "Meeting plaza", title: "Today's meetings", body: () => DATA.meetings.map((m) => [m.at, m.title]), note: "People gather here at each meeting's time." });
+  place("plaza", g, { kind: "Garden gazebo", title: "Today's meetings", body: () => DATA.meetings.map((m) => [m.at, m.title]), note: "People gather here at each meeting's time." });
 }
 /* ---------- your house: unit 1's two floors, from the real floor plan, with the lights and devices in each room ----------
    Everything is in metres, measured off the plan (its top-left outside corner is 0,0; x runs right, z runs down the page).
@@ -2677,24 +2736,78 @@ function person(c, s) {
   const head = mesh(new THREE.IcosahedronGeometry(3.1, 0), "#edb896", { seed: s + 1 }); head.position.y = 23; g.add(head);
   return g;
 }
-// colonists out for a walk: each follows the pavements, and at the end of one carries on along whatever pavement is
-// nearby, crossing the road if need be, so they keep to the pavements as they get around town
-for (let k = 0; k < 14; k++) { const p = person(SHIRTS[k % SHIRTS.length], 400 + k); scene.add(p); folk.push({ p, k, speed: 26 + hash(k, 6) * 16, run: -1, i: 0, dir: 1, cross: null, prev: -1 }); }
+/* colonists: only as many as there are homes in use, going between those homes and the colony's services.
+   At the start that's the hauler's crew. Each reclaimed ruin, each home added in the editor and each home grown on
+   a zoned plot brings two more. They walk the pavements where there are pavements, go inside for a while, then
+   head home or on to another service. */
+const COLONY = { homes: [], services: [] }; // Build and the editor add a function each that lists theirs (below)
+const MAX_FOLK = 24;
+for (let k = 0; k < MAX_FOLK; k++) { const p = person(SHIRTS[k % SHIRTS.length], 400 + k); p.visible = false; scene.add(p); folk.push({ p, k, speed: 26 + hash(k, 6) * 16, path: null, seg: 0, t: 0, wait: hash(k, 2) * 8, home: null, at: null }); }
+const CENTRES = new Map();
+const centreOf = (o, key) => { const hit = key && CENTRES.get(key); if (hit && hit.o === o && hit.x === o.position.x && hit.z === o.position.z) return hit.c;
+  const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); if (key) CENTRES.set(key, { o, x: o.position.x, z: o.position.z, c }); return c; };
+function colonyPlaces() {
+  const homes = [], services = [];
+  if (places.ship) homes.push({ key: "ship", p: centreOf(places.ship.group, "ship"), cap: 3, name: "The hauler" });
+  ruins.forEach((r, i) => { if (r.k > 0.5) homes.push({ key: "ruin:" + i, p: centreOf(r.root, "ruin:" + i), cap: 2 }); });
+  if (places.home) homes.push({ key: "home", p: centreOf(places.home.group, "home"), cap: 2 });
+  if (places.oasis) homes.push({ key: "oasis", p: centreOf(places.oasis.group, "oasis"), cap: 1 });
+  COLONY.homes.forEach((fn) => { try { fn().forEach((h) => homes.push({ cap: 2, ...h })); } catch (e) {} });
+  ["clinic", "stores", "plaza", "power", "station"].forEach((k) => { if (places[k]) services.push({ key: k, p: centreOf(places[k].group, k) }); });
+  COLONY.services.forEach((fn) => { try { fn().forEach((x) => services.push(x)); } catch (e) {} });
+  return { homes, services };
+}
+/* the pavements as a graph, for finding the way between two places */
+let WALK = null;
+function walkGraph() {
+  if (WALK && WALK.runs === PAVE.runs) return WALK;
+  const R = PAVE.runs, off = [], pts = []; let n = 0;
+  R.forEach((r, ri) => { off[ri] = n; r.forEach((p) => pts.push(p)); n += r.length; });
+  const adj = Array.from({ length: n }, () => []), link = (a, b) => { const d = Math.hypot(pts[a].x - pts[b].x, pts[a].z - pts[b].z); adj[a].push([b, d]); adj[b].push([a, d]); };
+  R.forEach((r, ri) => { for (let i = 1; i < r.length; i++) link(off[ri] + i - 1, off[ri] + i); });
+  PAVE.links.forEach((ends, ri) => (ends || []).forEach((list, end) => list.forEach(([rj, pj]) => link(off[ri] + (end ? R[ri].length - 1 : 0), off[rj] + pj))));
+  return (WALK = { runs: R, pts, adj });
+}
+function nearestNode(G, p) { let best = -1, bd = Infinity; for (let i = 0; i < G.pts.length; i += 1) { const q = G.pts[i], d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2; if (d < bd) { bd = d; best = i; } } return [best, Math.sqrt(bd)]; }
+function route(a, b) {
+  const G = walkGraph(), direct = [{ x: a.x, z: a.z }, { x: b.x, z: b.z }];
+  if (!G.pts.length) return direct;
+  const [s, ds] = nearestNode(G, a), [t, dt2] = nearestNode(G, b);
+  if (s < 0 || t < 0 || ds + dt2 > Math.hypot(a.x - b.x, a.z - b.z)) return direct; // closer to walk straight across
+  const dist = new Float64Array(G.pts.length).fill(Infinity), prev = new Int32Array(G.pts.length).fill(-1), heap = [[0, s]]; dist[s] = 0;
+  while (heap.length) { // Dijkstra with a small binary heap
+    let [d, u] = heap[0]; const last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r2 = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r2 < heap.length && heap[r2][0] < heap[m][0]) m = r2; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } }
+    if (d > dist[u]) continue; if (u === t) break;
+    for (const [v, w] of G.adj[u]) { const nd = d + w; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; heap.push([nd, v]); let i = heap.length - 1; while (i > 0) { const pa = (i - 1) >> 1; if (heap[pa][0] <= heap[i][0]) break; [heap[pa], heap[i]] = [heap[i], heap[pa]]; i = pa; } } }
+  }
+  if (!isFinite(dist[t]) || dist[t] + ds + dt2 > 1.5 * Math.hypot(a.x - b.x, a.z - b.z) + 150) return direct; // the pavements wander off round town: cut across instead
+  const path = []; for (let u = t; u >= 0; u = prev[u]) { path.push({ x: G.pts[u].x, z: G.pts[u].z }); if (u === s) break; }
+  path.reverse(); return [{ x: a.x, z: a.z }, ...path.filter((_, i) => i % 2 === 0 || i === path.length - 1), { x: b.x, z: b.z }];
+}
+let FOLK_N = 0, folkCheck = 0;
+function planFolk(f, C) {
+  const homeOf = C.homes[f.home] || C.homes[0]; if (!homeOf) { f.path = null; return; }
+  const here = f.at || homeOf, svc = C.services;
+  const there = here === homeOf || !svc.length || hash(f.k, Math.floor(clock)) < 0.35 ? (svc.length ? svc[Math.floor(hash(f.k * 7, Math.floor(clock * 3)) * svc.length)] : homeOf) : homeOf;
+  const off = (p, s) => ({ x: p.x + (hash(f.k, s) - 0.5) * 50, z: p.z + (hash(f.k, s + 1) - 0.5) * 50 });
+  f.path = route(off(here.p, 11), off(there.p, 13)); f.seg = 0; f.t = 0; f.dest = there;
+}
 function walkFolk(f, dt) {
-  const R = PAVE.runs; if (!R.length) return;
-  if (f.run < 0 || !R[f.run]) { f.run = Math.floor(hash(f.k, 9 + R.length) * R.length); f.i = hash(f.k, 3) * (R[f.run].length - 1); f.dir = hash(f.k, 4) > 0.5 ? 1 : -1; f.cross = null; }
-  let x, y, z, hx, hz;
-  if (f.cross) { const c = f.cross; c.t = Math.min(1, c.t + (dt * f.speed) / Math.max(1, c.d)); x = c.a.x + (c.b.x - c.a.x) * c.t; z = c.a.z + (c.b.z - c.a.z) * c.t; y = Math.max(height(x, z), -12) + 2.5 + 4 * Math.abs(c.t - 0.5) * 2; hx = c.b.x - c.a.x; hz = c.b.z - c.a.z;
-    if (c.t >= 1) { f.prev = f.run; f.run = c.run; f.i = c.i; f.dir = c.dir; f.cross = null; } }
-  else { const r = R[f.run], n = r.length - 1, i0 = Math.min(n - 1, Math.max(0, Math.floor(f.i))), seg = Math.hypot(r[i0 + 1].x - r[i0].x, r[i0 + 1].z - r[i0].z) || 1;
-    f.i += (f.dir * dt * f.speed) / seg;
-    if (f.i <= 0 || f.i >= n) { f.i = Math.max(0, Math.min(n, f.i)); const end = f.i >= n ? 1 : 0, opts = (PAVE.links[f.run] || [[], []])[end].filter(([rj]) => rj !== f.prev);
-      if (opts.length && hash(f.k, Math.floor(clock)) < 0.9) { const [rj, pj] = opts[Math.floor(hash(f.k * 3, Math.floor(clock * 7)) * opts.length)], to = R[rj][pj], from = r[end ? n : 0];
-        f.cross = { a: from, b: to, d: Math.hypot(to.x - from.x, to.z - from.z), t: 0, run: rj, i: pj, dir: pj < (R[rj].length - 1) / 2 ? 1 : -1 }; }
-      else { f.dir = -f.dir; f.prev = -1; } }
-    const j = Math.min(n - 1, Math.max(0, Math.floor(f.i))), t = Math.min(1, Math.max(0, f.i - j)), a = r[j], b = r[j + 1];
-    x = a.x + (b.x - a.x) * t; y = a.y + (b.y - a.y) * t; z = a.z + (b.z - a.z) * t; hx = (b.x - a.x) * f.dir; hz = (b.z - a.z) * f.dir; }
-  f.p.position.set(x, y, z); if (hx || hz) f.p.rotation.y = Math.atan2(hx, hz);
+  if (f.k >= FOLK_N) { if (f.p.visible) f.p.visible = false; return; } // not living here yet
+  if (f.wait > 0) { f.wait -= dt; if (f.wait <= 0) { const C = colonyPlaces(); planFolk(f, C); f.p.visible = !!f.path && f.k < FOLK_N; } return; }
+  if (!f.path) { f.wait = 2; return; }
+  const P = f.path, a = P[f.seg], b = P[f.seg + 1];
+  if (!b) { f.at = f.dest; f.path = null; f.p.visible = false; f.wait = 3 + hash(f.k, Math.floor(clock)) * 9; return; } // gone inside for a while
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1; f.t += (dt * f.speed) / len;
+  if (f.t >= 1) { f.seg++; f.t = 0; return; }
+  const x = a.x + (b.x - a.x) * f.t, z = a.z + (b.z - a.z) * f.t;
+  f.p.position.set(x, Math.max(height(x, z), -12) + 2.5, z); f.p.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+}
+function folkTick() { // how many colonists there are follows the homes in use
+  const C = colonyPlaces(), n = Math.min(MAX_FOLK, C.homes.reduce((t, h) => t + h.cap, 0));
+  if (n === FOLK_N) return; FOLK_N = n; let k = 0;
+  C.homes.forEach((h, hi) => { for (let c = 0; c < h.cap && k < MAX_FOLK; c++, k++) folk[k].home = hi; });
+  folk.forEach((f) => { if (f.k >= FOLK_N) { f.p.visible = false; f.path = null; } else if (!f.path && f.wait <= 0) f.wait = hash(f.k, 5) * 4; });
 }
 // Dee, the robot vacuum, sweeps the home bank
 const dee = mesh(new THREE.CylinderGeometry(18, 17, 9, 10), "#d9ddc6", { seed: 540 });
@@ -3110,7 +3223,7 @@ function drawList() {
     const read = [DATA.water && ["Water", `${DATA.water.today} of ${DATA.water.goal || 8}`], ["Battery", pct(DATA.power.battery)], ["Solar", kw(DATA.power.solar)], ["Weather", DATA.weather || "—"], DATA.dee && ["Dee", DATA.dee[0].toUpperCase() + DATA.dee.slice(1)]].filter(Boolean);
     const due = DATA.doses.filter((x) => x.due && !x.taken).length, next = DATA.doses.find((x) => !x.taken);
     const placesList = [["stores", "Supplies", `${SUPPLY.n ?? 0} to build with, stacked by the hauler`], ["clinic", "Clinic", due ? `${due} dose${due > 1 ? "s" : ""} due now` : next ? `Next: ${next.name}, ${next.at}` : "All doses taken"],
-      ["power", "Power plant", `Battery ${pct(DATA.power.battery)}`], ["plaza", "Meeting plaza", DATA.meetings.length ? `${DATA.meetings.length} meeting${DATA.meetings.length > 1 ? "s" : ""} today` : "No meetings today"],
+      ["power", "Power plant", `Battery ${pct(DATA.power.battery)}`], ["plaza", "Garden gazebo", DATA.meetings.length ? `${DATA.meetings.length} meeting${DATA.meetings.length > 1 ? "s" : ""} today` : "No meetings today"],
       ["ruin:" + (nextRuin < 0 ? 0 : nextRuin), "Ruins", `${ruins.filter((r) => DATA.finished >= r.R.at).length} of ${ruins.length} reclaimed`], ["ship", "The hauler", "Daily checks"], ["oasis", "The spring", `Day ${DATA.day}`]];
     html += `<dl class="reads">${read.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <ul>${placesList.map(([k, a, b]) => `<li><button class="open" type="button" data-key="${k}"><span class="t">${esc(a)}<small>${esc(b)}</small></span><span class="go" aria-hidden="true">›</span></button></li>`).join("")}</ul>`;
@@ -3368,6 +3481,7 @@ function frame(now) {
   lanterns.forEach((x) => { x.life += dt; x.l.position.y += x.v * 60 * dt; x.l.rotation.y += dt * 2; x.l.scale.setScalar(Math.max(0.01, 1 - x.life / 5)); });
   for (let i = lanterns.length - 1; i >= 0; i--) if (lanterns[i].life > 5) { scene.remove(lanterns[i].l); lanterns.splice(i, 1); }
   if (Math.abs(greenGoal - greenR) > 0.05) { greenR += (greenGoal - greenR) * Math.min(1, dt * 1.5); paintGround(greenR); }
+  if ((folkCheck -= dt) <= 0) { folkCheck = 2; folkTick(); }
   folk.forEach((f) => walkFolk(f, reduce ? 0 : Math.min(dt, 0.1)));
   const a = DATA.dee === "cleaning" && !reduce ? clock * 0.2 : 0;
   const dz = 160 + Math.sin(a) * 300, dx = riverX(dz) - riverW(dz) - 22; dee.position.set(dx, height(dx, dz) + 4, dz);
@@ -3458,7 +3572,7 @@ function frame(now) {
     Object.keys(places).filter((k) => k.startsWith("bridge:")).forEach((k) => add("bridges", k, places[k].title.replace(/^The /, "").replace(/^./, (c) => c.toUpperCase()), [places[k].group], { sub: "In the valley" }));
     Object.values(STRUCTS).forEach((S) => { if (S.built && S.bridge) add("bridges", "built:" + S.key, structName(S), [S.built], { sub: "Built in the valley" }); });
     YARD_ITEMS.bridges.forEach(({ kind, obj }) => add("bridges", "showbridge:" + kind, BRIDGE_KINDS[kind][0], [obj], { sub: "Showcase yard", yard: true }));
-    [["ship", "The hauler"], ["stores", "Supplies"], ["power", "Power plant"], ["clinic", "Wellbeing clinic"], ["plaza", "Meeting plaza"], ["station", "Station"], ["oasis", "The spring"], ["home", "Your house"]].forEach(([k, name]) => {
+    [["ship", "The hauler"], ["stores", "Supplies"], ["power", "Power plant"], ["clinic", "Wellbeing clinic"], ["plaza", "Garden gazebo"], ["station", "Station"], ["oasis", "The spring"], ["home", "Your house"]].forEach(([k, name]) => {
       const P = places[k]; if (!P) return;
       const extra = { sub: P.kind || "" };
       if (P.preview) extra.preview = P.preview;
@@ -3500,6 +3614,41 @@ function frame(now) {
     try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) {}
     clearTimeout(dbTimer); dbTimer = setTimeout(() => { if (dbRef) dbRef.doc("review/notes").set(doc).catch(() => {}); }, 700);
   }
+  /* pictures attached to notes: each one its own document (review/img-<id>), shrunk to at most 1000 px as a JPEG,
+     so the notes doc stays small; the note keeps the list of ids. Claude reads them from the same store. */
+  const PICS = new Map(), PIC_KEY = "landfall-pic-" + (LIVE ? "live-" : "");
+  async function picData(pid) {
+    if (PICS.has(pid)) return PICS.get(pid);
+    let d = null; try { d = localStorage.getItem(PIC_KEY + pid); } catch (e) {}
+    if (!d && dbRef) { try { const sn = await dbRef.doc("review/img-" + pid).get(); if (sn.exists) d = sn.data().data; } catch (e) {} }
+    if (d) PICS.set(pid, d); return d;
+  }
+  function shrink(file) { return new Promise((ok, no) => { const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const cx = c.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.74)); };
+    im.onerror = () => { URL.revokeObjectURL(url); no(new Error("That file isn't a picture this browser can open")); }; im.src = url; }); }
+  async function attachPics(id, files) {
+    for (const f of files) { if (!f || !/^image\//.test(f.type)) continue;
+      let data; try { data = await shrink(f); } catch (e) { toast(e.message); continue; }
+      const pid = Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); PICS.set(pid, data);
+      try { localStorage.setItem(PIC_KEY + pid, data); } catch (e) {} // best effort: the store is the real copy
+      if (dbRef) { try { await dbRef.doc("review/img-" + pid).set({ data, at: Date.now(), item: id }); } catch (e) { toast("The picture couldn't be saved to Stimworld. It's kept in this browser for now."); } }
+      const cur = NOTES[id] || {}; NOTES[id] = { ...cur, imgs: [...(cur.imgs || []), pid], at: Date.now() }; saveNotes(); }
+    if (E.on) inspector();
+  }
+  function viewPic(d) { const v = document.createElement("div"); v.id = "picView"; v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Picture");
+    v.innerHTML = `<img alt="Picture for Claude" src="${d}">`; const close = () => { v.remove(); removeEventListener("keydown", esc2, true); }, esc2 = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    v.onclick = close; addEventListener("keydown", esc2, true); document.body.appendChild(v); }
+  function wirePics(id) {
+    const box = $("#edPics"); if (!box) return;
+    box.querySelectorAll("[data-pic]").forEach(async (el) => { const pid = el.dataset.pic, d = await picData(pid); if (d) el.querySelector("img").src = d; else el.title = "This picture isn't in this browser or Stimworld";
+      el.onclick = (e) => { if (e.target.closest("[data-unpic]")) return; if (d) viewPic(d); }; el.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && d) { e.preventDefault(); viewPic(d); } }; });
+    box.querySelectorAll("[data-unpic]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const pid = b.dataset.unpic, cur = NOTES[id] || {};
+      NOTES[id] = { ...cur, imgs: (cur.imgs || []).filter((x) => x !== pid), at: Date.now() }; saveNotes();
+      try { localStorage.removeItem(PIC_KEY + pid); } catch (er) {} if (dbRef) dbRef.doc("review/img-" + pid).set({ removed: true, at: Date.now() }).catch(() => {}); inspector(); }));
+    $("#edPicFile").onchange = (e) => { attachPics(id, [...e.target.files]); e.target.value = ""; };
+    $("#edNotes").onpaste = (e) => { const fs = [...(e.clipboardData?.items || [])].filter((it) => it.kind === "file" && /^image\//.test(it.type)).map((it) => it.getAsFile()); if (fs.length) { e.preventDefault(); attachPics(id, fs); } };
+  }
   (async () => { try { const db = await getStore(); if (!db) return; dbRef = db;
     const snap = await db.doc("review/notes").get();
     if (snap.exists) { const r = snap.data(); if ((r.savedAt || 0) > savedAt) { NOTES = r.notes || {}; savedAt = r.savedAt; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {} if (E.on) draw(); } else if (savedAt > (r.savedAt || 0)) saveNotes(); }
@@ -3509,7 +3658,7 @@ function frame(now) {
     const lines = [];
     TYPES.forEach(([tid, tname]) => { const rows = [];
       const t = NOTES["type:" + tid]; if (t && (t.v || t.n)) rows.push(`- All ${tname.toLowerCase()}: ${STATUS[t.v] || "No verdict"}${t.n ? ". " + t.n.trim() : ""}`);
-      ASSETS.filter((a) => a.type === tid).forEach((a) => { const st = NOTES[a.id]; if (st && (st.v || st.n)) rows.push(`- ${a.name}${a.sub ? ` (${a.sub})` : ""}: ${STATUS[st.v] || "No verdict"}${st.n ? ". " + st.n.trim() : ""}`); });
+      ASSETS.filter((a) => a.type === tid).forEach((a) => { const st = NOTES[a.id]; if (st && (st.v || st.n)) rows.push(`- ${a.name}${a.sub ? ` (${a.sub})` : ""}: ${STATUS[st.v] || "No verdict"}${st.n ? ". " + st.n.trim() : ""}${st.imgs && st.imgs.length ? ` [${st.imgs.length} picture${st.imgs.length > 1 ? "s" : ""}]` : ""}`); });
       if (rows.length) lines.push(tname + ":", ...rows); });
     return lines.length ? "Landfall review notes:\n" + lines.join("\n") : "";
   }
@@ -3606,7 +3755,9 @@ function frame(now) {
       ${placeBlock(a)}
       <div class="vlabel">Does it look right?</div>${st.v === "actioned" ? `<p class="actioned"><i class="dot actioned" aria-hidden="true"></i>Actioned, for review: check it, then pick a verdict</p>` : ""}
       <div class="acts" role="group" aria-label="Verdict">${Object.entries(VERDICT).map(([v, n]) => `<button class="btn${st.v === v ? " main" : ""}" type="button" data-v="${v}" aria-pressed="${st.v === v}">${n}</button>`).join("")}</div>
-      <label class="vlabel" style="display:block">Notes for Claude<textarea id="edNotes" rows="3" placeholder="What to change, keep or try">${esc(st.n || "")}</textarea></label>`;
+      <label class="vlabel" style="display:block">Notes for Claude<textarea id="edNotes" rows="3" placeholder="What to change, keep or try. You can paste a picture here too.">${esc(st.n || "")}</textarea></label>
+      <div class="pics" id="edPics">${(st.imgs || []).map((pid) => `<span class="pic" role="button" tabindex="0" data-pic="${pid}" aria-label="Open the picture"><img alt="Picture for Claude"><button class="x" data-unpic="${pid}" aria-label="Remove the picture">×</button></span>`).join("")}
+        <label class="addpic">Add a picture<input type="file" id="edPicFile" accept="image/*" multiple></label></div>`;
     $("#edFrame").onclick = frame; wirePlace(a);
     const pv = $("#edPrev"); if (pv) pv.oninput = () => { a.preview.set(+pv.value); $("#edPrevOut").textContent = pv.value; if (!E.restore.includes(a.preview.reset)) E.restore.push(a.preview.reset); };
     $("#edMode").onclick = () => setMode(E.mode === "alone" ? "valley" : "alone");
@@ -3615,6 +3766,7 @@ function frame(now) {
     el.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { const cur = NOTES[id] || {}, v = cur.v === b.dataset.v ? undefined : b.dataset.v; NOTES[id] = { ...cur, v, at: Date.now() }; saveNotes();
       el.querySelectorAll("[data-v]").forEach((x) => { const on = x.dataset.v === v; x.classList.toggle("main", on); x.setAttribute("aria-pressed", String(on)); });
       const row = isGroup ? document.querySelector(`#edTree [data-group="${CSS.escape(sel.type + "|" + sel.group)}"] .dot`) : isType ? $(`#edTree [data-type="${sel.type}"] .dot`) : document.querySelector(`#edTree [data-item="${CSS.escape(a.id)}"] .dot`); if (row) row.className = "dot " + (v || ""); }));
+    wirePics(id);
     $("#edNotes").oninput = (e) => { NOTES[id] = { ...(NOTES[id] || {}), n: e.target.value, at: Date.now() }; saveNotes(); };
     // (no redraw on change: the outliner stays put, so a click on it right after typing still lands)
   }
@@ -3640,6 +3792,7 @@ function frame(now) {
     const b = new THREE.Box3(); a.objs.forEach((o) => b.expandByObject(o)); const c = b.isEmpty() ? new V3(movers[0].position.x, 0, movers[0].position.z) : b.getCenter(new V3());
     const B = { movers, px: c.x, pz: c.z, py: height(c.x, c.z) }; ORIG.set(a.bkey, B); return B;
   }
+  COLONY.homes.push(() => LAY.added.map((en) => { const g = ADDED.get(en.id); return g && { key: "add:" + en.id, p: g.position }; }).filter(Boolean));
   function makeAdded(en) { const g = BUILD[en.kind][1](1.05, seedOf("add" + en.id)); g.position.set(en.x, height(en.x, en.z), en.z); shade(g); scene.add(g); ADDED.set(en.id, g); return g; }
   function placeB(bkey) {
     const B = ORIG.get(bkey); if (!B) return;
@@ -3933,6 +4086,8 @@ function frame(now) {
     city().zones.forEach((z) => z.plots.forEach((p, i) => { t = Math.max(t, z.at) + DAY; if (P >= t) grown.add(z.id + ":" + i); }));
     return { grown, next: t };
   }
+  COLONY.homes.push(() => { const { grown } = growth(), out = []; city().zones.forEach((z) => z.plots.forEach((p, i) => { if (grown.has(z.id + ":" + i)) out.push({ key: `plot:${z.id}:${i}`, p: { x: p.x, z: p.z } }); })); return out; });
+  COLONY.services.push(() => city().props.filter((p) => PROPS[p.kind] && PROPS[p.kind][2] === "service").map((p) => ({ key: "prop:" + p.id, p: { x: p.x, z: p.z } })));
   function nextGrowIn() { const P = earned(); let t = 0, n = null; city().zones.forEach((z) => z.plots.forEach(() => { t = Math.max(t, z.at) + DAY; if (n === null && P < t) n = t - P; })); return n; }
   function pegs() { const g = new THREE.Group(); [[-50, -50], [50, -50], [-50, 50], [50, 50]].forEach(([x, z]) => g.add(box(2.5, 12, 2.5, "#e1b463", x, 6, z)));
     [[0, -50, 100, 1.4], [0, 50, 100, 1.4]].forEach(([x, z, w, d]) => g.add(box(w, 1, d, "#fdf8d8", x, 9, z))); [[-50, 0], [50, 0]].forEach(([x, z]) => g.add(box(1.4, 1, 100, "#fdf8d8", x, 9, z))); return g; }
