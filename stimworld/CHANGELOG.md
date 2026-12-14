@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.3
+
+- **Every model in the valley can be moved** in Edit the valley: bridges, props such as the billboard, water tower, windpump, railway carriage, signs and wrecked cars, and the supply yard too. The exceptions are the sky and land, the roads and your builds (moved in Build), the colonists and Dee (they walk their routes), the dependency cables and the trees (one merged model).
+- **The supply yard**, now called **Supplies** and listed with the colony landmarks: wooden boxes in three sizes, pallets of planks and of metal pipe, sacks and barrels. Smaller boxes stack on bigger ones and the pallets build up in layers as your supplies grow.
+
 ## 0.24.2
 
 **Edit the valley: move things on the map, and a clearer sidebar.**

@@ -2117,48 +2117,55 @@ const HQ = (() => {
    One crate for every 5 supplies, stacked on pallets in rows; spending in Build takes crates away. */
 const STORES = (() => {
   const c = Math.cos(HQ.ry), sn = Math.sin(HQ.ry), at = (lx, lz) => [HQ.x + lx * c + lz * sn, HQ.z - lx * sn + lz * c];
-  const PER = 5, ROWS = 4, COLS = 6, root = new THREE.Group();
-  /* a stepped pile: each layer a crate narrower and shallower than the one below, filled bottom up */
-  const CELLS = []; for (let layer = 0; layer < 4; layer++) { const cols = COLS - layer, rows = ROWS - layer; if (rows < 1) break;
-    for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) CELLS.push([layer, (col - (cols - 1) / 2) * 34, (r - (rows - 1) / 2) * 34]); }
-  const MAX = CELLS.length;
   /* clear of the hull and its solar wing (starboard), the river and the roads: the first spot that fits */
   const SPOT = [[120, -620], [300, -600], [-120, -640], [420, -480], [40, -760]].find(([lx, lz]) => { const [x, z] = at(lx, lz);
-    return riverDist(x, z) > 180 && roadDist(x, z) > 110 && !KEEP_CLEAR.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + 60); }) || [120, -620];
-  const [ox, oz] = at(...SPOT);
-  const crate = mesh(new THREE.BoxGeometry(30, 26, 30), "#9a6a3f", { wood: true, seed: 7 });
-  const im = new THREE.InstancedMesh(crate.geometry, crate.material, MAX); im.castShadow = im.receiveShadow = true;
-  const band = mesh(new THREE.BoxGeometry(31, 4, 31), "#4f3a2a", { seed: 8 });
-  const ib = new THREE.InstancedMesh(band.geometry, band.material, MAX); ib.castShadow = false;
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  for (let i = 0; i < MAX; i++) {
-    const [layer, lx, lz] = CELLS[i], [wx, wz] = at(SPOT[0] + lx, SPOT[1] + lz);
-    const y = height(ox, oz) + 13 + 6 + layer * 26, j = ((i * 37) % 11 - 5) * 0.012;
-    e.set(0, -HQ.ry + j, 0); q.setFromEuler(e); v.set(wx - ox, y, wz - oz);
-    m4.compose(v, q, one); im.setMatrixAt(i, m4);
-    v.y = y; m4.compose(v, q, one); ib.setMatrixAt(i, m4);
-  }
-  im.frustumCulled = ib.frustumCulled = false; // instances sit far from the mesh's own origin
-  im.count = ib.count = 0; root.add(im, ib); root.position.set(ox, 0, oz);
-  const local = (o) => { o.position.x -= ox; o.position.z -= oz; return o; }; // everything below is placed in the world, then hung off the pile
-  /* pallets under the bottom layer, and a painted board that says what this is */
-  for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col += 2) {
-    const [px, pz] = at(SPOT[0] + (col + 0.5 - (COLS - 1) / 2) * 34, SPOT[1] + (r - (ROWS - 1) / 2) * 34);
-    const p = box(66, 6, 32, "#7a5a3a", px, height(ox, oz) + 3, pz, { wood: true, seed: 20 + r * 3 + col }); p.rotation.y = -HQ.ry; root.add(local(p));
-  }
-  const [sx, sz] = at(SPOT[0] - COLS * 17 - 30, SPOT[1] + ROWS * 17 + 10);
-  const post = box(5, 70, 5, "#5a3f2a", sx, height(sx, sz) + 35, sz, { wood: true }); root.add(local(post));
-  const sign = box(56, 26, 4, "#2f5d4f", sx, height(sx, sz) + 64, sz, { seed: 31 }); sign.rotation.y = -HQ.ry + Math.PI / 2; root.add(local(sign));
+    return riverDist(x, z) > 200 && roadDist(x, z) > 140 && !KEEP_CLEAR.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + 80); }) || [120, -620];
+  const [ox, oz] = at(...SPOT), PER = 5, root = new THREE.Group(), y0 = height(ox, oz);
+  root.position.set(ox, y0, oz); root.rotation.y = -HQ.ry; // laid out in the hauler's frame: rows run along the hull
+  /* a supply yard: wooden boxes in three sizes, pallets of raw timber and pipe, sacks and barrels. It fills in the order
+     below, one piece for every 5 supplies: the ground first, then smaller boxes on bigger ones and more layers on the pallets. */
+  const W = (k) => ["#8a5a35", "#9a6a3f", "#7d5232", "#a27046"][k % 4];
+  const part = (g, geo, col, x, y, z, opts = {}) => { const m = mesh(geo, col, opts); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const MAKE = {
+    big: (g, k) => { part(g, new THREE.BoxGeometry(44, 34, 40), W(k), 0, 17, 0, { wood: true, seed: 40 + k });
+      [-14, 14].forEach((x) => part(g, new THREE.BoxGeometry(5, 35, 41), "#4f3a2a", x, 17, 0)); return 34; },
+    med: (g, k) => { part(g, new THREE.BoxGeometry(32, 24, 30), W(k + 1), 0, 12, 0, { wood: true, seed: 60 + k }); part(g, new THREE.BoxGeometry(33, 4, 31), "#4f3a2a", 0, 22, 0); return 24; },
+    small: (g, k) => { part(g, new THREE.BoxGeometry(22, 16, 22), W(k + 2), 0, 8, 0, { wood: true, seed: 80 + k }); return 16; },
+    pallet: (g) => { part(g, new THREE.BoxGeometry(66, 6, 36), "#7a5a3a", 0, 3, 0, { wood: true, seed: 11 }); return 6; },
+    planks: (g, k) => { for (let i = 0; i < 5; i++) part(g, new THREE.BoxGeometry(62, 6, 6), ["#c9a46a", "#bf9a5f", "#d2ae74"][(i + k) % 3], 0, 3, -13 + i * 6.5, { wood: true, seed: 100 + i + k }); return 6; },
+    pipes: (g) => { [-11, 0, 11].forEach((z) => { const m = part(g, new THREE.CylinderGeometry(5, 5, 62, 8), "#7d8489", 0, 5, z); m.rotation.z = Math.PI / 2; }); return 10; },
+    sacks: (g, k) => { [[-8, 6, 0], [8, 6, 1], [0, 16, 0]].forEach(([x, y, z]) => { const m = part(g, new THREE.BoxGeometry(24, 11, 17), "#c8b48a", x, y, z, { seed: 120 + k }); m.scale.set(1, 1, 1); m.rotation.y = 0.15 * (x / 8); }); return 22; },
+    barrel: (g, k) => { part(g, new THREE.CylinderGeometry(10, 9, 26, 10), k % 2 ? "#6b4a32" : "#5a6b6e", 0, 13, 0, { seed: 140 + k }); [6, 20].forEach((y) => part(g, new THREE.CylinderGeometry(10.4, 10.4, 2, 10), "#2f2a26", 0, y, 0)); return 26; },
+  };
+  /* [kind, x, z, on (index of the piece it stands on, or -1 for the ground), turn] */
+  const PLAN = [
+    ["big", -85, -50, -1, 0], ["pallet", -12, -50, -1, 0], ["med", 55, -50, -1, 0.1], ["sacks", -85, 2, -1, 0], ["pallet", -12, 2, -1, 0],
+    ["big", 55, 2, -1, -0.05], ["barrel", 100, -6, -1, 0], ["barrel", 104, 18, -1, 0], ["med", -85, 52, -1, -0.1], ["pallet", -12, 54, -1, 0],
+    ["big", 55, 54, -1, 0.06], ["small", 105, -52, -1, 0.3], ["planks", -12, -50, 1, 0], ["pipes", -12, 2, 4, 0], ["planks", -12, 54, 9, 0],
+    ["med", -85, -50, 0, 0.12], ["med", 55, 2, 5, -0.1], ["small", 55, -50, 2, -0.2], ["planks", -12, -50, 12, 0], ["sacks", 104, 54, -1, 0.2],
+    ["small", -85, 52, 8, 0.25], ["med", 55, 54, 10, 0.08], ["pipes", -12, 2, 13, 0], ["small", -85, -50, 15, -0.15], ["planks", -12, 54, 14, 0],
+    ["small", 55, 2, 16, 0.2], ["big", -15, 106, -1, 0], ["barrel", 50, 104, -1, 0], ["planks", -12, -50, 18, 0], ["small", 55, 54, 21, -0.1],
+    ["med", -15, 106, 26, 0.1], ["sacks", -85, 104, -1, -0.1], ["planks", -12, 54, 24, 0], ["small", -15, 106, 30, 0.3],
+  ];
+  const tops = [], pieces = PLAN.map(([kind, x, z, on, turn], k) => {
+    const g = new THREE.Group(), h = MAKE[kind](g, k), y = on < 0 ? 0 : tops[on];
+    g.position.set(x, y, z); g.rotation.y = turn; g.visible = false; root.add(g); tops[k] = y + h; return g;
+  });
+  const MAX = pieces.length;
+  /* a trodden patch under the yard, so the pile sits on the ground however it slopes */
+  const pad = mesh(new THREE.CylinderGeometry(150, 165, 10, 20), "#7f6b4e", { seed: 7 }); pad.scale.z = 0.95; pad.position.set(0, -4, 20); pad.receiveShadow = true; root.add(pad);
+  const post = mesh(new THREE.BoxGeometry(5, 70, 5), "#5a3f2a", { wood: true }); post.position.set(-150, 35, -70); root.add(post);
+  const sign = mesh(new THREE.BoxGeometry(4, 26, 56), "#2f5d4f", { seed: 31 }); sign.position.set(-150, 64, -70); root.add(sign);
   scene.add(root);
   let shown = -1;
   function update(n) {
     const k = Math.max(0, Math.min(MAX, Math.ceil((n || 0) / PER)));
-    if (k === shown) return; shown = k; im.count = ib.count = k; renderer.shadowMap.needsUpdate = true;
+    if (k === shown) return; shown = k; pieces.forEach((p, i) => (p.visible = i < k)); renderer.shadowMap.needsUpdate = true;
   }
-  const centre = () => new THREE.Vector3(ox, height(ox, oz) + 40, oz);
+  const centre = () => new THREE.Vector3(root.position.x, root.position.y + 40, root.position.z);
   place("stores", root, { kind: "Stores", title: "Supplies", body: () => [["To build with", SUPPLY.n ?? 0], ["Earned today", LIVE && LIVE.today_points ? LIVE.today_points.total : "—"],
-      ["Crates", `${shown} (one for every ${PER} supplies)`]],
-    note: "What your work brings in, stacked beside the hauler. Finishing a task adds crates (low 1, normal 3, high 5, critical 8 supplies); building in Build takes them away.",
+      ["In the yard", `${shown} of ${MAX} pieces (one for every ${PER} supplies)`]],
+    note: "What your work brings in: boxes, timber, pipe, sacks and barrels in the yard beside the hauler. Finishing a task adds to it (low 1, normal 3, high 5, critical 8 supplies); building in Build takes from it.",
     open: { label: "Build with them", fn: () => { select(null); $("#buildBtn").click(); } } });
   return { update, centre, MAX, PER };
 })();
@@ -3387,7 +3394,10 @@ function frame(now) {
   const at = (x, y, z, yaw, pitch, dist) => () => ({ target: new V3(x, y, z), yaw, pitch, dist });
   function catalogue() {
     ASSETS = []; byId = {}; owner = new Map();
-    const add = (type, id, name, objs, extra = {}) => { objs = objs.filter(Boolean); if (!objs.length) return null; const a = { type, id, name, objs, ...extra }; ASSETS.push(a); byId[id] = a; objs.forEach((o) => { if (!owner.has(o)) owner.set(o, []); owner.get(o).push(a); }); return a; };
+    const FIXED = new Set(["roads", "city", "cables", "trees", "folk", "dee"]);
+    const add = (type, id, name, objs, extra = {}) => { objs = objs.filter(Boolean); if (!objs.length) return null;
+      if (!extra.bkey && !extra.yard && type !== "land" && !FIXED.has(id)) extra = { ...extra, bkey: "m:" + id };
+      const a = { type, id, name, objs, ...extra }; ASSETS.push(a); byId[id] = a; objs.forEach((o) => { if (!owner.has(o)) owner.set(o, []); owner.get(o).push(a); }); return a; };
     const tagged = (t) => scene.children.filter((o) => o.userData.asset === t);
     const skyView = at(-120, 700, -1300, -0.16, 0.06, 2600), valley = () => ({ target: HOME.target.clone(), yaw: HOME.yaw, pitch: HOME.pitch, dist: HOME.dist });
     add("land", "sky", "Sky, sun and clouds", [birds, ...clouds], { view: skyView, plinth: false, note: "The painted sky, sun, clouds and the birds at dusk. Drag the time to see dawn, day, dusk and night." });
@@ -3411,7 +3421,7 @@ function frame(now) {
     Object.keys(places).filter((k) => k.startsWith("bridge:")).forEach((k) => add("bridges", k, places[k].title.replace(/^The /, "").replace(/^./, (c) => c.toUpperCase()), [places[k].group], { sub: "In the valley" }));
     Object.values(STRUCTS).forEach((S) => { if (S.built && S.bridge) add("bridges", "built:" + S.key, structName(S), [S.built], { sub: "Built in the valley" }); });
     YARD_ITEMS.bridges.forEach(({ kind, obj }) => add("bridges", "showbridge:" + kind, BRIDGE_KINDS[kind][0], [obj], { sub: "Showcase yard", yard: true }));
-    [["ship", "The hauler"], ["power", "Power plant"], ["clinic", "Wellbeing clinic"], ["plaza", "Meeting plaza"], ["station", "Station"], ["oasis", "The spring"], ["home", "Your house"]].forEach(([k, name]) => {
+    [["ship", "The hauler"], ["stores", "Supplies"], ["power", "Power plant"], ["clinic", "Wellbeing clinic"], ["plaza", "Meeting plaza"], ["station", "Station"], ["oasis", "The spring"], ["home", "Your house"]].forEach(([k, name]) => {
       const P = places[k]; if (!P) return;
       const extra = { sub: P.kind || "" };
       if (P.tiers) extra.variants = [1, 2, 3].map((v) => ({ label: "Tier " + v, on: () => P.tiers.get() === v, set: () => { P.tiers.set(v); E.restore.push(() => P.tiers.set(0)); } }));
@@ -3632,7 +3642,7 @@ function frame(now) {
     const hit = E.itemAt(e);
     if (hit && hit.bkey && !hit.yard) { if (!E.sel || E.sel.item !== hit.id) { E.scrollTo = true; choose({ item: hit.id }, false); } }
     else if (!curB()) { // nothing picked that moves: the drag orbits the view as usual
-      if (hit && Date.now() - fixedSaid > 4000) { fixedSaid = Date.now(); toast(`${hit.name} stays where it is: buildings, ruins, walls and landmarks move`); }
+      if (hit && Date.now() - fixedSaid > 4000) { fixedSaid = Date.now(); toast(hit.id === "roads" || hit.id === "city" ? `${hit.name} move in Build` : `${hit.name} stay${/s$/.test(hit.name) ? "" : "s"} where ${/s$/.test(hit.name) ? "they are" : "it is"}`); }
       return false;
     } // else: a drag anywhere else moves what's already picked
     const a = curB(); if (!a) return false; baseOf(a); const B = ORIG.get(a.bkey), m = LAY.moves[a.bkey] || { dx: 0, dz: 0, a: 0 };
@@ -3682,7 +3692,7 @@ function frame(now) {
     E.addKind = null; E.tool = "move"; syncTools(); catalogue(); E.open.add("homes"); E.scrollTo = true; choose({ item: "add:" + en.id }, false); toast(BUILD[en.kind][0] + " added");
   }
   const HINTS = { look: "Tap anything in the valley or the list to see it and leave notes on it.",
-    move: "Drag a building, ruin, wall or landmark to move it; once one's picked, dragging anywhere moves it. R turns it, Shift+R turns it back.",
+    move: "Drag anything in the valley to move it; once it's picked, dragging anywhere moves it. R turns it, Shift+R turns it back. Roads and your builds move in Build.",
     add: "Pick a kind of building, then tap the map where it goes." };
   function syncTools() {
     E.tool = E.tool || "look"; E.moving = E.tool === "move"; E.adding = E.tool === "add";
