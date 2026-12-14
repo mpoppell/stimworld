@@ -233,6 +233,8 @@ body.editing #editor{display:flex}
 #editor.detail #edInsp{flex:1 1 auto;max-height:none}
 #edInsp .back{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:-4px 0 6px -8px;padding:0 10px;border:0;border-radius:12px;background:transparent;font-weight:800;font-size:15px;cursor:pointer}
 #edInsp .back:hover{background:rgba(15,143,134,.12)}
+#edInsp .lift{align-items:center}#edInsp .liftV{font-size:13.5px;font-weight:700;color:var(--soft);min-width:120px;text-align:center}
+#edInsp .preview{display:flex;align-items:center;gap:10px;margin:6px 0 2px}#edInsp .preview input{flex:1}#edInsp .preview output{min-width:62px;font-weight:800;text-align:right}
 canvas.moving{cursor:move}
 #edTime{display:flex;align-items:center;gap:10px;padding:0 16px 8px;font-size:14px;font-weight:700}
 #edTime input{flex:1;accent-color:var(--accent);min-height:32px}
@@ -2119,55 +2121,89 @@ const STORES = (() => {
   const c = Math.cos(HQ.ry), sn = Math.sin(HQ.ry), at = (lx, lz) => [HQ.x + lx * c + lz * sn, HQ.z - lx * sn + lz * c];
   /* clear of the hull and its solar wing (starboard), the river and the roads: the first spot that fits */
   const SPOT = [[120, -620], [300, -600], [-120, -640], [420, -480], [40, -760]].find(([lx, lz]) => { const [x, z] = at(lx, lz);
-    return riverDist(x, z) > 200 && roadDist(x, z) > 140 && !KEEP_CLEAR.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + 80); }) || [120, -620];
-  const [ox, oz] = at(...SPOT), PER = 5, root = new THREE.Group(), y0 = height(ox, oz);
-  root.position.set(ox, y0, oz); root.rotation.y = -HQ.ry; // laid out in the hauler's frame: rows run along the hull
-  /* a supply yard: wooden boxes in three sizes, pallets of raw timber and pipe, sacks and barrels. It fills in the order
-     below, one piece for every 5 supplies: the ground first, then smaller boxes on bigger ones and more layers on the pallets. */
-  const W = (k) => ["#8a5a35", "#9a6a3f", "#7d5232", "#a27046"][k % 4];
-  const part = (g, geo, col, x, y, z, opts = {}) => { const m = mesh(geo, col, opts); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-  const MAKE = {
-    big: (g, k) => { part(g, new THREE.BoxGeometry(44, 34, 40), W(k), 0, 17, 0, { wood: true, seed: 40 + k });
-      [-14, 14].forEach((x) => part(g, new THREE.BoxGeometry(5, 35, 41), "#4f3a2a", x, 17, 0)); return 34; },
-    med: (g, k) => { part(g, new THREE.BoxGeometry(32, 24, 30), W(k + 1), 0, 12, 0, { wood: true, seed: 60 + k }); part(g, new THREE.BoxGeometry(33, 4, 31), "#4f3a2a", 0, 22, 0); return 24; },
-    small: (g, k) => { part(g, new THREE.BoxGeometry(22, 16, 22), W(k + 2), 0, 8, 0, { wood: true, seed: 80 + k }); return 16; },
-    pallet: (g) => { part(g, new THREE.BoxGeometry(66, 6, 36), "#7a5a3a", 0, 3, 0, { wood: true, seed: 11 }); return 6; },
-    planks: (g, k) => { for (let i = 0; i < 5; i++) part(g, new THREE.BoxGeometry(62, 6, 6), ["#c9a46a", "#bf9a5f", "#d2ae74"][(i + k) % 3], 0, 3, -13 + i * 6.5, { wood: true, seed: 100 + i + k }); return 6; },
-    pipes: (g) => { [-11, 0, 11].forEach((z) => { const m = part(g, new THREE.CylinderGeometry(5, 5, 62, 8), "#7d8489", 0, 5, z); m.rotation.z = Math.PI / 2; }); return 10; },
-    sacks: (g, k) => { [[-8, 6, 0], [8, 6, 1], [0, 16, 0]].forEach(([x, y, z]) => { const m = part(g, new THREE.BoxGeometry(24, 11, 17), "#c8b48a", x, y, z, { seed: 120 + k }); m.scale.set(1, 1, 1); m.rotation.y = 0.15 * (x / 8); }); return 22; },
-    barrel: (g, k) => { part(g, new THREE.CylinderGeometry(10, 9, 26, 10), k % 2 ? "#6b4a32" : "#5a6b6e", 0, 13, 0, { seed: 140 + k }); [6, 20].forEach((y) => part(g, new THREE.CylinderGeometry(10.4, 10.4, 2, 10), "#2f2a26", 0, y, 0)); return 26; },
+    return riverDist(x, z) > 240 && roadDist(x, z) > 180 && !KEEP_CLEAR.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + 120); }) || [120, -620];
+  const [ox, oz] = at(...SPOT), y0 = height(ox, oz), root = new THREE.Group(), TH = -HQ.ry, ct = Math.cos(TH), st = Math.sin(TH);
+  root.position.set(ox, y0, oz); root.rotation.y = TH;
+  const groundAt = (x, z) => height(ox + x * ct + z * st, oz - x * st + z * ct) - y0; // the ground under a point of the heap
+
+  /* A heap of supplies: wooden boxes in three sizes, bundles of planks and of pipe on pallets, sacks and barrels.
+     Each piece is dropped somewhere over the heap and comes to rest on whatever is already there, so the heap
+     grows up and out the way a real pile does, the upper pieces tipped a little. */
+  const W = ["#8a5a35", "#9a6a3f", "#7d5232", "#a27046", "#93603a"];
+  const KIND = {
+    big: { w: 44, d: 40, h: 34, parts: (k) => [[new THREE.BoxGeometry(44, 34, 40), W[k % 5], 0, 17, 0, { wood: true, seed: 40 + k }],
+      [new THREE.BoxGeometry(5, 35, 41), "#4f3a2a", -14, 17, 0], [new THREE.BoxGeometry(5, 35, 41), "#4f3a2a", 14, 17, 0]] },
+    med: { w: 32, d: 30, h: 24, parts: (k) => [[new THREE.BoxGeometry(32, 24, 30), W[(k + 1) % 5], 0, 12, 0, { wood: true, seed: 60 + k }], [new THREE.BoxGeometry(33, 4, 31), "#4f3a2a", 0, 21, 0]] },
+    small: { w: 22, d: 22, h: 16, parts: (k) => [[new THREE.BoxGeometry(22, 16, 22), W[(k + 2) % 5], 0, 8, 0, { wood: true, seed: 80 + k }]] },
+    planks: { w: 66, d: 36, h: 18, parts: (k) => [[new THREE.BoxGeometry(66, 6, 36), "#7a5a3a", 0, 3, 0, { wood: true, seed: 11 }],
+      ...[0, 1].flatMap((L) => [0, 1, 2, 3, 4].map((i) => [new THREE.BoxGeometry(62, 6, 6), ["#c9a46a", "#bf9a5f", "#d2ae74"][(i + k + L) % 3], 0, 9 + L * 6, -13 + i * 6.5, { wood: true, seed: 100 + i + k }]))] },
+    pipes: { w: 66, d: 36, h: 22, parts: () => [[new THREE.BoxGeometry(66, 6, 36), "#7a5a3a", 0, 3, 0, { wood: true, seed: 12 }],
+      ...[[-11, 11], [0, 11], [11, 11], [-5.5, 20], [5.5, 20]].map(([z, y]) => [new THREE.CylinderGeometry(5, 5, 62, 8), "#7d8489", 0, y, z, {}, 0, 0, Math.PI / 2])] },
+    sacks: { w: 34, d: 20, h: 20, parts: (k) => [[-8, 5.5, 0], [8, 5.5, 1], [0, 15, 0]].map(([x, y, z]) => [new THREE.BoxGeometry(22, 11, 17), ["#c8b48a", "#bda67a"][k % 2], x, y, z, { seed: 120 + k }]) },
+    barrel: { w: 20, d: 20, h: 26, parts: (k) => [[new THREE.CylinderGeometry(10, 9, 26, 10), k % 2 ? "#6b4a32" : "#5a6b6e", 0, 13, 0, { seed: 140 + k }],
+      [new THREE.CylinderGeometry(10.4, 10.4, 2, 10), "#2f2a26", 0, 6, 0], [new THREE.CylinderGeometry(10.4, 10.4, 2, 10), "#2f2a26", 0, 20, 0]] },
   };
-  /* [kind, x, z, on (index of the piece it stands on, or -1 for the ground), turn] */
-  const PLAN = [
-    ["big", -85, -50, -1, 0], ["pallet", -12, -50, -1, 0], ["med", 55, -50, -1, 0.1], ["sacks", -85, 2, -1, 0], ["pallet", -12, 2, -1, 0],
-    ["big", 55, 2, -1, -0.05], ["barrel", 100, -6, -1, 0], ["barrel", 104, 18, -1, 0], ["med", -85, 52, -1, -0.1], ["pallet", -12, 54, -1, 0],
-    ["big", 55, 54, -1, 0.06], ["small", 105, -52, -1, 0.3], ["planks", -12, -50, 1, 0], ["pipes", -12, 2, 4, 0], ["planks", -12, 54, 9, 0],
-    ["med", -85, -50, 0, 0.12], ["med", 55, 2, 5, -0.1], ["small", 55, -50, 2, -0.2], ["planks", -12, -50, 12, 0], ["sacks", 104, 54, -1, 0.2],
-    ["small", -85, 52, 8, 0.25], ["med", 55, 54, 10, 0.08], ["pipes", -12, 2, 13, 0], ["small", -85, -50, 15, -0.15], ["planks", -12, 54, 14, 0],
-    ["small", 55, 2, 16, 0.2], ["big", -15, 106, -1, 0], ["barrel", 50, 104, -1, 0], ["planks", -12, -50, 18, 0], ["small", 55, 54, 21, -0.1],
-    ["med", -15, 106, 26, 0.1], ["sacks", -85, 104, -1, -0.1], ["planks", -12, 54, 24, 0], ["small", -15, 106, 30, 0.3],
-  ];
-  const tops = [], pieces = PLAN.map(([kind, x, z, on, turn], k) => {
-    const g = new THREE.Group(), h = MAKE[kind](g, k), y = on < 0 ? 0 : tops[on];
-    g.position.set(x, y, z); g.rotation.y = turn; g.visible = false; root.add(g); tops[k] = y + h; return g;
-  });
-  const MAX = pieces.length;
-  /* a trodden patch under the yard, so the pile sits on the ground however it slopes */
-  const pad = mesh(new THREE.CylinderGeometry(150, 165, 10, 20), "#7f6b4e", { seed: 7 }); pad.scale.z = 0.95; pad.position.set(0, -4, 20); pad.receiveShadow = true; root.add(pad);
-  const post = mesh(new THREE.BoxGeometry(5, 70, 5), "#5a3f2a", { wood: true }); post.position.set(-150, 35, -70); root.add(post);
-  const sign = mesh(new THREE.BoxGeometry(4, 26, 56), "#2f5d4f", { seed: 31 }); sign.position.set(-150, 64, -70); root.add(sign);
-  scene.add(root);
-  let shown = -1;
-  function update(n) {
-    const k = Math.max(0, Math.min(MAX, Math.ceil((n || 0) / PER)));
-    if (k === shown) return; shown = k; pieces.forEach((p, i) => (p.visible = i < k)); renderer.shadowMap.needsUpdate = true;
+  const MIX = [["big", 22], ["med", 24], ["small", 20], ["planks", 12], ["pipes", 8], ["sacks", 9], ["barrel", 5]], MIXSUM = MIX.reduce((t, [, w]) => t + w, 0);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pick = () => { let r = rnd() * MIXSUM; for (const [k, w] of MIX) if ((r -= w) < 0) return k; return "med"; };
+
+  const MAX = 160, CELL = 6, tops = new Map();
+  /* what each piece costs: one for every 5 supplies to begin with, then one for every 10, so the heap keeps growing for a long while */
+  const COST = (i) => (i < 40 ? (i + 1) * 5 : 200 + (i - 39) * 10), TOP = COST(MAX - 1);
+  const cellH = (i, j) => (tops.has(i + "," + j) ? tops.get(i + "," + j) : groundAt(i * CELL, j * CELL));
+  const pieces = [];
+  for (let i = 0; i < MAX; i++) {
+    const kind = pick(), K = KIND[kind], turn = rnd() * Math.PI;
+    const hx = (Math.abs(K.w * Math.cos(turn)) + Math.abs(K.d * Math.sin(turn))) * 0.42, hz = (Math.abs(K.w * Math.sin(turn)) + Math.abs(K.d * Math.cos(turn))) * 0.42;
+    /* settle like loose material: try a few spots and keep one that stays inside a cone over the heap, low and central first */
+    const R = 40 + 15 * Math.sqrt(i); let best = null;
+    for (let t = 0; t < 12; t++) {
+      const u = Math.sqrt(rnd()) * R, ang = rnd() * Math.PI * 2, x = Math.cos(ang) * u, z = Math.sin(ang) * u * 0.85;
+      const cells = []; let y = -Infinity, low = Infinity;
+      for (let a = Math.floor((x - hx) / CELL); a <= Math.ceil((x + hx) / CELL); a++) for (let b = Math.floor((z - hz) / CELL); b <= Math.ceil((z + hz) / CELL); b++) {
+        const h = cellH(a, b); cells.push([a, b]); y = Math.max(y, h); low = Math.min(low, h); }
+      const above = y - groundAt(x, z), cone = 0.55 * (R - u) + 20, score = Math.max(0, above + K.h - cone) * 4 + above * 0.4 + u * 0.06;
+      if (!best || score < best.score) best = { x, z, y, low, cells, score };
+    }
+    const { x, z, y, low, cells } = best;
+    const onPile = y - groundAt(x, z) > 4, tip = onPile ? Math.min(0.16, (y - low) / 120) + 0.03 : 0;
+    pieces.push({ kind, x, y: y - (onPile ? 2 : 0), z, turn, rx: (rnd() - 0.5) * 2 * tip, rz: (rnd() - 0.5) * 2 * tip, k: i });
+    cells.forEach(([a, b]) => tops.set(a + "," + b, y + K.h * 0.92));
   }
+  /* merged in chunks of four, so a big heap is still only a few dozen meshes */
+  const CHUNK = 4, chunks = [], tmp = new THREE.Object3D();
+  for (let c0 = 0; c0 < MAX; c0 += CHUNK) {
+    const g = new THREE.Group(), by = new Map();
+    pieces.slice(c0, c0 + CHUNK).forEach((P) => {
+      tmp.position.set(P.x, P.y, P.z); tmp.rotation.set(P.rx, P.turn, P.rz); tmp.updateMatrix();
+      KIND[P.kind].parts(P.k).forEach(([geo, col, x, y, z, opts = {}, rx = 0, ry = 0, rz = 0]) => {
+        const m = mesh(geo, col, opts); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.updateMatrix();
+        const mat = new THREE.Matrix4().multiplyMatrices(tmp.matrix, m.matrix), key = m.material.uuid;
+        if (!by.has(key)) by.set(key, [m.material, []]); by.get(key)[1].push(m.geometry.clone().applyMatrix4(mat));
+      });
+    });
+    by.forEach(([mat, list]) => { const m = new THREE.Mesh(concat(list), mat); m.castShadow = m.receiveShadow = true; g.add(m); });
+    g.visible = false; root.add(g); chunks.push({ g, from: c0 });
+  }
+  const post = mesh(new THREE.BoxGeometry(5, 70, 5), "#5a3f2a", { wood: true }), sign = mesh(new THREE.BoxGeometry(4, 26, 56), "#2f5d4f", { seed: 31 });
+  const signAt = [-70, -150]; post.position.set(signAt[0], groundAt(...signAt) + 35, signAt[1]); sign.position.set(signAt[0], groundAt(...signAt) + 64, signAt[1]); root.add(post, sign);
+  scene.add(root);
+
+  let real = 0, preview = null, shown = -1;
+  function show() {
+    const n = preview ?? real, k = chunks.filter((ch) => n >= COST(ch.from)).length;
+    if (k === shown) return; shown = k; chunks.forEach((ch, i) => (ch.g.visible = i < k)); renderer.shadowMap.needsUpdate = true;
+  }
+  const update = (n) => { real = n || 0; show(); };
   const centre = () => new THREE.Vector3(root.position.x, root.position.y + 40, root.position.z);
-  place("stores", root, { kind: "Stores", title: "Supplies", body: () => [["To build with", SUPPLY.n ?? 0], ["Earned today", LIVE && LIVE.today_points ? LIVE.today_points.total : "—"],
-      ["In the yard", `${shown} of ${MAX} pieces (one for every ${PER} supplies)`]],
-    note: "What your work brings in: boxes, timber, pipe, sacks and barrels in the yard beside the hauler. Finishing a task adds to it (low 1, normal 3, high 5, critical 8 supplies); building in Build takes from it.",
+  const P = place("stores", root, { kind: "Stores", title: "Supplies", body: () => [["To build with", SUPPLY.n ?? 0], ["Earned today", LIVE && LIVE.today_points ? LIVE.today_points.total : "—"],
+      ["On the heap", `${Math.min(MAX, shown * CHUNK)} of ${MAX} pieces`]],
+    note: "What your work brings in: boxes, timber, pipe, sacks and barrels heaped beside the hauler. Finishing a task adds to it (low 1, normal 3, high 5, critical 8 supplies); building in Build takes from it. It's full at " + TOP + " supplies.",
     open: { label: "Build with them", fn: () => { select(null); $("#buildBtn").click(); } } });
-  return { update, centre, MAX, PER };
+  /* the editor's slider: see the heap at any number of supplies, without changing yours */
+  places.stores.preview = { label: "Preview the heap", min: 0, max: TOP, step: 10, hint: "Slide to see the heap at that many supplies. Yours come back when you pick something else.",
+    get: () => preview ?? real, set: (n) => { preview = n; show(); }, reset: () => { preview = null; show(); } };
+  return { update, centre, MAX, TOP };
 })();
 STORES_READY = true;
 // the solar farm and battery: home side, just up from the settlement
@@ -2848,6 +2884,7 @@ canvas.addEventListener("keydown", (e) => {
   else if ((k === "f" || k === "F") && EDIT.on) EDIT.frame();
   else if (k === "Escape" && EDIT.on) EDIT.escape();
   else if ((k === "r" || k === "R") && EDIT.on && EDIT.moving) EDIT.turn(e.shiftKey ? -1 : 1);
+  else if ((k === "e" || k === "E" || k === "q" || k === "Q") && EDIT.on && EDIT.moving) EDIT.lift((k.toLowerCase() === "e" ? 1 : -1) * (e.shiftKey ? 1 : 5));
   else if (k === "+" || k === "=") zoomTo(goal.dist * 0.85); else if (k === "-") zoomTo(goal.dist * 1.15);
   else return;
   e.preventDefault();
@@ -3424,6 +3461,7 @@ function frame(now) {
     [["ship", "The hauler"], ["stores", "Supplies"], ["power", "Power plant"], ["clinic", "Wellbeing clinic"], ["plaza", "Meeting plaza"], ["station", "Station"], ["oasis", "The spring"], ["home", "Your house"]].forEach(([k, name]) => {
       const P = places[k]; if (!P) return;
       const extra = { sub: P.kind || "" };
+      if (P.preview) extra.preview = P.preview;
       if (P.tiers) extra.variants = [1, 2, 3].map((v) => ({ label: "Tier " + v, on: () => P.tiers.get() === v, set: () => { P.tiers.set(v); E.restore.push(() => P.tiers.set(0)); } }));
       add("landmarks", k, name, [P.group], { place: k, bkey: k, ...extra }); });
     add("roads", "roads", "Roads and sidewalks", tagged("roads"), { view: at(380, 0, 200, 0.3, 0.45, 900) });
@@ -3564,11 +3602,13 @@ function frame(now) {
       <h3>${esc(isGroup ? sel.group : isType ? T[1] : a.name)}</h3>${isType ? `<p>${esc(note)}</p>${variantsLine}` : `<details class="look"><summary>What to look for</summary><p>${esc(note)}</p></details>`}
       <div class="acts"><button class="btn" type="button" id="edFrame">Frame it</button><button class="btn" type="button" id="edMode">${E.mode === "alone" ? "Show it in the valley" : "See it on its own"}</button>${a && a.twin && byId[a.twin] ? `<button class="btn" type="button" id="edTwin">${esc(a.twinLabel)}</button>` : ""}</div>
       ${variants ? `<div class="acts" role="group" aria-label="Variant">${variants.map((v, i) => `<button class="btn${v.on() ? " main" : ""}" type="button" data-var="${i}" aria-pressed="${v.on()}">${esc(v.label)}</button>`).join("")}</div>` : ""}
+      ${a && a.preview ? `<div class="vlabel">${esc(a.preview.label)}</div><label class="preview"><input type="range" id="edPrev" min="${a.preview.min}" max="${a.preview.max}" step="${a.preview.step}" value="${a.preview.get()}" aria-label="${esc(a.preview.label)}"><output id="edPrevOut">${a.preview.get()}</output></label><p style="margin:0">${esc(a.preview.hint)}</p>` : ""}
       ${placeBlock(a)}
       <div class="vlabel">Does it look right?</div>${st.v === "actioned" ? `<p class="actioned"><i class="dot actioned" aria-hidden="true"></i>Actioned, for review: check it, then pick a verdict</p>` : ""}
       <div class="acts" role="group" aria-label="Verdict">${Object.entries(VERDICT).map(([v, n]) => `<button class="btn${st.v === v ? " main" : ""}" type="button" data-v="${v}" aria-pressed="${st.v === v}">${n}</button>`).join("")}</div>
       <label class="vlabel" style="display:block">Notes for Claude<textarea id="edNotes" rows="3" placeholder="What to change, keep or try">${esc(st.n || "")}</textarea></label>`;
     $("#edFrame").onclick = frame; wirePlace(a);
+    const pv = $("#edPrev"); if (pv) pv.oninput = () => { a.preview.set(+pv.value); $("#edPrevOut").textContent = pv.value; if (!E.restore.includes(a.preview.reset)) E.restore.push(a.preview.reset); };
     $("#edMode").onclick = () => setMode(E.mode === "alone" ? "valley" : "alone");
     if ($("#edTwin")) $("#edTwin").onclick = () => choose({ item: a.twin }, false);
     el.querySelectorAll("[data-var]").forEach((b) => (b.onclick = () => { variants[+b.dataset.var].set(); stage(); inspector(); }));
@@ -3605,11 +3645,11 @@ function frame(now) {
     const B = ORIG.get(bkey); if (!B) return;
     const m = LAY.moves[bkey] || { dx: 0, dz: 0, a: 0 }, sw = LAY.swaps[bkey], nx = B.px + m.dx, nz = B.pz + m.dz, dy = height(nx, nz) - B.py, ca = Math.cos(m.a), sa = Math.sin(m.a);
     B.movers.forEach((o) => { const h = o.userData.home, rx = h.x - B.px, rz = h.z - B.pz;
-      o.position.set(nx + rx * ca + rz * sa, h.y + dy, nz - rx * sa + rz * ca); o.rotation.y = h.ry + m.a; o.updateMatrixWorld(true); });
+      o.position.set(nx + rx * ca + rz * sa, h.y + dy + (m.dy || 0), nz - rx * sa + rz * ca); o.rotation.y = h.ry + m.a; o.updateMatrixWorld(true); });
     let r = REPL.get(bkey);
     if (r && r.userData.kind !== sw) { scene.remove(r); REPL.delete(bkey); r = null; }
     if (sw && sw !== "none" && BUILD[sw] && !r) { r = BUILD[sw][1](1.05, seedOf(bkey)); r.userData.kind = sw; shade(r); scene.add(r); REPL.set(bkey, r); }
-    if (r) { r.position.set(nx, height(nx, nz), nz); r.rotation.y = m.a; r.updateMatrixWorld(true); }
+    if (r) { r.position.set(nx, height(nx, nz) + (m.dy || 0), nz); r.rotation.y = m.a; r.updateMatrixWorld(true); }
     const was = !!B.swapped; B.swapped = !!sw; if (bkey === "power") aimBattery();
     if (was && !sw) B.movers.forEach((o) => { if (o.material !== PICK_ONLY) o.visible = true; });
     renderer.shadowMap.needsUpdate = true;
@@ -3651,13 +3691,17 @@ function frame(now) {
     const snap = (v) => Math.round(v / 5) * 5;
     LAY.moves[D.a.bkey] = { ...D.d0, dx: snap(D.d0.dx + g.x - D.g0.x), dz: snap(D.d0.dz + g.z - D.g0.z) }; placeB(D.a.bkey); E.helpers.forEach((h) => h.update()); };
   E.drop = () => { E.drag = null; saveLayout(); inspector(); };
+  E.lift = (step) => { const a = curB(); if (!a) return; const m = LAY.moves[a.bkey] || { dx: 0, dz: 0, a: 0 }; LAY.moves[a.bkey] = { ...m, dy: Math.round(((m.dy || 0) + step) * 10) / 10 };
+    placeB(a.bkey); E.helpers.forEach((h) => h.update()); saveLayout(); inspector(); renderer.shadowMap.needsUpdate = true; };
   E.turn = (dir) => { const a = curB(); if (!a) return; const m = LAY.moves[a.bkey] || { dx: 0, dz: 0, a: 0 }; LAY.moves[a.bkey] = { ...m, a: m.a + (dir * Math.PI) / 12 }; placeB(a.bkey); E.helpers.forEach((h) => h.update()); saveLayout(); inspector(); };
   function placeBlock(a) {
     if (!a || !a.bkey || a.yard) return "";
-    const m = LAY.moves[a.bkey], moved = m && (m.dx || m.dz || m.a), sw = LAY.swaps[a.bkey] || "";
+    const m = LAY.moves[a.bkey], moved = m && (m.dx || m.dz || m.a || m.dy), lift = (m && m.dy) || 0, sw = LAY.swaps[a.bkey] || "";
     const kinds = SITE_KINDS.map((k) => `<option value="${k}"${(a.added ? a.added.kind : sw) === k ? " selected" : ""}>${esc(BUILD[k][0])}</option>`).join("");
     return `<div class="vlabel">Place it</div>
-      <div class="acts"><button class="btn${E.moving ? " main" : ""}" type="button" id="edMove" aria-pressed="${!!E.moving}">Move</button><button class="btn" type="button" data-turn="-1">Turn left</button><button class="btn" type="button" data-turn="1">Turn right</button>${moved ? `<button class="btn" type="button" id="edReset">Put it back</button>` : ""}</div>
+      <div class="acts"><button class="btn${E.moving ? " main" : ""}" type="button" id="edMove" aria-pressed="${!!E.moving}">Move</button><button class="btn" type="button" data-turn="-1">Turn left</button><button class="btn" type="button" data-turn="1">Turn right</button></div>
+      <div class="acts lift" role="group" aria-label="Height"><button class="btn" type="button" data-lift="-5" title="Lower it (Q; Shift for 1)">Lower</button><span class="liftV" aria-live="polite">${lift > 0 ? "+" : ""}${lift} above the ground</span><button class="btn" type="button" data-lift="5" title="Raise it (E; Shift for 1)">Raise</button></div>
+      ${moved ? `<div class="acts"><button class="btn" type="button" id="edReset">Put it back</button></div>` : ""}
       ${E.moving ? `<p style="margin-top:6px">Drag it on the map to move it. Switch to Look to orbit the view again.</p>` : ""}
       ${a.added ? `<label class="vlabel" style="display:block">Building <select id="edSwap" class="edSel">${kinds}</select></label><div class="acts"><button class="btn" type="button" id="edRemove">Remove it</button></div>`
         : a.swap ? `<label class="vlabel" style="display:block">Replace with <select id="edSwap" class="edSel"><option value="">Keep the original</option>${kinds}<option value="none"${sw === "none" ? " selected" : ""}>Nothing: clear the lot</option></select></label>` : ""}`;
@@ -3666,6 +3710,7 @@ function frame(now) {
     if (!a || !a.bkey || a.yard) return;
     const mv = $("#edMove"); if (mv) mv.onclick = () => setTool(E.moving ? "look" : "move");
     document.querySelectorAll("#edInsp [data-turn]").forEach((b) => (b.onclick = () => E.turn(+b.dataset.turn)));
+    document.querySelectorAll("#edInsp [data-lift]").forEach((b) => (b.onclick = (ev) => E.lift(+b.dataset.lift / (ev.shiftKey ? 5 : 1))));
     const rs = $("#edReset"); if (rs) rs.onclick = () => { delete LAY.moves[a.bkey]; placeB(a.bkey); saveLayout(); stage(); frame(); inspector(); };
     const sw = $("#edSwap"); if (sw) sw.onchange = () => {
       if (a.added) { const en = a.added; en.kind = sw.value; scene.remove(ADDED.get(en.id)); ORIG.delete(a.bkey); makeAdded(en); }
@@ -3692,7 +3737,7 @@ function frame(now) {
     E.addKind = null; E.tool = "move"; syncTools(); catalogue(); E.open.add("homes"); E.scrollTo = true; choose({ item: "add:" + en.id }, false); toast(BUILD[en.kind][0] + " added");
   }
   const HINTS = { look: "Tap anything in the valley or the list to see it and leave notes on it.",
-    move: "Drag anything in the valley to move it; once it's picked, dragging anywhere moves it. R turns it, Shift+R turns it back. Roads and your builds move in Build.",
+    move: "Drag anything in the valley to move it; once it's picked, dragging anywhere moves it. R turns it, E raises it and Q lowers it (Shift for finer steps). Roads and your builds move in Build.",
     add: "Pick a kind of building, then tap the map where it goes." };
   function syncTools() {
     E.tool = E.tool || "look"; E.moving = E.tool === "move"; E.adding = E.tool === "add";

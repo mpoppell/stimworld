@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.4
+
+- **Edit the valley: set how high things sit.** **Raise** and **Lower** under **Place it** (E and Q while Move is on, Shift for finer steps) lift anything you can move off the ground or sink it in. **Put it back** resets the height too.
+- **Supplies is a real heap** now, with no base under it: boxes, timber and pipe on pallets, sacks and barrels, each piece resting on what's already there, so it grows up and out like a pile. It keeps growing to 160 pieces, at about 1,400 supplies.
+- **Preview the heap**: pick Supplies in Edit the valley and slide to see it at any number of supplies. Yours come back when you pick something else.
+
 ## 0.24.3
 
 - **Every model in the valley can be moved** in Edit the valley: bridges, props such as the billboard, water tower, windpump, railway carriage, signs and wrecked cars, and the supply yard too. The exceptions are the sky and land, the roads and your builds (moved in Build), the colonists and Dee (they walk their routes), the dependency cables and the trees (one merged model).
