@@ -295,6 +295,23 @@ def build_router(engine: Engine) -> APIRouter:
         """The valley's live data: today's tasks as buildings, stream progress, supplies earned and readings."""
         return await game.game_view(engine)
 
+    @r.get("/wellbeing/water")
+    async def water_get() -> dict:
+        """Today's water from the Wellbeing Tracker, for the water meter on Today and in the valley."""
+        return {"water": await game.water_now(engine)}
+
+    @r.post("/wellbeing/water")
+    async def water_add(body: dict = Body(default={})) -> dict:
+        try:
+            amount = float(body.get("amount", 1))
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail="How much water? Give a number") from None
+        if not 0 < amount <= 20:
+            raise HTTPException(status_code=422, detail="How much water? Give a number from 1 to 20")
+        if not await game.log_water(engine, int(amount) if amount == int(amount) else amount):
+            raise HTTPException(status_code=422, detail="Wellbeing didn't take that")
+        return {"water": await game.water_now(engine)}
+
     @r.post("/game/dose")
     async def game_dose(body: dict) -> dict:
         """Log a dose as taken (body: {"tracker": id}) or snooze its reminder (body: {"reminder": id, "answer": "snooze"})."""

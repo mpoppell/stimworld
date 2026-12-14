@@ -15,7 +15,8 @@ Nothing decays and there are no streaks: "days in the valley" counts the days yo
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timezone
+import re
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 IMPORTANCE_POINTS = {"low": 1, "normal": 3, "high": 5, "critical": 8}
@@ -161,6 +162,7 @@ def tasks_for(items: list[dict], streams: dict[int, dict], today: date, tz, meds
             t["due"] = due
         if stage == "waiting" and waiting_on:
             t["waiting"] = waiting_on[0]
+        t["supplies"] = 1 if i.get("source") in SMALL_SOURCES else IMPORTANCE_POINTS.get(i.get("importance") or "normal", 3)
         t["source"] = SOURCE_NAMES.get(i.get("source") or "", (i.get("source") or "Stimworld").replace("_", " ").capitalize())
         if i.get("overdue"):
             t["overdue"] = True
@@ -248,7 +250,19 @@ def wellbeing_from(state: dict | None, now: datetime) -> dict | None:
             alerts.append({"name": s.get("name"), "level": al.get("level"), "text": al.get("text")})
     low = [{"name": s.get("name"), "days": s.get("days_left"), "runs_out": s.get("runs_out_text")}
            for s in a.get("supply") or [] if isinstance(s.get("days_left"), (int, float)) and s["days_left"] <= 7]
-    return {"person": a.get("person"), "doses": doses, "alerts": alerts, "low": low,
+    water = None
+    w = a.get("water")
+    nag = next((r for r in a.get("inbox") or [] if r.get("kind") == "hydration"), None)
+    if isinstance(w, dict) and w.get("today") is not None:
+        water = {"today": w["today"], "goal": w.get("goal"), "unit": w.get("unit") or "glasses", "step": w.get("step") or 1}
+    elif nag:
+        m = re.search(r"([\d.]+) of ([\d.]+) (\w+)", nag.get("message") or "")
+        if m:
+            num = lambda x: int(float(x)) if float(x) == int(float(x)) else float(x)
+            water = {"today": num(m.group(1)), "goal": num(m.group(2)), "unit": m.group(3), "step": 1}
+    if water:
+        water["reminder"] = nag.get("id") if nag else None
+    return {"person": a.get("person"), "doses": doses, "alerts": alerts, "low": low, "water": water,
             "doctor": (a.get("doctor") or {}).get("by_text"), "panel": a.get("panel_path")}
 
 
@@ -276,6 +290,20 @@ async def log_dose(engine, tracker_id: int) -> bool:
     return await engine.ha.call_service("wellbeing_tracker", "log_dose", data)
 
 
+async def log_water(engine, amount: float) -> bool:
+    """Water from the valley or Today: Wellbeing adds it to today's total, answering a water reminder that's waiting."""
+    well = wellbeing_from(await _state(engine.ha, WELLBEING), engine.clock())
+    data = {"item": "Water", "value": amount}
+    if well and well.get("person"):
+        data["person"] = well["person"]
+    return await engine.ha.call_service("wellbeing_tracker", "log", data)
+
+
+async def water_now(engine) -> dict | None:
+    well = wellbeing_from(await _state(engine.ha, WELLBEING), engine.clock())
+    return (well or {}).get("water")
+
+
 async def snooze_dose(engine, reminder_id: int) -> bool:
     return await engine.ha.call_service("wellbeing_tracker", "answer_reminder", {"reminder_id": reminder_id, "answer": "snooze"})
 
@@ -295,7 +323,23 @@ async def game_view(engine) -> dict:
     for e in engine.agenda.events or []:
         if e.get("all_day") or str(e.get("start", ""))[:10] != today.isoformat():
             continue
-        meetings.append({"title": e["title"], "at": _time_label(e.get("start"), tz)})
+        try:
+            start, end = (datetime.fromisoformat(str(e.get(k))).astimezone(tz) for k in ("start", "end"))
+        except (TypeError, ValueError):
+            start = end = None
+        meetings.append({"title": e["title"], "at": _time_label(e.get("start"), tz), "until": _time_label(e.get("end"), tz),
+                         "ctx": e.get("context"), "now": bool(start and end and start <= now <= end),
+                         "past": bool(end and end < now)})
+    week_end = today + timedelta(days=6 - today.weekday())
+    upcoming = []
+    for i in items:
+        if i["status"] != "open" or i["today"]:
+            continue
+        day = i.get("planned_day") or (str(i.get("due") or "")[:10] if not i.get("planned_day") else None)
+        if day and today.isoformat() < day <= week_end.isoformat():
+            s = streams.get(i.get("primary_stream_id")) or {}
+            upcoming.append({"id": i["id"], "title": i["title"], "day": date.fromisoformat(day).strftime("%A"),
+                             "ctx": "work" if "work" in (i.get("contexts") or []) else "home", "stream": s.get("name") or ""})
     finished = finished_count(engine.db)
     return {
         "live": True,
@@ -308,7 +352,8 @@ async def game_view(engine) -> dict:
         "wellbeing": well,
         "well_days": wellbeing_days(engine.db, today, well),
         "streamDone": stream_done(engine.db, streams),
-        "meetings": meetings[:6],
+        "meetings": meetings[:12],
+        "upcoming": upcoming[:12],
         "power": {"battery": round(_number(battery)) if _number(battery) is not None else None,
                   "solar": round(_number(solar), 1) if _number(solar) is not None else None, "grid": None},
         "dee": (dee or {}).get("state"),

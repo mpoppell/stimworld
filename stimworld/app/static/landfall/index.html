@@ -43,6 +43,11 @@ button{font:inherit;color:inherit}
 #day h1{font-size:26px}
 #day p{margin:2px 0 0;color:var(--soft);font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#water{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}#water[hidden]{display:none}
+#water .wl{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}#water .wl i{font-style:normal}
+#water .wbar{display:flex;gap:3px}#water .wbar span{width:12px;height:16px;border-radius:4px 4px 6px 6px;background:rgba(44,93,134,.16)}
+#water .wbar span.on{background:#2c5d86}
+#water .btn{min-height:36px;padding:0 12px;font-size:14px;border-width:2px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(43,34,48,.07);font-size:13px;font-weight:700;white-space:nowrap}
 .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
 #ctx{display:flex;padding:4px;gap:2px}
@@ -74,6 +79,7 @@ body.live #sample,body.live #bbSample{display:none!important}
     <h1 id="dayTitle">Tuesday 8 December</h1>
     <p id="dayLine">Day 42 on the surface</p>
     <div class="chips" id="chips"></div>
+    <div id="water" hidden></div>
   </div>
   <button id="buildBtn" class="panel" type="button">Build</button>
   <div id="setWrap">
@@ -150,7 +156,10 @@ details.done .open .t{color:var(--soft)}
 .reads{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 8px 6px}
 .reads div{padding:8px 10px;border-radius:12px;background:rgba(43,34,48,.06)}
 .reads dt{font-size:12px;color:var(--soft);font-weight:700}.reads dd{margin:0;font-weight:800;font-size:15px}
-.meet{padding:0 8px!important}.meet li{padding:4px 0;font-size:14px}.meet b{display:inline-block;min-width:62px}
+.meet{padding:0 8px!important}.meet li{display:flex;gap:10px;padding:6px 0;font-size:14px;line-height:1.3}
+.meet b{flex:none;min-width:62px}.meet small{display:block;color:var(--soft);font-size:12.5px}
+.meet li.past{color:var(--soft)}.meet li.now b{color:var(--accent)}
+.soon{padding:0 8px!important}.soon li{padding:6px 0}
 .st{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
 .st.planned{background:#27799a}.st.started{background:#b8521d}.st.built{background:#3c8231}.st.waiting{background:#776c7e}
 .t{display:flex;flex-direction:column;line-height:1.25}.t small{color:var(--soft);font-size:13px}
@@ -314,7 +323,9 @@ const DATA = {
   doses: [{ name: "CBD", amount: "5 ml", at: "6:00am", taken: true }, { name: "Vyvanse", amount: "40 mg", at: "8:00am", taken: false, due: true, tracker: 18 }, { name: "Dex", amount: "5 mg", at: "4:06pm", taken: false }],
   supplies: [{ name: "Vyvanse", left: 21 }, { name: "Vitamin D", left: 40 }, { name: "Fish oil", left: 6, low: true }, { name: "CBD", left: 18 }],
   checks: [{ name: "Water the plants", done: true }, { name: "Morning walk", done: true }, { name: "Inbox to zero", done: false }],
-  meetings: [{ title: "Daily stand-up", at: "9:45am" }, { title: "Sprint review", at: "1:00pm" }, { title: "1:1", at: "3:30pm" }],
+  meetings: [{ title: "Daily stand-up", at: "9:45am", until: "10:00am", ctx: "work", past: true }, { title: "Sprint review", at: "1:00pm", until: "2:00pm", ctx: "work", now: true }, { title: "1:1", at: "3:30pm", until: "4:00pm", ctx: "work" }],
+  upcoming: [{ id: 901, title: "Plan the Q1 roadmap", day: "Wednesday", ctx: "work", stream: "Projects" }, { id: 902, title: "Book the gutter clean", day: "Friday", ctx: "home", stream: "Home projects" }],
+  water: { today: 3, goal: 8, unit: "glasses", step: 1 },
   tasks: [
     { id: 1, title: "Write the UAT test plan", ctx: "work", stream: "Development", stage: "started", focus: true, importance: "high", subtasks: [1, 1, 0, 0], due: "Today", estimate: 90 },
     { id: 2, title: "Confirm the test environment", ctx: "work", stream: "Development", stage: "built", importance: "normal", blocks: [1] },
@@ -372,7 +383,7 @@ async function getStore() {
   return window.claude && window.claude.use ? window.claude.use("db") : null;
 }
 if (LIVE) {
-  ["day", "finished", "points", "tasks", "streamDone", "meetings"].forEach((k) => { if (LIVE[k] !== undefined && LIVE[k] !== null) DATA[k] = LIVE[k]; });
+  ["day", "finished", "points", "tasks", "streamDone", "meetings", "upcoming"].forEach((k) => { if (LIVE[k] !== undefined && LIVE[k] !== null) DATA[k] = LIVE[k]; });
   DATA.power = { battery: LIVE.power ? LIVE.power.battery : null, solar: LIVE.power ? LIVE.power.solar : null, grid: null };
   DATA.weather = LIVE.weather || null; DATA.dee = LIVE.dee || null;
   applyWell(LIVE); DATA.checks = [];
@@ -382,10 +393,13 @@ function applyWell(d) {
   const w = d && d.wellbeing;
   DATA.doses = w ? w.doses.map((x) => ({ name: x.name, amount: x.amount || "", at: x.at, taken: x.taken, due: x.due, status: x.status, tracker: x.tracker, reminder: x.reminder })) : [];
   DATA.supplies = w ? w.low.map((x) => ({ name: x.name, low: true, left: `${x.days} days` })) : [];
+  DATA.water = w ? w.water : null;
   DATA.alerts = w ? w.alerts : []; DATA.doctor = w ? w.doctor : null; DATA.wellPanel = w ? w.panel : null;
   DATA.wellDays = d ? d.well_days || 0 : 0;
 }
 const pct = (v) => (typeof v === "number" ? v + "%" : "—"), kw = (v) => (typeof v === "number" ? v + " kW" : "—");
+const SUPPLY_FOR = { low: 1, normal: 3, high: 5, critical: 8 };
+const earns = (t) => t.supplies ?? SUPPLY_FOR[t.importance || "normal"] ?? 3;
 const STAGE = { planned: "Planned", started: "Under way", built: "Done today", waiting: "Waiting" };
 const STAGE_MARK = { planned: "·", started: "▲", built: "✓", waiting: "‖" };
 const IMP = { low: 0.85, normal: 1, high: 1.35, critical: 1.7 };
@@ -401,6 +415,24 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const d = new Date();
 $("#dayTitle").textContent = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+/* water from the Wellbeing Tracker: a meter towards the day's goal, and a button to add a glass */
+function drawWater() {
+  const box = $("#water"), w = DATA.water; box.hidden = !w; if (!w) return;
+  const goal = w.goal || 8, step = w.step || 1, unit1 = step !== 1 ? w.unit : /sses$/.test(w.unit) ? w.unit.slice(0, -2) : /s$/.test(w.unit) ? w.unit.slice(0, -1) : w.unit;
+  box.innerHTML = `<span class="wl"><i aria-hidden="true">💧</i>Water ${esc(w.today)} of ${esc(goal)} ${esc(w.unit)}</span>
+    <span class="wbar" role="meter" aria-label="Water today" aria-valuemin="0" aria-valuemax="${esc(goal)}" aria-valuenow="${esc(w.today)}">${Array.from({ length: Math.min(12, goal) }, (_, k) => `<span class="${k < w.today ? "on" : ""}"></span>`).join("")}</span>
+    <button class="btn" type="button" id="waterAdd">+${esc(step)} ${esc(unit1)}</button>`;
+  $("#waterAdd").onclick = addWater;
+}
+async function addWater() {
+  const w = DATA.water; if (!w) return; const step = w.step || 1;
+  if (LIVE) {
+    try { const r = await liveApi("api/wellbeing/water", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: step }) }); DATA.water = r.water || { ...w, today: w.today + step }; }
+    catch (e) { toast("Wellbeing didn't take that: try again"); return; }
+  } else DATA.water = { ...w, today: w.today + step };
+  drawHud(); if (sideTab === "colony" && !selected) drawList();
+  toast(`Water logged: ${DATA.water.today} of ${DATA.water.goal || 8} ${DATA.water.unit}`);
+}
 function drawHud() {
   const open = DATA.tasks.filter((t) => t.stage !== "built").length, done = DATA.tasks.filter((t) => t.stage === "built").length;
   $("#dayLine").textContent = `Day ${DATA.day} in the valley`;
@@ -411,6 +443,7 @@ function drawHud() {
     next ? `<span class="chip"><i style="background:#82bf79"></i>${esc(next.name)} ${next.due ? "due now" : "due " + esc(next.at)}</span>` : "",
     `<span class="chip" id="shift"><i style="background:#cf8a51"></i><span id="shiftT"></span></span>`,
   ].join("");
+  drawWater();
   if (NOTE_READY) drawClinicNote(); // a dose due shows above the clinic
 }
 drawHud();
@@ -2141,6 +2174,7 @@ const clinicTier = () => clinicState.preview ?? (DATA.wellDays >= CLINIC_AT[2] ?
       ["Days with every dose", clinicTier() < 3 ? `${DATA.wellDays}, ${Math.max(0, CLINIC_AT[clinicTier()] - DATA.wellDays)} more for tier ${clinicTier() + 1}` : `${DATA.wellDays}, top tier`],
       ...DATA.doses.map((x) => [`${x.name}${x.amount ? " " + x.amount : ""}, ${x.at}`, x.taken ? "Taken" : x.status === "skipped" ? "Skipped" : x.due ? "Due now" : "Later today"]),
       ...DATA.supplies.filter((x) => x.low).map((x) => [x.name, `${x.left} of supply left`]),
+      ...(DATA.water ? [["Water today", `${DATA.water.today} of ${DATA.water.goal || 8} ${DATA.water.unit}`]] : []),
       ...(DATA.alerts || []).map((a) => [a.name, a.text]), ...(DATA.doctor ? [["See the doctor by", DATA.doctor]] : [])],
     note: "It grows with the days you take every dose: a field tent, then a timber clinic (7 days), then a small hospital (30). A missed day doesn't count, and takes nothing away.",
     doses: true, link: SERVED && DATA.wellPanel ? { href: DATA.wellPanel, label: "Open Wellbeing", top: true } : null,
@@ -2627,7 +2661,7 @@ function buildFor(t) {
   places["task:" + t.id] = { group: root };
   return rec;
 }
-DATA.tasks.forEach(buildFor);
+/* Tasks don't raise buildings: finishing one earns supplies, which you spend in Build. (buildFor stays for the editor.) */
 // trees everywhere the land is green, kept clear of the buildings
 Object.values(PLOTS).flat().forEach(([x, z]) => clear(x, z, 150));
 scatterTrees();
@@ -2682,6 +2716,17 @@ tasks.forEach(stageOf);
 
 /* lanterns rise from a finished task */
 const lanterns = [];
+/* supplies earned: a few lanterns rise from the spring, where the colony keeps its stores */
+let SPRING_AT = null;
+function supplyBurst(n) {
+  if (!places.oasis) return;
+  if (!SPRING_AT) SPRING_AT = new THREE.Box3().setFromObject(places.oasis.group).getCenter(new THREE.Vector3());
+  for (let k = 0; k < Math.min(6, Math.max(2, n)); k++) {
+    const l = mesh(new THREE.OctahedronGeometry(7, 0), "#e1b463", { glow: true });
+    l.position.copy(SPRING_AT).add(new THREE.Vector3((k - 2.5) * 22, 60 + (k % 3) * 12, ((k * 37) % 50) - 25));
+    scene.add(l); lanterns.push({ l, v: 1.1 + (k % 3) * 0.3, life: 0 });
+  }
+}
 function launch(rec) {
   if (!rec) return;
   for (let k = 0; k < 4; k++) {
@@ -2786,10 +2831,9 @@ function select(key) {
   card.classList.add("detail");
   if (key.startsWith("task:")) {
     const t = taskOf(+key.slice(5));
-    const tier = tierFor(t), n = DATA.streamDone[t.stream] || 0;
-    const rows = [["Stream", t.stream], t.source && ["From", t.source], t.importance && t.importance !== "normal" && ["Importance", t.importance[0].toUpperCase() + t.importance.slice(1)],
+    const rows = [[t.stage === "built" ? "Earned" : "Earns", `${earns(t)} ${earns(t) === 1 ? "supply" : "supplies"}${t.stage === "built" ? "" : " when it's done"}`], ["Stream", t.stream], t.source && ["From", t.source], t.importance && t.importance !== "normal" && ["Importance", t.importance[0].toUpperCase() + t.importance.slice(1)],
       t.overdue && ["Overdue", "Yes"], t.carried && ["Carried over", "From an earlier day"], t.minutes && ["Time on it", `${t.minutes} min`],
-      t.kind ? ["Building", `${BUILD[t.kind][0]}, tier ${tier} of 3`] : ["Building", "No plot free on this bank today"], ["Stream progress", tier < 3 ? `${n} finished, ${TIER_AT[tier] - n} more for tier ${tier + 1}` : `${n} finished, top tier`], ["Stage", STAGE[t.stage]], t.due && ["Due", t.due], t.estimate && ["Estimate", `${t.estimate} min`],
+      ["Stage", STAGE[t.stage]], t.due && ["Due", t.due], t.estimate && ["Estimate", `${t.estimate} min`],
       t.subtasks && ["Subtasks", `${t.subtasks.filter(Boolean).length} of ${t.subtasks.length} done`], t.waiting && ["Waiting on", t.waiting],
       ...DATA.tasks.filter((o) => (o.blocks || []).includes(t.id)).map((o) => ["Needs first", `${o.title}${o.stage === "built" ? " (done)" : ""}`])].filter(Boolean);
     card.innerHTML = `${BACK}
@@ -2802,8 +2846,7 @@ function select(key) {
              <button class="btn" type="button" data-act="shift">${shift && shift.id === t.id ? "Stop the shift" : "Start a 25 min shift"}</button>
              <button class="btn" type="button" data-act="focus">${t.focus ? "Take out of focus" : "Focus on it"}</button>`}
       </div>
-      ${t.kind ? `<h3 class="sub">Preview the building</h3><div class="acts" aria-label="Preview tiers">${[1, 2, 3].map((k) => `<button class="btn${k === tier ? " main" : ""}" type="button" data-tier="${k}">Tier ${k}</button>`).join("")}${t.tier !== undefined ? `<button class="btn" type="button" data-tier="0">Back to real progress</button>` : ""}</div>` : ""}`;
-    card.querySelectorAll("[data-tier]").forEach((b) => (b.onclick = () => { retier(+key.slice(5), +b.dataset.tier); select(key); }));
+      `;
   } else if (P.struct && P.struct.state !== "standing") {
     const S = P.struct;
     card.innerHTML = `${BACK}
@@ -2843,19 +2886,20 @@ let shift = null, undo = null;
 function act(what, id) {
   const rec = tasks.get(id), t = taskOf(id);
   if (LIVE) { // tell Stimworld; the valley follows straight away, and Stimworld's change comes back on api/stream
-    const post = (p, body) => liveApi(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).catch(() => toast("Stimworld didn't take that: try again"));
+    const post = (p, body) => liveApi(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined })
+      .then(() => setTimeout(refreshLiveNow, 600)).catch(() => toast("Stimworld didn't take that: try again"));
     if (what === "done") post(`api/items/${id}/complete`);
     else if (what === "reopen") post(`api/items/${id}/reopen`);
     else if (what === "focus") post(`api/items/${id}/markers`, { focus: !t.focus });
     else if (what === "shift") post(shift && shift.id === id ? "api/timer/stop" : "api/timer/start", shift && shift.id === id ? null : { item_id: id, mode: "pomodoro" });
   }
   if (what === "done") {
-    const before = t.stage; t.stage = "built"; t.focus = false; DATA.finished++;
+    const before = t.stage, earn = earns(t); t.stage = "built"; t.focus = false; DATA.finished++; DATA.points = (DATA.points || 0) + earn;
     if (shift && shift.id === id) stopShift();
-    rec.grow = Math.min(rec.grow, 0.45); stageOf(rec); launch(rec);
-    greenGoal = greenR + 4; drawCables(); drawList(); drawHud();
-    toast(`Finished: ${t.title}`, () => { if (LIVE) liveApi(`api/items/${id}/reopen`, { method: "POST" }).catch(() => {}); t.stage = before; DATA.finished--; stageOf(rec); greenGoal = greenR - 4; drawCables(); drawList(); drawHud(); if (selected === "task:" + id) select("task:" + id); });
-  } else if (what === "reopen") { t.stage = "planned"; DATA.finished--; greenGoal = greenR - 4; stageOf(rec); drawCables(); drawList(); drawHud(); }
+    if (rec) { rec.grow = Math.min(rec.grow, 0.45); stageOf(rec); launch(rec); }
+    greenGoal = greenR + 4; supplyBurst(earn); if (EDIT.refreshSupplies) EDIT.refreshSupplies(); drawCables(); drawList(); drawHud();
+    toast(`Finished: ${t.title}. +${earn} ${earn === 1 ? "supply" : "supplies"}`, () => { if (LIVE) liveApi(`api/items/${id}/reopen`, { method: "POST" }).then(() => setTimeout(refreshLiveNow, 600)).catch(() => {}); t.stage = before; DATA.finished--; DATA.points -= earn; if (EDIT.refreshSupplies) EDIT.refreshSupplies(); stageOf(rec); greenGoal = greenR - 4; drawCables(); drawList(); drawHud(); if (selected === "task:" + id) select("task:" + id); });
+  } else if (what === "reopen") { t.stage = "planned"; DATA.finished--; DATA.points = Math.max(0, (DATA.points || 0) - earns(t)); if (EDIT.refreshSupplies) EDIT.refreshSupplies(); greenGoal = greenR - 4; stageOf(rec); drawCables(); drawList(); drawHud(); }
   else if (what === "focus") { t.focus = !t.focus; stageOf(rec); drawList(); }
   else if (what === "shift") { if (shift && shift.id === id) stopShift(); else startShift(id); }
   if (selected === "task:" + id) select("task:" + id); else drawList(); // from the list, stay on the list
@@ -2917,7 +2961,7 @@ function placeClinicNote() {
 NOTE_READY = true; drawClinicNote();
 
 /* ---------------- the task list ---------------- */
-let sideTab = "tasks", ctx = "both", DONE_OPEN = false;
+let sideTab = "tasks", ctx = "both"; const FOLD = { done: false, soon: false };
 const TASK_META = (t) => [t.stream, t.stage === "built" ? "done" : STAGE[t.stage].toLowerCase(), t.overdue && "overdue", t.waiting && `waiting on ${t.waiting}`,
   shift && shift.id === t.id && "shift on"].filter(Boolean).join(", ");
 function taskRow(t) {
@@ -2932,27 +2976,38 @@ function drawList() {
   const focus = mine.filter((t) => t.focus && t.stage !== "built"), todo = mine.filter((t) => !t.focus && t.stage !== "built"), done = mine.filter((t) => t.stage === "built");
   const earned = LIVE && LIVE.today_points ? LIVE.today_points.total : 0;
   let html = `<div class="sideHead"><h2>Today in the colony</h2>
-    <p class="sum">${focus.length + todo.length} to do, ${done.length} done${earned ? `, ${earned} ${earned === 1 ? "supply" : "supplies"} earned` : ""}</p>
+    <p class="sum">${[`${focus.length + todo.length} to do`, (() => { const c = mine.filter((t) => t.stage !== "built" && t.importance === "critical").length; return c && `${c} critical`; })(),
+      (() => { const h = mine.filter((t) => t.stage !== "built" && t.importance === "high").length; return h && `${h} high`; })(), done.length && `${done.length} done`,
+      earned && `${earned} ${earned === 1 ? "supply" : "supplies"} earned`].filter(Boolean).join(", ")}</p>
     <div class="tabs" role="tablist" aria-label="Sidebar">
       <button type="button" role="tab" data-tab="tasks" aria-selected="${sideTab === "tasks"}">Tasks</button>
       <button type="button" role="tab" data-tab="colony" aria-selected="${sideTab === "colony"}">Colony</button></div></div>`;
   if (sideTab === "tasks") {
     html += `<div class="seg" role="group" aria-label="Show tasks for">${[["home", "Home"], ["work", "Work"], ["both", "Both"]].map(([k, n]) =>
       `<button type="button" data-ctx="${k}" aria-pressed="${ctx === k}">${n}</button>`).join("")}</div>`;
-    if (focus.length) html += `<h3>In focus</h3><ul>${focus.map(taskRow).join("")}</ul>`;
-    if (todo.length) html += `<h3>To do</h3><ul>${todo.map(taskRow).join("")}</ul>`;
-    if (!focus.length && !todo.length) html += `<p class="empty">${done.length ? "All done for today." : `Nothing on Today${ctx !== "both" ? " for " + ctx : ""} yet.`} Plan tasks in Stimworld and they'll stand here as buildings.</p>`;
-    if (done.length) html += `<details class="done"${DONE_OPEN ? " open" : ""}><summary>Done today (${done.length})</summary><ul>${done.map(taskRow).join("")}</ul></details>`;
+    /* the same sections as Today in Stimworld: Focus, the day's schedule, Carried over, Also today, Done today, Coming up */
+    const carried = todo.filter((t) => t.carried), rest = todo.filter((t) => !t.carried);
+    const meet = (DATA.meetings || []).filter((m) => ctx === "both" || !m.ctx || m.ctx === ctx);
+    const soon = (DATA.upcoming || []).filter(show);
+    if (focus.length) html += `<h3>Focus</h3><ul>${focus.map(taskRow).join("")}</ul>`;
+    if (meet.length) html += `<h3>Schedule</h3><ul class="meet">${meet.map((m) =>
+      `<li class="${m.now ? "now" : m.past ? "past" : ""}"><b>${esc(m.at)}</b><span>${esc(m.title)}${m.until ? `<small>until ${esc(m.until)}${m.now ? ", on now" : ""}</small>` : ""}</span></li>`).join("")}</ul>`;
+    if (carried.length) html += `<h3>Carried over</h3><ul>${carried.map(taskRow).join("")}</ul>`;
+    if (rest.length) html += `<h3>${focus.length ? "Also today" : "Today"}</h3><ul>${rest.map(taskRow).join("")}</ul>`;
+    if (!focus.length && !todo.length) html += `<p class="empty">${done.length ? "All done for today." : `Nothing on Today${ctx !== "both" ? " for " + ctx : ""} yet.`} Plan tasks in Stimworld: each one you finish earns supplies to build with.</p>`;
+    if (done.length) html += `<details class="done" data-fold="done"${FOLD.done ? " open" : ""}><summary>Done today (${done.length})</summary><ul>${done.map(taskRow).join("")}</ul></details>`;
+    if (soon.length) html += `<details class="done" data-fold="soon"${FOLD.soon ? " open" : ""}><summary>Coming up this week (${soon.length})</summary><ul class="soon">${soon.map((u) =>
+      `<li><span class="t">${esc(u.title)}<small>${esc(u.day)}${u.stream ? ", " + esc(u.stream) : ""}</small></span></li>`).join("")}</ul></details>`;
   } else {
     const nextRuin = ruins.findIndex((r) => DATA.finished < r.R.at);
-    const read = [["Battery", pct(DATA.power.battery)], ["Solar", kw(DATA.power.solar)], ["Weather", DATA.weather || "—"], DATA.dee && ["Dee", DATA.dee[0].toUpperCase() + DATA.dee.slice(1)]].filter(Boolean);
+    const read = [DATA.water && ["Water", `${DATA.water.today} of ${DATA.water.goal || 8}`], ["Battery", pct(DATA.power.battery)], ["Solar", kw(DATA.power.solar)], ["Weather", DATA.weather || "—"], DATA.dee && ["Dee", DATA.dee[0].toUpperCase() + DATA.dee.slice(1)]].filter(Boolean);
     const due = DATA.doses.filter((x) => x.due && !x.taken).length, next = DATA.doses.find((x) => !x.taken);
     const placesList = [["clinic", "Clinic", due ? `${due} dose${due > 1 ? "s" : ""} due now` : next ? `Next: ${next.name}, ${next.at}` : "All doses taken"],
       ["power", "Power plant", `Battery ${pct(DATA.power.battery)}`], ["plaza", "Meeting plaza", DATA.meetings.length ? `${DATA.meetings.length} meeting${DATA.meetings.length > 1 ? "s" : ""} today` : "No meetings today"],
       ["ruin:" + (nextRuin < 0 ? 0 : nextRuin), "Ruins", `${ruins.filter((r) => DATA.finished >= r.R.at).length} of ${ruins.length} reclaimed`], ["ship", "The hauler", "Daily checks"], ["oasis", "The spring", `Day ${DATA.day}`]];
     html += `<dl class="reads">${read.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <ul>${placesList.map(([k, a, b]) => `<li><button class="open" type="button" data-key="${k}"><span class="t">${esc(a)}<small>${esc(b)}</small></span><span class="go" aria-hidden="true">›</span></button></li>`).join("")}</ul>`;
-    if (DATA.meetings.length) html += `<h3>Meetings today</h3><ul class="meet">${DATA.meetings.map((m) => `<li><b>${esc(m.at)}</b> ${esc(m.title)}</li>`).join("")}</ul>`;
+
   }
   L.innerHTML = html;
   L.querySelectorAll("button[data-key]").forEach((b) => (b.onclick = () => select(b.dataset.key)));
@@ -2960,7 +3015,7 @@ function drawList() {
   L.querySelectorAll("button[data-undo]").forEach((b) => (b.onclick = () => act("reopen", +b.dataset.undo)));
   L.querySelectorAll("button[data-tab]").forEach((b) => (b.onclick = () => { sideTab = b.dataset.tab; drawList(); L.querySelector(`[data-tab="${sideTab}"]`).focus(); }));
   L.querySelectorAll("button[data-ctx]").forEach((b) => (b.onclick = () => setCtx(b.dataset.ctx)));
-  const det = L.querySelector("details.done"); if (det) det.ontoggle = () => (DONE_OPEN = det.open);
+  L.querySelectorAll("details[data-fold]").forEach((d) => (d.ontoggle = () => (FOLD[d.dataset.fold] = d.open)));
 }
 function setCtx(v) {
   ctx = v;
@@ -3262,7 +3317,6 @@ function frame(now) {
     ["landmarks", "Colony landmarks", "The hauler, the power plant, the clinic, the meeting plaza, the station, the spring and your house."],
     ["roads", "Roads, rail and props", "Roads and sidewalks, the old railway and its carriage, wrecked cars, signs, the windpump, and the cables between tasks that depend on each other."],
     ["nature", "Trees and people", "Every tree and bush in the valley, one of each kind in the showcase yard, the colonists and Dee."],
-    ["tasks", "Task buildings", "Today's tasks, each as its building. Try each tier."],
     ["other", "Not sorted yet", "Things in the scene that aren't in the catalogue yet."],
   ];
   const typeName = Object.fromEntries(TYPES.map(([id, n]) => [id, n]));
@@ -3950,7 +4004,7 @@ if (LIVE) {
     keepLive(d); setLink(SERVED ? "served" : "live");
     const changed = liveSig(d.tasks) !== liveSig(DATA.tasks);
     if (changed && first && !selected && !EDIT.on) { try { sessionStorage.setItem("landfall-reloaded", "1"); } catch (e) {} location.reload(); return; } // the copy this opened with was out of date
-    Object.assign(LIVE, d); applyWell(d); if (typeof rebuildClinic === "function") rebuildClinic(); DATA.points = d.points; DATA.day = d.day; DATA.finished = d.finished; DATA.streamDone = d.streamDone; DATA.meetings = d.meetings;
+    Object.assign(LIVE, d); applyWell(d); if (typeof rebuildClinic === "function") rebuildClinic(); DATA.points = d.points; DATA.day = d.day; DATA.finished = d.finished; DATA.streamDone = d.streamDone; DATA.meetings = d.meetings; DATA.upcoming = d.upcoming || [];
     DATA.power = { battery: d.power.battery, solar: d.power.solar, grid: null }; DATA.weather = d.weather || null; DATA.dee = d.dee || null;
     if (batteryBar) batteryBar.scale.y = Math.max(0.02, (DATA.power.battery || 0) / 100);
     if (EDIT.refreshSupplies) EDIT.refreshSupplies(); drawHud(); drawList();

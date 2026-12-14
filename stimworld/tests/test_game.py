@@ -151,3 +151,24 @@ def test_clinic_counts_days_with_every_dose_taken(engine, clock, ha):
     clock.advance(days=1)
     doses[1]["status"] = "scheduled"
     assert run(game.game_view(engine))["well_days"] == 1  # a missed day doesn't count, and takes nothing away
+
+
+def test_water_from_the_reminder_or_the_sensor(engine, client, ha):
+    _well(ha, [], inbox=[{"id": 618, "kind": "hydration", "message": "2 of 8 glasses so far today. Tap how much you've just had."}])
+    w = run(game.game_view(engine))["wellbeing"]["water"]
+    assert w == {"today": 2, "goal": 8, "unit": "glasses", "step": 1, "reminder": 618}
+    ha.states[game.WELLBEING]["attributes"]["water"] = {"today": 3, "goal": 8, "unit": "glasses", "step": 1}
+    assert client.get("/api/wellbeing/water").json()["water"]["today"] == 3  # the sensor's own count wins
+    assert client.post("/api/wellbeing/water", json={"amount": 1}).status_code == 200
+    assert ("wellbeing_tracker", "log", {"item": "Water", "value": 1, "person": "Pops"}) in ha.calls
+    assert client.post("/api/wellbeing/water", json={"amount": 0}).status_code == 422
+
+
+def test_tasks_say_what_they_earn_and_whats_coming_up(engine, clock):
+    today = clock().date()
+    engine.work.create_item({"title": "Big one", "streams": ["projects"], "importance": "critical", "planned_day": today.isoformat()})
+    friday = today + __import__("datetime").timedelta(days=4)  # Monday 7 Dec -> Friday 11 Dec
+    engine.work.create_item({"title": "Later", "streams": ["projects"], "planned_day": friday.isoformat()})
+    view = run(game.game_view(engine))
+    assert view["tasks"][0]["supplies"] == 8
+    assert view["upcoming"] == [{"id": view["upcoming"][0]["id"], "title": "Later", "day": "Friday", "ctx": "work", "stream": "Projects"}]

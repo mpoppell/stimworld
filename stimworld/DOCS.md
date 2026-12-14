@@ -226,6 +226,8 @@ actions:
 - **Supplies** come from finished tasks (low 1, normal 3, high 5, critical 8; email and to-do list items 1) and focus time (1 for every 6 minutes). A day earns at most 40.
 - **Today in the colony** has two tabs. **Tasks** lists the same tasks as Today, filtered by **Home**, **Work** or **Both**. The circle finishes a task, and **Done today** opens to show what's finished. **Colony** holds the places and readings. **Settings** at the top holds Look, Time of day and **Edit the valley**.
 - **Today in the colony** lists the same tasks as Today. Each stands as a building in its stream's district. Select one to see its details in the sidebar, then finish it, reopen it, mark it focus or start a pomodoro. **← Today in the colony** goes back to the list.
+- **Water**: Today and the valley show today's water from the Wellbeing Tracker, with a button that adds a glass (`wellbeing_tracker.log`, item Water).
+- Finishing a task earns supplies; it doesn't raise a building.
 - **The clinic** shows today's doses from the Wellbeing Tracker (`sensor.wellbeing_pops_reminders_waiting`). When a dose is due, a note above the clinic offers **Taken** (`wellbeing_tracker.log_dose`) and **Snooze** (`wellbeing_tracker.answer_reminder`). The clinic grows with the days you take every dose: 7 for a timber clinic, 30 for a small hospital.
 - **Build** spends supplies on roads, zones, homes and decorations. **Edit** moves, adds and swaps buildings.
 - **Readings**: battery and solar (`sensor.garage_sigen_inverter_battery_state_of_charge`, `sensor.garage_sigen_inverter_pv_power`), `weather.forecast_home` and `vacuum.dee`.

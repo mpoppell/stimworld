@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0
+
+- **Tasks earn supplies, not buildings.** Finishing a task earns supplies by its importance (low 1, normal 3, high 5, critical 8; email and to-do list items 1), to spend in **Build**. Lanterns rise from the spring when they come in. Task details say what a task earns.
+- **Today in the colony has Today's sections**: Focus, the day's **Schedule** (each meeting's start and end, and what's on now), Carried over, Also today, Done today and **Coming up this week**. Under the title, a summary such as "3 to do, 1 critical, 2 done".
+- **A water meter**, from the Wellbeing Tracker, on Today and in the valley: today's glasses against your goal, with a button that adds one. It answers a water reminder that's waiting, the same as its +1 button on your phone. It needs Wellbeing Tracker 0.34 for the count to show all day.
+
 ## 0.23.1
 
 - Fixed: Asana subtasks of subtasks went missing when the subtask above them was also in your slice. Subtasks now come in at any depth, each inside its own parent and counted in that parent's progress, in the top task's stream. Ones finished in the last 14 days come in as done.

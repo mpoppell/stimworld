@@ -1167,3 +1167,14 @@ a.chip.state { text-decoration: none; color: inherit; }
 .unplanned > .list { margin-top: 4px; }
 .unplanned .item { background: transparent; }
 .item .add-today { color: var(--md-sys-color-primary); }
+
+/* Water on Today, from the Wellbeing Tracker */
+.water { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; padding: 8px 8px 8px 16px; border-radius: 16px;
+  background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); max-width: 560px; }
+.water[hidden] { display: none; }
+.water > svg { color: #2c5d86; flex: none; }
+.water-label { font: 500 14px/20px var(--md-ref-typeface); letter-spacing: 0.1px; }
+.water-bar { flex: 1 1 120px; height: 8px; border-radius: 4px; background: var(--md-sys-color-surface-container-highest); overflow: hidden; }
+.water-bar > span { display: block; height: 100%; border-radius: 4px; background: #2c5d86; transition: width .3s; }
+@media (prefers-reduced-motion: reduce) { .water-bar > span { transition: none; } }
+.water-add { flex: none; }
