@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.1
+
+- Fixed: Asana subtasks of subtasks went missing when the subtask above them was also in your slice. Subtasks now come in at any depth, each inside its own parent and counted in that parent's progress, in the top task's stream. Ones finished in the last 14 days come in as done.
+
 ## 0.23.0
 
 **A tidier valley, and the Claude artifact runs on the same data.**

@@ -11,8 +11,8 @@ Two layers:
    score, then most recently changed, and capped so a wrong rule can't flood your lists.
 
 Subtasks: a subtask whose parent is in the slice is listed inside its parent ("3 of 7 done")
-rather than as a task of its own. One whose parent isn't in the slice becomes a task called
-"Parent › Subtask".
+rather than as a task of its own, and so are its own subtasks, at any depth. One whose parent
+isn't in the slice becomes a task called "Parent › Subtask".
 
 What comes back to Asana: completing or restoring a task, and ticking subtasks in a task's sheet.
 Deleting or archiving a task here only hides it here.
@@ -353,6 +353,24 @@ def reasons(task: dict, cfg: dict, today: date, now: datetime) -> list[str]:
     return why
 
 
+def descendants(gid: str, nested: dict[str, list[dict]], skip: set[str] | frozenset = frozenset()) -> list[dict]:
+    """Your subtasks under a task, and their subtasks, at any depth: each just after its parent.
+    skip: tasks that are in on their own (they, and what's under them, aren't repeated here)."""
+    out: list[dict] = []
+    seen = {gid}
+
+    def walk(parent: str) -> None:
+        for child in nested.get(parent, []):
+            if child["gid"] in seen or child["gid"] in skip:
+                continue
+            seen.add(child["gid"])
+            out.append(child)
+            walk(child["gid"])
+
+    walk(gid)
+    return out
+
+
 def marker_for(task: dict, cfg: dict) -> str | None:
     """The marker the first matching field value sets."""
     for rule in _on(cfg):
@@ -646,7 +664,7 @@ class AsanaSync:
             "in_slice": len(chosen) + len(sel["over"]),
             "bringing": len(chosen),
             "over_cap": len(sel["over"]),
-            "subtasks_inside": sum(len(sel["nested"].get(t["gid"], [])) for t in chosen),
+            "subtasks_inside": sum(len(descendants(t["gid"], sel["nested"])) for t in chosen),
             "by_reason": dict(why),
             "projects": [{"gid": g, "name": n, "count": projects.get((g, n), 0), "open": c}
                          for (g, n), c in all_projects.most_common()],
@@ -758,14 +776,13 @@ class AsanaSync:
             for _ in range(2):  # again when tasks are new, so each knows which of the others are here
                 for gid, t in top:
                     changed = self._upsert(t, cfg, sel, now, baseline) or changed
-                    # your subtasks of it come in too, as its subtasks here, just under it in the order
-                    for j, child in enumerate(sel["nested"].get(gid, [])):
-                        if child["gid"] in top_gids:
-                            continue
+                    # your subtasks of it come in too, all the way down (subtasks of subtasks), as its
+                    # subtasks here, just under it in the order, in its stream
+                    rank = sel["rank"].get(gid)
+                    for j, child in enumerate(descendants(gid, sel["nested"], skip=top_gids)):
                         chosen[child["gid"]] = child
-                        rank = sel["rank"].get(gid)
                         changed = self._upsert(child, cfg, sel, now, baseline, parent=t,
-                                               rank=None if rank is None else rank - 0.01 * (j + 1)) or changed
+                                               rank=None if rank is None else rank - 0.001 * (j + 1)) or changed
                 fresh = ids()
                 if fresh == self._ids:
                     break

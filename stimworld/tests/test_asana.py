@@ -207,6 +207,29 @@ def test_turning_on_brings_in_the_slice_with_mapping(eng, fake):
     assert "baseline" in [a["kind"] for a in eng.work.activity()]
 
 
+def test_subtasks_of_subtasks_come_in_under_them(eng, fake):
+    """Asana subtasks nest at any depth: a subtask of a subtask comes in under that subtask, even
+    when the subtask would be in on its own, and one done lately comes in done, for the count."""
+    under = {"gid": "s1", "name": "Write test plan"}
+    fake.add(make_task("g1", "List edge cases", "In progress", 90, 0, 1, parent=under))
+    fake.add(make_task("g2", "Draft outline", "Next", 40, 0, 1, completed=True, parent=under))
+    fake.add(make_task("g3", "Ask QA", "Next", 30, 0, 1, parent={"gid": "g1", "name": "List edge cases"}))
+    run(eng.asana.refresh())
+    eng.work.update_settings({"asana": {**SLICE, "enabled": True}})
+    assert eng.asana.preview()["subtasks_inside"] == 5
+    eng.asana.apply()
+    items = {i["title"]: i for i in asana_items(eng)}
+    fix, plan = items["Fix checkout bug"], items["Write test plan"]
+    assert {"List edge cases", "Ask QA"} <= set(items)  # not "Write test plan › …": they're inside it
+    assert [c["title"] for c in plan["connections"] if c["kind"] == "subtask"] == ["List edge cases", "Draft outline"]
+    assert [c["title"] for c in items["List edge cases"]["connections"] if c["kind"] == "subtask"] == ["Ask QA"]
+    assert plan["subtask_progress"] == {"done": 1, "total": 2}
+    assert fix["subtask_progress"] == {"done": 0, "total": 2}
+    assert items["Ask QA"]["streams"] == fix["streams"]
+    done = [i["title"] for i in asana_items(eng, status="done")]
+    assert "Draft outline" in done
+
+
 def test_cap(eng):
     run(eng.asana.refresh())
     eng.work.update_settings({"asana": {**SLICE, "rules": rules(at_least=0), "enabled": True, "cap": 25}})
