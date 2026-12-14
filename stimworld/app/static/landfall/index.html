@@ -419,6 +419,7 @@ function applyWell(d) {
   DATA.water = w ? w.water : null;
   DATA.alerts = w ? w.alerts : []; DATA.doctor = w ? w.doctor : null; DATA.wellPanel = w ? w.panel : null;
   DATA.wellDays = d ? d.well_days || 0 : 0;
+  DATA.meetingsHeld = d ? d.meetings_held || 0 : 0;
 }
 const pct = (v) => (typeof v === "number" ? v + "%" : "—"), kw = (v) => (typeof v === "number" ? v + " kW" : "—");
 const SUPPLY_FOR = { low: 1, normal: 3, high: 5, critical: 8 };
@@ -428,6 +429,9 @@ const STAGE_MARK = { planned: "·", started: "▲", built: "✓", waiting: "‖"
 const IMP = { low: 0.85, normal: 1, high: 1.35, critical: 1.7 };
 // Sample all-time counts of finished tasks per stream: these set each building's tier
 if (!LIVE) DATA.streamDone = { "Development": 1, "Admin and meetings": 1, "Chores": 1 }; // the starting point: only today's finished work
+/* Ruins stay abandoned until the colony reclaims them. Finishing tasks no longer does it (tasks earn supplies now),
+   so for now every ruin starts abandoned; the editor can still preview one reclaimed. */
+const isReclaimed = (R) => false;
 const TIER_AT = [0, 5, 15]; // finished tasks in a stream needed for tier 1, 2 and 3
 const tierFor = (t) => (t.tier ?? (DATA.streamDone[t.stream] >= TIER_AT[2] ? 3 : DATA.streamDone[t.stream] >= TIER_AT[1] ? 2 : 1));
 
@@ -1591,7 +1595,7 @@ function ruin(R, k) {
   if (R.model) return { root, wild, kept }; // a showcase copy (see the editor): just the model
   root.rotation.y = Math.atan2(R.face[0], R.face[1]); // the front faces the street
   at(root, R.x, R.z, -2);
-  const rec = { R, root, wild, kept, k: DATA.finished >= R.at ? 1 : 0, claim: [R.x, R.z, 190] };
+  const rec = { R, root, wild, kept, k: isReclaimed(R) ? 1 : 0, claim: [R.x, R.z, 190] };
   rec.was = rec.k === 1;
   if (rec.was) CLAIMS.push(rec.claim);
   ruins.push(rec);
@@ -1661,7 +1665,7 @@ function farmstead(R, k) {
     [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([a, b]) => { const along = a === 0, L = along ? w : d; for (let t = -L / 2 + 23; t < L / 2; t += 46) put(fKept, along ? 46 : 3, 3, along ? 3 : 46, "#cf8a51", along ? t : (a * w) / 2, along ? (b * d) / 2 : t, 733); });
   });
   flatten(fWild); flatten(fKept); scene.add(fWild, fKept);
-  const rec = { R, root, wild, kept, fWild, fKept, k: DATA.finished >= R.at ? 1 : 0, claim: [R.x - Math.sign(R.x) * -260, R.z, 420] };
+  const rec = { R, root, wild, kept, fWild, fKept, k: isReclaimed(R) ? 1 : 0, claim: [R.x - Math.sign(R.x) * -260, R.z, 420] };
   rec.was = rec.k === 1;
   if (rec.was) CLAIMS.push(rec.claim);
   ruins.push(rec);
@@ -2305,56 +2309,97 @@ const clinicTier = () => clinicState.preview ?? (DATA.wellDays >= CLINIC_AT[2] ?
     tiers: { get: clinicTier, previewing: () => clinicState.preview !== undefined, set: (v) => { if (v) clinicState.preview = v; else delete clinicState.preview; build(); } } });
   let tierNow = clinicTier(); rebuildClinic = () => { if (clinicTier() !== tierNow) { tierNow = clinicTier(); build(); renderer.shadowMap.needsUpdate = true; } };
 }
-// meeting plaza: a large garden gazebo on the work bank by the lower bridge, standing on the grass (no base),
-// with benches inside and flower beds and clipped shrubs around it
+// the meeting place: a timber gazebo on the work bank by the lower bridge, standing on the grass with no base.
+// It grows with the meetings you hold: a log pergola under a vine, then a shingled gazebo, then a large garden pavilion.
+const GAZEBO_AT = [0, 10, 40]; // meetings held for tier 1, 2 and 3
+const gazeboState = { preview: undefined };
+if (!LIVE) DATA.meetingsHeld = 0;
+const gazeboTier = () => gazeboState.preview ?? (DATA.meetingsHeld >= GAZEBO_AT[2] ? 3 : DATA.meetingsHeld >= GAZEBO_AT[1] ? 2 : 1);
+let rebuildGazebo = null;
 {
-  const g = new THREE.Group(), cx = 620, cz = 800, gz = new THREE.Group(); gz.position.set(cx, height(cx, cz), cz); g.add(gz);
-  const add = (m, x, y, z) => { m.position.set(x, y, z); gz.add(m); return m; }, at0 = (m, x, y, z) => { m.position.set(x, y, z); return m; };
-  const N = 8, R = 72, H = 58, PAINTED = "#efe9da", TIMBER = "#b0814f", ROOF = "#5f7a62", TRIM = "#e2d6b8";
-  const ang = (k) => (k / N) * Math.PI * 2 + Math.PI / N;
-  for (let k = 0; k < N; k++) { const a = ang(k), x = Math.cos(a) * R, z = Math.sin(a) * R;
-    add(mesh(new THREE.CylinderGeometry(3.2, 3.8, H, 8), PAINTED, { seed: 1400 + k, jitter: 0.05 }), x, H / 2, z); // turned column
-    add(mesh(new THREE.BoxGeometry(9, 4, 9), TRIM, { seed: 1410 + k, jitter: 0.05 }), x, 2, z); // plinth block on the grass
-    add(mesh(new THREE.BoxGeometry(8, 3, 8), TRIM, { seed: 1420 + k, jitter: 0.05 }), x, H - 1.5, z); // capital
-    const b = ang(k + 1), x2 = Math.cos(b) * R, z2 = Math.sin(b) * R, mx = (x + x2) / 2, mz = (z + z2) / 2, len = Math.hypot(x2 - x, z2 - z), ry = -Math.atan2(z2 - z, x2 - x);
-    add(mesh(new THREE.BoxGeometry(len, 5, 3.4), PAINTED, { seed: 1430 + k, jitter: 0.04 }), mx, H - 4, mz).rotation.y = ry; // beam
-    // a curved bracket under the beam's ends: a pair of short struts
-    [-1, 1].forEach((sd) => { const t = 0.5 + sd * 0.36, sx = x + (x2 - x) * t, sz = z + (z2 - z) * t;
-      const st = add(mesh(new THREE.BoxGeometry(12, 1.6, 1.6), PAINTED, { seed: 1440 + k, jitter: 0.04 }), sx, H - 10, sz); st.rotation.y = ry; st.rotation.z = sd * 0.6; });
-    if (k !== 0 && k !== 4) { // railings, open on the two entrance sides
-      add(mesh(new THREE.BoxGeometry(len - 6, 2.2, 2.6), PAINTED, { seed: 1450 + k, jitter: 0.04 }), mx, 16, mz).rotation.y = ry;
-      add(mesh(new THREE.BoxGeometry(len - 6, 1.6, 2), PAINTED, { seed: 1460 + k, jitter: 0.04 }), mx, 3, mz).rotation.y = ry;
-      for (let i = 1; i < 7; i++) { const t = i / 7; add(mesh(new THREE.BoxGeometry(1.3, 13, 1.3), PAINTED, { seed: 1470 + k * 7 + i, jitter: 0.04 }), x + (x2 - x) * t, 9.5, z + (z2 - z) * t); }
-      // a bench along the inside of each railed side
-      const bx = mx * 0.82, bz = mz * 0.82, bn = new THREE.Group();
-      bn.add(at0(mesh(new THREE.BoxGeometry(len * 0.62, 1.8, 9), TIMBER, { wood: true, seed: 1500 + k }), 0, 8.5, 0));
-      bn.add(at0(mesh(new THREE.BoxGeometry(len * 0.62, 7, 1.5), TIMBER, { wood: true, seed: 1510 + k }), 0, 14, -4.4));
-      [-1, 1].forEach((sd) => bn.add(at0(mesh(new THREE.BoxGeometry(1.6, 8, 8), "#6d5038", { seed: 1520 + k }), sd * len * 0.27, 4, 0)));
-      bn.position.set(bx, 0, bz); gz.add(bn); bn.lookAt(gz.position.x, gz.position.y, gz.position.z); // faces the table (lookAt takes world points)
+  const g = new THREE.Group(), cx = 620, cz = 800;
+  const LOG = ["#8b6a48", "#7d5f42", "#977552", "#86664a"], SHINGLE = ["#7c6a58", "#6e5e50", "#85715c"], MOSS = "#6f8a4e", BARK = "#5b4634";
+  function build() {
+    const old = []; g.traverse((o) => { if (o.isMesh) old.push(o); });
+    for (let i = pickables.length - 1; i >= 0; i--) if (old.includes(pickables[i])) pickables.splice(i, 1);
+    while (g.children.length) g.remove(g.children[0]);
+    const tier = gazeboTier(), gz = new THREE.Group(); gz.position.set(cx, height(cx, cz), cz); g.add(gz);
+    const add = (m, x, y, z, ry = 0) => { m.position.set(x, y, z); m.rotation.y = ry; gz.add(m); return m; };
+    let sd = 1700; const sid = () => sd++;
+    const log = (r, h, x, z, k = 0) => { const m = add(mesh(new THREE.CylinderGeometry(r * 0.9, r * 1.08, h, 7), LOG[k % 4], { wood: true, seed: sid(), jitter: 0.22 }), x, h / 2 - 1, z, hash(k, 3) * 3); m.rotation.z = (hash(k, 4) - 0.5) * 0.04; return m; };
+    const beam = (x1, z1, x2, z2, y, r = 2.4, k = 0) => { const len = Math.hypot(x2 - x1, z2 - z1), m = add(mesh(new THREE.CylinderGeometry(r, r * 1.05, len + 6, 6), LOG[(k + 1) % 4], { wood: true, seed: sid(), jitter: 0.2 }), (x1 + x2) / 2, y, (z1 + z2) / 2); m.rotation.set(0, -Math.atan2(z2 - z1, x2 - x1), Math.PI / 2); return m; };
+    // climbing plants: a column of leafy clumps up a post, with a few flowers in them
+    const vine = (x, z, h, k) => { for (let y = 4, i = 0; y < h; y += 7 + hash(k, i) * 4, i++) { const a = hash(k, i + 9) * 6.28, r = 2.5 + hash(k, i + 2) * 2;
+        add(mesh(new THREE.IcosahedronGeometry(3.6 + hash(k, i + 5) * 2.4, 0), hash(k, i + 7) > 0.5 ? PAL.leaf : MOSS, { seed: sid(), jitter: 0.3 }), x + Math.cos(a) * r, y, z + Math.sin(a) * r);
+        if (hash(k, i + 11) > 0.55) add(mesh(new THREE.IcosahedronGeometry(1.6, 0), BLOOM[(k + i) % BLOOM.length], { jitter: 0 }), x + Math.cos(a) * (r + 3), y + 1.5, z + Math.sin(a) * (r + 3)); } };
+    const logBench = (x, z, ry, len, k) => { const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry; gz.add(b);
+      const seat = mesh(new THREE.CylinderGeometry(4.2, 4.4, len, 7), LOG[k % 4], { wood: true, seed: sid(), jitter: 0.2 }); seat.rotation.z = Math.PI / 2; seat.position.y = 8; b.add(seat);
+      [-1, 1].forEach((s2) => { const st = mesh(new THREE.CylinderGeometry(3.4, 3.8, 6, 7), BARK, { seed: sid(), jitter: 0.2 }); st.position.set(s2 * len * 0.32, 3, 0); b.add(st); }); };
+    // wildflowers in loose drifts, not beds; a few boulders; a path of irregular flat stones
+    const meadow = (r0, r1, n, k0) => { for (let i = 0; i < n; i++) { const a = hash(k0, i) * 6.28, d = r0 + hash(k0, i + 50) * (r1 - r0), x = Math.cos(a) * d, z = Math.sin(a) * d;
+        if (Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) < 0.38) continue; // keep the path clear (it comes in from +z)
+        add(mesh(new THREE.IcosahedronGeometry(4 + hash(k0, i + 7) * 4, 0), hash(k0, i + 3) > 0.4 ? PAL.leaf : MOSS, { seed: sid(), jitter: 0.35 }), x, 1.5, z).scale.y = 0.6;
+        flowers(gz, x, 3, z, 9, k0 * 7 + i); } };
+    const rock = (x, z, s, k) => { const m = add(mesh(new THREE.DodecahedronGeometry(s, 0), ["#9a978c", "#8b887e", "#a5a196"][k % 3], { seed: sid(), jitter: 0.3 }), x, s * 0.25, z, hash(k, 2) * 6); m.scale.set(1.2, 0.6, 1); };
+    const path = (from, to, k0) => { for (let d = from, i = 0; d < to; d += 17 + hash(k0, i) * 5, i++) { // a gently winding line of flat stones
+        const m = add(mesh(new THREE.CylinderGeometry(5 + hash(k0, i + 1) * 2, 6 + hash(k0, i + 1) * 2, 1.4, 6), "#b9b2a0", { seed: sid(), jitter: 0.2 }), Math.sin(d / 40) * 10 + (hash(k0, i + 2) - 0.5) * 4, 0.3, d, hash(k0, i + 3) * 3); m.scale.x = 0.9 + hash(k0, i + 4) * 0.4; } };
+    const tree = (x, z, h, k) => { add(mesh(new THREE.CylinderGeometry(2.2, 3.4, h, 6), BARK, { seed: sid(), jitter: 0.2 }), x, h / 2, z);
+      for (let i = 0; i < 4; i++) add(mesh(new THREE.IcosahedronGeometry(h * 0.32 + hash(k, i) * 6, 1), i % 2 ? PAL.leaf : MOSS, { seed: sid(), jitter: 0.25 }), x + (hash(k, i + 1) - 0.5) * h * 0.4, h + (hash(k, i + 2) - 0.3) * h * 0.3, z + (hash(k, i + 3) - 0.5) * h * 0.4); };
+
+    if (tier === 1) { // a log pergola: four posts, two beams, rafters, a vine grown over the top, a bench and a stump table
+      const W = 34, D = 26, H = 44;
+      [[-W, -D], [W, -D], [-W, D], [W, D]].forEach(([x, z], k) => { log(3.2, H, x, z, k); if (k % 2 === 0) vine(x, z, H, 40 + k); });
+      beam(-W - 6, -D, W + 6, -D, H, 2.6, 1); beam(-W - 6, D, W + 6, D, H, 2.6, 2);
+      for (let i = 0; i < 7; i++) beam(-W + (i * 2 * W) / 6, -D - 8, -W + (i * 2 * W) / 6, D + 8, H + 4.5, 1.5, i);
+      for (let i = 0; i < 14; i++) add(mesh(new THREE.IcosahedronGeometry(6 + hash(i, 61) * 4, 0), hash(i, 62) > 0.5 ? PAL.leaf : MOSS, { seed: sid(), jitter: 0.35 }), (hash(i, 63) - 0.5) * W * 2, H + 7, (hash(i, 64) - 0.5) * D * 2).scale.y = 0.55;
+      logBench(0, -D + 6, 0, 44, 1);
+      add(mesh(new THREE.CylinderGeometry(9, 10, 10, 8), BARK, { seed: sid(), jitter: 0.2 }), 0, 5, 4); // stump table
+      add(mesh(new THREE.CylinderGeometry(10.5, 10.5, 1.6, 9), "#c49a6a", { wood: true, seed: sid() }), 0, 10.6, 4);
+      path(D + 10, D + 70, 1); meadow(48, 80, 12, 3); rock(-58, -20, 9, 1); rock(52, 30, 6, 2);
+    } else {
+      const N = tier === 2 ? 6 : 8, R = tier === 2 ? 50 : 74, H = tier === 2 ? 48 : 60, ang = (k) => (k / N) * Math.PI * 2 + Math.PI / 2 + Math.PI / N;
+      const door = (k) => k === N - 1 || (tier === 3 && k === N / 2 - 1); // open sides: towards the path (+z), and in tier 3 the back too
+      for (let k = 0; k < N; k++) { const a = ang(k), x = Math.cos(a) * R, z = Math.sin(a) * R, a2 = ang(k + 1), x2 = Math.cos(a2) * R, z2 = Math.sin(a2) * R;
+        log(3.6, H, x, z, k); rock(x * 1.02, z * 1.02, 5, k); // each post on a footing stone
+        beam(x, z, x2, z2, H - 3, 2.8, k);
+        if (k % 2 === 0) vine(x, z, H - 4, 70 + k);
+        if (!door(k)) { // a rail of rough poles, and a log bench inside
+          beam(x, z, x2, z2, 15, 1.3, k + 3); beam(x, z, x2, z2, 7, 1.1, k + 5);
+          const mx = (x + x2) / 2, mz = (z + z2) / 2; logBench(mx * 0.8, mz * 0.8, -Math.atan2(z2 - z, x2 - x), Math.hypot(x2 - x, z2 - z) * 0.6, k); } }
+      // the roof: cedar shingles in steps, mossy at the eaves, rafters showing underneath
+      const roofR = R + 12, layers = tier === 2 ? 3 : 4;
+      for (let L = 0; L < layers; L++) { const r1 = roofR * (1 - L / layers), r0 = roofR * (1 - (L + 1) / layers) + 2, h = (tier === 2 ? 28 : 34) / layers;
+        add(mesh(new THREE.CylinderGeometry(Math.max(r0, 3), r1, h + 1.5, N), SHINGLE[L % 3], { wood: true, seed: sid(), jitter: 0.12 }), 0, H + 1 + L * h + h / 2, 0, Math.PI / N + (Math.PI / 2)); }
+      add(mesh(new THREE.CylinderGeometry(roofR + 0.5, roofR + 1.2, 2.2, N), MOSS, { seed: sid(), jitter: 0.25 }), 0, H + 0.6, 0, Math.PI / N + Math.PI / 2);
+      for (let k = 0; k < N; k++) { const a = ang(k), x = Math.cos(a) * R * 0.5, z = Math.sin(a) * R * 0.5; const m = beam(0, 0, Math.cos(a) * R, Math.sin(a) * R, H + 6, 1.4, k + 9); m.rotation.x = 0; m.position.set(x, H + 8, z); m.rotation.y = -a; m.rotation.z = Math.PI / 2 - 0.32; }
+      const top = H + (tier === 2 ? 28 : 34);
+      if (tier === 3) { // a little lantern on the ridge, a hanging lamp, and a round table
+        add(mesh(new THREE.CylinderGeometry(10, 11, 10, N), LOG[2], { wood: true, seed: sid() }), 0, top + 4, 0, Math.PI / N);
+        add(mesh(new THREE.ConeGeometry(15, 12, N), SHINGLE[0], { wood: true, seed: sid() }), 0, top + 15, 0, Math.PI / N);
+        add(mesh(new THREE.SphereGeometry(4.2, 10, 8), "#ffd89a", { glow: true }), 0, H - 10, 0);
+        add(mesh(new THREE.CylinderGeometry(0.4, 0.4, 12, 4), "#2b2230"), 0, H - 3, 0);
+        add(mesh(new THREE.CylinderGeometry(15, 14, 2, 10), "#c49a6a", { wood: true, seed: sid() }), 0, 12.5, 0);
+        add(mesh(new THREE.CylinderGeometry(7, 9, 11, 8), BARK, { seed: sid(), jitter: 0.2 }), 0, 6, 0);
+      } else add(mesh(new THREE.ConeGeometry(4, 8, 6), SHINGLE[1], { seed: sid() }), 0, top + 3, 0);
+      path(R + 10, R + 90, 2); meadow(R + 20, R + (tier === 3 ? 80 : 55), tier === 3 ? 30 : 18, 5);
+      rock(-R - 34, -20, 10, 3); rock(R + 30, -34, 7, 4);
+      if (tier === 3) { // the full garden: a still pond edged with stones, reeds, and two trees giving shade
+        const px = R + 70, pz = 20, pond = add(mesh(new THREE.CylinderGeometry(30, 30, 1.2, 14), "#5d8a91", { seed: sid(), jitter: 0.05 }), px, 0.2, pz); pond.scale.z = 0.7;
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.28; rock(px + Math.cos(a) * 31, pz + Math.sin(a) * 22, 3.5 + hash(i, 81) * 3, i); }
+        for (let i = 0; i < 6; i++) add(mesh(new THREE.ConeGeometry(1.4, 14 + hash(i, 82) * 6, 4), MOSS, { seed: sid() }), px - 18 + hash(i, 83) * 10, 8, pz - 10 + i * 3);
+        tree(-R - 60, R * 0.4, 46, 1); tree(-R * 0.6, -R - 50, 54, 2); rock(-R - 10, -R + 4, 12, 5); rock(R + 6, R - 10, 6, 6); }
     }
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.pick = "plaza"; if (!pickables.includes(o)) pickables.push(o); try { if (looks[LOOK].toon) { const pr = SWAP.find(([a]) => a === o.material); if (pr) o.material = pr[1]; } } catch (e) { /* first build runs before the looks exist */ } } });
+    renderer.shadowMap.needsUpdate = true;
   }
-  // the roof: a deep octagonal pyramid with flared eaves, a lantern on top and a finial
-  const eave = add(mesh(new THREE.CylinderGeometry(R + 6, R + 13, 5, N), ROOF, { seed: 1530, jitter: 0.06 }), 0, H + 2.5, 0); eave.rotation.y = Math.PI / N;
-  add(mesh(new THREE.CylinderGeometry(R + 13.5, R + 13.5, 2.4, N), TRIM, { seed: 1531, jitter: 0.04 }), 0, H + 0.2, 0).rotation.y = Math.PI / N; // fascia
-  add(mesh(new THREE.ConeGeometry(R + 7, 34, N), ROOF, { seed: 1532, jitter: 0.08 }), 0, H + 5 + 17, 0).rotation.y = Math.PI / N;
-  add(mesh(new THREE.CylinderGeometry(11, 11, 12, N), PAINTED, { seed: 1533, jitter: 0.05 }), 0, H + 36, 0).rotation.y = Math.PI / N; // lantern
-  add(mesh(new THREE.ConeGeometry(15, 11, N), ROOF, { seed: 1534, jitter: 0.06 }), 0, H + 47.5, 0).rotation.y = Math.PI / N;
-  add(mesh(new THREE.SphereGeometry(2.4, 8, 6), "#c8a55a", { seed: 1535, jitter: 0 }), 0, H + 55, 0); // brass finial
-  const glow = add(mesh(new THREE.SphereGeometry(4.2, 10, 8), "#ffd89a", { glow: true }), 0, H - 9, 0); // a pendant lamp
-  add(mesh(new THREE.CylinderGeometry(0.4, 0.4, 10, 4), "#2b2230"), 0, H - 3, 0);
-  // a round table in the middle
-  add(mesh(new THREE.CylinderGeometry(13, 13, 1.8, 12), TIMBER, { wood: true, seed: 1536 }), 0, 12, 0);
-  add(mesh(new THREE.CylinderGeometry(2, 3, 11, 8), "#6d5038", { seed: 1537 }), 0, 6, 0);
-  // garden: a ring of flower beds and clipped shrubs between the entrances, and stepping stones to each entrance
-  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, d = R + 30 + (k % 2) * 6, x = Math.cos(a) * d, z = Math.sin(a) * d;
-    const nearDoor = [ang(0) + Math.PI / N, ang(4) + Math.PI / N].some((e) => Math.abs(Math.atan2(Math.sin(a - e), Math.cos(a - e))) < 0.32); if (nearDoor) continue;
-    if (k % 2) { add(mesh(new THREE.IcosahedronGeometry(9 + hash(k, 3) * 3, 1), PAL.leaf, { seed: 1540 + k }), x, 7, z); }
-    else { add(mesh(new THREE.CylinderGeometry(15, 16, 3, 10), "#5a4434", { seed: 1560 + k }), x, 1, z); flowers(gz, x, 3, z, 14, 1580 + k); flowers(gz, x, 4, z, 9, 1600 + k); } }
-  [ang(0) + Math.PI / N, ang(4) + Math.PI / N].forEach((e, j) => { for (let i = 0; i < 5; i++) { const d = R + 12 + i * 16;
-    add(mesh(new THREE.CylinderGeometry(6.5, 7, 1.4, 7), "#cfc6b0", { seed: 1620 + j * 5 + i, jitter: 0.12 }), Math.cos(e) * d + (hash(i, j) - 0.5) * 4, 0.4, Math.sin(e) * d + (hash(j, i) - 0.5) * 4).rotation.y = hash(i, j + 3) * 3; } });
-  gz.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
-  clear(cx, cz, 150);
-  place("plaza", g, { kind: "Garden gazebo", title: "Today's meetings", body: () => DATA.meetings.map((m) => [m.at, m.title]), note: "People gather here at each meeting's time." });
+  build();
+  clear(cx, cz, 170);
+  place("plaza", g, { kind: "Meeting place", title: "The gazebo", body: () => [["Built", ["Log pergola", "Timber gazebo", "Garden pavilion"][gazeboTier() - 1] + `, tier ${gazeboTier()} of 3`],
+      ["Meetings held", gazeboTier() < 3 ? `${DATA.meetingsHeld}, ${Math.max(0, GAZEBO_AT[gazeboTier()] - DATA.meetingsHeld)} more for tier ${gazeboTier() + 1}` : `${DATA.meetingsHeld}, top tier`],
+      ...DATA.meetings.map((m) => [m.at, m.title])],
+    note: "People gather here at each meeting's time. It grows with the meetings you hold: a log pergola, then a timber gazebo (10 meetings), then a garden pavilion (40).",
+    tiers: { get: gazeboTier, previewing: () => gazeboState.preview !== undefined, set: (v) => { if (v) gazeboState.preview = v; else delete gazeboState.preview; build(); } } });
+  let tierNow = gazeboTier(); rebuildGazebo = () => { if (gazeboTier() !== tierNow) { tierNow = gazeboTier(); build(); } };
 }
 /* ---------- your house: unit 1's two floors, from the real floor plan, with the lights and devices in each room ----------
    Everything is in metres, measured off the plan (its top-left outside corner is 0,0; x runs right, z runs down the page).
@@ -3039,6 +3084,25 @@ function retier(id, v) { // preview a task's building at another tier (0: back t
   renderer.shadowMap.needsUpdate = true;
 }
 const BACK = `<button id="close" class="back" type="button"><span aria-hidden="true">←</span> Today in the colony</button>`;
+/* Fly to what's actually drawn. Many places are built at world coordinates inside a group that sits at the origin,
+   so the group's own position is the middle of the map, not the place: measure the visible meshes instead
+   (leaving out invisible pick boxes and hidden parts, such as heap pieces not yet earned), aim a little below
+   their middle and back off far enough to see the whole thing. */
+const _fb = new THREE.Box3(), _fm = new THREE.Box3();
+function visibleBox(root) {
+  _fb.makeEmpty(); root.updateMatrixWorld(true);
+  const walk = (o) => { if (!o.visible) return;
+    if (o.isMesh && o.material !== PICK_ONLY && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _fm.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); _fb.union(_fm); }
+    o.children.forEach(walk); };
+  walk(root); return _fb;
+}
+function focusOn(root) {
+  const b = visibleBox(root);
+  if (b.isEmpty()) { const pos = new THREE.Vector3(); root.getWorldPosition(pos); fly({ target: pos.setY(Math.max(0, pos.y)), dist: Math.min(goal.dist, 900) }); return; }
+  const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()), R = Math.max(sz.x, sz.z, sz.y * 1.3) / 2;
+  const dist = Math.min(1400, Math.max(240, (R / Math.sin((camera.fov * Math.PI) / 360)) * 1.5));
+  fly({ target: c.setY(b.min.y + sz.y * 0.35), dist, pitch: Math.min(Math.max(goal.pitch, 0.32), 0.75) });
+}
 function select(key) {
   const again = key === selected;
   if (key && key.startsWith("task:") && !taskOf(+key.slice(5))) key = null; // gone since (done elsewhere, or moved off Today)
@@ -3047,7 +3111,7 @@ function select(key) {
   document.body.classList.toggle("carded", !!key);
   if (!key) { card.classList.remove("detail"); drawList(); return; }
   const P = places[key] || {};
-  if (P.group && !again) { const pos = new THREE.Vector3(); P.group.getWorldPosition(pos); fly({ target: pos.setY(Math.max(0, pos.y)), dist: Math.min(goal.dist, 1300) }); }
+  if (P.group && !again) focusOn(P.group);
   card.classList.add("detail");
   if (key.startsWith("task:")) {
     const t = taskOf(+key.slice(5));
@@ -3074,11 +3138,11 @@ function select(key) {
       <p style="margin:0;color:var(--soft);font-size:15px">${S.state === "cleared" ? "The rubble's gone. Choose what to build here." : `Where ${esc(P.title.toLowerCase())} stood.`}</p>` + structControls(P);
     bindStruct(P, key);
   } else if (P.ruin) {
-    const r = P.ruin, done = r.force ?? DATA.finished >= r.R.at;
+    const r = P.ruin, done = r.force ?? isReclaimed(r.R);
     card.innerHTML = `${BACK}
       <div class="kind">${done ? "Reclaimed" : "Abandoned, overgrown"}</div><h2>${esc(r.R.label)}</h2>
-      <dl><dt>Reclaimed at</dt><dd>${r.R.at} tasks finished</dd><dt>Finished so far</dt><dd>${DATA.finished}</dd>${done ? "" : `<dt>To go</dt><dd>${r.R.at - DATA.finished} more</dd>`}</dl>
-      <p style="margin:0;color:var(--soft);font-size:15px">${done ? (r.R.floors >= 2 ? "Cleared, repainted and turned into a vertical forest, with a garden on every balcony. It's part of the colony now." : "Cleared, clad in timber and given a garden roof. It's part of the colony now.") : "Finish tasks to reclaim it: the colony clears the overgrowth and rebuilds it in timber."}</p>
+      
+      <p style="margin:0;color:var(--soft);font-size:15px">${done ? (r.R.floors >= 2 ? "Cleared, repainted and turned into a vertical forest, with a garden on every balcony. It's part of the colony now." : "Cleared, clad in timber and given a garden roof. It's part of the colony now.") : "Abandoned and overgrown. Once the colony reclaims it, the overgrowth is cleared and it's rebuilt in timber. Preview it below."}</p>
       <div class="acts"><button class="btn" type="button" id="reclaimToggle">${done ? "Preview it abandoned" : "Preview it reclaimed"}</button>${r.force !== undefined ? `<button class="btn" type="button" id="reclaimReset">Back to real progress</button>` : ""}</div>`;
     $("#reclaimToggle").onclick = () => { r.force = !done; select(key); };
 
@@ -3219,12 +3283,12 @@ function drawList() {
     if (soon.length) html += `<details class="done" data-fold="soon"${FOLD.soon ? " open" : ""}><summary>Coming up this week (${soon.length})</summary><ul class="soon">${soon.map((u) =>
       `<li><span class="t">${esc(u.title)}<small>${esc(u.day)}${u.stream ? ", " + esc(u.stream) : ""}</small></span></li>`).join("")}</ul></details>`;
   } else {
-    const nextRuin = ruins.findIndex((r) => DATA.finished < r.R.at);
+    const nextRuin = ruins.findIndex((r) => !isReclaimed(r.R));
     const read = [DATA.water && ["Water", `${DATA.water.today} of ${DATA.water.goal || 8}`], ["Battery", pct(DATA.power.battery)], ["Solar", kw(DATA.power.solar)], ["Weather", DATA.weather || "—"], DATA.dee && ["Dee", DATA.dee[0].toUpperCase() + DATA.dee.slice(1)]].filter(Boolean);
     const due = DATA.doses.filter((x) => x.due && !x.taken).length, next = DATA.doses.find((x) => !x.taken);
     const placesList = [["stores", "Supplies", `${SUPPLY.n ?? 0} to build with, stacked by the hauler`], ["clinic", "Clinic", due ? `${due} dose${due > 1 ? "s" : ""} due now` : next ? `Next: ${next.name}, ${next.at}` : "All doses taken"],
-      ["power", "Power plant", `Battery ${pct(DATA.power.battery)}`], ["plaza", "Garden gazebo", DATA.meetings.length ? `${DATA.meetings.length} meeting${DATA.meetings.length > 1 ? "s" : ""} today` : "No meetings today"],
-      ["ruin:" + (nextRuin < 0 ? 0 : nextRuin), "Ruins", `${ruins.filter((r) => DATA.finished >= r.R.at).length} of ${ruins.length} reclaimed`], ["ship", "The hauler", "Daily checks"], ["oasis", "The spring", `Day ${DATA.day}`]];
+      ["power", "Power plant", `Battery ${pct(DATA.power.battery)}`], ["plaza", "Meeting place", DATA.meetings.length ? `${DATA.meetings.length} meeting${DATA.meetings.length > 1 ? "s" : ""} today` : "No meetings today"],
+      ["ruin:" + (nextRuin < 0 ? 0 : nextRuin), "Ruins", `${ruins.filter((r) => isReclaimed(r.R)).length} of ${ruins.length} reclaimed`], ["ship", "The hauler", "Daily checks"], ["oasis", "The spring", `Day ${DATA.day}`]];
     html += `<dl class="reads">${read.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <ul>${placesList.map(([k, a, b]) => `<li><button class="open" type="button" data-key="${k}"><span class="t">${esc(a)}<small>${esc(b)}</small></span><span class="go" aria-hidden="true">›</span></button></li>`).join("")}</ul>`;
 
@@ -3458,7 +3522,7 @@ function frame(now) {
     rec.root.scale.setScalar(rec.dim ? 0.92 : 1);
   });
   ruins.forEach((r) => {
-    const want = (r.force ?? DATA.finished >= r.R.at) ? 1 : 0;
+    const want = (r.force ?? isReclaimed(r.R)) ? 1 : 0;
     r.k += (want - r.k) * (reduce ? 1 : Math.min(1, dt * 1.2));
     r.wild.visible = r.k < 0.98; r.wild.scale.setScalar(Math.max(0.01, 1 - r.k));
     r.kept.visible = r.k > 0.02; r.kept.scale.set(1, Math.max(0.01, r.k), 1);
@@ -3572,7 +3636,7 @@ function frame(now) {
     Object.keys(places).filter((k) => k.startsWith("bridge:")).forEach((k) => add("bridges", k, places[k].title.replace(/^The /, "").replace(/^./, (c) => c.toUpperCase()), [places[k].group], { sub: "In the valley" }));
     Object.values(STRUCTS).forEach((S) => { if (S.built && S.bridge) add("bridges", "built:" + S.key, structName(S), [S.built], { sub: "Built in the valley" }); });
     YARD_ITEMS.bridges.forEach(({ kind, obj }) => add("bridges", "showbridge:" + kind, BRIDGE_KINDS[kind][0], [obj], { sub: "Showcase yard", yard: true }));
-    [["ship", "The hauler"], ["stores", "Supplies"], ["power", "Power plant"], ["clinic", "Wellbeing clinic"], ["plaza", "Garden gazebo"], ["station", "Station"], ["oasis", "The spring"], ["home", "Your house"]].forEach(([k, name]) => {
+    [["ship", "The hauler"], ["stores", "Supplies"], ["power", "Power plant"], ["clinic", "Wellbeing clinic"], ["plaza", "Meeting place"], ["station", "Station"], ["oasis", "The spring"], ["home", "Your house"]].forEach(([k, name]) => {
       const P = places[k]; if (!P) return;
       const extra = { sub: P.kind || "" };
       if (P.preview) extra.preview = P.preview;
@@ -4305,7 +4369,7 @@ if (LIVE) {
     keepLive(d); setLink(SERVED ? "served" : "live");
     const changed = liveSig(d.tasks) !== liveSig(DATA.tasks);
     if (changed && first && !selected && !EDIT.on) { try { sessionStorage.setItem("landfall-reloaded", "1"); } catch (e) {} location.reload(); return; } // the copy this opened with was out of date
-    Object.assign(LIVE, d); applyWell(d); if (typeof rebuildClinic === "function") rebuildClinic(); DATA.points = d.points; DATA.day = d.day; DATA.finished = d.finished; DATA.streamDone = d.streamDone; DATA.meetings = d.meetings; DATA.upcoming = d.upcoming || [];
+    Object.assign(LIVE, d); applyWell(d); if (typeof rebuildClinic === "function") rebuildClinic(); if (typeof rebuildGazebo === "function") rebuildGazebo(); DATA.points = d.points; DATA.day = d.day; DATA.finished = d.finished; DATA.streamDone = d.streamDone; DATA.meetings = d.meetings; DATA.upcoming = d.upcoming || [];
     DATA.power = { battery: d.power.battery, solar: d.power.solar, grid: null }; DATA.weather = d.weather || null; DATA.dee = d.dee || null;
     if (batteryBar) batteryBar.scale.y = Math.max(0.02, (DATA.power.battery || 0) / 100);
     if (EDIT.refreshSupplies) EDIT.refreshSupplies(); drawHud(); drawList();

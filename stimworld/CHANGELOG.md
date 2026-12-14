@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.6
+
+- **The ruins are abandoned again.** Finishing tasks no longer reclaims them, since tasks earn supplies now. Every ruin starts overgrown; you can still preview one reclaimed from its card.
+- **The meeting place has three tiers** and a more natural look, in rough log timber with cedar shingles, climbing vines, wildflower drifts, boulders and a winding stone path. It starts as a log pergola under a vine, becomes a shingled timber gazebo after 10 meetings and a garden pavilion with a lantern, pond and shade trees after 40. Meetings count once they've ended (`meetings_held`, kept in `valley/meetings-held`). Preview the tiers from its card or in Edit the valley.
+- **The camera flies to the right place.** Selecting a place used to aim at the middle of its model group, and many places sit inside a group at the centre of the map, so the camera often went to the wrong area. It now frames the parts you can see and backs off far enough to show the whole thing.
+
 ## 0.24.5
 
 - **Pictures in Notes for Claude.** In Edit the valley, **Add a picture** under a model's notes, or paste one straight into the notes box. Each picture shows as a thumbnail you can open full size or remove with ×. Pictures are shrunk to at most 1,000 px and kept in Stimworld beside your notes.

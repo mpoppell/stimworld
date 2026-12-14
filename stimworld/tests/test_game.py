@@ -172,3 +172,14 @@ def test_tasks_say_what_they_earn_and_whats_coming_up(engine, clock):
     view = run(game.game_view(engine))
     assert view["tasks"][0]["supplies"] == 8
     assert view["upcoming"] == [{"id": view["upcoming"][0]["id"], "title": "Later", "day": "Friday", "ctx": "work", "stream": "Projects"}]
+
+
+def test_gazebo_counts_meetings_held(engine):
+    from datetime import date
+    today = date(2026, 12, 14)
+    assert game.meetings_held(engine.db, today, []) == 0
+    two = [{"past": True}, {"past": True}, {"past": False}]
+    assert game.meetings_held(engine.db, today, two) == 2
+    assert game.meetings_held(engine.db, today, [{"past": True}]) == 2  # a meeting gone from the calendar later doesn't take one away
+    assert game.meetings_held(engine.db, date(2026, 12, 15), [{"past": True}]) == 3
+    assert "meetings_held" in run(game.game_view(engine))

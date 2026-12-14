@@ -279,6 +279,21 @@ def wellbeing_days(db, today: date, well: dict | None) -> int:
     return sum(1 for day, (taken, total) in doc.items() if day >= first and total and taken >= total)
 
 
+MEET_DOC = "valley/meetings-held"
+
+
+def meetings_held(db, today: date, meetings: list[dict]) -> int:
+    """Meetings that have ended since the valley began, kept a day at a time: the gazebo grows with them."""
+    doc = get_doc(db, MEET_DOC)["data"] or {}
+    done = sum(1 for m in meetings if m.get("past"))
+    if done > doc.get(today.isoformat(), 0):
+        doc[today.isoformat()] = done
+        set_doc(db, MEET_DOC, doc)
+    start = started(db)
+    first = start.date().isoformat() if start else ""
+    return sum(n for day, n in doc.items() if day >= first)
+
+
 async def log_dose(engine, tracker_id: int) -> bool:
     well = wellbeing_from(await _state(engine.ha, WELLBEING), engine.clock())
     dose = next((d for d in (well or {}).get("doses", []) if d["tracker"] == tracker_id), None)
@@ -353,6 +368,7 @@ async def game_view(engine) -> dict:
         "well_days": wellbeing_days(engine.db, today, well),
         "streamDone": stream_done(engine.db, streams),
         "meetings": meetings[:12],
+        "meetings_held": meetings_held(engine.db, today, meetings),
         "upcoming": upcoming[:12],
         "power": {"battery": round(_number(battery)) if _number(battery) is not None else None,
                   "solar": round(_number(solar), 1) if _number(solar) is not None else None, "grid": None},
