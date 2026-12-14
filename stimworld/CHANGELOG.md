@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.2
+
+**Edit the valley: move things on the map, and a clearer sidebar.**
+
+- **Look, Move and Add** are tools at the top of the editor, with a line saying what each does. With **Move** on, drag any building, ruin, wall or landmark on the map to move it. Once one's picked, dragging anywhere moves it. R turns it, Shift+R turns it back, and **Put it back** returns it.
+- **Details take the whole sidebar**, with **← All models** to go back to the list (the same as the game's sidebar).
+- **Turn** (it spun the view) is now **Spin**, beside **In the valley** and **On its own**.
+
 ## 0.24.1
 
 - **Your supplies pile up beside the hauler**: one crate for every 5, stacked into a stepped pile on pallets, growing as you finish tasks and shrinking as you build. Lanterns rise from it when supplies come in. Select it (or **Supplies** in the Colony tab) to see the count and go straight to **Build**.

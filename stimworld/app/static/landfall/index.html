@@ -225,6 +225,15 @@ body.editing #editor{display:flex}
 .seg button,.edTog{min-height:40px;padding:0 12px;border:0;border-radius:11px;background:transparent;font-weight:800;font-size:14px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .edTog{background:rgba(43,34,48,.07)}.edTog[aria-pressed=true]{background:var(--accent);color:#fff}
+#edTools{display:flex;margin:0 12px 4px;padding:4px;gap:4px;border-radius:14px;background:rgba(43,34,48,.07)}
+#edTools button{flex:1;min-height:42px;font-size:15px}
+#edTools button[aria-pressed=true]{background:var(--ink);color:#fff}
+#edHint{margin:2px 16px 8px;font-size:13px;color:var(--soft);line-height:1.35}
+#editor.detail #edSearch,#editor.detail #edTree{display:none}
+#editor.detail #edInsp{flex:1 1 auto;max-height:none}
+#edInsp .back{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:-4px 0 6px -8px;padding:0 10px;border:0;border-radius:12px;background:transparent;font-weight:800;font-size:15px;cursor:pointer}
+#edInsp .back:hover{background:rgba(15,143,134,.12)}
+canvas.moving{cursor:move}
 #edTime{display:flex;align-items:center;gap:10px;padding:0 16px 8px;font-size:14px;font-weight:700}
 #edTime input{flex:1;accent-color:var(--accent);min-height:32px}
 #edTime output{min-width:108px;text-align:right;color:var(--soft)}
@@ -298,10 +307,13 @@ body.building #toast{bottom:200px}
 </section>
 <section id="editor" class="panel" aria-label="Editor">
   <div id="edHead"><h2>Edit the valley</h2><button class="btn" type="button" id="edDone">Back to the game</button></div>
+  <div id="edTools" class="seg tools" role="group" aria-label="Tool">
+    <button type="button" data-tool="look" aria-pressed="true">Look</button><button type="button" data-tool="move" aria-pressed="false">Move</button><button type="button" data-tool="add" aria-pressed="false">Add</button>
+  </div>
+  <p id="edHint" aria-live="polite"></p>
   <div id="edBar">
     <div class="seg" role="group" aria-label="Show it"><button type="button" data-mode="valley" aria-pressed="true">In the valley</button><button type="button" data-mode="alone" aria-pressed="false">On its own</button></div>
-    <button class="edTog" type="button" id="edSpin" aria-pressed="false">Turn</button>
-    <button class="edTog" type="button" id="edAdd">Add a building</button>
+    <button class="edTog" type="button" id="edSpin" aria-pressed="false" title="Spin the view slowly round what's picked">Spin</button>
   </div>
   <label id="edTime">Time <input type="range" id="edHour" min="0" max="24" step="0.25" value="13"><output id="edHourOut"></output></label>
   <div id="edInsp" aria-live="polite"></div>
@@ -3486,13 +3498,12 @@ function frame(now) {
   }
   function choose(sel, doFrame = true) {
     E.cur.forEach((a) => a.leave && a.leave()); E.restore.splice(0).forEach((f) => f());
-    E.sel = sel; E.adding = false;
+    E.sel = sel; if (E.tool === "add") { E.tool = "look"; syncTools(); }
     E.cur = !sel ? [] : sel.item ? [byId[sel.item]].filter(Boolean) : ASSETS.filter((a) => a.type === sel.type && (!sel.group || a.group === sel.group));
     if (sel && sel.group) E.open.add(sel.type + "|" + sel.group);
     if (sel && sel.item && byId[sel.item] && byId[sel.item].group) E.open.add(byId[sel.item].type + "|" + byId[sel.item].group);
     if (sel && sel.item && byId[sel.item]) E.open.add(byId[sel.item].type);
     E.cur.forEach((a) => a.enter && a.enter());
-    if (E.moving && !curB()) { E.moving = false; canvas.classList.remove("moving"); }
     stage(); if (doFrame) frame(); draw();
     if (matchMedia("(max-width:899px)").matches) $("#editor").scrollTop = 0; // on phones the sheet scrolls as one: show what was picked
     try { localStorage.setItem("landfall-edit-sel", JSON.stringify(sel)); } catch (e) {}
@@ -3529,6 +3540,7 @@ function frame(now) {
   }
   function inspector() {
     const el = $("#edInsp"), sel = E.sel, key = JSON.stringify(sel); if (el.dataset.sel !== key) { el.scrollTop = 0; el.dataset.sel = key; }
+    $("#editor").classList.toggle("detail", !!(E.adding || (sel && E.cur.length)));
     if (E.adding) { el.innerHTML = addBlock(); wireAdd(); return; }
     if (!sel || !E.cur.length) { el.innerHTML = ""; return; }
     const isType = !!sel.type, isGroup = !!sel.group, a = isType ? null : E.cur[0], id = isGroup ? `group:${sel.type}|${sel.group}` : isType ? "type:" + sel.type : a.id, st = NOTES[id] || {};
@@ -3538,7 +3550,7 @@ function frame(now) {
     const vc = {}; if (isGroup) E.cur.forEach((x) => { if (!x.yard && x.sub) vc[x.sub] = (vc[x.sub] || 0) + 1; });
     const variantsLine = isGroup && Object.keys(vc).length > 1 ? `<p><b>Variants:</b> ${Object.entries(vc).sort((p, q) => q[1] - p[1]).map(([v, n]) => `${esc(v.toLowerCase())} (${n})`).join("; ")}</p>` : "";
     const variants = a && a.variants ? a.variants : null;
-    el.innerHTML = `<div class="kind">${isGroup ? esc(T[1]) + `: all ${E.cur.filter((x) => !x.yard).length}, together` : isType ? `All ${E.cur.length}, together` : esc(T[1]) + (a.sub ? ", " + esc(a.sub.toLowerCase()) : "")}</div>
+    el.innerHTML = `<button class="back" id="edBack" type="button"><span aria-hidden="true">←</span> All models</button><div class="kind">${isGroup ? esc(T[1]) + `: all ${E.cur.filter((x) => !x.yard).length}, together` : isType ? `All ${E.cur.length}, together` : esc(T[1]) + (a.sub ? ", " + esc(a.sub.toLowerCase()) : "")}</div>
       <h3>${esc(isGroup ? sel.group : isType ? T[1] : a.name)}</h3>${isType ? `<p>${esc(note)}</p>${variantsLine}` : `<details class="look"><summary>What to look for</summary><p>${esc(note)}</p></details>`}
       <div class="acts"><button class="btn" type="button" id="edFrame">Frame it</button><button class="btn" type="button" id="edMode">${E.mode === "alone" ? "Show it in the valley" : "See it on its own"}</button>${a && a.twin && byId[a.twin] ? `<button class="btn" type="button" id="edTwin">${esc(a.twinLabel)}</button>` : ""}</div>
       ${variants ? `<div class="acts" role="group" aria-label="Variant">${variants.map((v, i) => `<button class="btn${v.on() ? " main" : ""}" type="button" data-var="${i}" aria-pressed="${v.on()}">${esc(v.label)}</button>`).join("")}</div>` : ""}
@@ -3614,7 +3626,16 @@ function frame(now) {
   const curB = () => { const a = E.cur.length === 1 ? E.cur[0] : null; return a && a.bkey && !a.yard ? a : null; };
   const plane = new THREE.Plane(new V3(0, 1, 0), 0), hitP = new V3();
   function groundAt(e, y) { const r = canvas.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, camera); plane.constant = -y; return ray.ray.intersectPlane(plane, hitP) ? hitP.clone() : null; }
-  E.grab = (e) => { const a = curB(); if (!E.moving || !a) return false; const B = ORIG.get(a.bkey), m = LAY.moves[a.bkey] || { dx: 0, dz: 0, a: 0 };
+  let fixedSaid = 0;
+  E.grab = (e) => {
+    if (!E.moving) return false;
+    const hit = E.itemAt(e);
+    if (hit && hit.bkey && !hit.yard) { if (!E.sel || E.sel.item !== hit.id) { E.scrollTo = true; choose({ item: hit.id }, false); } }
+    else if (!curB()) { // nothing picked that moves: the drag orbits the view as usual
+      if (hit && Date.now() - fixedSaid > 4000) { fixedSaid = Date.now(); toast(`${hit.name} stays where it is: buildings, ruins, walls and landmarks move`); }
+      return false;
+    } // else: a drag anywhere else moves what's already picked
+    const a = curB(); if (!a) return false; baseOf(a); const B = ORIG.get(a.bkey), m = LAY.moves[a.bkey] || { dx: 0, dz: 0, a: 0 };
     const g = groundAt(e, B.py); if (!g) return false; E.drag = { a, g0: g, d0: { ...m } }; return true; };
   E.dragTo = (e) => { const D = E.drag, B = ORIG.get(D.a.bkey), g = groundAt(e, B.py); if (!g) return;
     const snap = (v) => Math.round(v / 5) * 5;
@@ -3627,13 +3648,13 @@ function frame(now) {
     const kinds = SITE_KINDS.map((k) => `<option value="${k}"${(a.added ? a.added.kind : sw) === k ? " selected" : ""}>${esc(BUILD[k][0])}</option>`).join("");
     return `<div class="vlabel">Place it</div>
       <div class="acts"><button class="btn${E.moving ? " main" : ""}" type="button" id="edMove" aria-pressed="${!!E.moving}">Move</button><button class="btn" type="button" data-turn="-1">Turn left</button><button class="btn" type="button" data-turn="1">Turn right</button>${moved ? `<button class="btn" type="button" id="edReset">Put it back</button>` : ""}</div>
-      ${E.moving ? `<p style="margin-top:6px">Drag on the map to move it. R turns it. Switch Move off to look around again.</p>` : ""}
+      ${E.moving ? `<p style="margin-top:6px">Drag it on the map to move it. Switch to Look to orbit the view again.</p>` : ""}
       ${a.added ? `<label class="vlabel" style="display:block">Building <select id="edSwap" class="edSel">${kinds}</select></label><div class="acts"><button class="btn" type="button" id="edRemove">Remove it</button></div>`
         : a.swap ? `<label class="vlabel" style="display:block">Replace with <select id="edSwap" class="edSel"><option value="">Keep the original</option>${kinds}<option value="none"${sw === "none" ? " selected" : ""}>Nothing: clear the lot</option></select></label>` : ""}`;
   }
   function wirePlace(a) {
     if (!a || !a.bkey || a.yard) return;
-    const mv = $("#edMove"); if (mv) mv.onclick = () => { E.moving = !E.moving; canvas.classList.toggle("moving", E.moving); inspector(); };
+    const mv = $("#edMove"); if (mv) mv.onclick = () => setTool(E.moving ? "look" : "move");
     document.querySelectorAll("#edInsp [data-turn]").forEach((b) => (b.onclick = () => E.turn(+b.dataset.turn)));
     const rs = $("#edReset"); if (rs) rs.onclick = () => { delete LAY.moves[a.bkey]; placeB(a.bkey); saveLayout(); stage(); frame(); inspector(); };
     const sw = $("#edSwap"); if (sw) sw.onchange = () => {
@@ -3641,26 +3662,39 @@ function frame(now) {
       else if (sw.value) LAY.swaps[a.bkey] = sw.value; else delete LAY.swaps[a.bkey];
       saveLayout(); const id = a.id; catalogue(); placeB(a.bkey); choose({ item: id }, false); };
     const rm = $("#edRemove"); if (rm) rm.onclick = () => { const en = a.added; LAY.added = LAY.added.filter((x) => x !== en); delete LAY.moves[a.bkey]; scene.remove(ADDED.get(en.id)); ADDED.delete(en.id); ORIG.delete(a.bkey);
-      saveLayout(); E.moving = false; catalogue(); choose({ type: "homes" }, false); toast("Removed"); };
+      saveLayout(); catalogue(); choose({ type: "homes" }, false); toast("Removed"); };
   }
   // adding: pick a kind, then tap the map where it goes
   function addBlock() {
-    return `<div class="kind">Add a building</div><h3>${E.addKind ? "Tap the map where it goes" : "What kind?"}</h3>
+    return `<button class="back" id="edBack" type="button"><span aria-hidden="true">←</span> All models</button><div class="kind">Add a building</div><h3>${E.addKind ? "Tap the map where it goes" : "What kind?"}</h3>
       <div class="acts">${SITE_KINDS.map((k) => `<button class="btn${E.addKind === k ? " main" : ""}" type="button" data-add="${k}" aria-pressed="${E.addKind === k}">${esc(BUILD[k][0])}</button>`).join("")}</div>
       <div class="acts"><button class="btn" type="button" id="edAddCancel">Cancel</button></div>`;
   }
   function wireAdd() {
     document.querySelectorAll("#edInsp [data-add]").forEach((b) => (b.onclick = () => { E.addKind = b.dataset.add; inspector(); }));
-    $("#edAddCancel").onclick = () => { E.adding = false; E.addKind = null; inspector(); };
+    $("#edAddCancel").onclick = () => setTool("look");
   }
   function dropNew(e) {
     const r = canvas.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, camera);
     const h = ray.intersectObject(ground, false)[0]; if (!h) { toast("Tap on the ground"); return; }
     const en = { id: nextAdd++, kind: E.addKind, x: Math.round(h.point.x), z: Math.round(h.point.z) };
     LAY.added.push(en); makeAdded(en); saveLayout();
-    E.adding = false; E.addKind = null; E.moving = true; canvas.classList.add("moving"); catalogue(); E.open.add("homes"); E.scrollTo = true; choose({ item: "add:" + en.id }, false); toast(BUILD[en.kind][0] + " added");
+    E.addKind = null; E.tool = "move"; syncTools(); catalogue(); E.open.add("homes"); E.scrollTo = true; choose({ item: "add:" + en.id }, false); toast(BUILD[en.kind][0] + " added");
   }
-  $("#edAdd").onclick = () => { E.adding = true; E.addKind = null; if (matchMedia("(max-width:899px)").matches) $("#editor").scrollTop = 0; inspector(); };
+  const HINTS = { look: "Tap anything in the valley or the list to see it and leave notes on it.",
+    move: "Drag a building, ruin, wall or landmark to move it; once one's picked, dragging anywhere moves it. R turns it, Shift+R turns it back.",
+    add: "Pick a kind of building, then tap the map where it goes." };
+  function syncTools() {
+    E.tool = E.tool || "look"; E.moving = E.tool === "move"; E.adding = E.tool === "add";
+    document.querySelectorAll("#edTools [data-tool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tool === E.tool)));
+    $("#edHint").textContent = HINTS[E.tool]; canvas.classList.toggle("moving", E.moving);
+  }
+  function setTool(t) { E.tool = t; if (t === "add") E.addKind = null; syncTools(); if (matchMedia("(max-width:899px)").matches) $("#editor").scrollTop = 0; inspector(); }
+  document.querySelectorAll("#edTools [data-tool]").forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
+  E.setTool = setTool; syncTools();
+  $("#edInsp").addEventListener("click", (e) => { if (!e.target.closest("#edBack")) return;
+    if (E.adding) setTool("look"); const was = E.sel; choose(null, false); inspector();
+    const row = was && document.querySelector(`#edTree [data-item="${CSS.escape(was.item || "")}"]`); if (row) { row.scrollIntoView({ block: "center" }); row.focus(); } });
   /* --- opening and closing --- */
   function enter(sel) {
     if (E.on) return; if (C.on) exitBuild(); E.on = true; select(null); document.body.classList.add("editing"); yard.visible = true;
@@ -3671,7 +3705,7 @@ function frame(now) {
     $("#edDone").focus();
   }
   function exit() {
-    if (!E.on) return; E.moving = false; E.adding = false; canvas.classList.remove("moving"); choose(null, false); E.on = false; document.body.classList.remove("editing"); yard.visible = false; E.spin = false; $("#edSpin").setAttribute("aria-pressed", "false");
+    if (!E.on) return; E.tool = "look"; syncTools(); choose(null, false); E.on = false; document.body.classList.remove("editing"); yard.visible = false; E.spin = false; $("#edSpin").setAttribute("aria-pressed", "false");
     $("#timeSel").dispatchEvent(new Event("change")); fly(HOME); goal.pitch = Math.max(0.22, goal.pitch);
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     $("#setBtn").focus();
@@ -3692,14 +3726,20 @@ function frame(now) {
   };
 
   /* --- clicking a model picks it in the outliner --- */
-  E.pick = (e) => {
-    if (E.adding && E.addKind) { dropNew(e); return; }
+  function itemAt(e) {
     const r = canvas.getBoundingClientRect();
     mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, camera);
     const skip = new Set([sky, sunDisc, ground, plinth, ...BACKDROP.map((L) => L.m), ...GRASS, ...E.helpers]);
     const hits = ray.intersectObjects(scene.children.filter((o) => o.visible && !skip.has(o) && !o.isPoints), true).filter((h) => h.object.visible && visibleChain(h.object) && h.object.material !== PICK_ONLY && !h.object.isPoints);
     const curType = E.sel ? E.sel.type || (byId[E.sel.item] || {}).type : null;
-    for (const h of hits) for (let o = h.object; o && o !== scene; o = o.parent) { const list = owner.get(o); if (list) { const a = list.find((x) => x.type === curType) || list.find((x) => x.shown && x.shown()) || list[0]; E.scrollTo = true; choose({ item: a.id }, false); return; } }
+    for (const h of hits) for (let o = h.object; o && o !== scene; o = o.parent) { const list = owner.get(o);
+      if (list) return (E.moving && list.find((x) => x.bkey && !x.yard)) || list.find((x) => x.type === curType) || list.find((x) => x.shown && x.shown()) || list[0]; }
+    return null;
+  }
+  E.itemAt = itemAt;
+  E.pick = (e) => {
+    if (E.adding && E.addKind) { dropNew(e); return; }
+    const a = itemAt(e); if (a) { E.scrollTo = true; choose({ item: a.id }, false); }
   };
 
 
