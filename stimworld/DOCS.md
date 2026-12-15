@@ -159,7 +159,7 @@ They match both ways:
 
 Connections to tasks that aren't from Asana (your own, a to-do list, an email) stay in Stimworld.
 
-**Notes.** Text fields called Notes or Next steps (yours is **Notes / Next Steps**) show in the open task, under its own notes. **Edit** changes it, and **Save to Asana** saves it there; a task with none yet has **Add Notes / Next Steps**. Choose other text fields, or each task's description too, in **Settings → Asana → Notes to read on tasks**. Changes made in Asana come in within 5 minutes.
+**Notes.** Text fields called Notes or Next steps (yours is **Notes / Next Steps**) show in the open task, under its own notes. **Edit** changes it, and **Sync to Asana** at the bottom of the task (or Ctrl+S) sends your edits there; until then they're marked as waiting; a task with none yet has **Add Notes / Next Steps**. Choose other text fields, or each task's description too, in **Settings → Asana → Notes to read on tasks**. Changes made in Asana come in within 5 minutes.
 
 **What goes back to Asana:** completing or restoring a task or subtask, subtasks and dependencies between Asana tasks, and the notes fields. Titles, due dates, markers, importance and your own Notes box stay in Stimworld. Changes in Asana come in within 5 minutes (everything is read again every hour, or with **Read Asana again**). Deleting or archiving an Asana task here only hides it here. Turning Asana off takes its tasks off your lists.
 
@@ -256,7 +256,7 @@ actions:
 
 ## Keys
 
-Ctrl+K everything, 1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+Enter save, Esc close.
+Ctrl+K everything, 1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+S sync an open task to Asana, Esc close.
 
 ## Calendars
 

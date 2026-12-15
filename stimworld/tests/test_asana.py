@@ -197,6 +197,8 @@ def test_turning_on_brings_in_the_slice_with_mapping(eng, fake):
     assert fix["subtask_progress"] == {"done": 0, "total": 2}
     assert [c["title"] for c in fix["connections"] if c["kind"] == "subtask"] == ["Write test plan", "Deploy fix"]
     assert items["Write test plan"]["streams"] == fix["streams"]
+    # Asana's own fields wait for Sync to Asana; the title and Notes here stay in Stimworld
+    assert [(x["app"], x["how"], x["fields"]) for x in fix["syncs"]] == [("Asana", "manual", ["source_notes"])]
     assert fix["source_fields"] == {"Effort": "M"} and fix["link"].endswith("/a1")
     assert items["Vendor contract"]["waiting"]
     assert items["Vendor contract"]["streams"] == [eng.work.find_stream("support-bau")["id"]]

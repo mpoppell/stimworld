@@ -1462,15 +1462,23 @@ function viewDisplay() {
 
 /* ================= task sheet ================= */
 
+function leavePanel() {
+  // Stimworld's own fields save themselves; edits waiting for Sync to … are the only thing to lose
+  const id = ui.openId;
+  if (!id) return true;
+  const waiting = pendingSyncApps(id);
+  if (waiting.length && !confirm(`Leave without syncing your changes to ${waiting.join(" and ")}?`)) return false;
+  clearPendingSync(id);
+  flushSave(id);
+  return true;
+}
 function openPanel(id) {
-  if (ui.openId && ui.openId !== id && dirty(ui.openId) && !confirm("Leave this task without saving your changes?")) return;
-  if (ui.openId && ui.openId !== id) delete ui.drafts[ui.openId];
+  if (ui.openId && ui.openId !== id && !leavePanel()) return;
   ui.openId = id;
   render();
 }
 function closePanel() {
-  if (ui.openId && dirty(ui.openId) && !confirm("Close without saving your changes?")) return;
-  if (ui.openId) delete ui.drafts[ui.openId];
+  if (!leavePanel()) return;
   ui.openId = null;
   ui.sheetFull = false;
   ui.streamsOpen = false;
@@ -1482,12 +1490,37 @@ function val(item, field) {
   const d = ui.drafts[item.id];
   return d && field in d ? d[field] : item[field];
 }
+function itemNow(id) { return S.items.find((i) => i.id === id); }
+// Stimworld's own fields (and what goes to Home Assistant with them) save as you edit: typing after
+// a pause or when you leave the field, everything else straight away.
+const TYPED = new Set(["title", "description", "link"]);
 function setDraft(item, field, value) {
   const d = draft(item.id);
-  if (JSON.stringify(value ?? "") === JSON.stringify(item[field] ?? "")) delete d[field];
+  const cur = itemNow(item.id) || item;
+  if (JSON.stringify(value ?? "") === JSON.stringify(cur[field] ?? "")) delete d[field];
   else d[field] = value;
-  const save = document.getElementById("save");
-  if (save) save.disabled = !dirty(item.id);
+  scheduleSave(item.id, TYPED.has(field) ? 900 : 0);
+}
+const saving = {};  // item id -> { timer, busy, again }
+function scheduleSave(id, wait) {
+  const st = saving[id] || (saving[id] = {});
+  clearTimeout(st.timer);
+  saveStatus(id, dirty(id) ? "Unsaved changes" : null);
+  if (dirty(id)) st.timer = setTimeout(() => savePanel(id), wait);
+}
+function flushSave(id) {
+  const st = saving[id];
+  if (st) clearTimeout(st.timer);
+  if (dirty(id)) savePanel(id);
+}
+function saveStatus(id, text) {
+  const box = document.getElementById("save-status");
+  if (!box || ui.openId !== id) return;
+  box.textContent = text || autoSaveNote(itemNow(id));
+}
+function autoSaveNote(item) {
+  const ha = item && (item.syncs || []).some((x) => x.app === "Home Assistant");
+  return ha ? "Saves and syncs to Home Assistant as you edit" : "Saves as you edit";
 }
 function panelEditing() {
   const a = document.activeElement;
@@ -1534,15 +1567,17 @@ function renderPanel() {
     onclick: () => act("POST", `api/items/${item.id}/markers`, { [m]: !item[m] }),
   })));
 
-  const form = el("form", {
-    onsubmit: (e) => { e.preventDefault(); savePanel(item); },
-    onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); savePanel(item); } },
-  });
-  form.append(outlined("Title", el("input", { value: val(item, "title"), maxlength: "300",
-    oninput: (e) => setDraft(item, "title", e.target.value) }), "big"));
-  const notes = el("textarea", { rows: "4", oninput: (e) => setDraft(item, "description", e.target.value) });
+  const form = el("form", { onsubmit: (e) => { e.preventDefault(); flushSave(item.id); } });
+  const autoFields = new Set((item.syncs || []).filter((x) => x.how === "auto").flatMap((x) => x.fields));
+  const syncMark = (field, text) => autoFields.has(field)
+    ? el("span", { class: "sync-mark", title: `${text} syncs to Home Assistant as you edit` }, text, icon("sync")) : text;
+  form.append(el("div", { class: "title-block" },
+    outlined(syncMark("title", "Title"), el("input", { value: val(item, "title"), maxlength: "300",
+      oninput: (e) => setDraft(item, "title", e.target.value), onblur: () => flushSave(item.id) }), "big"),
+    syncsLine(item)));
+  const notes = el("textarea", { rows: "4", oninput: (e) => setDraft(item, "description", e.target.value), onblur: () => flushSave(item.id) });
   notes.value = val(item, "description") || "";
-  form.append(outlined("Notes", notes));
+  form.append(outlined(syncMark("description", "Notes"), notes));
   for (const n of item.source_notes || []) form.append(asanaNote(item, n));
 
   // streams: toggle any number; tap a chosen one again to make it the main one
@@ -1611,7 +1646,7 @@ function renderPanel() {
     outlined("Remind me on my phone at", el("input", { type: "datetime-local", value: remind ? remind.slice(0, 16) : "",
       onchange: (e) => setDraft(item, "remind_at", e.target.value || null) })),
     outlined("Link", el("input", { type: "url", value: val(item, "link") || "", placeholder: "https://",
-      oninput: (e) => setDraft(item, "link", e.target.value || null) })));
+      oninput: (e) => setDraft(item, "link", e.target.value || null), onblur: () => flushSave(item.id) })));
   if (item.source === "asana") {
     const fields = [item.source_score_field && item.source_score != null ? [item.source_score_field, String(item.source_score)] : null,
       item.source_status ? ["Status", item.source_status] : null, ...Object.entries(item.source_fields || {})].filter(Boolean);
@@ -1624,9 +1659,13 @@ function renderPanel() {
   form.append(el("details", { class: "more", open: !!ui.moreOpen, ontoggle: (e) => { ui.moreOpen = e.target.open; } },
     el("summary", {}, icon("expand_more"), el("span", {}, "More details"), hints.length ? el("small", {}, hints.join(", ")) : null),
     extra));
+  const manual = manualSyncApps(item);
+  const waitingNow = pendingSyncApps(item.id).length > 0;
   form.append(el("div", { class: "save-line" },
-    button("filled", "Save", null, { submit: true, id: "save", disabled: !dirty(item.id) }),
-    el("small", {}, "Ctrl+Enter saves")));
+    manual.length ? button("filled", `Sync to ${manual.join(" and ")}`, () => syncPanel(item.id),
+      { icon: "sync", id: "sync-btn", disabled: !waitingNow, title: "Ctrl+S" }) : null,
+    manual.length ? el("small", { id: "sync-hint" }, waitingNow ? "Ctrl+S syncs" : `Nothing waiting for ${manual.join(" and ")}`) : null,
+    el("small", { id: "save-status", class: "save-status" }, dirty(item.id) ? "Unsaved changes" : autoSaveNote(item))));
 
   form.append(el("div", { class: "foot" },
     open ? button("text", "Archive", () => act("POST", `api/items/${item.id}/archive`, undefined, `Archived ${item.title}`), { icon: "archive" }) : el("span"),
@@ -1646,19 +1685,91 @@ function renderPanelForce() {
   renderPanel();
 }
 
-async function savePanel(item) {
-  const d = ui.drafts[item.id];
-  if (!d || !Object.keys(d).length) return;
-  const body = { ...d };
+async function savePanel(id) {
+  const st = saving[id] || (saving[id] = {});
+  if (st.busy) { st.again = true; return; }
+  const d = ui.drafts[id];
+  const item = itemNow(id);
+  if (!d || !Object.keys(d).length || !item) return;
+  const sent = { ...d };
+  if ("title" in sent && !String(sent.title).trim()) {  // a title being retyped: wait for it
+    delete sent.title;
+    if (!Object.keys(sent).length) { saveStatus(id, "Give the task a title"); return; }
+  }
+  const body = { ...sent };
   if ("primary_stream_id" in body) { body.primary_stream = body.primary_stream_id; delete body.primary_stream_id; }
   if (body.remind_at) body.remind_at = `${body.remind_at}:00`;
   body.expected = {};
-  for (const f of ["title", "description"]) if (f in d) body.expected[f] = item[f];
+  for (const f of ["title", "description"]) if (f in sent) body.expected[f] = item[f];
+  st.busy = true;
+  saveStatus(id, "Saving…");
   try {
-    await act("PATCH", `api/items/${item.id}`, body, "Saved");
-    delete ui.drafts[item.id];
+    const data = await api("PATCH", `api/items/${id}`, body);
+    const now = ui.drafts[id] || {};
+    // forget only what went: anything typed while it was on its way stays, to be saved next
+    for (const [k, v] of Object.entries(sent)) if (JSON.stringify(now[k]) === JSON.stringify(v)) delete now[k];
+    if (data && data.items) setState(data);
+    saveStatus(id, dirty(id) ? "Unsaved changes" : "Saved");
+  } catch (err) {
+    toast(err.message, { error: true });
+    saveStatus(id, "Not saved");
+    st.busy = false;
+    return;  // the draft is kept; the next edit tries again
+  }
+  st.busy = false;
+  if (st.again || dirty(id)) { st.again = false; scheduleSave(id, 0); }
+}
+
+/* ----- edits that wait for Sync to … (another app's own fields) ----- */
+
+const syncDrafts = {};  // item id -> { "Asana:Notes": { app, name, text } }
+function manualSyncApps(item) {
+  return [...new Set((item.syncs || []).filter((x) => x.how === "manual").map((x) => x.app))];
+}
+function pendingSyncApps(id) {
+  return [...new Set(Object.values(syncDrafts[id] || {}).map((x) => x.app))];
+}
+function clearPendingSync(id) { delete syncDrafts[id]; }
+function setSyncDraft(item, app, name, text, original) {
+  const d = syncDrafts[item.id] || (syncDrafts[item.id] = {});
+  const key = `${app}:${name}`;
+  if (text === (original || "")) delete d[key];
+  else d[key] = { app, name, text };
+  if (!Object.keys(d).length) delete syncDrafts[item.id];
+  const btn = document.getElementById("sync-btn");
+  const hint = document.getElementById("sync-hint");
+  const waiting = pendingSyncApps(item.id).length > 0;
+  if (btn) btn.disabled = !waiting;
+  if (hint) hint.textContent = waiting ? "Ctrl+S syncs" : `Nothing waiting for ${manualSyncApps(item).join(" and ")}`;
+}
+async function syncPanel(id) {
+  flushSave(id);
+  const edits = Object.entries(syncDrafts[id] || {});
+  if (!edits.length) return;
+  const apps = pendingSyncApps(id);
+  try {
+    for (const [key, e] of edits) {
+      if (e.app === "Asana") await act("POST", "api/asana/notes", { item: id, name: e.name, text: e.text });
+      delete syncDrafts[id][key];
+    }
+    delete syncDrafts[id];
+    ui.noteEditing = null;
+    toast(`Synced to ${apps.join(" and ")}`);
     renderPanelForce();
-  } catch { /* the snackbar says why; the draft is kept */ }
+  } catch { /* the snackbar says why; what didn't go is kept */ }
+}
+
+/* "Syncs: Home Assistant, Wellbeing" under the title; each app says what goes across. */
+function syncsLine(item) {
+  const both = (item.syncs || []).filter((x) => x.how !== "in");
+  const from = (item.syncs || []).filter((x) => x.how === "in");
+  if (!both.length && !from.length) return null;
+  const name = (x) => el("span", { class: "sync-app", title: x.what, tabindex: "0" }, x.app);
+  const join = (list) => list.flatMap((x, i) => (i ? [", ", name(x)] : [name(x)]));
+  return el("small", { class: "syncs-line" },
+    ...(both.length ? ["Syncs: ", ...join(both)] : []),
+    both.length && from.length ? " · " : null,
+    ...(from.length ? ["From: ", ...join(from)] : []));
 }
 
 document.addEventListener("focusout", () => {
@@ -1863,7 +1974,7 @@ function renderSettings(view) {
       button("outlined", "Archived tasks", showArchive, { icon: "archive" }),
       button("outlined", "Recent activity", showActivity, { icon: "history" })),
     el("div", { id: "more-list" }),
-    el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A auto), P pomodoro, D dark or light, Ctrl+Z undo, Esc close.`));
+    el("p", { class: "empty" }, `Stimworld ${S.version}. Keys: 1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A auto), P pomodoro, D dark or light, Ctrl+Z undo, Ctrl+S sync a task, Esc close.`));
 
   // Each card folds to its name and a one-line summary; Connections stays open as the overview.
   const asanaCfg = (S.settings.asana || {});
@@ -2536,6 +2647,13 @@ document.addEventListener("click", (e) => {  // a click elsewhere closes the Hom
   if (ui.ctxMenu && !e.target.closest("#ctx-menu, #ctx-chip")) { ui.ctxMenu = false; renderSwitch(); }
 });
 document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s" && ui.openId) {
+    // in a task: send what waits for Sync to … (and save anything typed); never the browser's Save page
+    e.preventDefault();
+    syncPanel(ui.openId);
+    flushSave(ui.openId);
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !document.querySelector("dialog[open]:not(#palette)")) {
     e.preventDefault();
     openPalette();
@@ -2595,7 +2713,10 @@ function start() {
     if (!$("#quick-input").value && !document.activeElement.closest?.("#quick")) document.body.classList.remove("quick-open");
   }, 200));
   window.addEventListener("hashchange", route);
-  window.addEventListener("beforeunload", (e) => { if (ui.openId && dirty(ui.openId)) e.preventDefault(); });
+  window.addEventListener("beforeunload", (e) => {
+    if (ui.openId) flushSave(ui.openId);
+    if (ui.openId && (dirty(ui.openId) || pendingSyncApps(ui.openId).length)) e.preventDefault();
+  });
   window.addEventListener("resize", () => { if (ui.openId) $("#scrim").hidden = window.innerWidth >= 840; });
   setInterval(tickClock, 1000);
   setInterval(() => { if (S && S.undo && new Date(S.undo.expires_at) <= now()) { S.undo = null; renderUndo(); } }, 5000);
@@ -2669,31 +2790,25 @@ function asanaNote(item, n) {
   const key = `${item.id}:${n.name}`;
   const box = el("div", { class: "src-notes" });
   const draw = () => {
-    const editing = ui.noteEditing === key;
+    const editing = ui.noteEditing === key || !!(syncDrafts[item.id] || {})[`Asana:${n.name}`];
     if (!editing) {
       box.replaceChildren(
         el("div", { class: "src-head" }, el("span", { class: "label" }, n.name),
           n.text ? button("text", "Edit", () => { ui.noteEditing = key; draw(); }, { icon: "edit_note" }) : null),
         n.text ? el("p", {}, n.text)
           : button("text", `Add ${n.name}`, () => { ui.noteEditing = key; draw(); }, { icon: "add", cls: "src-add" }),
-        n.text ? el("small", {}, "In Asana. Changes here go to Asana.") : null);
+        n.text ? el("small", {}, "In Asana. Edits go to Asana when you sync.") : null);
       return;
     }
+    const cancel = () => { setSyncDraft(item, "Asana", n.name, n.text, n.text); ui.noteEditing = null; draw(); };
     const ta = el("textarea", { rows: "4", maxlength: "4000",
-      onkeydown: (e) => {
-        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); ui.noteEditing = null; draw(); }
-        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); save(); }
-      } });
-    ta.value = n.text;
-    const save = async () => {
-      try {
-        await act("POST", "api/asana/notes", { item: item.id, name: n.name, text: ta.value }, `Saved ${n.name} in Asana`);
-        ui.noteEditing = null;
-        renderPanelForce();
-      } catch { /* the snackbar says why */ }
-    };
-    box.replaceChildren(outlined(n.name, ta),
-      el("div", { class: "src-actions" }, button("tonal", "Save to Asana", save), button("text", "Cancel", () => { ui.noteEditing = null; draw(); })));
+      oninput: (e) => { setSyncDraft(item, "Asana", n.name, e.target.value, n.text); box.classList.toggle("pending", e.target.value !== n.text); },
+      onkeydown: (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancel(); } } });
+    const waiting = (syncDrafts[item.id] || {})[`Asana:${n.name}`];
+    ta.value = waiting ? waiting.text : n.text;
+    box.classList.toggle("pending", !!waiting);
+    box.replaceChildren(outlined(el("span", { class: "sync-mark manual", title: "Goes to Asana when you press Sync to Asana (Ctrl+S)" }, n.name, el("span", { class: "app-tag" }, "Asana")), ta),
+      el("div", { class: "src-actions" }, el("small", {}, "Waits for Sync to Asana (Ctrl+S)"), button("text", "Discard", cancel)));
     setTimeout(() => ta.focus(), 0);
   };
   draw();

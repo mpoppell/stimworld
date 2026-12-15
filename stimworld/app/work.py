@@ -107,6 +107,47 @@ def app_link(r: dict) -> dict:
     return {"link": None, "link_app": None}
 
 
+FROM_APP = re.compile(r"\bFrom ([A-Z][\w ]{0,30}?)\.", re.M)
+
+
+def _list_name(entity: str | None) -> str:
+    """todo.health -> Health: the to-do list's name, near enough, without asking Home Assistant."""
+    name = (entity or "").split(".", 1)[-1].replace("_", " ").strip()
+    return name[:1].upper() + name[1:] if name else "a to-do"
+
+
+def syncs(r: dict, extra: dict, link_app: str | None) -> list[dict]:
+    """The apps this task keeps in step with, for "Syncs:" under its title. Each: app, what goes
+    across, and how: "auto" (saved and sent as you edit), "manual" (sent with Sync to …, Ctrl+S),
+    or "in" (it came from there and nothing goes back)."""
+    out: list[dict] = []
+    source = r.get("source")
+    entity = extra.get("todo_entity")
+    if entity:
+        out.append({"app": "Home Assistant", "how": "auto", "fields": ["title", "description"],
+                    "what": f"On the {_list_name(entity)} to-do list: the title, notes, due date and ticking it off "
+                            "sync both ways, as you edit."})
+    if source == "ha_todo":
+        app = link_app
+        if not app:
+            m = FROM_APP.search(r.get("description") or "")
+            app = m.group(1).strip() if m else None
+        if app and app.lower() != "home assistant":
+            out.append({"app": app, "how": "auto", "fields": [],
+                        "what": f"{app} put it on the list. Ticking it off here tells {app} (for a dose: logged as taken)."})
+    if source == "asana":
+        out.append({"app": "Asana", "how": "manual", "fields": ["source_notes"],
+                    "what": "Asana's own fields below go to Asana with Sync to Asana (Ctrl+S). Completing, restoring, "
+                            "subtasks and dependencies go straight away. The title and Notes here stay in Stimworld."})
+    if source == "gmail":
+        out.append({"app": "Gmail", "how": "auto", "fields": [],
+                    "what": "Completing or deleting it unstars the email; restoring stars it again."})
+    if source == "outlook":
+        out.append({"app": "Outlook", "how": "in", "fields": [],
+                    "what": "Came from a flagged Outlook email. Nothing goes back to Outlook yet."})
+    return out
+
+
 def _hhmm(text: Any) -> str | None:
     """A time of day, "09:30", or None."""
     if text in (None, ""):
@@ -771,7 +812,8 @@ class Work:
             out.append({
                 "id": r["id"], "key": r["key"], "source": r["source"], "kind": r["kind"],
                 "title": r["title"], "description": r["description"],
-                **app_link(r),
+                **(opens := app_link(r)),
+                "syncs": syncs(r, extra, opens["link_app"]),
                 "importance": r["importance"], "streams": streams, "primary_stream_id": r["primary_stream_id"],
                 "contexts": sorted({contexts[s] for s in streams if s in contexts}),
                 "planned_day": r["planned_day"], "planned_week": r["planned_week"], "due": r["due"],

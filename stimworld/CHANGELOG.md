@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.25.0
+
+**Tasks save as you edit, and say what they sync with.**
+
+- **No more Save button.** Title, notes, streams, importance, planned day, reminder and link save as you edit: typing after a short pause or when you leave the field, everything else straight away. For a task on a Home Assistant to-do list, the title and notes go to that list too, marked with a small sync icon. The bottom of the task says when it's saving and when it's saved.
+- **Sync to Asana.** Asana's own fields (Notes / Next Steps) no longer save one at a time. Edits to them wait, marked, until you press **Sync to Asana** at the bottom of the task or Ctrl+S. Leaving the task with edits still waiting asks first.
+- **Syncs:** under the title lists every app the task keeps in step with: Home Assistant, Wellbeing, Asana or Gmail. Hover or focus an app to see what goes across. A flagged Outlook email says **From: Outlook**, since nothing goes back to Outlook yet.
+
 ## 0.24.6
 
 - **The ruins are abandoned again.** Finishing tasks no longer reclaims them, since tasks earn supplies now. Every ruin starts overgrown; you can still preview one reclaimed from its card.
