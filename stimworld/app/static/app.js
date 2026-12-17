@@ -1476,11 +1476,19 @@ function leavePanel() {
 function openPanel(id) {
   if (ui.openId && ui.openId !== id && !leavePanel()) return;
   ui.openId = id;
+  ui.openThingId = null;
+  render();
+}
+function openThingPanel(id) {
+  if (ui.openId && !leavePanel()) return;
+  ui.openId = null;
+  ui.openThingId = id;
   render();
 }
 function closePanel() {
   if (!leavePanel()) return;
   ui.openId = null;
+  ui.openThingId = null;
   ui.sheetFull = false;
   ui.streamsOpen = false;
   render();
@@ -1532,6 +1540,9 @@ function renderPanel() {
   const panel = $("#panel");
   const item = ui.openId ? S.items.find((i) => i.id === ui.openId) : null;
   const scrim = $("#scrim");
+  const thing = !item && ui.openThingId ? thingById(ui.openThingId) : null;
+  if (thing) { renderThingPanel(panel, scrim, thing); return; }
+  ui.openThingId = null;
   if (!item) {
     ui.openId = null;
     panel.hidden = true;
@@ -1614,16 +1625,7 @@ function renderPanel() {
   }
   form.append(pick);
 
-  // where: a place or thing from the Blueprint
-  if (reg().things.length) {
-    form.append(el("div", { class: "group where-pick" },
-      outlined("Where", select(thingOptions(), item.thing_id ? String(item.thing_id) : "", (v) =>
-        act("POST", `api/items/${item.id}/where`, { thing_id: v ? Number(v) : null }), "Not in a place")),
-      item.thing_id ? button("text", "Show in Blueprint", () => { closePanel(); revealThing(item.thing_id); }, { icon: "account_tree" }) : null));
-  }
-  if (reg().files_ready || filesFor(`task:${item.id}`).length) {
-    form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Files"), filesStrip(`task:${item.id}`, item.title)));
-  }
+
 
   form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Importance"),
     seg(IMPORTANCE, val(item, "importance"), (v) => { setDraft(item, "importance", v); renderPanelForce(); })));
@@ -1635,6 +1637,9 @@ function renderPanel() {
     el("div", { class: "chips" }, dayChip("Today", todayIso()), dayChip("Tomorrow", addDays(todayIso(), 1)), planned ? chip("Clear", { onclick: () => { setDraft(item, "planned_day", null); renderPanelForce(); } }) : null)));
 
   form.append(connectionsSection(item));
+  if (reg().files_ready || filesFor(`task:${item.id}`).length) {
+    form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Files"), filesStrip(`task:${item.id}`, item.title)));
+  }
 
   // More details: reminder, link, where it came from, time logged and history, folded until you open it
   const remind = val(item, "remind_at");
@@ -2675,7 +2680,7 @@ document.addEventListener("keydown", (e) => {
   const typing = e.target.matches && e.target.matches("input, textarea, select");
   if (e.key === "Escape") {
     if (typing) { e.target.blur(); return; }
-    if (ui.openId) { closePanel(); return; }
+    if (ui.openId || ui.openThingId) { closePanel(); return; }
     if (ui.view === "display") location.hash = "#/today";
     if (ui.view === "week" && ui.weekDay) location.hash = "#/week";
     return;
@@ -2845,8 +2850,13 @@ function connectionsSection(item) {
     el("div", { class: "conns-head" }, el("span", { class: "label" }, "Connections"),
       (item.connections || []).length ? button("text", "Show the map", () => openMap(item.id), { icon: "hub" }) : null,
       button("text", "Connect", () => openConnect(item), { icon: "add_link" })));
+  const at = item.thing_id ? thingById(item.thing_id) : null;
+  if (at) {
+    wrap.append(el("div", { class: "sub" }, "At"), el("ul", { class: "conn-list" }, thingConnRow(at, thingPath(at.id).slice(0, -1).slice(-2).join(" › "),
+      () => act("POST", `api/items/${item.id}/where`, { thing_id: null }, `${item.title} isn't at ${at.name} any more`))));
+  }
   if (!cs.length) {
-    wrap.append(el("small", { class: "conn-help" }, "Add subtasks, a dependency, what it leads to, or link it to another task. You can also drag one task onto another and hold."));
+    if (!at) wrap.append(el("small", { class: "conn-help" }, "Put it at a place or thing, add subtasks, a dependency or what it leads to, or link it to another task. You can also drag one task onto another and hold."));
     return wrap;
   }
   for (const [kind, title, ic] of CONN_GROUPS) {
@@ -2906,7 +2916,7 @@ async function addSubtask(item, title) {
 
 /* ----- the Connect dialog: pick how, then which task or event ----- */
 const CONNECT_KINDS = [
-  ["subtask", "Add a subtask"], ["parent", "Subtask of"], ["dependency", "Depends on"], ["leads_to", "Leads to"], ["linked", "Linked to"],
+  ["where", "At a place or thing"], ["subtask", "Add a subtask"], ["parent", "Subtask of"], ["dependency", "Depends on"], ["leads_to", "Leads to"], ["linked", "Linked to"],
 ];
 function connectDialog() { return $("#connect"); }
 function closeConnect() { const d = connectDialog(); if (d.open) d.close(); }
@@ -2915,6 +2925,14 @@ function openConnect(item, kind = "subtask") {
   const dlg = connectDialog();
   const st = { kind, q: "", lead: 1 };
   const results = () => {
+    if (st.kind === "where") {
+      return thingPickList(st.q, new Set([item.thing_id]), async (t) => {
+        await act("POST", `api/items/${item.id}/where`, { thing_id: t.id }, `${item.title} is at ${t.name}`); closeConnect();
+      }, async (name) => {
+        const made = await api("POST", "api/things", { name, kind: "thing" });
+        await act("POST", `api/items/${item.id}/where`, { thing_id: made.thing.id }, `Added ${name}; ${item.title} is at it`); closeConnect();
+      });
+    }
     const live = S.items.find((i) => i.id === item.id) || item;
     const have = new Set((live.connections || []).map((c) => c.other).filter(Boolean));
     const q = st.q.trim().toLowerCase();
@@ -2946,13 +2964,14 @@ function openConnect(item, kind = "subtask") {
       el("div", { class: "chips conn-kinds", role: "group", "aria-label": "How they're connected" },
         CONNECT_KINDS.map(([v, text]) => chip(text, { pressed: st.kind === v, onclick: () => { st.kind = v; draw(); } }))),
       el("p", { class: "conn-explain" }, {
+        where: `Choose the place or thing ${item.title} is about. It shows there in the Blueprint and counts toward everything it's in.`,
         subtask: `Choose or add a task that's part of ${item.title}.${item.source === "asana" ? " It's added in Asana too, assigned to you." : ""}`,
         parent: `Choose the bigger task ${item.title} is part of.`,
         dependency: `Choose what has to be done first. ${item.title} waits until it is, then your phone says it's ready.${item.source === "asana" ? " Between two Asana tasks, it's set in Asana too." : ""}`,
         leads_to: `Choose the event or task ${item.title} builds up to. Leading to an event plans it before the day.`,
         linked: `Choose a task that belongs with ${item.title}.`,
       }[st.kind]),
-      outlined(st.kind === "leads_to" ? "Search tasks and events" : "Search tasks", search),
+      outlined(st.kind === "leads_to" ? "Search tasks and events" : st.kind === "where" ? "Search places and things" : "Search tasks", search),
       st.kind === "leads_to" ? el("div", { class: "inline lead" }, el("span", {}, "Plan it"),
         seg([[0, "On the day"], [1, "1 day"], [2, "2 days"], [7, "A week"]], st.lead, (v) => { st.lead = v; draw(); }), el("span", {}, "before an event")) : null,
       results());
@@ -3749,12 +3768,12 @@ function viewBlueprint() {
       el("div", { class: "bp-row state", style: { "--depth": depth }, tabindex: "0", onclick: (e) => { if (!e.target.closest("button")) toggle(); },
         onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); toggle(); } } },
       icon(open ? "expand_more" : "chevron_right", "chev"), el("span", { class: "bp-ic", title: kindName }, icon(ic)),
-      el("span", { class: "bp-name" }, t.name, summary && !open ? el("small", {}, summary) : null),
+      el("button", { type: "button", class: "bp-name", title: `Open ${t.name}`, onclick: (e) => { e.stopPropagation(); openThingPanel(t.id); } }, t.name, summary && !open ? el("small", {}, summary) : null),
       t.status !== "owned" ? smallChip(THING_STATUS[t.status]) : null,
       all.length ? el("span", { class: `bp-count${all.some((i) => i.overdue) ? " overdue" : ""}`,
         title: all.length === mine.length ? `${all.length} open` : `${all.length} open: ${mine.length} on ${t.name} itself, ${all.length - mine.length} inside it`,
         "aria-label": `${all.length} open tasks` }, `${all.length}`) : null,
-      iconButton("edit", `Edit ${t.name}`, () => openThing(t.id))));
+      iconButton("add_link", `Connect ${t.name}`, () => openThingConnect(t))));
     if (open && !shown) li.append(thingCard(t, depth, mine));
     if (open && kids.length) li.append(el("ul", { role: "group" }, kids.map((k) => node(k, depth + 1))));
     return li;
@@ -3802,6 +3821,7 @@ function revealThing(id) {
 
 /* Add or edit a place or thing. */
 function openThing(id, preset = {}) {
+  if (id) { openThingPanel(id); return; }
   let dlg = $("#thing-dialog");
   if (!dlg) { dlg = el("dialog", { id: "thing-dialog", class: "wizard", "aria-labelledby": "thing-title" }); document.body.append(dlg); }
   const t = id ? thingById(id) : null;
@@ -3812,7 +3832,7 @@ function openThing(id, preset = {}) {
   const save = async () => {
     const body = { name: st.name, kind: st.kind, parent_id: st.parent_id ? Number(st.parent_id) : null, status: st.status, details: st.details };
     const res = t ? await act("PATCH", `api/things/${t.id}`, body, `Saved ${st.name}`) : await act("POST", "api/things", body, `Added ${st.name}`);
-    if (res) { close(); if (res.thing) revealThing(res.thing.id); }
+    if (res) { close(); if (res.thing) { if (ui.view === "blueprint") revealThing(res.thing.id); openThingPanel(res.thing.id); } }
   };
   const draw = () => {
     const placeish = ["home", "floor", "room", "zone", "outside", "place", "person"].includes(st.kind);
@@ -4115,4 +4135,220 @@ function openFieldsDialog() {
   };
   draw();
   if (!dlg.open) dlg.showModal();
+}
+
+/* ----- places and things in the side panel, like tasks ----- */
+
+/* A searchable list of places and things to pick from, with "add it" when nothing matches exactly. */
+function thingPickList(query, skip, onPick, onCreate, createWord = "thing") {
+  const q = (query || "").trim().toLowerCase();
+  const list = el("ul", { class: "pick-list", "aria-label": "Places and things" });
+  const hits = reg().things.filter((t) => !skip.has(t.id) && (!q || t.name.toLowerCase().includes(q)
+      || String((t.details || {}).botanical_name || "").toLowerCase().includes(q)))
+    .sort((a, b) => (q ? a.name.toLowerCase().indexOf(q) - b.name.toLowerCase().indexOf(q) : 0) || a.name.localeCompare(b.name))
+    .slice(0, q ? 10 : 8);
+  for (const t of hits) {
+    list.append(el("li", {}, el("button", { type: "button", class: "state", onclick: () => onPick(t) },
+      icon((THING_KINDS[t.kind] || THING_KINDS.thing)[1]),
+      el("span", { class: "t" }, t.name, el("small", {}, [(THING_KINDS[t.kind] || [t.kind])[0], thingPath(t.id).slice(0, -1).slice(-2).join(" › ")].filter(Boolean).join(" in ").replace(/ in $/, ""))))));
+  }
+  if (onCreate && q && !reg().things.some((t) => t.name.toLowerCase() === q)) {
+    list.append(el("li", {}, el("button", { type: "button", class: "state new", onclick: () => onCreate(query.trim()) },
+      icon("add"), el("span", { class: "t" }, `Add “${query.trim()}” as a new ${createWord}`))));
+  }
+  if (!list.children.length) list.append(el("li", { class: "empty" }, q ? "Nothing matches." : "Nothing to choose yet."));
+  return list;
+}
+
+/* One place or thing in a Connections list: open it, or remove the connection. */
+function thingConnRow(t, sub, onRemove) {
+  return el("li", { "data-kind": "thing" }, el("span", { class: "icon-btn tick" }, icon((THING_KINDS[t.kind] || THING_KINDS.thing)[1])),
+    el("button", { type: "button", class: "t", title: `Open ${t.name}`, onclick: () => openThingPanel(t.id) }, t.name, sub ? el("small", {}, sub) : null),
+    onRemove ? iconButton("close", `Remove the connection to ${t.name}`, onRemove) : null);
+}
+
+const THING_CONNECT_KINDS = [
+  ["task", "Task here"], ["inside", "Inside"], ["contains", "Put inside it"],
+  ["connects_via", "Connects via"], ["member_of", "In a group"], ["lent_to", "Lent to"],
+];
+
+/* Connect a place or thing: the same dialog as tasks, searching tasks or places and things. */
+function openThingConnect(t, kind = "task") {
+  const dlg = connectDialog();
+  const st = { kind, q: "" };
+  const done = (msg) => { toast(msg); closeConnect(); };
+  const results = () => {
+    if (st.kind === "task") {
+      const q = st.q.trim().toLowerCase();
+      const list = el("ul", { class: "pick-list", "aria-label": "Tasks" });
+      const tasks = S.items.filter((i) => i.status === "open" && i.thing_id !== t.id && (!q || i.title.toLowerCase().includes(q)))
+        .sort((a, b) => (q ? a.title.toLowerCase().indexOf(q) - b.title.toLowerCase().indexOf(q) : 0)).slice(0, 8);
+      for (const i of tasks) {
+        list.append(el("li", {}, el("button", { type: "button", class: "state", onclick: async () => {
+          await act("POST", `api/items/${i.id}/where`, { thing_id: t.id }); done(`${i.title} is at ${t.name}`);
+        } }, icon("radio_button_unchecked"), el("span", { class: "t" }, i.title, i.thing_id && thingById(i.thing_id) ? el("small", {}, `Now at ${thingById(i.thing_id).name}`) : null))));
+      }
+      if (q && !S.items.some((i) => i.status === "open" && i.title.toLowerCase() === q)) {
+        list.append(el("li", {}, el("button", { type: "button", class: "state new", onclick: async () => {
+          const made = await api("POST", "api/items", { title: st.q.trim(), context: "home" });
+          await act("POST", `api/items/${made.item.id}/where`, { thing_id: t.id }); done(`Added ${st.q.trim()} at ${t.name}`);
+        } }, icon("add"), el("span", { class: "t" }, `Add “${st.q.trim()}” as a new task`))));
+      }
+      if (!list.children.length) list.append(el("li", { class: "empty" }, q ? "Nothing matches." : "No open tasks yet."));
+      return list;
+    }
+    const below = thingBelow(t.id);
+    const skip = new Set([t.id]);
+    if (st.kind === "inside") below.forEach((id) => skip.add(id));
+    if (st.kind === "contains") { for (let p = thingById(t.parent_id), n = 0; p && n < 20; p = thingById(p.parent_id), n++) skip.add(p.id); }
+    if (st.kind === "member_of") reg().things.filter((x) => x.kind !== "group").forEach((x) => skip.add(x.id));
+    if (st.kind === "lent_to") reg().things.filter((x) => x.kind !== "person").forEach((x) => skip.add(x.id));
+    const pick = async (o) => {
+      if (st.kind === "inside") { await act("PATCH", `api/things/${t.id}`, { parent_id: o.id }); return done(`${t.name} is inside ${o.name}`); }
+      if (st.kind === "contains") { await act("PATCH", `api/things/${o.id}`, { parent_id: t.id }); return done(`${o.name} is inside ${t.name}`); }
+      await act("POST", "api/ties", { kind: st.kind, from_id: t.id, to_id: o.id });
+      return done(`${t.name}: ${THING_CONNECT_KINDS.find(([k]) => k === st.kind)[1].toLowerCase()} ${o.name}`);
+    };
+    const newKind = { member_of: "group", lent_to: "person" }[st.kind] || "thing";
+    const create = async (name) => {
+      const made = await api("POST", "api/things", { name, kind: newKind, ...(st.kind === "contains" ? { parent_id: t.id } : {}) });
+      if (st.kind === "contains") { await act("GET", "api/state"); return done(`Added ${name} inside ${t.name}`); }
+      return pick(made.thing);
+    };
+    return thingPickList(st.q, skip, pick, create, newKind === "thing" ? "thing" : newKind);
+  };
+  const draw = () => {
+    const search = el("input", { type: "search", placeholder: " ", value: st.q,
+      oninput: (e) => { st.q = e.target.value; body.querySelector(".pick-list").replaceWith(results()); },
+      onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); const b = dlg.querySelector(".pick-list button"); if (b) b.click(); } } });
+    const body = el("div", { class: "wizard-body" },
+      el("div", { class: "chips conn-kinds", role: "group", "aria-label": "How they're connected" },
+        THING_CONNECT_KINDS.map(([v, text]) => chip(text, { pressed: st.kind === v, onclick: () => { st.kind = v; draw(); } }))),
+      el("p", { class: "conn-explain" }, {
+        task: `Choose or add a task about ${t.name}.`,
+        inside: `Choose where ${t.name} is: a room, a zone, or a thing it's kept in or part of.`,
+        contains: `Choose something that's inside ${t.name} or part of it.`,
+        connects_via: `Choose the hub or bridge ${t.name} works through.`,
+        member_of: `Choose or add a group, like "Water plants". A task on the group counts for everything in it.`,
+        lent_to: `Choose or add the person who has ${t.name}. It shows as Lent until you remove this.`,
+      }[st.kind]),
+      outlined(st.kind === "task" ? "Search tasks" : st.kind === "member_of" ? "Search groups" : st.kind === "lent_to" ? "Search people" : "Search places and things", search),
+      results());
+    dlg.replaceChildren(el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, `Connect ${t.name}`), iconButton("close", "Close", closeConnect)), body);
+    setTimeout(() => { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }, 0);
+  };
+  draw();
+  if (!dlg.open) dlg.showModal();
+}
+
+function renderThingPanel(panel, scrim, t) {
+  if (panelEditing() && panel.dataset.id === `t${t.id}`) { panel.dataset.stale = "1"; return; }
+  const scroll = panel.dataset.id === `t${t.id}` ? panel.scrollTop : 0;
+  panel.dataset.id = `t${t.id}`;
+  panel.dataset.stale = "";
+  panel.hidden = false;
+  scrim.hidden = window.innerWidth >= 840;
+  document.body.classList.add("sheet-open");
+  const phone = isPhone();
+  const d = t.details || {};
+  const [kindName, ic] = THING_KINDS[t.kind] || THING_KINDS.thing;
+  const save = (body, ok) => act("PATCH", `api/things/${t.id}`, body, ok);
+  const head = el("div", { class: "head" }, phone ? el("div", { class: "grab", "aria-hidden": "true" }) : null,
+    el("h2", {}, kindName),
+    iconButton("account_tree", "Show in Blueprint", () => { ui.openThingId = null; revealThing(t.id); }),
+    iconButton("close", "Close (Esc)", closePanel));
+  const mine = tasksAt(t.id, false);
+  const open = mine.filter((i) => i.status === "open");
+  const inner = tasksAt(t.id, true).filter((i) => i.status === "open" && i.thing_id !== t.id);
+  const acts = el("div", { class: "acts" },
+    button("filled", "Connect", () => openThingConnect(t), { icon: "add_link" }),
+    button("tonal", "Add inside", () => openThing(null, { parent_id: t.id, kind: t.kind === "home" ? "floor" : ["floor", "outside"].includes(t.kind) ? "room" : t.kind === "room" ? "zone" : "thing" }), { icon: "add" }));
+
+  const form = el("form", { onsubmit: (e) => e.preventDefault() });
+  const name = el("input", { value: t.name, maxlength: "200", onchange: (e) => { if (e.target.value.trim() && e.target.value !== t.name) save({ name: e.target.value }); } });
+  form.append(el("div", { class: "title-block" }, outlined("Name", name, "big"),
+    el("small", { class: "syncs" }, [t.parent_id ? `In ${thingPath(t.parent_id).slice(-3).join(" › ")}` : "Top level",
+      open.length || inner.length ? `${open.length + inner.length} open task${open.length + inner.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · "))));
+  form.append(el("div", { class: "two" },
+    outlined("Kind", select(Object.entries(THING_KINDS).map(([k, [n]]) => [k, n]), t.kind, (v) => save({ kind: v }))),
+    outlined("Status", select(Object.entries(THING_STATUS), t.status, (v) => save({ status: v })))));
+
+  // tasks on it: the same rows as everywhere else, and a box to add one
+  const add = el("input", { placeholder: " ", maxlength: "300", onkeydown: async (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const title = e.target.value.trim();
+    if (!title) return;
+    e.target.value = "";
+    const made = await api("POST", "api/items", { title, context: "home" });
+    await act("POST", `api/items/${made.item.id}/where`, { thing_id: t.id }, `Added ${title} at ${t.name}`);
+  } });
+  form.append(el("div", { class: "group" }, el("span", { class: "label" }, open.length ? `Tasks, ${open.length} open` : "Tasks"),
+    mine.length ? el("ul", { class: "list" }, open.map((i) => row(i)), mine.filter((i) => i.status !== "open").map((i) => row(i))) : null,
+    outlined(`Add a task for ${t.name}`, add, "conn-add"),
+    inner.length ? el("small", { class: "conn-help" }, `${inner.length} more open inside it. Open the places and things below to see them.`) : null));
+
+  // connections: where it is, what's in it, the ties either way
+  const conns = el("div", { class: "group conns" }, el("div", { class: "conns-head" }, el("span", { class: "label" }, "Connections"),
+    button("text", "Connect", () => openThingConnect(t), { icon: "add_link" })));
+  const parent = thingById(t.parent_id);
+  if (parent) conns.append(el("div", { class: "sub" }, "Inside"), el("ul", { class: "conn-list" }, thingConnRow(parent, (THING_KINDS[parent.kind] || [""])[0], null)));
+  const kids = thingKids(t.id);
+  if (kids.length) conns.append(el("div", { class: "sub" }, `Holds ${kids.length}`), el("ul", { class: "conn-list" }, kids.map((k) => {
+    const n = tasksAt(k.id, true).filter((i) => i.status === "open").length;
+    return thingConnRow(k, [(THING_KINDS[k.kind] || [""])[0], n ? `${n} open` : "", k.status !== "owned" ? THING_STATUS[k.status] : ""].filter(Boolean).join(" · "), null);
+  })));
+  const ties = reg().ties.filter((x) => x.from_id === t.id || x.to_id === t.id);
+  for (const [kindKey, [out, back]] of Object.entries(TIE_KINDS)) {
+    const list = ties.filter((x) => x.kind === kindKey);
+    if (!list.length) continue;
+    for (const dir of ["out", "back"]) {
+      const sub = list.filter((x) => (dir === "out" ? x.from_id === t.id : x.to_id === t.id));
+      if (!sub.length) continue;
+      conns.append(el("div", { class: "sub" }, dir === "out" ? out : back), el("ul", { class: "conn-list" }, sub.map((x) => {
+        const other = thingById(dir === "out" ? x.to_id : x.from_id);
+        return other ? thingConnRow(other, (THING_KINDS[other.kind] || [""])[0], () => act("DELETE", `api/ties/${x.id}`, undefined, "Connection removed")) : null;
+      })));
+    }
+  }
+  if (!parent && !kids.length && !ties.length) conns.append(el("small", { class: "conn-help" }, "Say where it is, what's inside it, what it connects via, which groups it's in, or who has borrowed it."));
+  form.append(conns);
+
+  form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Files"), filesStrip(`thing:${t.id}`, t.name)));
+
+  // details, then notes: each saves when you leave it
+  const placeish = ["home", "floor", "room", "zone", "outside", "place", "person"].includes(t.kind);
+  const wanted = DETAIL_LABELS.filter(([k]) => {
+    if (d[k] !== undefined && d[k] !== "") return true;
+    if (t.kind === "plant") return ["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "cost", "purchase_date", "supplier"].includes(k);
+    if (placeish) return ["size_notes", "entity_id"].includes(k);
+    return !["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "growth_speed", "size_notes"].includes(k);
+  }).filter(([k]) => k !== "notes");
+  const own = (reg().fields || []).map((f) => [f.key, f.label, f.type === "text" ? undefined : f.type]);
+  const field = ([k, text, type]) => {
+    const area = k === "size_notes" || type === "longtext";
+    const input = el(area ? "textarea" : "input", { type: area ? undefined : (type || "text"), placeholder: " ", rows: area ? "3" : undefined,
+      step: type === "number" ? "any" : undefined, onchange: (e) => save({ details: { [k]: e.target.value === "" ? null : e.target.value } }) });
+    input.value = d[k] ?? "";
+    return outlined(text, input);
+  };
+  const short = [...wanted, ...own].filter(([k, , type]) => k !== "size_notes" && type !== "longtext");
+  const long = [...wanted, ...own].filter(([k, , type]) => k === "size_notes" || type === "longtext");
+  const notes = el("textarea", { rows: "4", onchange: (e) => save({ details: { notes: e.target.value || null } }) });
+  notes.value = d.notes || "";
+  form.append(el("details", { class: "more", open: ui.thingMore !== false, ontoggle: (e) => { ui.thingMore = e.target.open; } },
+    el("summary", {}, icon("expand_more"), el("span", {}, "Details"), el("small", {}, `${short.filter(([k]) => d[k] !== undefined && d[k] !== "").length} filled in`)),
+    el("div", { class: "more-body" }, el("div", { class: "two" }, short.map(field)), long.map(field), outlined("Notes", notes),
+      outlined("Inside", select(thingOptions(t.id), t.parent_id ? String(t.parent_id) : "", (v) => save({ parent_id: v ? Number(v) : null }), "Top level")))));
+
+  form.append(el("div", { class: "foot" }, el("span"),
+    button("text", "Delete", async () => {
+      if (!confirm(`Remove ${t.name}? What's inside it moves up a level, and its tasks stay.`)) return;
+      if (await act("DELETE", `api/things/${t.id}`, undefined, `Removed ${t.name}`)) { ui.openThingId = null; render(); }
+    }, { icon: "delete", cls: "danger" })));
+
+  if (phone) { form.firstChild.after(acts); panel.replaceChildren(head, form); }
+  else panel.replaceChildren(head, acts, form);
+  panel.classList.toggle("full", phone && !!ui.sheetFull);
+  panel.scrollTop = scroll;
 }

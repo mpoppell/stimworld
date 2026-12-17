@@ -1210,7 +1210,7 @@ a.chip.state { text-decoration: none; color: inherit; }
 .k-plant .bp-ic { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
 .k-home > .bp-row .bp-name, .k-floor > .bp-row .bp-name, .k-outside > .bp-row .bp-name { font-weight: 600; }
 .bp-node.off > .bp-row .bp-name { color: var(--md-sys-color-on-surface-variant); }
-.bp-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font: 400 16px/22px var(--md-ref-typeface); }
+.bp-name { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: 400 16px/22px var(--md-ref-typeface); }
 .bp-name small { font: 400 12px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bp-count { min-width: 24px; padding: 0 8px; border-radius: var(--md-shape-full); text-align: center;
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font: 500 12px/24px var(--md-ref-typeface); }
@@ -1290,3 +1290,7 @@ a.chip.state { text-decoration: none; color: inherit; }
   .bp-table-wrap { max-height: calc(100vh - 260px); }
   .bp-table .bp-tname { min-width: 160px; }
 }
+
+.bp-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+#panel .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+#panel .title-block .syncs { color: var(--md-sys-color-on-surface-variant); }

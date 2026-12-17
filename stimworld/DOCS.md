@@ -256,7 +256,7 @@ The Blueprint is your home as a tree: the home, its floors and Outside, rooms, z
 
 Use the pencil to edit a place or thing, or **Add** to make a new one. **Add inside** in the editor starts one inside the place or thing you're editing. Connections are for links that aren't "inside": a doorbell **connects via** its hub, a plant is **in a group** such as "Water plants", a tool is **lent to** a person. A task on a group counts for each thing in the group.
 
-In a task, **Where** puts it on a place or thing.
+Click a name to open it in the side panel, as you would a task: its tasks, connections, files and details are all there and save as you edit. **Connect** searches tasks, places and things: put a task on it, say what it's inside, put something inside it, or link it via a hub, into a group or to a person. In a task, **Connect → At a place or thing** puts the task there.
 
 **Table** shows the same places and things as rows. Sort by clicking a heading, filter with the boxes under the headings, drag a heading to move its column, and group by room, kind or status. Cells edit in place. **Fields** shows and hides columns and adds fields of your own, which also appear in the editor.
 
