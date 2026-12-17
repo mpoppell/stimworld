@@ -840,6 +840,7 @@ class Work:
                 "source_notes": extra.get("notes") or [], "source_depends_on": extra.get("depends_on") or [],
                 "source_needed_for": extra.get("needed_for") or [], "source_updated_at": r.get("source_updated_at"),
                 "seconds": (seconds or {}).get(r["id"], 0), "seconds_today": (seconds_today or {}).get(r["id"], 0),
+                "thing_id": r.get("thing_id"),
                 "connections": connections.get(r["id"], []),
                 "subtask_progress": progress(connections.get(r["id"], [])),
             })

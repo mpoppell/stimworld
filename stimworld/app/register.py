@@ -1,0 +1,248 @@
+"""The register behind the Blueprint: the home's places and things in one tree (home, floors, rooms,
+zones, things inside things), the ties that aren't "inside" (a bulb connects via a hub, a thing is in a
+group, a thing is lent to someone), and a one-time import from Airtable."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from .db import NotFound
+from .work import ValidationError, Work
+
+PLACE_KINDS = ("home", "floor", "room", "zone", "outside", "place", "person")
+THING_KINDS = ("thing", "plant", "group")
+KINDS = PLACE_KINDS + THING_KINDS
+STATUSES = ("owned", "wishlist", "sell", "lent", "gone")
+TIE_KINDS = ("connects_via", "member_of", "lent_to")
+# what details can hold; anything else is dropped
+DETAIL_FIELDS = {
+    "notes": 20000, "width": 0, "depth": 0, "height": 0, "cost": 0, "estimated_cost": 0, "supplier": 200,
+    "purchase_date": 10, "serial": 200, "warranty_expiry": 10, "link": 2000, "entity_id": 200,
+    "botanical_name": 200, "common_name": 200, "plant_type": 100, "placement": 200, "sun": 200,
+    "pruning": 200, "fertiliser": 500, "spacing": 100, "plant_height": 100, "plant_width": 100,
+    "growth_speed": 100, "size_notes": 2000, "shape": 100, "floor_area": 0, "airtable_record": 100,
+}
+
+
+def _clean_details(raw: Any, before: dict | None = None) -> dict:
+    out = dict(before or {})
+    if raw is None:
+        return out
+    if not isinstance(raw, dict):
+        raise ValidationError("Details are a set of named values")
+    for key, value in raw.items():
+        if key not in DETAIL_FIELDS:
+            continue
+        limit = DETAIL_FIELDS[key]
+        if value in (None, ""):
+            out.pop(key, None)
+        elif limit == 0:  # a number
+            try:
+                out[key] = round(float(value), 2)
+            except (TypeError, ValueError):
+                raise ValidationError(f"{key.replace('_', ' ').capitalize()} is a number") from None
+        else:
+            out[key] = str(value)[:limit]
+    return out
+
+
+class Register:
+    def __init__(self, work: Work) -> None:
+        self.work = work
+        self.db = work.db
+
+    # ----- reading -----
+
+    def _row(self, thing_id: int) -> dict:
+        row = self.db.one("SELECT * FROM things WHERE id = ?", (int(thing_id),))
+        if not row:
+            raise NotFound("That place or thing isn't there any more")
+        return row
+
+    @staticmethod
+    def _out(r: dict) -> dict:
+        return {"id": r["id"], "kind": r["kind"], "name": r["name"], "parent_id": r["parent_id"],
+                "sort_order": r["sort_order"], "status": r["status"], "details": json.loads(r["details"] or "{}"),
+                "airtable_id": r["airtable_id"], "updated_at": r["updated_at"]}
+
+    def view(self) -> dict:
+        things = [self._out(r) for r in self.db.all("SELECT * FROM things ORDER BY sort_order, name COLLATE NOCASE")]
+        ties = self.db.all("SELECT id, kind, from_id, to_id, note FROM ties ORDER BY id")
+        return {"things": things, "ties": ties}
+
+    def thing(self, thing_id: int) -> dict:
+        return self._out(self._row(thing_id))
+
+    def _descendants(self, thing_id: int) -> set[int]:
+        found: set[int] = set()
+        todo = [thing_id]
+        while todo:
+            kids = [r["id"] for r in self.db.all(
+                f"SELECT id FROM things WHERE parent_id IN ({','.join('?' * len(todo))})", todo)]
+            todo = [k for k in kids if k not in found]
+            found.update(todo)
+        return found
+
+    # ----- changing -----
+
+    def _check_parent(self, thing_id: int | None, parent: Any) -> int | None:
+        if parent in (None, "", 0):
+            return None
+        parent_id = self._row(int(parent))["id"]
+        if thing_id is not None and (parent_id == thing_id or parent_id in self._descendants(thing_id)):
+            raise ValidationError("A thing can't go inside itself")
+        return parent_id
+
+    def create(self, data: dict) -> dict:
+        name = " ".join(str(data.get("name") or "").split())[:200]
+        if not name:
+            raise ValidationError("Give it a name")
+        kind = data.get("kind") or "thing"
+        if kind not in KINDS:
+            raise ValidationError("Choose what kind it is")
+        status = data.get("status") or "owned"
+        if status not in STATUSES:
+            raise ValidationError("Status is owned, wish list, to sell, lent or gone")
+        parent_id = self._check_parent(None, data.get("parent_id"))
+        now = self.work._now_iso()
+        top = self.db.one("SELECT MAX(sort_order) AS m FROM things WHERE parent_id IS ?", (parent_id,))
+        cur = self.db.run(
+            "INSERT INTO things (kind, name, parent_id, sort_order, status, details, airtable_id, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (kind, name, parent_id, (top["m"] or 0) + 1, status, json.dumps(_clean_details(data.get("details"))),
+             data.get("airtable_id") or None, now, now))
+        return self.thing(cur.lastrowid)
+
+    def update(self, thing_id: int, data: dict) -> dict:
+        row = self._row(thing_id)
+        changes: dict[str, Any] = {}
+        if "name" in data:
+            name = " ".join(str(data.get("name") or "").split())[:200]
+            if not name:
+                raise ValidationError("Give it a name")
+            changes["name"] = name
+        if "kind" in data:
+            if data["kind"] not in KINDS:
+                raise ValidationError("Choose what kind it is")
+            changes["kind"] = data["kind"]
+        if "status" in data:
+            if data["status"] not in STATUSES:
+                raise ValidationError("Status is owned, wish list, to sell, lent or gone")
+            changes["status"] = data["status"]
+        if "parent_id" in data:
+            changes["parent_id"] = self._check_parent(row["id"], data["parent_id"])
+        if "sort_order" in data:
+            changes["sort_order"] = float(data["sort_order"])
+        if "details" in data:
+            changes["details"] = json.dumps(_clean_details(data["details"], json.loads(row["details"] or "{}")))
+        if changes:
+            sets = ", ".join(f"{k} = :{k}" for k in changes)
+            self.db.run(f"UPDATE things SET {sets}, updated_at = :now WHERE id = :id",
+                        {**changes, "now": self.work._now_iso(), "id": row["id"]})
+        return self.thing(row["id"])
+
+    def delete(self, thing_id: int) -> dict:
+        """Remove one place or thing. What was inside it moves up to where it was; its tasks stay, with no place."""
+        row = self._row(thing_id)
+        with self.db.tx():
+            self.db.run("UPDATE things SET parent_id = ? WHERE parent_id = ?", (row["parent_id"], row["id"]))
+            self.db.run("DELETE FROM things WHERE id = ?", (row["id"],))
+        return self._out(row)
+
+    def tie(self, data: dict) -> dict:
+        kind = data.get("kind")
+        if kind not in TIE_KINDS:
+            raise ValidationError("Choose connects via, part of a group, or lent to")
+        a, b = self._row(int(data.get("from_id") or 0))["id"], self._row(int(data.get("to_id") or 0))["id"]
+        if a == b:
+            raise ValidationError("A thing can't connect to itself")
+        if kind == "member_of" and self._row(b)["kind"] != "group":
+            raise ValidationError("Choose a group to add it to")
+        self.db.run("INSERT INTO ties (kind, from_id, to_id, note, created_at) VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT(kind, from_id, to_id) DO UPDATE SET note = excluded.note",
+                    (kind, a, b, (str(data["note"])[:500] if data.get("note") else None), self.work._now_iso()))
+        if kind == "lent_to":
+            self.db.run("UPDATE things SET status = 'lent' WHERE id = ? AND status = 'owned'", (a,))
+        return self.db.one("SELECT id, kind, from_id, to_id, note FROM ties WHERE kind = ? AND from_id = ? AND to_id = ?",
+                           (kind, a, b))
+
+    def untie(self, tie_id: int) -> None:
+        row = self.db.one("SELECT * FROM ties WHERE id = ?", (int(tie_id),))
+        if not row:
+            raise NotFound("That connection isn't there any more")
+        with self.db.tx():
+            self.db.run("DELETE FROM ties WHERE id = ?", (row["id"],))
+            if row["kind"] == "lent_to" and not self.db.one(
+                    "SELECT 1 FROM ties WHERE kind = 'lent_to' AND from_id = ?", (row["from_id"],)):
+                self.db.run("UPDATE things SET status = 'owned' WHERE id = ? AND status = 'lent'", (row["from_id"],))
+
+    def set_where(self, item_id: int, thing_id: Any) -> dict:
+        """Put a task on a place or thing (or nowhere)."""
+        self.work._raw(item_id)
+        tid = None if thing_id in (None, "", 0) else self._row(int(thing_id))["id"]
+        self.db.run("UPDATE items SET thing_id = ?, updated_at = ? WHERE id = ?", (tid, self.work._now_iso(), item_id))
+        self.work.log("changed", item_id, {"fields": ["where"]})
+        return self.work.item(item_id)
+
+    # ----- the one-time import -----
+
+    def import_records(self, data: dict) -> dict:
+        """Bring in a prepared export: {"things": [{ref, kind, name, parent, status, details}],
+        "ties": [{kind, from, to, note}], "tasks": [{ref, title, description, importance, due, where, streams,
+        done, completed_at, parent}]}. A ref is the Airtable record id: anything already brought in is
+        updated in place, not doubled, so the import can be run again safely."""
+        things = list(data.get("things") or [])
+        ties = list(data.get("ties") or [])
+        tasks = list(data.get("tasks") or [])
+        ids: dict[str, int] = {}
+        made = updated = 0
+        with self.db.tx():
+            for t in things:
+                ref = str(t.get("ref") or "")
+                if not ref:
+                    raise ValidationError("Each thing needs its ref")
+                existing = self.db.one("SELECT id FROM things WHERE airtable_id = ?", (ref,))
+                body = {k: t.get(k) for k in ("kind", "name", "status", "details") if t.get(k) is not None}
+                if existing:
+                    self.update(existing["id"], body)
+                    ids[ref] = existing["id"]
+                    updated += 1
+                else:
+                    ids[ref] = self.create({**body, "airtable_id": ref})["id"]
+                    made += 1
+            for t in things:  # parents once everything exists
+                parent = t.get("parent")
+                if parent and parent not in ids:
+                    raise ValidationError(f"{t.get('name')}: its parent {parent} isn't in the import")
+                self.update(ids[t["ref"]], {"parent_id": ids.get(parent) if parent else None})
+            for tie in ties:
+                self.tie({"kind": tie.get("kind"), "from_id": ids[tie["from"]], "to_id": ids[tie["to"]],
+                          "note": tie.get("note")})
+            item_ids: dict[str, int] = {}
+            tasks_made = 0
+            for task in tasks:
+                ref = str(task.get("ref") or "")
+                found = next((r["id"] for r in self.db.all(
+                    "SELECT id, extra FROM items WHERE extra LIKE ?", (f'%"airtable_id": "{ref}"%',))), None) if ref else None
+                if found is None:
+                    item = self.work.create_item({"title": task.get("title"), "description": task.get("description"),
+                                                  "importance": task.get("importance") or "normal",
+                                                  "streams": task.get("streams")})
+                    found = item["id"]
+                    extra = json.loads(self.db.one("SELECT extra FROM items WHERE id = ?", (found,))["extra"] or "{}")
+                    extra["airtable_id"] = ref
+                    self.db.run("UPDATE items SET extra = ? WHERE id = ?", (json.dumps(extra), found))
+                    if task.get("due"):
+                        self.db.run("UPDATE items SET due = ? WHERE id = ?", (str(task["due"])[:25], found))
+                    if task.get("done"):
+                        self.db.run("UPDATE items SET status = 'done', completed_at = ?, completed_by = 'import' WHERE id = ?",
+                                    (task.get("completed_at") or self.work._now_iso(), found))
+                    tasks_made += 1
+                where = task.get("where")
+                self.db.run("UPDATE items SET thing_id = ? WHERE id = ?", (ids.get(where) if where else None, found))
+                item_ids[ref] = found
+            for task in tasks:
+                if task.get("parent") and task["parent"] in item_ids:
+                    self.work.links.add("subtask", item_ids[task["ref"]], item_ids[task["parent"]])
+        return {"things_added": made, "things_updated": updated, "ties": len(ties), "tasks_added": tasks_made}

@@ -162,6 +162,33 @@ MIGRATIONS: list[str] = [
     """,
     # 6: planning the day: a time on the planned day, and how long a task should take (minutes).
     "ALTER TABLE items ADD COLUMN planned_time TEXT; ALTER TABLE items ADD COLUMN estimate INTEGER;",
+    # 7: the register (the Blueprint): places and things in one tree, the ties between them,
+    # and where a task is.
+    """
+    CREATE TABLE things (
+        id          INTEGER PRIMARY KEY,
+        kind        TEXT NOT NULL,            -- home, floor, room, zone, outside, place, person, thing, plant, group
+        name        TEXT NOT NULL,
+        parent_id   INTEGER REFERENCES things(id) ON DELETE SET NULL,
+        sort_order  REAL NOT NULL DEFAULT 0,
+        status      TEXT NOT NULL DEFAULT 'owned',   -- owned, wishlist, sell, gone
+        details     TEXT NOT NULL DEFAULT '{}',      -- JSON: sizes, purchase, warranty, notes and so on
+        airtable_id TEXT UNIQUE,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL
+    );
+    CREATE INDEX things_parent ON things(parent_id);
+    CREATE TABLE ties (
+        id         INTEGER PRIMARY KEY,
+        kind       TEXT NOT NULL,             -- connects_via, member_of, lent_to
+        from_id    INTEGER NOT NULL REFERENCES things(id) ON DELETE CASCADE,
+        to_id      INTEGER NOT NULL REFERENCES things(id) ON DELETE CASCADE,
+        note       TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE (kind, from_id, to_id)
+    );
+    ALTER TABLE items ADD COLUMN thing_id INTEGER REFERENCES things(id) ON DELETE SET NULL;
+    """,
 ]
 
 

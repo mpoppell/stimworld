@@ -29,7 +29,7 @@ const FILTERS = [["all", "All open"], ["today", "Today"], ["focus", "Focus"], ["
                  ["waiting", "Waiting"], ["watching", "Watching"], ["ongoing", "Ongoing"], ["done", "Completed"]];
 const IMPORTANCE = [["critical", "Critical"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const TITLES = { today: "Today", week: "Week", streams: "Streams", settings: "Settings", display: "Wall" };
+const TITLES = { today: "Today", week: "Week", streams: "Streams", blueprint: "Blueprint", settings: "Settings", display: "Wall" };
 const STREAM_LIMIT = 12;
 const SOURCE_NAMES = { gmail: "Gmail", outlook: "Outlook", asana: "Asana" };
 const SORTS = [["mine", "My order"], ["score", "Priority"], ["updated", "Updated"], ["due", "Due"]];
@@ -504,6 +504,7 @@ function itemMeta(item, opts = {}) {
   else if (item.due && item.status === "open") bits.push(el("span", {}, `Due ${dueText(item.due)}`));
   if (item.waiting && !(item.connections || []).some((c) => c.kind === "depends_on" && c.status === "open")) bits.push(el("span", {}, "Waiting"));
   if (item.ongoing) bits.push(el("span", {}, "Ongoing"));
+  if (item.thing_id && ui.view !== "blueprint" && whereLabel(item)) bits.push(el("span", { class: "where", title: thingPath(item.thing_id).join(" › ") }, icon("location_on"), whereLabel(item)));
   if (ui.view !== "streams" || item.streams.length > 1) {
     for (const sid of item.streams) {
       const s = streamById(sid);
@@ -887,7 +888,7 @@ function render() {
   if (ui.view === "settings") {
     if (!settingsBusy()) renderSettings(view);
   } else {
-    view.replaceChildren(ui.view === "streams" ? viewStreams() : ui.view === "week" ? viewWeek() : ui.view === "display" ? viewDisplay() : viewToday());
+    view.replaceChildren(ui.view === "blueprint" ? viewBlueprint() : ui.view === "streams" ? viewStreams() : ui.view === "week" ? viewWeek() : ui.view === "display" ? viewDisplay() : viewToday());
   }
   renderPanel();
   if (ui.planDay && !document.querySelector(".pl-ghost")) drawPlanner();
@@ -1612,6 +1613,14 @@ function renderPanel() {
       })));
   }
   form.append(pick);
+
+  // where: a place or thing from the Blueprint
+  if (reg().things.length) {
+    form.append(el("div", { class: "group where-pick" },
+      outlined("Where", select(thingOptions(), item.thing_id ? String(item.thing_id) : "", (v) =>
+        act("POST", `api/items/${item.id}/where`, { thing_id: v ? Number(v) : null }), "Not in a place")),
+      item.thing_id ? button("text", "Show in Blueprint", () => { closePanel(); revealThing(item.thing_id); }, { icon: "account_tree" }) : null));
+  }
 
   form.append(el("div", { class: "group" }, el("span", { class: "label" }, "Importance"),
     seg(IMPORTANCE, val(item, "importance"), (v) => { setDraft(item, "importance", v); renderPanelForce(); })));
@@ -2670,7 +2679,7 @@ document.addEventListener("keydown", (e) => {
   }
   if ((e.ctrlKey || e.metaKey) && e.key === "z" && !typing && S && S.undo) { e.preventDefault(); act("POST", "api/undo"); return; }
   if (typing || e.ctrlKey || e.metaKey || e.altKey || !S) return;
-  const go = { 1: "#/today", 2: "#/week", 3: "#/streams", 4: "#/settings" }[e.key];
+  const go = { 1: "#/today", 2: "#/week", 3: "#/streams", 4: "#/settings", 5: "#/blueprint" }[e.key];
   if (go) { location.hash = go; return; }
   const ctx = { h: "home", w: "work", b: "both", a: "auto" }[e.key.toLowerCase()];
   if (ctx) { act("POST", "api/context", { context: ctx }); return; }
@@ -3633,4 +3642,225 @@ function daySwipe(col, days, day) {
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   });
+}
+
+/* ================= Blueprint: the home's places and things, as a tree ================= */
+
+const THING_KINDS = {
+  home: ["Home", "home"], floor: ["Floor", "layers"], room: ["Room", "meeting_room"], zone: ["Zone", "crop_free"],
+  outside: ["Outside", "park"], place: ["Other place", "location_on"], person: ["Person", "person"],
+  thing: ["Thing", "inventory_2"], plant: ["Plant", "potted_plant"], group: ["Group", "category"],
+};
+const THING_STATUS = { owned: "Owned", wishlist: "Wish list", sell: "To sell", lent: "Lent", gone: "Gone" };
+const TIE_KINDS = { connects_via: ["Connects via", "Connected to it"], member_of: ["In group", "In this group"], lent_to: ["Lent to", "Has borrowed"] };
+const DETAIL_LABELS = [
+  ["width", "Width (cm)", "number"], ["depth", "Depth (cm)", "number"], ["height", "Height (cm)", "number"],
+  ["supplier", "Supplier"], ["cost", "Cost ($)", "number"], ["purchase_date", "Bought", "date"], ["serial", "Serial number"],
+  ["warranty_expiry", "Warranty until", "date"], ["link", "Link", "url"], ["entity_id", "Home Assistant entity"],
+  ["botanical_name", "Botanical name"], ["placement", "Placement"], ["plant_type", "Type"], ["sun", "Sun"],
+  ["plant_height", "Grows to (height)"], ["plant_width", "Grows to (width)"], ["spacing", "Spacing"], ["growth_speed", "Growth"],
+  ["pruning", "Pruning"], ["fertiliser", "Fertiliser"], ["size_notes", "Measurements"], ["notes", "Notes"],
+];
+
+function reg() { return (S && S.register) || { things: [], ties: [] }; }
+function thingById(id) { return reg().things.find((t) => t.id === id); }
+function thingKids(id) {
+  const order = (t) => (["home", "floor", "outside", "room", "zone", "place", "person"].includes(t.kind) ? 0 : 1);
+  return reg().things.filter((t) => (t.parent_id || null) === (id || null) && t.id !== id)
+    .sort((a, b) => order(a) - order(b) || a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+}
+function thingPath(id) {
+  const names = [];
+  for (let t = thingById(id), n = 0; t && n < 20; t = thingById(t.parent_id), n++) names.unshift(t.name);
+  return names;
+}
+function thingBelow(id) {  /* every place or thing inside it, at any depth */
+  const out = new Set();
+  const walk = (pid) => { for (const k of thingKids(pid)) if (!out.has(k.id)) { out.add(k.id); walk(k.id); } };
+  walk(id);
+  return out;
+}
+function tasksAt(id, deep) {
+  const ids = deep ? new Set([id, ...thingBelow(id)]) : new Set([id]);
+  for (const tie of reg().ties) if (tie.kind === "member_of" && tie.to_id === id) ids.add(tie.from_id);  // a group's members
+  return S.items.filter((i) => i.thing_id && ids.has(i.thing_id));
+}
+function whereLabel(item) {
+  const path = item.thing_id ? thingPath(item.thing_id) : [];
+  return path.length ? path.slice(-2).join(" › ") : "";
+}
+/* every place and thing, in tree order, for a picker: [id, "  indented name"] */
+function thingOptions(skip) {
+  const out = [];
+  const walk = (pid, depth) => {
+    for (const t of thingKids(pid)) {
+      if (skip && (t.id === skip)) continue;
+      out.push([String(t.id), `${"\u2003".repeat(depth)}${t.name}${t.status !== "owned" ? ` (${THING_STATUS[t.status]})` : ""}`]);
+      walk(t.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  return out;
+}
+
+function viewBlueprint() {
+  ui.bpOpen = ui.bpOpen || {};
+  const things = reg().things;
+  const q = (ui.bpFilter || "").trim().toLowerCase();
+  let shown = null;  // with a search: the matches and the places they're in
+  if (q) {
+    shown = new Set();
+    for (const t of things) {
+      const d = t.details || {};
+      if ([t.name, d.botanical_name, d.supplier, d.notes].some((v) => v && String(v).toLowerCase().includes(q))) {
+        for (let p = t, n = 0; p && n < 20; p = thingById(p.parent_id), n++) shown.add(p.id);
+      }
+    }
+  }
+  const head = el("div", { class: "bp-head" },
+    outlined("Find a place or thing", el("input", { type: "search", placeholder: " ", value: ui.bpFilter || "",
+      oninput: (e) => { ui.bpFilter = e.target.value; const pos = e.target.selectionStart; render(); const f = $(".bp-head input"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } } })),
+    chip("Wish list", { pressed: !!ui.bpWish, onclick: () => { ui.bpWish = !ui.bpWish; render(); }, title: "Show things on the wish list" }),
+    button("tonal", "Add", () => openThing(null, {}), { icon: "add" }));
+  if (!things.length) {
+    return el("div", { class: "bp" }, head, el("p", { class: "empty" },
+      "Nothing in the Blueprint yet. Add your home, then its floors, rooms and the things in them."));
+  }
+  const node = (t, depth) => {
+    if (shown && !shown.has(t.id)) return null;
+    if (!ui.bpWish && !shown && t.status === "wishlist") return null;
+    const kids = thingKids(t.id).filter((k) => (shown ? shown.has(k.id) : ui.bpWish || k.status !== "wishlist"));
+    const open = shown ? true : !!ui.bpOpen[t.id];
+    const mine = tasksAt(t.id, false).filter((i) => i.status === "open");
+    const all = tasksAt(t.id, true).filter((i) => i.status === "open");
+    const toggle = () => { ui.bpOpen[t.id] = !open; render(); };
+    const [kindName, ic] = THING_KINDS[t.kind] || THING_KINDS.thing;
+    const d = t.details || {};
+    const summary = [d.width && d.depth ? `${d.width}×${d.depth}${d.height ? `×${d.height}` : ""} cm` : "",
+      d.botanical_name && d.botanical_name !== t.name ? d.botanical_name : "", d.placement || "",
+      d.warranty_expiry ? `Warranty to ${shortDate(d.warranty_expiry)}${d.warranty_expiry < todayIso() ? " (ended)" : ""}` : ""].filter(Boolean).join(" · ");
+    const li = el("li", { role: "treeitem", "aria-expanded": String(open), class: `bp-node k-${t.kind}${t.status !== "owned" ? " off" : ""}` },
+      el("div", { class: "bp-row state", style: { "--depth": depth }, tabindex: "0", onclick: (e) => { if (!e.target.closest("button")) toggle(); },
+        onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); toggle(); } } },
+      icon(open ? "expand_more" : "chevron_right", "chev"), el("span", { class: "bp-ic", title: kindName }, icon(ic)),
+      el("span", { class: "bp-name" }, t.name, summary && !open ? el("small", {}, summary) : null),
+      t.status !== "owned" ? smallChip(THING_STATUS[t.status]) : null,
+      all.length ? el("span", { class: `bp-count${all.some((i) => i.overdue) ? " overdue" : ""}`,
+        title: all.length === mine.length ? `${all.length} open` : `${all.length} open: ${mine.length} on ${t.name} itself, ${all.length - mine.length} inside it`,
+        "aria-label": `${all.length} open tasks` }, `${all.length}`) : null,
+      iconButton("edit", `Edit ${t.name}`, () => openThing(t.id))));
+    if (open && !shown) li.append(thingCard(t, depth, mine));
+    if (open && kids.length) li.append(el("ul", { role: "group" }, kids.map((k) => node(k, depth + 1))));
+    return li;
+  };
+  return el("div", { class: "bp" }, head,
+    el("ul", { class: "bp-tree", role: "tree", "aria-label": "Blueprint" }, thingKids(null).map((t) => node(t, 0))),
+    q && !shown.size ? el("p", { class: "empty" }, "Nothing matches.") : null);
+}
+
+/* The opened place or thing: its details, its tasks, its connections, and a quick way to add to it. */
+function thingCard(t, depth, mine) {
+  const d = t.details || {};
+  const facts = DETAIL_LABELS.filter(([k]) => d[k] !== undefined && d[k] !== "" && k !== "notes")
+    .map(([k, text, type]) => [text, type === "date" ? shortDate(d[k]) : type === "url" ? el("a", { href: d[k], target: "_blank", rel: "noopener" }, "Open") : k === "cost" ? `$${Number(d[k]).toLocaleString()}` : String(d[k])]);
+  const ties = reg().ties.filter((x) => x.from_id === t.id || x.to_id === t.id).map((x) => {
+    const other = thingById(x.from_id === t.id ? x.to_id : x.from_id);
+    const words = TIE_KINDS[x.kind] || [x.kind, x.kind];
+    return other ? chip(`${x.from_id === t.id ? words[0] : words[1]}: ${other.name}`, { icon: "hub", onclick: () => revealThing(other.id), title: `Show ${other.name}` }) : null;
+  }).filter(Boolean);
+  const done = tasksAt(t.id, false).filter((i) => i.status === "done");
+  const add = el("form", { class: "bp-add", onsubmit: async (e) => {
+    e.preventDefault();
+    const input = e.target.querySelector("input");
+    const title = input.value.trim();
+    if (!title) return;
+    input.value = "";
+    const made = await act("POST", "api/items", { title, context: "home" });
+    if (made && made.item) await act("POST", `api/items/${made.item.id}/where`, { thing_id: t.id }, `Added ${title} to ${t.name}`);
+  } }, el("input", { type: "text", placeholder: `Add a task for ${t.name}`, "aria-label": `Add a task for ${t.name}`, maxlength: "300" }),
+  iconButton("add", "Add task", (e) => e.currentTarget.form.requestSubmit()));
+  return el("div", { class: "bp-card", style: { "--depth": depth } },
+    facts.length ? el("dl", { class: "src-fields" }, facts.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])) : null,
+    d.notes ? el("p", { class: "bp-notes" }, d.notes) : null,
+    ties.length ? el("div", { class: "chips" }, ties) : null,
+    mine.length || done.length ? el("ul", { class: "list" }, mine.map((i) => row(i)), done.map((i) => row(i))) : null,
+    add);
+}
+
+function revealThing(id) {
+  ui.bpFilter = "";
+  for (let p = thingById(id), n = 0; p && n < 20; p = thingById(p.parent_id), n++) ui.bpOpen[p.id] = true;
+  ui.bpOpen[id] = true;
+  if (ui.view !== "blueprint") location.hash = "#/blueprint"; else render();
+}
+
+/* Add or edit a place or thing. */
+function openThing(id, preset = {}) {
+  let dlg = $("#thing-dialog");
+  if (!dlg) { dlg = el("dialog", { id: "thing-dialog", class: "wizard", "aria-labelledby": "thing-title" }); document.body.append(dlg); }
+  const t = id ? thingById(id) : null;
+  const st = t ? { name: t.name, kind: t.kind, parent_id: t.parent_id ? String(t.parent_id) : "", status: t.status, details: { ...(t.details || {}) } }
+    : { name: "", kind: preset.kind || "thing", parent_id: preset.parent_id ? String(preset.parent_id) : "", status: "owned", details: {} };
+  const tie = { kind: "connects_via", to: "" };
+  const close = () => dlg.close();
+  const save = async () => {
+    const body = { name: st.name, kind: st.kind, parent_id: st.parent_id ? Number(st.parent_id) : null, status: st.status, details: st.details };
+    const res = t ? await act("PATCH", `api/things/${t.id}`, body, `Saved ${st.name}`) : await act("POST", "api/things", body, `Added ${st.name}`);
+    if (res) { close(); if (res.thing) revealThing(res.thing.id); }
+  };
+  const draw = () => {
+    const placeish = ["home", "floor", "room", "zone", "outside", "place", "person"].includes(st.kind);
+    const show = DETAIL_LABELS.filter(([k]) => {
+      if (st.details[k] !== undefined) return true;
+      if (st.kind === "plant") return ["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "notes", "cost", "purchase_date", "supplier"].includes(k);
+      if (placeish) return ["size_notes", "notes", "entity_id"].includes(k);
+      return !["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "growth_speed", "size_notes"].includes(k);
+    });
+    const long = (k) => k === "notes" || k === "size_notes";
+    const field = ([k, text, type]) => {
+      const input = el(k === "notes" || k === "size_notes" ? "textarea" : "input", { type: k === "notes" || k === "size_notes" ? undefined : (type || "text"), placeholder: " ",
+        step: type === "number" ? "any" : undefined, rows: k === "notes" ? "4" : k === "size_notes" ? "3" : undefined,
+        oninput: (e) => { st.details[k] = e.target.value; } });
+      input.value = st.details[k] ?? "";
+      return outlined(text, input);
+    };
+    const fields = show.filter(([k]) => !long(k)).map(field);
+    const longFields = show.filter(([k]) => long(k)).map(field);
+    const myTies = t ? reg().ties.filter((x) => x.from_id === t.id || x.to_id === t.id) : [];
+    const body = el("div", { class: "wizard-body" },
+      outlined("Name", el("input", { value: st.name, maxlength: "200", oninput: (e) => { st.name = e.target.value; } })),
+      el("div", { class: "two" },
+        outlined("Kind", select(Object.entries(THING_KINDS).map(([k, [n]]) => [k, n]), st.kind, (v) => { st.kind = v; draw(); })),
+        outlined("Status", select(Object.entries(THING_STATUS), st.status, (v) => { st.status = v; }))),
+      outlined("Inside", select(thingOptions(t && t.id), st.parent_id, (v) => { st.parent_id = v; }, "Nowhere (top level)")),
+      el("div", { class: "two" }, fields), longFields,
+      t ? el("div", { class: "group" }, el("span", { class: "label" }, "Connections"),
+        myTies.length ? el("div", { class: "chips" }, myTies.map((x) => {
+          const other = thingById(x.from_id === t.id ? x.to_id : x.from_id);
+          const words = TIE_KINDS[x.kind] || [x.kind, x.kind];
+          return chip(`${x.from_id === t.id ? words[0] : words[1]}: ${other ? other.name : "?"}`, { icon: "close", title: "Remove this connection",
+            onclick: async () => { await act("DELETE", `api/ties/${x.id}`, undefined, "Connection removed"); draw(); } });
+        })) : null,
+        el("div", { class: "two" },
+          outlined("Connection", select(Object.entries(TIE_KINDS).map(([k, [n]]) => [k, n]), tie.kind, (v) => { tie.kind = v; })),
+          outlined("To", select(thingOptions(t.id), tie.to, (v) => { tie.to = v; }, "Choose…"))),
+        button("text", "Connect", async () => {
+          if (!tie.to) { toast("Choose what to connect it to"); return; }
+          await act("POST", "api/ties", { kind: tie.kind, from_id: t.id, to_id: Number(tie.to) }, "Connected");
+          tie.to = ""; draw();
+        }, { icon: "add_link" })) : null);
+    dlg.replaceChildren(
+      el("div", { class: "wizard-head" }, el("h2", { id: "thing-title" }, t ? `Edit ${t.name}` : "Add a place or thing"), iconButton("close", "Close", close)),
+      body,
+      el("div", { class: "wizard-foot" },
+        t ? button("text", "Delete", async () => {
+          if (!confirm(`Remove ${t.name}? What's inside it moves up a level, and its tasks stay.`)) return;
+          if (await act("DELETE", `api/things/${t.id}`, undefined, `Removed ${t.name}`)) close();
+        }, { icon: "delete", cls: "danger" }) : null,
+        t ? button("text", "Add inside", () => openThing(null, { parent_id: t.id, kind: ["home"].includes(t.kind) ? "floor" : ["floor", "outside"].includes(t.kind) ? "room" : t.kind === "room" ? "zone" : "thing" }), { icon: "add" }) : null,
+        el("span", { class: "spacer" }),
+        button("filled", t ? "Save" : "Add", save, { icon: "check" })));
+  };
+  draw();
+  if (!dlg.open) dlg.showModal();
 }

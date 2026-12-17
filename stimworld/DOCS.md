@@ -250,13 +250,21 @@ actions:
 - The arrows go to other weeks. Calendars are read for this week and next.
 - The search, filters and Home/Work switch apply here too.
 
+## Blueprint
+
+The Blueprint is your home as a tree: the home, its floors and Outside, rooms, zones inside rooms, and the things in them. A thing can sit inside another thing, like headphones kept with the bike. Open a row to see its details, the tasks on it and what it connects to, and add a task for it straight from there. The number on a row counts the open tasks on it and on everything inside it.
+
+Use the pencil to edit a place or thing, or **Add** to make a new one. **Add inside** in the editor starts one inside the place or thing you're editing. Connections are for links that aren't "inside": a doorbell **connects via** its hub, a plant is **in a group** such as "Water plants", a tool is **lent to** a person. A task on a group counts for each thing in the group.
+
+In a task, **Where** puts it on a place or thing.
+
 ## Wall view
 
 **Wall**, in the navigation, shows the time, today's tasks and the timer in large type, for a tablet on the wall or the desk. Tap a circle to tick a task off. Esc or **Leave wall view** goes back.
 
 ## Keys
 
-Ctrl+K everything, 1 Today, 2 Week, 3 Streams, 4 Settings, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+S sync an open task to Asana, Esc close.
+Ctrl+K everything, 1 Today, 2 Week, 3 Streams, 4 Settings, 5 Blueprint, N add, / search, H W B switch (A for auto), P start or pause the pomodoro, D light or dark, Ctrl+Z undo, Ctrl+S sync an open task to Asana, Esc close.
 
 ## Calendars
 

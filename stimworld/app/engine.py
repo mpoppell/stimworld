@@ -57,6 +57,8 @@ class Engine:
         self.panel_path = panel_path
         self._clock = clock
         self.work = Work(db, self.clock)
+        from .register import Register
+        self.register = Register(self.work)
         self.timer = Timer(db, self.clock, self.work.settings)
         self.todo = TodoSync(db, self.work, ha, self.clock)
         self._imap = gmail  # the app-password mailbox, if set up in the app's Configuration
@@ -611,6 +613,7 @@ class Engine:
             "agenda": {"day": self.agenda.day, "first": self.agenda.first, "last": self.agenda.last,
                        "events": self.agenda.events, "status": self.agenda.status},
             "setup": self.setup_state(), "connected": self.ha.configured,
+            "register": self.register.view(),
         }
 
     def setup_state(self) -> dict:

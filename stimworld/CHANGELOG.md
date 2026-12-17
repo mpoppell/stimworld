@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.0
+
+**The Blueprint: your home's places and things, with their tasks.**
+
+- **A new Blueprint view** (Blueprint in the menu, or 5) shows your home as a tree: the home, its floors and Outside, the rooms, the zones inside rooms, and the things in them, including things inside things. Open a row to see its details, its tasks and what it's connected to, and to add a task right there. The badge counts open tasks on it and everything inside it; red means one is overdue. Find a place or thing by name, botanical name, supplier or notes. Wish-list things are hidden until you turn on **Wish list**.
+- **Add and edit places and things** with the pencil: name, kind (home, floor, room, zone, outside, other place, person, thing, plant or group), status (owned, wish list, to sell, lent, gone), what it's inside, and its details: size, supplier, cost, purchase date, serial number, warranty, link, Home Assistant entity, plant care and notes. **Add inside** starts a new one in it. Deleting one moves what was inside it up a level and keeps its tasks.
+- **Connections between things:** connects via (a camera via its hub), in a group, and lent to a person. Lending something marks it Lent until the connection is removed.
+- **Where on every task.** The task panel has a **Where** picker, and task rows show where a task is. **Show in Blueprint** jumps to it.
+- **A one-time import** (`POST /api/register/import`) brings in places, things, connections and tasks from a prepared export, such as an Airtable base. Running it again updates what it brought in instead of doubling it.
+
 ## 0.25.0
 
 **Tasks save as you edit, and say what they sync with.**

@@ -97,6 +97,12 @@ def build_router(engine: Engine) -> APIRouter:
         item = await engine.item_markers(item_id, payload)
         return fresh(item=item)
 
+    @r.post("/items/{item_id}/where")
+    async def item_where(item_id: int, payload: dict = Body(...)) -> dict:
+        item = engine.register.set_where(item_id, payload.get("thing_id"))
+        await engine.changed("item")
+        return fresh(item=item)
+
     @r.post("/items/{item_id}/{action}")
     async def item_action(item_id: int, action: str) -> dict:
         if action not in ("complete", "reopen", "archive", "delete"):
@@ -114,6 +120,44 @@ def build_router(engine: Engine) -> APIRouter:
     async def undo() -> dict:
         result = await engine.undo()
         return fresh(message=f"Undone: {result['label']}")
+
+    # ----- the register (Blueprint) -----
+
+    @r.post("/things")
+    async def thing_create(payload: dict = Body(...)) -> dict:
+        thing = engine.register.create(payload)
+        await engine.changed("register")
+        return fresh(thing=thing)
+
+    @r.patch("/things/{thing_id}")
+    async def thing_update(thing_id: int, payload: dict = Body(...)) -> dict:
+        thing = engine.register.update(thing_id, payload)
+        await engine.changed("register")
+        return fresh(thing=thing)
+
+    @r.delete("/things/{thing_id}")
+    async def thing_delete(thing_id: int) -> dict:
+        gone = engine.register.delete(thing_id)
+        await engine.changed("register")
+        return fresh(message=f"Removed {gone['name']}")
+
+    @r.post("/ties")
+    async def tie_add(payload: dict = Body(...)) -> dict:
+        engine.register.tie(payload)
+        await engine.changed("register")
+        return fresh()
+
+    @r.delete("/ties/{tie_id}")
+    async def tie_remove(tie_id: int) -> dict:
+        engine.register.untie(tie_id)
+        await engine.changed("register")
+        return fresh()
+
+    @r.post("/register/import")
+    async def register_import(payload: dict = Body(...)) -> dict:
+        result = engine.register.import_records(payload)
+        await engine.changed("register")
+        return {"result": result}
 
     @r.get("/archive")
     def archive() -> list[dict]:
