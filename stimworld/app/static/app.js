@@ -3683,8 +3683,13 @@ const DETAIL_LABELS = [
   ["warranty_expiry", "Warranty until", "date"], ["link", "Link", "url"], ["entity_id", "Home Assistant entity"], ["map_room", "Room on the floor map"],
   ["botanical_name", "Botanical name"], ["placement", "Placement"], ["plant_type", "Type"], ["sun", "Sun"],
   ["plant_height", "Grows to (height)"], ["plant_width", "Grows to (width)"], ["spacing", "Spacing"], ["growth_speed", "Growth"],
-  ["pruning", "Pruning"], ["fertiliser", "Fertiliser"], ["size_notes", "Measurements"], ["notes", "Notes"],
+  ["pruning", "Pruning"], ["fertiliser", "Fertiliser"], ["native", "Native to"], ["growth_habit", "Growth habit"], ["root_style", "Roots"],
+  ["leaf_colour", "Leaf colour"], ["flower_colour", "Flower colour"], ["flower_type", "Flower type"], ["flower_season", "Flowers in"],
+  ["berry_colour", "Berry colour"], ["berry_season", "Berries in"], ["tolerances", "Tolerates"], ["estimated_cost", "Estimated cost ($)", "number"],
+  ["size_notes", "Measurements"], ["care_guide", "Care guide"], ["notes", "Notes"],
 ];
+const PLANT_KEYS = ["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "growth_speed",
+  "native", "growth_habit", "root_style", "leaf_colour", "flower_colour", "flower_type", "flower_season", "berry_colour", "berry_season", "tolerances", "care_guide"];
 
 function reg() { return (S && S.register) || { things: [], ties: [] }; }
 function thingById(id) { return reg().things.find((t) => t.id === id); }
@@ -3900,7 +3905,7 @@ function openThing(id, preset = {}) {
 
 /* ----- Files: photos, receipts, warranties and manuals, kept in Airtable with a thumbnail here ----- */
 
-const FILE_KINDS = ["Photo", "Receipt", "Warranty", "Manual"];
+const FILE_KINDS = ["Photo", "Receipt", "Warranty", "Manual", "Model"];
 function filesFor(owner) { return (reg().files || []).filter((f) => f.owner === owner); }
 
 function shrinkImage(file, max, quality) {
@@ -3978,8 +3983,19 @@ const BP_COLUMNS = [
   { key: "entity_id", label: "HA entity", detail: true }, { key: "botanical_name", label: "Botanical name", detail: true },
   { key: "placement", label: "Placement", detail: true }, { key: "link", label: "Link", type: "url", detail: true },
   { key: "notes", label: "Notes", type: "longtext", detail: true },
+  { key: "estimated_cost", label: "Estimated cost ($)", type: "number", detail: true }, { key: "plant_type", label: "Plant type", detail: true },
+  { key: "sun", label: "Sun", detail: true }, { key: "plant_height", label: "Grows to (height)", detail: true }, { key: "plant_width", label: "Grows to (width)", detail: true },
+  { key: "spacing", label: "Spacing", detail: true }, { key: "growth_speed", label: "Growth", detail: true }, { key: "pruning", label: "Pruning", detail: true },
+  { key: "fertiliser", label: "Fertiliser", detail: true }, { key: "native", label: "Native to", detail: true }, { key: "growth_habit", label: "Growth habit", detail: true },
+  { key: "root_style", label: "Roots", detail: true }, { key: "leaf_colour", label: "Leaf colour", detail: true }, { key: "flower_colour", label: "Flower colour", detail: true },
+  { key: "flower_type", label: "Flower type", detail: true }, { key: "flower_season", label: "Flowers in", detail: true },
+  { key: "berry_colour", label: "Berry colour", detail: true }, { key: "berry_season", label: "Berries in", detail: true },
+  { key: "tolerances", label: "Tolerates", detail: true }, { key: "size_notes", label: "Measurements", type: "longtext", detail: true },
+  { key: "care_guide", label: "Care guide", type: "longtext", detail: true },
 ];
-const BP_HIDDEN = ["entity_id", "botanical_name", "placement", "link", "serial", "files"];
+const BP_HIDDEN = ["entity_id", "botanical_name", "placement", "link", "serial", "files", "estimated_cost", "plant_type", "sun", "plant_height", "plant_width",
+  "spacing", "growth_speed", "pruning", "fertiliser", "native", "growth_habit", "root_style", "leaf_colour", "flower_colour", "flower_type", "flower_season",
+  "berry_colour", "berry_season", "tolerances", "size_notes", "care_guide"];
 
 function bpPrefs() {
   if (!ui.bpTable) {
@@ -4337,23 +4353,23 @@ function renderThingPanel(panel, scrim, t) {
   const placeish = ["home", "floor", "room", "zone", "outside", "place", "person"].includes(t.kind);
   const wanted = DETAIL_LABELS.filter(([k]) => {
     if (d[k] !== undefined && d[k] !== "") return true;
-    if (t.kind === "plant") return ["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "cost", "purchase_date", "supplier"].includes(k);
+    if (t.kind === "plant") return [...PLANT_KEYS, "cost", "purchase_date", "supplier"].includes(k);
     if (placeish) return ["size_notes", "entity_id", "map_room"].includes(k);
-    return k !== "map_room" && !["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "growth_speed", "size_notes"].includes(k);
+    return k !== "map_room" && k !== "size_notes" && !PLANT_KEYS.includes(k);
   }).filter(([k]) => k !== "notes");
   const own = (reg().fields || []).map((f) => [f.key, f.label, f.type === "text" ? undefined : f.type]);
   const field = ([k, text, type]) => {
     const own = (reg().fields || []).find((f) => f.key === k);
     if (own && own.type === "select") return outlined(text, select((own.choices || []).map((c) => [c, c]), d[k] || "", (v) => save({ details: { [k]: v || null } }), "—"));
     if (k === "map_room") return outlined(text, select(MAP_ROOMS, d[k] || "", (v) => save({ details: { map_room: v || null } }), "Not on the map"));
-    const area = k === "size_notes" || type === "longtext";
-    const input = el(area ? "textarea" : "input", { type: area ? undefined : (type || "text"), placeholder: " ", rows: area ? "3" : undefined,
+    const area = k === "size_notes" || k === "care_guide" || type === "longtext";
+    const input = el(area ? "textarea" : "input", { type: area ? undefined : (type || "text"), placeholder: " ", rows: k === "care_guide" ? "8" : area ? "3" : undefined,
       step: type === "number" ? "any" : undefined, onchange: (e) => save({ details: { [k]: e.target.value === "" ? null : e.target.value } }) });
     input.value = d[k] ?? "";
     return outlined(text, input);
   };
-  const short = [...wanted, ...own].filter(([k, , type]) => k !== "size_notes" && type !== "longtext");
-  const long = [...wanted, ...own].filter(([k, , type]) => k === "size_notes" || type === "longtext");
+  const short = [...wanted, ...own].filter(([k, , type]) => k !== "size_notes" && k !== "care_guide" && type !== "longtext");
+  const long = [...wanted, ...own].filter(([k, , type]) => k === "size_notes" || k === "care_guide" || type === "longtext");
   const notes = el("textarea", { rows: "4", onchange: (e) => save({ details: { notes: e.target.value || null } }) });
   notes.value = d.notes || "";
   form.append(el("details", { class: "more", open: ui.thingMore !== false, ontoggle: (e) => { ui.thingMore = e.target.open; } },

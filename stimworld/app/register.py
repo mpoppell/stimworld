@@ -23,13 +23,18 @@ DETAIL_FIELDS = {
     "botanical_name": 200, "common_name": 200, "plant_type": 100, "placement": 200, "sun": 200,
     "pruning": 200, "fertiliser": 500, "spacing": 100, "plant_height": 100, "plant_width": 100,
     "growth_speed": 100, "size_notes": 2000, "shape": 100, "floor_area": 0, "airtable_record": 100, "map_room": 40,
+    "native": 100, "growth_habit": 200, "root_style": 100, "leaf_colour": 100, "flower_colour": 100, "berry_colour": 100,
+    "flower_type": 100, "flower_season": 200, "berry_season": 200, "tolerances": 200, "care_guide": 20000,
 }
 
 
 CUSTOM_KEY = re.compile(r"^x_[a-z0-9_]{1,40}$")
 FIELD_TYPES = ("text", "number", "date", "url", "longtext", "select")
 BUILT_IN_COLUMNS = ("name", "kind", "where", "status", "open", "files", "width", "depth", "height", "supplier", "cost",
-                    "purchase_date", "warranty_expiry", "serial", "entity_id", "botanical_name", "placement", "link", "notes")
+                    "purchase_date", "warranty_expiry", "serial", "entity_id", "botanical_name", "placement", "link", "notes",
+                    "estimated_cost", "plant_type", "sun", "plant_height", "plant_width", "spacing", "growth_speed", "pruning", "fertiliser",
+                    "native", "growth_habit", "root_style", "leaf_colour", "flower_colour", "flower_type", "flower_season", "berry_colour",
+                    "berry_season", "tolerances", "size_notes", "care_guide")
 
 
 def _clean_details(raw: Any, before: dict | None = None) -> dict:
@@ -287,7 +292,9 @@ class Register:
                 else:
                     ids[ref] = self.create({**body, "airtable_id": ref})["id"]
                     made += 1
-            for t in things:  # parents once everything exists
+            for t in things:  # parents once everything exists; an entry with no "parent" key keeps where it is
+                if "parent" not in t:
+                    continue
                 parent = t.get("parent")
                 if parent and parent not in ids:
                     raise ValidationError(f"{t.get('name')}: its parent {parent} isn't in the import")
@@ -321,4 +328,16 @@ class Register:
             for task in tasks:
                 if task.get("parent") and task["parent"] in item_ids:
                     self.work.links.add("subtask", item_ids[task["ref"]], item_ids[task["parent"]])
-        return {"things_added": made, "things_updated": updated, "ties": len(ties), "tasks_added": tasks_made}
+            files_added = 0
+            for f in data.get("files") or []:  # files already in Airtable: listed here, no upload
+                owner = self.db.one("SELECT id FROM things WHERE airtable_id = ?", (str(f.get("thing") or ""),))
+                if not owner or not f.get("airtable_url"):
+                    continue
+                if self.db.one("SELECT 1 FROM files WHERE airtable_url = ? AND name = ?", (f["airtable_url"], f.get("name"))):
+                    continue
+                self.db.run("INSERT INTO files (owner_kind, owner_id, name, kind, content_type, airtable_id, airtable_url, created_at) "
+                            "VALUES ('thing', ?, ?, ?, ?, ?, ?, ?)",
+                            (owner["id"], str(f.get("name") or "File")[:200], f.get("kind") or "Photo", f.get("content_type"),
+                             f.get("airtable_id"), f["airtable_url"], self.work._now_iso()))
+                files_added += 1
+        return {"things_added": made, "things_updated": updated, "ties": len(ties), "tasks_added": tasks_made, "files_added": files_added}

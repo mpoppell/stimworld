@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 API = "https://api.airtable.com/v0"
 CONTENT = "https://content.airtable.com/v0"
 MAX_UPLOAD = 5 * 1024 * 1024
-TYPES = ("Photo", "Receipt", "Warranty", "Manual")
+TYPES = ("Photo", "Receipt", "Warranty", "Manual", "Model")
 
 
 class AirtableError(Exception):

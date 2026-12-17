@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.1
+
+- **More columns.** Plants have native to, growth habit, roots, leaf, flower and berry colour, flower type, flowering and berry seasons, what they tolerate, and a care guide; things have an estimated cost. Every detail now has a column in the Blueprint table (most hidden until you turn them on in **Fields**), and plants show their details in the side panel.
+- **Models.** A file can be a 3D model as well as a photo, receipt, warranty or manual.
+- The import can add details and list files already in Airtable without moving anything.
+
 ## 0.28.0
 
 - **The floor map in the Blueprint.** **Map** shows the 3D floor map from the Floor Map app (1.3.4 or later) beside your places and things. Pick a room on the map and that place opens in the side panel; open a place or thing here and its room is highlighted on the map. Each place says which map room it is under **Details → Room on the floor map**; things follow the place they're in.

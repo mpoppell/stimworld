@@ -29,7 +29,7 @@ def test_import_is_repeatable(client):
                   {"ref": "recD", "title": "Old job", "done": True, "completed_at": "2026-01-02T10:00:00+11:00"}],
     }
     first = client.post("/api/register/import", json=payload).json()["result"]
-    assert first == {"things_added": 4, "things_updated": 0, "ties": 1, "tasks_added": 3}
+    assert first == {"things_added": 4, "things_updated": 0, "ties": 1, "tasks_added": 3, "files_added": 0}
     again = client.post("/api/register/import", json=payload).json()["result"]
     assert again["things_added"] == 0 and again["tasks_added"] == 0
     state = client.get("/api/state").json()
@@ -37,6 +37,15 @@ def test_import_is_repeatable(client):
     clean = next(i for i in state["items"] if i["title"] == "Clean coils")
     assert clean["due"] == "2026-12-20" and clean["thing_id"] is not None
     assert any(c["kind"] == "parent" for c in clean["connections"])
+    # a later import that only adds details and files leaves places alone
+    more = client.post("/api/register/import", json={"things": [{"ref": "recFridge", "details": {"leaf_colour": "n/a"}}],
+                                                      "files": [{"thing": "recFridge", "name": "Manual", "kind": "Manual",
+                                                                 "airtable_url": "https://airtable.com/a/b/recFridge"}]}).json()["result"]
+    assert more["files_added"] == 1
+    state = client.get("/api/state").json()
+    fridge = next(t for t in state["register"]["things"] if t["name"] == "Fridge")
+    assert fridge["parent_id"] is not None and fridge["details"]["width"] == 70 and fridge["details"]["leaf_colour"] == "n/a"
+    assert state["register"]["files"][0]["kind"] == "Manual"
 
 
 def test_own_fields(client):
