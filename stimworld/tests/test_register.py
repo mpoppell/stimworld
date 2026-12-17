@@ -111,3 +111,24 @@ def test_files_go_to_airtable(client, app):
     assert sum(1 for c in calls if c[2] == "/v0/appTEST/tblAssets") == 2  # a photo makes one too
     state = client.delete(f"/api/files/{photo['id']}").json()
     assert len(state["register"]["files"]) == 2
+
+
+def test_plant_guides_once(client, app):
+    import httpx
+    from app.airtable import Airtable
+    import asyncio
+    run = asyncio.run
+
+    def handler(request):
+        if request.url.path.endswith("/tables"):
+            return httpx.Response(200, json={"tables": [{"id": "tblP", "name": "Plants", "primaryFieldId": "fldB",
+                                                         "fields": [{"id": "fldG", "name": "Auto-generated Plant Information"}]}]})
+        return httpx.Response(200, json={"records": [{"id": "recPlant", "fields": {"fldG": {"state": "generated", "value": "Prune after flowering."}}}]})
+
+    client.post("/api/register/import", json={"things": [{"ref": "recPlant", "kind": "plant", "name": "Bottlebrush"}]})
+    files = app.state.engine.files
+    files.airtable = Airtable("tok", "appTEST", transport=httpx.MockTransport(handler))
+    assert run(files.pull_plant_guides()) == 1
+    assert run(files.pull_plant_guides()) == 0
+    plant = client.get("/api/state").json()["register"]["things"][0]
+    assert plant["details"]["care_guide"] == "Prune after flowering."

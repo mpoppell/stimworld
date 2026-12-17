@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.2
+
+- **Plant care guides from Airtable.** When the Airtable token is first set up, Stimworld copies each plant's generated care guide (planting, care, pruning, propagating) into its **Care guide**, once.
+
 ## 0.28.1
 
 - **More columns.** Plants have native to, growth habit, roots, leaf, flower and berry colour, flower type, flowering and berry seasons, what they tolerate, and a care guide; things have an estimated cost. Every detail now has a column in the Blueprint table (most hidden until you turn them on in **Fields**), and plants show their details in the side panel.

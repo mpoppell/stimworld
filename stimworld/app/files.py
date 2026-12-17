@@ -91,6 +91,24 @@ class Files:
             self.thumb_path(cur.lastrowid).write_bytes(thumb)
         return next(f for f in self.view() if f["id"] == cur.lastrowid)
 
+    async def pull_plant_guides(self) -> int:
+        """Once, when Airtable is first set up: copy each plant's care guide into Stimworld."""
+        if not self.airtable or self.db.kv_get("plant_guides_pulled"):
+            return 0
+        guides = await self.airtable.plant_guides()
+        n = 0
+        for ref, text in guides.items():
+            row = self.db.one("SELECT id, details FROM things WHERE airtable_id = ?", (ref,))
+            if not row:
+                continue
+            details = json.loads(row["details"] or "{}")
+            if not details.get("care_guide"):
+                details["care_guide"] = text[:20000]
+                self.db.run("UPDATE things SET details = ? WHERE id = ?", (json.dumps(details), row["id"]))
+                n += 1
+        self.db.kv_set("plant_guides_pulled", True)
+        return n
+
     async def remove(self, file_id: int) -> dict:
         row = self.db.one("SELECT * FROM files WHERE id = ?", (int(file_id),))
         if not row:

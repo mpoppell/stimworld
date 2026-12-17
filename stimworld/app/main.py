@@ -93,6 +93,11 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
                     })
             await engine.refresh_presence()
             await engine.refresh_holiday()
+            try:
+                if await engine.files.pull_plant_guides():
+                    log.info("Copied plant care guides from Airtable")
+            except Exception as err:  # Airtable is optional; files still work without the guides
+                log.warning("Couldn't copy plant care guides from Airtable: %s", err)
             engine.last_context = engine.context_info()["context"]
             tasks.append(asyncio.create_task(engine.run()))
             tasks.append(asyncio.create_task(

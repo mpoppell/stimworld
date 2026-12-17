@@ -117,6 +117,30 @@ class Airtable:
                           "file": base64.b64encode(data).decode("ascii")})
         return {"id": rec["id"], "url": self.record_url(s["files"], rec["id"])}
 
+    async def plant_guides(self) -> dict[str, str]:
+        """Each plant's generated care guide from the Plants table, by record id (one or two API calls)."""
+        data = await self._call("GET", f"{API}/meta/bases/{self.base}/tables")
+        plants = next((t for t in data.get("tables", []) if t["name"].lower() == "plants"), None)
+        if not plants:
+            return {}
+        field = next((f["id"] for f in plants["fields"] if "plant information" in f["name"].lower()), None)
+        if not field:
+            return {}
+        out: dict[str, str] = {}
+        offset = None
+        for _ in range(5):
+            url = f"{API}/{self.base}/{plants['id']}?returnFieldsByFieldId=true&fields%5B%5D={field}" + (f"&offset={offset}" if offset else "")
+            page = await self._call("GET", url)
+            for rec in page.get("records", []):
+                v = rec.get("fields", {}).get(field)
+                text = v.get("value") if isinstance(v, dict) else v
+                if text:
+                    out[rec["id"]] = str(text).strip()
+            offset = page.get("offset")
+            if not offset:
+                break
+        return out
+
     async def delete_file(self, record: str) -> None:
         s = await self.schema()
         await self._call("DELETE", f"{API}/{self.base}/{s['files']}/{record}")
