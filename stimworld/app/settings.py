@@ -31,6 +31,8 @@ class Settings:
     gmail_address: str | None = None   # from the app's Configuration tab in Home Assistant
     gmail_app_password: str | None = None
     asana_token: str | None = None
+    airtable_token: str | None = None   # for files: photos, receipts, warranties and manuals
+    airtable_base: str | None = None
 
     @property
     def db_path(self) -> Path:
@@ -67,4 +69,6 @@ def load_settings() -> Settings:
         gmail_address=(str(options.get("gmail_address") or os.environ.get("STIMWORLD_GMAIL_ADDRESS") or "").strip() or None),
         gmail_app_password=(str(options.get("gmail_app_password") or os.environ.get("STIMWORLD_GMAIL_APP_PASSWORD") or "").strip() or None),
         asana_token=(str(options.get("asana_token") or os.environ.get("STIMWORLD_ASANA_TOKEN") or "").strip() or None),
+        airtable_token=(str(options.get("airtable_token") or os.environ.get("STIMWORLD_AIRTABLE_TOKEN") or "").strip() or None),
+        airtable_base=(str(options.get("airtable_base") or os.environ.get("STIMWORLD_AIRTABLE_BASE") or "").strip() or None),
     )

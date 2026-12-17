@@ -21,6 +21,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, companion
+from .airtable import Airtable, AirtableError
 from .api import build_router
 from . import game
 from .db import Conflict, Database, NotFound
@@ -45,7 +46,8 @@ def _zone(name: str | None) -> ZoneInfo | None:
 
 
 def create_app(settings: Settings, background: bool = False, clock=None, ha: HomeAssistant | None = None,
-               gmail: GmailMailbox | None = None, asana: AsanaClient | None = None) -> FastAPI:
+               gmail: GmailMailbox | None = None, asana: AsanaClient | None = None,
+               airtable: Airtable | None = None) -> FastAPI:
     db = Database(settings.db_path)
     version = db.migrate()
     log.info("Database ready at %s (schema v%s)", settings.db_path, version)
@@ -64,6 +66,9 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     engine = Engine(db, ha, tz=_zone(os.environ.get("TZ")), panel_path=settings.panel_path, clock=clock, gmail=gmail,
                     asana=asana)
     engine.asana.token_source = asana_source
+    if airtable is None and settings.airtable_token and settings.airtable_base:
+        airtable = Airtable(settings.airtable_token, settings.airtable_base)
+    engine.files.airtable = airtable
     engine.work.seed()
 
     @asynccontextmanager
@@ -99,6 +104,8 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         await ha.close()
         if engine.asana.client:
             await engine.asana.client.close()
+        if engine.files.airtable:
+            await engine.files.airtable.close()
 
     app = FastAPI(title="Stimworld", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.db = db
@@ -115,6 +122,10 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
             log.warning("Rejected request from %s (not Home Assistant ingress)", client_ip)
             return JSONResponse({"detail": "Access only through Home Assistant"}, status_code=403)
         return await call_next(request)
+
+    @app.exception_handler(AirtableError)
+    async def _airtable(_: Request, exc: AirtableError):
+        return JSONResponse({"detail": str(exc)}, status_code=502)
 
     @app.exception_handler(ValidationError)
     async def validation_error(_: Request, exc: ValidationError) -> JSONResponse:

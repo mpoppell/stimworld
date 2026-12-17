@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0
+
+**The Blueprint as a table, and files on tasks, places and things.**
+
+- **Table view.** Switch the Blueprint between **Tree** and **Table**. The table lists every place and thing with its kind, where it is, status, open tasks, sizes, supplier, cost, purchase date, warranty and notes. Click a heading to sort, type in the row under the headings to filter a column, drag a heading to move the column, and group rows by room, kind or status. Edit any cell in place: it saves when you leave the cell or press Enter. Your column choices are remembered on each device.
+- **Your own fields.** **Fields** shows or hides columns and adds your own (text, long text, number, date or link). Your fields show in the table, in the editor and on each place or thing.
+- **Files.** Add a photo, receipt, warranty or manual to a task, place or thing. The file goes to your Airtable base's Files table, linked back to the Stimworld record; Stimworld keeps a small thumbnail so showing files uses none of Airtable's monthly calls. Photos are shrunk to at most 2,400 px first. A receipt, warranty or manual for a thing that has no Assets record in Airtable makes one. Tap a thumbnail to open it in Airtable; × removes it from both.
+- **New options:** `airtable_token` and `airtable_base` in the app's Configuration.
+
 ## 0.26.0
 
 **The Blueprint: your home's places and things, with their tasks.**

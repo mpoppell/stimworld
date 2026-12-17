@@ -5,6 +5,7 @@ group, a thing is lent to someone), and a one-time import from Airtable."""
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from .db import NotFound
@@ -25,6 +26,10 @@ DETAIL_FIELDS = {
 }
 
 
+CUSTOM_KEY = re.compile(r"^x_[a-z0-9_]{1,40}$")
+FIELD_TYPES = ("text", "number", "date", "url", "longtext")
+
+
 def _clean_details(raw: Any, before: dict | None = None) -> dict:
     out = dict(before or {})
     if raw is None:
@@ -32,9 +37,9 @@ def _clean_details(raw: Any, before: dict | None = None) -> dict:
     if not isinstance(raw, dict):
         raise ValidationError("Details are a set of named values")
     for key, value in raw.items():
-        if key not in DETAIL_FIELDS:
+        if key not in DETAIL_FIELDS and not CUSTOM_KEY.match(str(key)):
             continue
-        limit = DETAIL_FIELDS[key]
+        limit = DETAIL_FIELDS.get(key, 2000)  # your own fields hold text
         if value in (None, ""):
             out.pop(key, None)
         elif limit == 0:  # a number
@@ -69,7 +74,48 @@ class Register:
     def view(self) -> dict:
         things = [self._out(r) for r in self.db.all("SELECT * FROM things ORDER BY sort_order, name COLLATE NOCASE")]
         ties = self.db.all("SELECT id, kind, from_id, to_id, note FROM ties ORDER BY id")
-        return {"things": things, "ties": ties}
+        return {"things": things, "ties": ties, "fields": self.fields()}
+
+    # ----- your own fields: extra columns in the Blueprint's table, and in the editor -----
+
+    def fields(self) -> list[dict]:
+        return list(self.db.kv_get("register_fields", []) or [])
+
+    def add_field(self, data: dict) -> dict:
+        label = " ".join(str(data.get("label") or "").split())[:60]
+        if not label:
+            raise ValidationError("Give the field a name")
+        kind = data.get("type") or "text"
+        if kind not in FIELD_TYPES:
+            raise ValidationError("A field is text, long text, a number, a date or a link")
+        fields = self.fields()
+        base = "x_" + (re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:30] or "field")
+        key, n = base, 2
+        while any(f["key"] == key for f in fields):
+            key, n = f"{base}_{n}", n + 1
+        field = {"key": key, "label": label, "type": kind}
+        self.db.kv_set("register_fields", [*fields, field])
+        return field
+
+    def update_field(self, key: str, data: dict) -> None:
+        fields = self.fields()
+        f = next((f for f in fields if f["key"] == key), None)
+        if not f:
+            raise NotFound("That field isn't there any more")
+        if "label" in data:
+            label = " ".join(str(data.get("label") or "").split())[:60]
+            if not label:
+                raise ValidationError("Give the field a name")
+            f["label"] = label
+        if "type" in data:
+            if data["type"] not in FIELD_TYPES:
+                raise ValidationError("A field is text, long text, a number, a date or a link")
+            f["type"] = data["type"]
+        self.db.kv_set("register_fields", fields)
+
+    def remove_field(self, key: str) -> None:
+        """Remove the column. Values already typed stay in each thing's details, hidden."""
+        self.db.kv_set("register_fields", [f for f in self.fields() if f["key"] != key])
 
     def thing(self, thing_id: int) -> dict:
         return self._out(self._row(thing_id))

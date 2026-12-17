@@ -258,6 +258,17 @@ Use the pencil to edit a place or thing, or **Add** to make a new one. **Add ins
 
 In a task, **Where** puts it on a place or thing.
 
+**Table** shows the same places and things as rows. Sort by clicking a heading, filter with the boxes under the headings, drag a heading to move its column, and group by room, kind or status. Cells edit in place. **Fields** shows and hides columns and adds fields of your own, which also appear in the editor.
+
+### Files
+
+A task, place or thing can carry photos, receipts, warranties and manuals. Files are stored in Airtable, in a base with a **Files** table that has a **File** attachment field, a **Type** single select (Photo, Receipt, Warranty, Manual), **Date Added**, a **Stimworld record** text field, and optionally **Asset** and **Plant** links. To turn files on:
+
+1. At airtable.com/create/tokens, make a personal access token with `data.records:read`, `data.records:write` and `schema.bases:read`, limited to that base.
+2. In Home Assistant, open the Stimworld app's **Configuration**, paste it into `airtable_token`, put the base id (it starts with `app`, from the base's web address) in `airtable_base`, save and restart the app.
+
+Each file takes two Airtable API calls (the free plan allows 1,000 a month). Stimworld keeps a thumbnail, so looking at files costs nothing.
+
 ## Wall view
 
 **Wall**, in the navigation, shows the time, today's tasks and the timer in large type, for a tablet on the wall or the desk. Tap a circle to tick a task off. Esc or **Leave wall view** goes back.

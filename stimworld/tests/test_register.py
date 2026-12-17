@@ -37,3 +37,57 @@ def test_import_is_repeatable(client):
     clean = next(i for i in state["items"] if i["title"] == "Clean coils")
     assert clean["due"] == "2026-12-20" and clean["thing_id"] is not None
     assert any(c["kind"] == "parent" for c in clean["connections"])
+
+
+def test_own_fields(client):
+    state = client.post("/api/register/fields", json={"label": "Paint colour", "type": "text"}).json()
+    assert state["field"]["key"] == "x_paint_colour"
+    assert client.post("/api/register/fields", json={"label": "Paint colour"}).json()["field"]["key"] == "x_paint_colour_2"
+    thing = client.post("/api/things", json={"name": "Wall", "details": {"x_paint_colour": "Natural White", "x_bad key": 1}}).json()["thing"]
+    assert thing["details"] == {"x_paint_colour": "Natural White"}
+    client.patch("/api/register/fields/x_paint_colour", json={"label": "Colour"})
+    state = client.delete("/api/register/fields/x_paint_colour_2").json()
+    assert [f["label"] for f in state["register"]["fields"]] == ["Colour"]
+
+
+def test_files_go_to_airtable(client, app):
+    import base64, json
+    import httpx
+    from app.airtable import Airtable
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.method, request.url.host, request.url.path, json.loads(request.content or b"null")))
+        if request.url.path.endswith("/tables"):
+            return httpx.Response(200, json={"tables": [
+                {"id": "tblFiles", "name": "Files", "primaryFieldId": "fldName", "fields": [
+                    {"id": "fldName", "name": "Name"}, {"id": "fldFile", "name": "File"}, {"id": "fldType", "name": "Type"},
+                    {"id": "fldDate", "name": "Date Added"}, {"id": "fldRec", "name": "Stimworld record"},
+                    {"id": "fldAsset", "name": "Asset"}, {"id": "fldPlant", "name": "Plant"}]},
+                {"id": "tblAssets", "name": "Assets", "primaryFieldId": "fldAN", "fields": [{"id": "fldSt", "name": "Status"}]}]})
+        if request.url.path == "/v0/appTEST/tblAssets":
+            return httpx.Response(200, json={"id": "recAsset"})
+        if request.url.path == "/v0/appTEST/tblFiles":
+            return httpx.Response(200, json={"id": "recFile1"})
+        return httpx.Response(200, json={"id": "recFile1"})
+
+    engine = app.state.engine
+    assert client.post("/api/files", json={"owner": "thing:1", "data": "eA=="}).status_code == 422  # no Airtable yet
+    engine.files.airtable = Airtable("tok", "appTEST", transport=httpx.MockTransport(handler))
+    thing = client.post("/api/things", json={"name": "Dryer"}).json()["thing"]
+    body = {"owner": f"thing:{thing['id']}", "kind": "Receipt", "filename": "r.jpg", "content_type": "image/jpeg",
+            "data": base64.b64encode(b"jpegbytes").decode(), "thumb": base64.b64encode(b"tiny").decode()}
+    state = client.post("/api/files", json=body).json()
+    f = state["file"]
+    assert f["url"] == "https://airtable.com/appTEST/tblFiles/recFile1" and f["thumb"] and f["kind"] == "Receipt"
+    created = next(c for c in calls if c[2] == "/v0/appTEST/tblFiles")[3]["fields"]
+    assert created["fldRec"] == f"thing:{thing['id']}" and created["fldAsset"] == ["recAsset"] and created["fldType"] == "Receipt"
+    upload = next(c for c in calls if c[1] == "content.airtable.com")
+    assert upload[2] == "/v0/appTEST/recFile1/fldFile/uploadAttachment" and upload[3]["file"] == body["data"]
+    dryer = next(t for t in state["register"]["things"] if t["id"] == thing["id"])
+    assert dryer["details"]["airtable_record"] == "recAsset"
+    assert client.get(f"/api/files/{f['id']}/thumb").content == b"tiny"
+    photo = client.post("/api/files", json={**body, "kind": "Photo"}).json()["file"]
+    assert sum(1 for c in calls if c[2] == "/v0/appTEST/tblAssets") == 1  # papers made the Asset once
+    state = client.delete(f"/api/files/{photo['id']}").json()
+    assert len(state["register"]["files"]) == 1

@@ -153,6 +153,44 @@ def build_router(engine: Engine) -> APIRouter:
         await engine.changed("register")
         return fresh()
 
+    @r.post("/register/fields")
+    async def field_add(payload: dict = Body(...)) -> dict:
+        field = engine.register.add_field(payload)
+        await engine.changed("register")
+        return fresh(field=field)
+
+    @r.patch("/register/fields/{key}")
+    async def field_update(key: str, payload: dict = Body(...)) -> dict:
+        engine.register.update_field(key, payload)
+        await engine.changed("register")
+        return fresh()
+
+    @r.delete("/register/fields/{key}")
+    async def field_remove(key: str) -> dict:
+        engine.register.remove_field(key)
+        await engine.changed("register")
+        return fresh()
+
+    @r.post("/files")
+    async def file_add(payload: dict = Body(...)) -> dict:
+        made = await engine.files.add(payload)
+        await engine.changed("register")
+        return fresh(file=made)
+
+    @r.get("/files/{file_id}/thumb")
+    def file_thumb(file_id: int):
+        from fastapi.responses import FileResponse
+        path = engine.files.thumb_path(file_id)
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="No thumbnail")
+        return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+    @r.delete("/files/{file_id}")
+    async def file_remove(file_id: int) -> dict:
+        gone = await engine.files.remove(file_id)
+        await engine.changed("register")
+        return fresh(message=f"Removed {gone['name']}")
+
     @r.post("/register/import")
     async def register_import(payload: dict = Body(...)) -> dict:
         result = engine.register.import_records(payload)

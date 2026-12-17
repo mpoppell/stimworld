@@ -189,6 +189,22 @@ MIGRATIONS: list[str] = [
     );
     ALTER TABLE items ADD COLUMN thing_id INTEGER REFERENCES things(id) ON DELETE SET NULL;
     """,
+    # 8: files (photos, receipts, warranties, manuals) on tasks, places and things. The file itself is in
+    # Airtable; Stimworld keeps a thumbnail beside the database.
+    """
+    CREATE TABLE files (
+        id           INTEGER PRIMARY KEY,
+        owner_kind   TEXT NOT NULL,           -- thing or task
+        owner_id     INTEGER NOT NULL,
+        name         TEXT NOT NULL,
+        kind         TEXT NOT NULL DEFAULT 'Photo',
+        content_type TEXT,
+        airtable_id  TEXT,
+        airtable_url TEXT,
+        created_at   TEXT NOT NULL
+    );
+    CREATE INDEX files_owner ON files(owner_kind, owner_id);
+    """,
 ]
 
 
