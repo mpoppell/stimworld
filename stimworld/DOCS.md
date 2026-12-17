@@ -260,6 +260,8 @@ Click a name to open it in the side panel, as you would a task: its tasks, conne
 
 **Table** shows the same places and things as rows. Click a heading for its menu: rename the column, sort, filter by what the column holds (text, numbers, dates or choices), group by it, or hide it; for fields of your own, change the type or the choices too. Active filters show as chips above the table. Drag a heading to move its column. Cells edit in place. **Fields** shows and hides columns and adds fields of your own (including single-choice fields), which also appear in the side panel.
 
+**Map** shows the 3D floor map from the Floor Map app. Picking a room on the map opens its place here, and opening a place or thing highlights its room on the map. Link a place to its map room in its **Details → Room on the floor map**.
+
 ### Files
 
 A task, place or thing can carry photos, receipts, warranties and manuals. Files are stored in Airtable, in a base with a **Files** table that has a **File** attachment field, a **Type** single select (Photo, Receipt, Warranty, Manual), **Date Added**, a **Stimworld record** text field, and optionally **Asset** and **Plant** links. To turn files on:

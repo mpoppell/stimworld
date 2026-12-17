@@ -891,6 +891,7 @@ function render() {
     view.replaceChildren(ui.view === "blueprint" ? viewBlueprint() : ui.view === "streams" ? viewStreams() : ui.view === "week" ? viewWeek() : ui.view === "display" ? viewDisplay() : viewToday());
   }
   renderPanel();
+  showFloorMap(ui.view === "blueprint" && ui.bpMode === "map");
   if (ui.planDay && !document.querySelector(".pl-ghost")) drawPlanner();
 }
 
@@ -1484,6 +1485,7 @@ function openThingPanel(id) {
   ui.openId = null;
   ui.openThingId = id;
   render();
+  pointMapAt(id);
 }
 function closePanel() {
   if (!leavePanel()) return;
@@ -3678,7 +3680,7 @@ const TIE_KINDS = { connects_via: ["Connects via", "Connected to it"], member_of
 const DETAIL_LABELS = [
   ["width", "Width (cm)", "number"], ["depth", "Depth (cm)", "number"], ["height", "Height (cm)", "number"],
   ["supplier", "Supplier"], ["cost", "Cost ($)", "number"], ["purchase_date", "Bought", "date"], ["serial", "Serial number"],
-  ["warranty_expiry", "Warranty until", "date"], ["link", "Link", "url"], ["entity_id", "Home Assistant entity"],
+  ["warranty_expiry", "Warranty until", "date"], ["link", "Link", "url"], ["entity_id", "Home Assistant entity"], ["map_room", "Room on the floor map"],
   ["botanical_name", "Botanical name"], ["placement", "Placement"], ["plant_type", "Type"], ["sun", "Sun"],
   ["plant_height", "Grows to (height)"], ["plant_width", "Grows to (width)"], ["spacing", "Spacing"], ["growth_speed", "Growth"],
   ["pruning", "Pruning"], ["fertiliser", "Fertiliser"], ["size_notes", "Measurements"], ["notes", "Notes"],
@@ -3743,10 +3745,11 @@ function viewBlueprint() {
   const head = el("div", { class: "bp-head" },
     outlined("Find a place or thing", el("input", { type: "search", placeholder: " ", value: ui.bpFilter || "",
       oninput: (e) => { ui.bpFilter = e.target.value; const pos = e.target.selectionStart; render(); const f = $(".bp-head input"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } } })),
-    seg([["tree", "Tree"], ["table", "Table"]], ui.bpMode || "tree", (v) => { ui.bpMode = v; try { localStorage.setItem("sw-bp-mode", v); } catch { /* fine */ } render(); }, "bp-mode"),
+    seg([["tree", "Tree"], ["table", "Table"], ["map", "Map"]], ui.bpMode || "tree", (v) => { ui.bpMode = v; try { localStorage.setItem("sw-bp-mode", v); } catch { /* fine */ } render(); }, "bp-mode"),
     chip("Wish list", { pressed: !!ui.bpWish, onclick: () => { ui.bpWish = !ui.bpWish; render(); }, title: "Show things on the wish list" }),
     button("tonal", "Add", () => openThing(null, {}), { icon: "add" }));
   if (things.length && ui.bpMode === "table") return el("div", { class: "bp wide" }, head, viewBlueprintTable());
+  if (ui.bpMode === "map") return el("div", { class: "bp wide" }, head);
   if (!things.length) {
     return el("div", { class: "bp" }, head, el("p", { class: "empty" },
       "Nothing in the Blueprint yet. Add your home, then its floors, rooms and the things in them."));
@@ -4335,13 +4338,14 @@ function renderThingPanel(panel, scrim, t) {
   const wanted = DETAIL_LABELS.filter(([k]) => {
     if (d[k] !== undefined && d[k] !== "") return true;
     if (t.kind === "plant") return ["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "cost", "purchase_date", "supplier"].includes(k);
-    if (placeish) return ["size_notes", "entity_id"].includes(k);
-    return !["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "growth_speed", "size_notes"].includes(k);
+    if (placeish) return ["size_notes", "entity_id", "map_room"].includes(k);
+    return k !== "map_room" && !["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "growth_speed", "size_notes"].includes(k);
   }).filter(([k]) => k !== "notes");
   const own = (reg().fields || []).map((f) => [f.key, f.label, f.type === "text" ? undefined : f.type]);
   const field = ([k, text, type]) => {
     const own = (reg().fields || []).find((f) => f.key === k);
     if (own && own.type === "select") return outlined(text, select((own.choices || []).map((c) => [c, c]), d[k] || "", (v) => save({ details: { [k]: v || null } }), "—"));
+    if (k === "map_room") return outlined(text, select(MAP_ROOMS, d[k] || "", (v) => save({ details: { map_room: v || null } }), "Not on the map"));
     const area = k === "size_notes" || type === "longtext";
     const input = el(area ? "textarea" : "input", { type: area ? undefined : (type || "text"), placeholder: " ", rows: area ? "3" : undefined,
       step: type === "number" ? "any" : undefined, onchange: (e) => save({ details: { [k]: e.target.value === "" ? null : e.target.value } }) });
@@ -4486,3 +4490,42 @@ function openColumnMenu(col, anchor) {
   menu.style.maxHeight = `${window.innerHeight - Math.min(r.bottom + 4, window.innerHeight - 120) - 12}px`;
   setTimeout(() => { document.addEventListener("pointerdown", columnMenuAway, true); const f = menu.querySelector("input"); if (f) f.focus(); }, 0);
 }
+
+/* ----- the floor map, inside the Blueprint: the Floor Map app's page, linked to places by room ----- */
+
+const MAP_ROOMS = [["garage", "Garage"], ["wc", "WC"], ["laundry", "Laundry"], ["kitchen", "Kitchen"], ["lounge", "Lounge and meals"],
+  ["bath", "Bathroom"], ["hall", "Landing"], ["cosy", "Cosy"], ["bedroom", "Bedroom"]];
+
+/* The map lives outside the view, so it isn't reloaded every time Stimworld redraws. */
+function showFloorMap(on) {
+  const host = $("#fm-host");
+  if (!host) return;
+  if (on && !host.firstChild) {
+    host.append(el("iframe", { id: "fm-frame", title: "Floor map", src: "/local/floor_map/index.html?embed=stimworld", loading: "lazy",
+      allow: "fullscreen" }),
+    el("p", { class: "fm-note" }, "The map comes from the Floor Map app. Pick a room on it to open that place here."));
+  }
+  host.hidden = !on;
+  document.body.classList.toggle("fm-on", !!on);
+}
+
+/* the room on the map for a place or thing: its own, or the nearest place it's in that has one */
+function mapRoomOf(id) {
+  for (let t = thingById(id), n = 0; t && n < 20; t = thingById(t.parent_id), n++) {
+    if (t.details && t.details.map_room) return t.details.map_room;
+  }
+  return null;
+}
+function pointMapAt(id) {
+  const f = $("#fm-frame");
+  if (!f || $("#fm-host").hidden) return;
+  try { f.contentWindow.postMessage({ type: "floor-map:show-room", room: mapRoomOf(id) }, location.origin); } catch { /* not loaded yet */ }
+}
+
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== "floor-map:room" || !S) return;
+  if (!e.data.room) return;
+  const t = reg().things.find((x) => x.details && x.details.map_room === e.data.room);
+  if (t) { ui.openId = null; ui.openThingId = t.id; render(); }
+  else toast(`No place is linked to ${e.data.name || "that room"} yet. Open a room here and set its Room on the floor map.`);
+});

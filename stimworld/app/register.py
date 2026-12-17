@@ -22,7 +22,7 @@ DETAIL_FIELDS = {
     "purchase_date": 10, "serial": 200, "warranty_expiry": 10, "link": 2000, "entity_id": 200,
     "botanical_name": 200, "common_name": 200, "plant_type": 100, "placement": 200, "sun": 200,
     "pruning": 200, "fertiliser": 500, "spacing": 100, "plant_height": 100, "plant_width": 100,
-    "growth_speed": 100, "size_notes": 2000, "shape": 100, "floor_area": 0, "airtable_record": 100,
+    "growth_speed": 100, "size_notes": 2000, "shape": 100, "floor_area": 0, "airtable_record": 100, "map_room": 40,
 }
 
 

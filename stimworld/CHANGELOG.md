@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.0
+
+- **The floor map in the Blueprint.** **Map** shows the 3D floor map from the Floor Map app (1.3.4 or later) beside your places and things. Pick a room on the map and that place opens in the side panel; open a place or thing here and its room is highlighted on the map. Each place says which map room it is under **Details → Room on the floor map**; things follow the place they're in.
+
 ## 0.27.1
 
 - **A menu on every column heading** in the Blueprint table. Click a heading to rename the column (for everyone; built-in columns can go back to their usual name), change a field of your own's type, sort, filter, group by that column, or hide it. Filters fit the column: text contains, is or is empty; numbers =, ≠, >, <; dates before, after, within the next few days or passed; choices like kind and status pick any of several values. Each filter shows as a chip above the table; × removes it. The filter row under the headings is gone.
