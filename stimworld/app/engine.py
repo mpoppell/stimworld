@@ -60,7 +60,10 @@ class Engine:
         from .register import Register
         self.register = Register(self.work)
         from .files import Files
+        from .rules import Rules
         self.files = Files(self.work, db.path.parent / "thumbs")
+        self.rules = Rules(self.work)
+        self._rules_day = None
         self.timer = Timer(db, self.clock, self.work.settings)
         self.todo = TodoSync(db, self.work, ha, self.clock)
         self._imap = gmail  # the app-password mailbox, if set up in the app's Configuration
@@ -593,11 +596,23 @@ class Engine:
                     last_asana = t
                     await self.sync_asana()
                 await self.tick()
+                await self.run_rules()
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001 - keep going whatever one round does
                 log.exception("Background round failed")
             await asyncio.sleep(TICK_SECONDS)
+
+    async def run_rules(self, force: bool = False) -> int:
+        """The date checks (warranties), once a day or when asked."""
+        today = self.clock().date().isoformat()
+        if not force and self._rules_day == today:
+            return 0
+        self._rules_day = today
+        made = self.rules.daily()
+        if made:
+            await self.changed("item")
+        return made
 
     # ----- what screens and Home Assistant read -----
 
@@ -616,6 +631,7 @@ class Engine:
                        "events": self.agenda.events, "status": self.agenda.status},
             "setup": self.setup_state(), "connected": self.ha.configured,
             "register": {**self.register.view(), "files": self.files.view(), "files_ready": self.files.ready},
+            "rules": self.rules.all(),
         }
 
     def setup_state(self) -> dict:

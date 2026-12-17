@@ -696,6 +696,8 @@ class Work:
                 {"now": _iso(self.clock()), "by": by, "extra": json.dumps(extra), "id": item_id})
             self.log("completed", item_id, {"by": by})
             self.links.after_complete(item_id)
+            if getattr(self, "rules", None):
+                self.rules.on_task_done(item_id)
         return self.item(item_id)
 
     def reopen(self, item_id: int, by: str = "app") -> dict:

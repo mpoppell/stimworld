@@ -205,6 +205,15 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX files_owner ON files(owner_kind, owner_id);
     """,
+    # 9: which rule has already added a task for which occasion, so none is added twice
+    """
+    CREATE TABLE rule_runs (
+        rule_id    TEXT NOT NULL,
+        key        TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (rule_id, key)
+    );
+    """,
 ]
 
 

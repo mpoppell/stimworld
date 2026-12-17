@@ -197,6 +197,44 @@ def build_router(engine: Engine) -> APIRouter:
         await engine.changed("register")
         return fresh(message=f"Removed {gone['name']}")
 
+    @r.post("/register/views")
+    async def view_add(payload: dict = Body(...)) -> dict:
+        v = engine.register.save_view(payload)
+        await engine.changed("register")
+        return fresh(view=v)
+
+    @r.patch("/register/views/{view_id}")
+    async def view_update(view_id: str, payload: dict = Body(...)) -> dict:
+        v = engine.register.save_view(payload, view_id)
+        await engine.changed("register")
+        return fresh(view=v)
+
+    @r.delete("/register/views/{view_id}")
+    async def view_remove(view_id: str) -> dict:
+        engine.register.remove_view(view_id)
+        await engine.changed("register")
+        return fresh()
+
+    @r.post("/rules")
+    async def rule_add(payload: dict = Body(...)) -> dict:
+        rule = engine.rules.add(payload)
+        made = await engine.run_rules(force=True)
+        await engine.changed("rules")
+        return fresh(rule=rule, made=made)
+
+    @r.patch("/rules/{rule_id}")
+    async def rule_update(rule_id: str, payload: dict = Body(...)) -> dict:
+        rule = engine.rules.update(rule_id, payload)
+        made = await engine.run_rules(force=True)
+        await engine.changed("rules")
+        return fresh(rule=rule, made=made)
+
+    @r.delete("/rules/{rule_id}")
+    async def rule_remove(rule_id: str) -> dict:
+        engine.rules.remove(rule_id)
+        await engine.changed("rules")
+        return fresh()
+
     @r.post("/register/import")
     async def register_import(payload: dict = Body(...)) -> dict:
         result = engine.register.import_records(payload)

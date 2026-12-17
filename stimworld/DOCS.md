@@ -262,6 +262,8 @@ Click a name to open it in the side panel, as you would a task: its tasks, conne
 
 **Map** shows the 3D floor map from the Floor Map app. Picking a room on the map opens its place here, and opening a place or thing highlights its room on the map. Link a place to its map room in its **Details → Room on the floor map**.
 
+**Views** saves the way you're looking at the Blueprint (tree, table or map, search, filters, sort, grouping and columns) under a name, for every device. **Rules** adds tasks when something happens: a warranty is about to end, a task is completed (or repeats), something is lent, or a thing's status changes. In a place or thing's side panel, the pin and eye buttons on each detail pin it to the top or hide it, on this device.
+
 ### Files
 
 A task, place or thing can carry photos, receipts, warranties and manuals. Files are stored in Airtable, in a base with a **Files** table that has a **File** attachment field, a **Type** single select (Photo, Receipt, Warranty, Manual), **Date Added**, a **Stimworld record** text field, and optionally **Asset** and **Plant** links. To turn files on:

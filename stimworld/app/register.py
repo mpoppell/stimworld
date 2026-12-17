@@ -81,7 +81,39 @@ class Register:
     def view(self) -> dict:
         things = [self._out(r) for r in self.db.all("SELECT * FROM things ORDER BY sort_order, name COLLATE NOCASE")]
         ties = self.db.all("SELECT id, kind, from_id, to_id, note FROM ties ORDER BY id")
-        return {"things": things, "ties": ties, "fields": self.fields(), "labels": self.db.kv_get("register_labels", {}) or {}}
+        return {"things": things, "ties": ties, "fields": self.fields(), "labels": self.db.kv_get("register_labels", {}) or {},
+                "views": self.views()}
+
+    # ----- saved views: a named way of looking at the Blueprint, for every device -----
+
+    def views(self) -> list[dict]:
+        return list(self.db.kv_get("register_views", []) or [])
+
+    def save_view(self, data: dict, view_id: str | None = None) -> dict:
+        import secrets
+        views = self.views()
+        name = " ".join(str(data.get("name") or "").split())[:60]
+        setup = data.get("setup")
+        if setup is not None and (not isinstance(setup, dict) or len(json.dumps(setup)) > 20000):
+            raise ValidationError("That view is too big to save")
+        if view_id:
+            v = next((v for v in views if v["id"] == view_id), None)
+            if not v:
+                raise NotFound("That view isn't there any more")
+            if name:
+                v["name"] = name
+            if setup is not None:
+                v["setup"] = setup
+        else:
+            if not name:
+                raise ValidationError("Give the view a name")
+            v = {"id": secrets.token_hex(4), "name": name, "setup": setup or {}}
+            views.append(v)
+        self.db.kv_set("register_views", views)
+        return v
+
+    def remove_view(self, view_id: str) -> None:
+        self.db.kv_set("register_views", [v for v in self.views() if v["id"] != view_id])
 
     def rename_column(self, key: str, label: Any) -> None:
         """A built-in column's own name, for everyone. An empty name goes back to the usual one."""
@@ -221,6 +253,8 @@ class Register:
             sets = ", ".join(f"{k} = :{k}" for k in changes)
             self.db.run(f"UPDATE things SET {sets}, updated_at = :now WHERE id = :id",
                         {**changes, "now": self.work._now_iso(), "id": row["id"]})
+            if "status" in changes and changes["status"] != row["status"] and getattr(self.work, "rules", None):
+                self.work.rules.on_status(row["id"], changes["status"])
         return self.thing(row["id"])
 
     def delete(self, thing_id: int) -> dict:
@@ -245,6 +279,9 @@ class Register:
                     (kind, a, b, (str(data["note"])[:500] if data.get("note") else None), self.work._now_iso()))
         if kind == "lent_to":
             self.db.run("UPDATE things SET status = 'lent' WHERE id = ? AND status = 'owned'", (a,))
+        made = self.db.one("SELECT id FROM ties WHERE kind = ? AND from_id = ? AND to_id = ?", (kind, a, b))
+        if kind == "lent_to" and getattr(self.work, "rules", None):
+            self.work.rules.on_lent(made["id"], a, b)
         return self.db.one("SELECT id, kind, from_id, to_id, note FROM ties WHERE kind = ? AND from_id = ? AND to_id = ?",
                            (kind, a, b))
 

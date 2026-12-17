@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.0
+
+**Saved views, rules and pinned fields.**
+
+- **Saved views.** **Views** in the Blueprint saves what you're looking at under a name: tree, table or map, the search, wish list, filters, sort, grouping and columns. Saved views are kept in Stimworld, so they're the same on every device. Pick one to go back to it; a dot shows when you've changed it since, and **Update** saves the change. Rename or delete views from the same menu.
+- **Rules.** **Rules** in the Blueprint adds tasks for you when something happens: a warranty is about to end, a task is completed (with **Add the same task again** it becomes a repeat, like pruning every year), something is lent to someone, or a thing's status changes (say, to To sell). Choose the task's words ({thing}, {place}, {date}, {person} and {title} are filled in), when it's due, its stream and importance, and limit a rule to a place and everything in it. Each rule adds a task once per occasion; switch rules off without deleting them. Four ready-made rules get you started.
+- **Pinned fields.** In a place or thing's side panel, pin the details you check most to the top, put them in your order, and hide the ones you never use. This is remembered on each device, so your phone and desktop can differ.
+
 ## 0.28.2
 
 - **Plant care guides from Airtable.** When the Airtable token is first set up, Stimworld copies each plant's generated care guide (planting, care, pruning, propagating) into its **Care guide**, once.

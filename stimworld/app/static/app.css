@@ -1313,3 +1313,28 @@ a.chip.state { text-decoration: none; color: inherit; }
 .fm-host iframe { display: block; width: 100%; height: calc(100vh - 210px); min-height: 420px; border: 0; border-radius: var(--md-shape-lg); background: #0b0f14; }
 .fm-note { margin: 8px 0 0; color: var(--md-sys-color-on-surface-variant); font: 400 12px/16px var(--md-ref-typeface); }
 @media (max-width: 599px) { .fm-host { padding: 0 0 96px; } .fm-host iframe { height: calc(100vh - 260px); border-radius: 0; } }
+
+/* ----- saved views, rules, pinned fields ----- */
+.chip.on { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
+.view-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.view-list li { display: flex; align-items: center; gap: 2px; }
+.view-list .linkish { flex: 1; min-width: 0; color: inherit; }
+.view-list .linkish small { margin-left: auto; color: var(--md-sys-color-on-surface-variant); }
+.view-list li.on .linkish { color: var(--md-sys-color-primary); font-weight: 500; }
+.view-list .icon-btn { width: 32px; height: 32px; }
+.rule-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rule-list li { display: flex; align-items: center; gap: 12px; padding: 8px 4px 8px 12px; border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container); }
+.rule-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rule-t small { color: var(--md-sys-color-on-surface-variant); }
+.pf { position: relative; }
+.pf .pf-acts { position: absolute; top: -10px; right: 4px; display: flex; gap: 2px; opacity: 0; transition: opacity 0.12s; }
+.pf:hover .pf-acts, .pf:focus-within .pf-acts { opacity: 1; }
+.pf .pf-acts .icon-btn { width: 28px; height: 28px; background: var(--md-sys-color-surface-container-highest); }
+.pf .pf-acts .ic { width: 16px; height: 16px; }
+.pinned .label { display: inline-flex; align-items: center; gap: 4px; }
+.pinned .label .ic { width: 16px; height: 16px; }
+.pinned-list { display: grid; gap: 16px; }
+.pinned .pf .pf-acts { opacity: 1; }
+.hidden-fields { display: grid; gap: 6px; }
+.hidden-fields small { color: var(--md-sys-color-on-surface-variant); }
+@media (hover: none) { .pf .pf-acts { opacity: 1; } }

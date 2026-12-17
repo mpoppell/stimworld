@@ -132,3 +132,51 @@ def test_plant_guides_once(client, app):
     assert run(files.pull_plant_guides()) == 0
     plant = client.get("/api/state").json()["register"]["things"][0]
     assert plant["details"]["care_guide"] == "Prune after flowering."
+
+
+def test_saved_views(client):
+    v = client.post("/api/register/views", json={"name": "Garden", "setup": {"mode": "table", "group": "room"}}).json()["view"]
+    client.patch(f"/api/register/views/{v['id']}", json={"setup": {"mode": "tree"}})
+    state = client.get("/api/state").json()
+    assert state["register"]["views"] == [{"id": v["id"], "name": "Garden", "setup": {"mode": "tree"}}]
+    assert client.post("/api/register/views", json={"setup": {}}).status_code == 422
+    client.delete(f"/api/register/views/{v['id']}")
+    assert client.get("/api/state").json()["register"]["views"] == []
+
+
+def test_rules(client, clock):
+    yard = client.post("/api/things", json={"kind": "zone", "name": "Front yard"}).json()["thing"]
+    shrub = client.post("/api/things", json={"kind": "plant", "name": "Bottlebrush", "parent_id": yard["id"]}).json()["thing"]
+    dryer = client.post("/api/things", json={"name": "Dryer", "details": {"warranty_expiry": "2026-12-20"}}).json()["thing"]
+    # warranty: added once, due the day it ends
+    state = client.post("/api/rules", json={"name": "Warranty", "when": "warranty", "days_before": 30,
+                                            "task": {"title": "Warranty ends for {thing} on {date}"}}).json()
+    assert state["made"] == 1
+    w = next(i for i in state["items"] if i["title"].startswith("Warranty ends for Dryer"))
+    assert w["due"] == "2026-12-20" and w["thing_id"] == dryer["id"]
+    assert client.patch(f"/api/rules/{state['rule']['id']}", json={"days_before": 40}).json()["made"] == 0
+    # repeat: completing a task in the yard adds the same task a year on, once
+    r = client.post("/api/rules", json={"name": "Repeat", "when": "task_done", "match": {"where": yard["id"], "title": "prune"},
+                                        "task": {"copy": True, "in": 1, "unit": "years"}}).json()["rule"]
+    item = client.post("/api/items", json={"title": "Prune bottlebrush"}).json()["item"]
+    client.post(f"/api/items/{item['id']}/where", json={"thing_id": shrub["id"]})
+    client.post(f"/api/items/{item['id']}/complete")
+    client.post(f"/api/items/{item['id']}/reopen")
+    state = client.post(f"/api/items/{item['id']}/complete").json()
+    nxt = [i for i in state["items"] if i["title"] == "Prune bottlebrush" and i["status"] == "open"]
+    assert len(nxt) == 1 and nxt[0]["due"] == "2027-12-07" and nxt[0]["thing_id"] == shrub["id"]
+    other = client.post("/api/items", json={"title": "Prune the rose"}).json()["item"]
+    state = client.post(f"/api/items/{other['id']}/complete").json()
+    assert not [i for i in state["items"] if i["title"] == "Prune the rose" and i["status"] == "open"]  # not in the yard
+    # lent and status
+    client.post("/api/rules", json={"name": "Lent", "when": "lent", "task": {"title": "Get {thing} back from {person}", "in": 2, "unit": "weeks"}})
+    client.post("/api/rules", json={"name": "Sell", "when": "status", "match": {"status": "sell"}, "task": {"title": "List {thing} for sale"}})
+    sam = client.post("/api/things", json={"kind": "person", "name": "Sam"}).json()["thing"]
+    state = client.post("/api/ties", json={"kind": "lent_to", "from_id": dryer["id"], "to_id": sam["id"]}).json()
+    lent = next(i for i in state["items"] if i["title"] == "Get Dryer back from Sam")
+    assert lent["due"] == "2026-12-21"
+    state = client.patch(f"/api/things/{dryer['id']}", json={"status": "sell"}).json()
+    assert any(i["title"] == "List Dryer for sale" for i in state["items"])
+    assert len(state["rules"]) == 4
+    client.delete(f"/api/rules/{r['id']}")
+    assert len(client.get("/api/state").json()["rules"]) == 3
