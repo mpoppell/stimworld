@@ -1294,3 +1294,16 @@ a.chip.state { text-decoration: none; color: inherit; }
 .bp-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 #panel .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
 #panel .title-block .syncs { color: var(--md-sys-color-on-surface-variant); }
+.th-btn .chev { opacity: 0.5; margin-left: auto; }
+.th-btn .on { color: var(--md-sys-color-primary); }
+.col-menu { position: fixed; z-index: 60; overflow-y: auto; display: grid; gap: 0; padding: 4px 0; border-radius: var(--md-shape-md);
+  background: var(--md-sys-color-surface-container); box-shadow: var(--md-elev-3); font: 400 14px/20px var(--md-ref-typeface); }
+.col-menu .cm-sec { display: grid; gap: 8px; padding: 12px 16px; }
+.col-menu .cm-sec + .cm-sec { border-top: 1px solid var(--md-sys-color-outline-variant); }
+.col-menu .cm-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.col-menu .cm-sec.cm-row { padding: 8px 8px; }
+.col-menu > .cm-sec > select, .col-menu > .cm-sec > input { height: 40px; padding: 0 10px; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-shape-xs); background: transparent; color: inherit; font: inherit; }
+.col-menu .cm-note { color: var(--md-sys-color-on-surface-variant); }
+.col-menu .col-choices { display: grid; gap: 2px; max-height: 200px; overflow-y: auto; }
+.col-menu .fl-row { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
+.bp-tools .chip .ic { width: 16px; height: 16px; }

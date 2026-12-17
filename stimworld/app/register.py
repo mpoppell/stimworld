@@ -27,7 +27,9 @@ DETAIL_FIELDS = {
 
 
 CUSTOM_KEY = re.compile(r"^x_[a-z0-9_]{1,40}$")
-FIELD_TYPES = ("text", "number", "date", "url", "longtext")
+FIELD_TYPES = ("text", "number", "date", "url", "longtext", "select")
+BUILT_IN_COLUMNS = ("name", "kind", "where", "status", "open", "files", "width", "depth", "height", "supplier", "cost",
+                    "purchase_date", "warranty_expiry", "serial", "entity_id", "botanical_name", "placement", "link", "notes")
 
 
 def _clean_details(raw: Any, before: dict | None = None) -> dict:
@@ -74,7 +76,29 @@ class Register:
     def view(self) -> dict:
         things = [self._out(r) for r in self.db.all("SELECT * FROM things ORDER BY sort_order, name COLLATE NOCASE")]
         ties = self.db.all("SELECT id, kind, from_id, to_id, note FROM ties ORDER BY id")
-        return {"things": things, "ties": ties, "fields": self.fields()}
+        return {"things": things, "ties": ties, "fields": self.fields(), "labels": self.db.kv_get("register_labels", {}) or {}}
+
+    def rename_column(self, key: str, label: Any) -> None:
+        """A built-in column's own name, for everyone. An empty name goes back to the usual one."""
+        if key not in BUILT_IN_COLUMNS:
+            raise NotFound("That column isn't there")
+        labels = dict(self.db.kv_get("register_labels", {}) or {})
+        text = " ".join(str(label or "").split())[:60]
+        if text:
+            labels[key] = text
+        else:
+            labels.pop(key, None)
+        self.db.kv_set("register_labels", labels)
+
+    @staticmethod
+    def _choices(raw: Any) -> list[str]:
+        items = raw if isinstance(raw, list) else str(raw or "").split(",")
+        out: list[str] = []
+        for c in items:
+            c = " ".join(str(c).split())[:60]
+            if c and c not in out:
+                out.append(c)
+        return out[:50]
 
     # ----- your own fields: extra columns in the Blueprint's table, and in the editor -----
 
@@ -87,13 +111,15 @@ class Register:
             raise ValidationError("Give the field a name")
         kind = data.get("type") or "text"
         if kind not in FIELD_TYPES:
-            raise ValidationError("A field is text, long text, a number, a date or a link")
+            raise ValidationError("A field is text, long text, a number, a date, a link or a choice")
         fields = self.fields()
         base = "x_" + (re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:30] or "field")
         key, n = base, 2
         while any(f["key"] == key for f in fields):
             key, n = f"{base}_{n}", n + 1
         field = {"key": key, "label": label, "type": kind}
+        if kind == "select":
+            field["choices"] = self._choices(data.get("choices"))
         self.db.kv_set("register_fields", [*fields, field])
         return field
 
@@ -109,8 +135,12 @@ class Register:
             f["label"] = label
         if "type" in data:
             if data["type"] not in FIELD_TYPES:
-                raise ValidationError("A field is text, long text, a number, a date or a link")
+                raise ValidationError("A field is text, long text, a number, a date, a link or a choice")
             f["type"] = data["type"]
+        if "choices" in data or f["type"] == "select":
+            f["choices"] = self._choices(data.get("choices", f.get("choices")))
+        if f["type"] != "select":
+            f.pop("choices", None)
         self.db.kv_set("register_fields", fields)
 
     def remove_field(self, key: str) -> None:

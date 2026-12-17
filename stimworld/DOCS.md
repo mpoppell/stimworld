@@ -258,7 +258,7 @@ Use the pencil to edit a place or thing, or **Add** to make a new one. **Add ins
 
 Click a name to open it in the side panel, as you would a task: its tasks, connections, files and details are all there and save as you edit. **Connect** searches tasks, places and things: put a task on it, say what it's inside, put something inside it, or link it via a hub, into a group or to a person. In a task, **Connect → At a place or thing** puts the task there.
 
-**Table** shows the same places and things as rows. Sort by clicking a heading, filter with the boxes under the headings, drag a heading to move its column, and group by room, kind or status. Cells edit in place. **Fields** shows and hides columns and adds fields of your own, which also appear in the editor.
+**Table** shows the same places and things as rows. Click a heading for its menu: rename the column, sort, filter by what the column holds (text, numbers, dates or choices), group by it, or hide it; for fields of your own, change the type or the choices too. Active filters show as chips above the table. Drag a heading to move its column. Cells edit in place. **Fields** shows and hides columns and adds fields of your own (including single-choice fields), which also appear in the side panel.
 
 ### Files
 

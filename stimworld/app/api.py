@@ -165,6 +165,12 @@ def build_router(engine: Engine) -> APIRouter:
         await engine.changed("register")
         return fresh()
 
+    @r.patch("/register/columns/{key}")
+    async def column_rename(key: str, payload: dict = Body(...)) -> dict:
+        engine.register.rename_column(key, payload.get("label"))
+        await engine.changed("register")
+        return fresh()
+
     @r.delete("/register/fields/{key}")
     async def field_remove(key: str) -> dict:
         engine.register.remove_field(key)

@@ -73,8 +73,8 @@ class Files:
             if owner["kind"] == "plant":
                 plant = record
             elif owner["kind"] in ("thing", "group"):
-                if not record and kind in ("Receipt", "Warranty", "Manual"):
-                    # a thing's papers need an Assets record in Airtable to hang on: make one now
+                if not record:
+                    # every file on a thing hangs on its Assets record in Airtable: make one the first time
                     record = await self.airtable.create_asset(owner["name"])
                     details["airtable_record"] = record
                     self.db.run("UPDATE things SET details = ? WHERE id = ?", (json.dumps(details), owner_id))

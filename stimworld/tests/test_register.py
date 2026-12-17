@@ -46,6 +46,13 @@ def test_own_fields(client):
     thing = client.post("/api/things", json={"name": "Wall", "details": {"x_paint_colour": "Natural White", "x_bad key": 1}}).json()["thing"]
     assert thing["details"] == {"x_paint_colour": "Natural White"}
     client.patch("/api/register/fields/x_paint_colour", json={"label": "Colour"})
+    f = client.post("/api/register/fields", json={"label": "Room use", "type": "select", "choices": "Sleep, Work, Sleep, "}).json()["field"]
+    assert f["choices"] == ["Sleep", "Work"]
+    client.patch(f"/api/register/fields/{f['key']}", json={"choices": ["Work", "Play"]})
+    state = client.patch("/api/register/columns/supplier", json={"label": "Bought from"}).json()
+    assert state["register"]["labels"] == {"supplier": "Bought from"}
+    assert client.patch("/api/register/columns/nope", json={"label": "x"}).status_code == 404
+    client.delete(f"/api/register/fields/{f['key']}")
     state = client.delete("/api/register/fields/x_paint_colour_2").json()
     assert [f["label"] for f in state["register"]["fields"]] == ["Colour"]
 
@@ -88,6 +95,10 @@ def test_files_go_to_airtable(client, app):
     assert dryer["details"]["airtable_record"] == "recAsset"
     assert client.get(f"/api/files/{f['id']}/thumb").content == b"tiny"
     photo = client.post("/api/files", json={**body, "kind": "Photo"}).json()["file"]
-    assert sum(1 for c in calls if c[2] == "/v0/appTEST/tblAssets") == 1  # papers made the Asset once
+    assert sum(1 for c in calls if c[2] == "/v0/appTEST/tblAssets") == 1  # the Asset is made once
+    lamp = client.post("/api/things", json={"name": "Lamp"}).json()["thing"]
+    r = client.post("/api/files", json={**body, "owner": f"thing:{lamp['id']}", "kind": "Photo"})
+    assert r.status_code == 200, r.text
+    assert sum(1 for c in calls if c[2] == "/v0/appTEST/tblAssets") == 2  # a photo makes one too
     state = client.delete(f"/api/files/{photo['id']}").json()
-    assert len(state["register"]["files"]) == 1
+    assert len(state["register"]["files"]) == 2

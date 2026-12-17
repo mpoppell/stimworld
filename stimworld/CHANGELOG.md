@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.1
+
+- **A menu on every column heading** in the Blueprint table. Click a heading to rename the column (for everyone; built-in columns can go back to their usual name), change a field of your own's type, sort, filter, group by that column, or hide it. Filters fit the column: text contains, is or is empty; numbers =, ≠, >, <; dates before, after, within the next few days or passed; choices like kind and status pick any of several values. Each filter shows as a chip above the table; × removes it. The filter row under the headings is gone.
+- **Single-choice fields.** A field of your own can be a single choice with a list of options, picked from a dropdown in the table, the side panel and the editor.
+- **Photos make an Assets record too.** The first file of any kind added to a thing creates its Assets record in Airtable, so every file hangs on one.
+
 ## 0.27.0
 
 **The Blueprint as a table, and files on tasks, places and things.**
