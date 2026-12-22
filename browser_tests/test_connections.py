@@ -2,7 +2,7 @@
 import pytest
 from playwright.sync_api import expect
 
-from conftest import api, check_page, eventually, settle
+from conftest import api, check_page, eventually, open_panel, settle
 
 
 def task_named(server, title):
@@ -16,7 +16,7 @@ def thing_named(server, name):
 def open_task(page, server, title):
     page.goto(f"{server['base']}#/today")
     settle(page)
-    page.evaluate(f"openPanel({task_named(server, title)['id']})")
+    open_panel(page, task_named(server, title)['id'])
     expect(page.locator("#panel input[maxlength='300']").first).to_have_value(title)
 
 

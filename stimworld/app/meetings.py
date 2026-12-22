@@ -118,9 +118,27 @@ class Meetings:
         seen: set[int] = set()
         nxt: dict[int, dict] = {}
         now = self.work.clock().isoformat()
+        ids = {e["id"] for e in events}
+        uid_of = lambda key: ":".join(str(key).split(":")[:2]) if len(str(key).split(":")) >= 3 and str(key).split(":")[1] else None  # noqa: E731
+        per_uid: dict[str, int] = {}
+        for e in events:
+            u = uid_of(e["id"])
+            if u:
+                per_uid[u] = per_uid.get(u, 0) + 1
+        # a one-off moved to a new time gets a new id (its start is in it): find its meeting by calendar and uid,
+        # when that meeting's old occasion isn't on the calendar any more and only one event has the uid
+        moved = {uid_of(r["event_key"]): r for r in by_event.values()
+                 if r["event_key"] not in ids and uid_of(r["event_key"])}
         for e in events:
             e["series"] = series_key(e)
             mine = by_event.get(e["id"])
+            u = uid_of(e["id"])
+            if not mine and u and u in moved and per_uid.get(u) == 1:
+                mine = moved.pop(u)
+                self.db.run("UPDATE meetings SET event_key = ? WHERE id = ?", (e["id"], mine["id"]))
+                by_event.pop(mine["event_key"], None)
+                mine = {**mine, "event_key": e["id"]}
+                by_event[e["id"]] = mine
             e["meeting"] = mine["id"] if mine else None
             if mine:
                 seen.add(mine["id"])

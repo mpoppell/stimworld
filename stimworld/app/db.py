@@ -291,15 +291,22 @@ def _move_to_connections(conn: sqlite3.Connection) -> None:
     for statement in _split(_CONNECTIONS_SCHEMA):
         conn.execute(statement)
     n = lambda sql: conn.execute(sql).fetchone()[0]  # noqa: E731
-    expected = (n("SELECT COUNT(*) FROM links WHERE target_id IS NOT NULL OR event_key IS NOT NULL")
+    # what should arrive: each distinct connection once (the old tables didn't stop a row being saved twice)
+    raw = n("SELECT COUNT(*) FROM links WHERE target_id IS NOT NULL OR event_key IS NOT NULL")
+    expected = (n("SELECT COUNT(*) FROM (SELECT DISTINCT CASE kind WHEN 'linked' THEN 'connected' ELSE kind END, "
+                  "item_id, target_id FROM links WHERE target_id IS NOT NULL)")
+                + n("SELECT COUNT(*) FROM (SELECT DISTINCT item_id, event_key FROM links "
+                    "WHERE kind = 'leads_to' AND target_id IS NULL AND event_key IS NOT NULL)")
                 + n("SELECT COUNT(*) FROM ties") + n("SELECT COUNT(*) FROM items WHERE thing_id IS NOT NULL"))
+    doubles = raw + n("SELECT COUNT(*) FROM ties") + n("SELECT COUNT(*) FROM items WHERE thing_id IS NOT NULL") - expected
     for sql in (_MOVE_LINKS, _MOVE_EVENTS, _MOVE_EVENT_LINKS, _MOVE_TIES):
         conn.execute(sql)
     conn.execute("INSERT OR IGNORE INTO connections (kind, a_kind, a_id, b_kind, b_id, main, created_at) " + _MOVE_WHERES)
     moved = n("SELECT COUNT(*) FROM connections")
     if moved != expected:
         raise RuntimeError(f"Connections didn't move cleanly ({moved} of {expected}); nothing was changed")
-    log.info("Moved %d connections and %d meetings", moved, n("SELECT COUNT(*) FROM meetings"))
+    log.info("Moved %d connections and %d meetings%s", moved, n("SELECT COUNT(*) FROM meetings"),
+             f" ({doubles} saved twice before, kept once)" if doubles else "")
 
 
 class NotFound(LookupError):

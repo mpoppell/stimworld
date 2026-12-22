@@ -153,3 +153,16 @@ def test_marking_events_doesnt_make_every_read_a_change(engine, ha):
     run(engine.refresh_agenda())
     assert engine.agenda.events[0]["series"] == "calendar.wrk:su"
     assert run(engine.agenda.refresh({"calendar.wrk": "work"}, engine.clock())) is False
+
+
+def test_a_rescheduled_one_off_keeps_its_connections(engine):
+    mt = engine.work.meetings
+    first = ev("derm1", "2027-01-06T11:00:00+11:00", title="Dermatology")
+    m = mt.for_event(first, every=False)
+    engine.work.connections.add("connected", task(engine, "Bring the cream"), ("meeting", m["id"]))
+    moved = ev("derm1", "2027-01-08T14:00:00+11:00", title="Dermatology")  # no recurrence id: its id has the new time
+    mt.refresh([moved], window=("2027-01-01", "2027-01-14"))
+    after = mt.get(m["id"])
+    assert (after["start"], after["event_key"], after["off_calendar"]) == (moved["start"], moved["id"], 0)
+    assert moved["meeting"] == m["id"]
+    assert titles(engine, moved) == ["Bring the cream"]

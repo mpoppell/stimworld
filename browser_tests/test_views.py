@@ -3,7 +3,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import api, check_page, eventually, settle
+from conftest import api, check_page, eventually, open_panel, settle
 
 VIEWS = ["today", "week", "streams", "blueprint:tree", "blueprint:table", "blueprint:map", "settings"]
 WIDTHS = ["phone", "desktop"]
@@ -24,7 +24,7 @@ def test_open_task_panel_is_clean(server, page_at, width):
     page = page_at(width)
     page.goto(f"{server['base']}#/today")
     settle(page)
-    page.evaluate(f"openPanel({server['seed']['asana']['id']})")
+    open_panel(page, server['seed']['asana']['id'])
     page.wait_for_selector("#panel .src-notes")
     page.wait_for_timeout(300)
     check_page(page, "task-panel")
@@ -46,7 +46,7 @@ def test_add_edit_complete(server, page_at):
     page.press("#quick-input", "Enter")
     item = eventually(lambda: next((i for i in api(server["base"], "GET", "state")["items"]
                                     if i["title"] == "Buy bulbs"), None), what="the new task")
-    page.evaluate(f"openPanel({item['id']})")
+    open_panel(page, item['id'])
     title = page.locator("#panel input[maxlength='300']").first
     title.fill("Buy LED bulbs")
     expect(page.locator("#save-status")).to_contain_text("Saved", timeout=5000)

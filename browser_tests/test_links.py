@@ -4,7 +4,7 @@ import sqlite3
 import pytest
 from playwright.sync_api import expect
 
-from conftest import api, settle
+from conftest import api, open_panel, settle
 
 
 @pytest.fixture
@@ -33,7 +33,7 @@ def test_own_paths_still_link(server, page_at):
     page.goto(f"{server['base']}#/today")
     settle(page)
     fence = server["seed"]["fence"]
-    page.evaluate(f"openPanel({fence['id']})")
+    open_panel(page, fence['id'])
     expect(page.locator("#panel a[href='https://example.com/paint']").first).to_be_attached()
     hrefs = page.evaluate("[...document.querySelectorAll('#panel a[href]')].map(a => a.getAttribute('href'))")
     assert "https://example.com/paint" in hrefs

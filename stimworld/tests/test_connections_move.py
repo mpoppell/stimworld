@@ -88,3 +88,13 @@ def test_move_stops_if_counts_differ(tmp_path, monkeypatch):
     assert d.schema_version() == 9
     assert d.one("SELECT COUNT(*) AS n FROM links")["n"] == 5
     assert d.one("SELECT name FROM sqlite_master WHERE name = 'connections'") is None
+
+
+def test_duplicate_old_rows_move_as_one(tmp_path):
+    d = _v9(tmp_path)
+    d.run("INSERT INTO links (kind, item_id, target_id, auto_waiting, origin, created_at) VALUES ('linked', 1, 5, 0, NULL, ?)",
+          (NOW,))
+    d.run("INSERT INTO links (kind, item_id, event_key, event_title, event_start, event_all_day, lead_days, created_at) "
+          "VALUES ('leads_to', 6, 'calendar.pops:abc:2027-01-14', 'Dentist', '2027-01-14T10:30:00+11:00', 0, 2, ?)", (NOW,))
+    assert d.migrate() >= 10
+    assert len(_rows(d)) == 10 and len(d.all("SELECT * FROM meetings")) == 1
