@@ -140,6 +140,8 @@ class Rules:
         extra["rule"] = rule["id"]
         self.db.run("UPDATE items SET due = ?, thing_id = ?, extra = ? WHERE id = ?",
                     (due, thing_id, json.dumps(extra), item["id"]))
+        if thing_id:  # its main place, in the connections list too
+            self.work.connections.add("where", ("task", item["id"]), ("thing", thing_id), main=1)
         self.work.log("rule", item["id"], {"rule": rule["name"]})
         return item["id"]
 

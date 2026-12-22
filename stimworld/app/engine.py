@@ -419,7 +419,7 @@ class Engine:
         await self.changed("item")
 
     async def link_remove(self, link_id: int) -> None:
-        row = self.db.one("SELECT * FROM links WHERE id = ?", (int(link_id),))
+        row = self.work.links.row(int(link_id))
         if row and row["origin"] == "asana":
             await self._asana_mirror(row["kind"], row["item_id"], row["target_id"], False)
         self.work.links.remove(link_id)

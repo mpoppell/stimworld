@@ -225,6 +225,10 @@ class Work:
         from .links import Links
         self.db = db
         self.clock = clock
+        from .connections import Connections
+        from .meetings import Meetings
+        self.connections = Connections(self)
+        self.meetings = Meetings(self)
         self.links = Links(self)
 
     def _now_iso(self) -> str:

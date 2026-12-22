@@ -154,6 +154,8 @@ def test_rules(client, clock):
     assert state["made"] == 1
     w = next(i for i in state["items"] if i["title"].startswith("Warranty ends for Dryer"))
     assert w["due"] == "2026-12-20" and w["thing_id"] == dryer["id"]
+    here = client.app.state.engine.work.connections.for_end(("thing", dryer["id"]), ["where"])
+    assert [e["other"]["id"] for e in here] == [w["id"]]  # in the connections list too, as its main place
     assert client.patch(f"/api/rules/{state['rule']['id']}", json={"days_before": 40}).json()["made"] == 0
     # repeat: completing a task in the yard adds the same task a year on, once
     r = client.post("/api/rules", json={"name": "Repeat", "when": "task_done", "match": {"where": yard["id"], "title": "prune"},

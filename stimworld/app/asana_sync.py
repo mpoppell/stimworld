@@ -835,8 +835,7 @@ class AsanaSync:
                 other = ids.get(d.get("gid") or "")
                 if other:
                     want.add(("dependency", other, me))
-        have = {(r["kind"], r["item_id"], r["target_id"]): r["id"]
-                for r in self.db.all("SELECT * FROM links WHERE origin = 'asana'")}
+        have = {(r["kind"], r["item_id"], r["target_id"]): r["id"] for r in self.work.links.asana_rows()}
         changed = False
         for key, link_id in have.items():
             if key not in want:
