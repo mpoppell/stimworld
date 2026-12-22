@@ -20,8 +20,11 @@ from playwright.sync_api import Page, sync_playwright
 
 APP_DIR = Path(__file__).resolve().parent.parent / "stimworld"
 SHOTS = Path(__file__).resolve().parent / "screenshots"
-WIDTHS = {"phone": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True},
-          "desktop": {"viewport": {"width": 1280, "height": 800}}}
+# The browser keeps Home Assistant's time zone (the stand-in says Melbourne), as a real one in the house does:
+# Stimworld counts "today" in Home Assistant's zone and shows times in the browser's.
+HA_TZ = "Australia/Melbourne"
+WIDTHS = {"phone": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True, "timezone_id": HA_TZ},
+          "desktop": {"viewport": {"width": 1280, "height": 800}, "timezone_id": HA_TZ}}
 NULLISH = re.compile(r"\b(null|undefined|NaN)\b")
 
 
@@ -173,7 +176,7 @@ class StandInHA(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         path = self.path.split("?")[0]
         if path == "/api/config":
-            return self._send({"time_zone": "Australia/Melbourne", "location_name": "Home"})
+            return self._send({"time_zone": HA_TZ, "location_name": "Home"})
         if path == "/api/states":
             return self._send([])
         if path == "/api/calendars/calendar.wrk":
