@@ -806,6 +806,7 @@ class Work:
         contexts = {s["id"]: s["context"] for s in self.streams(include_archived=True)}
         from .links import progress
         connections = self.links.for_items(ids)
+        to_get = self.connections.to_get(ids)
         out = []
         for r in rows:
             extra = json.loads(r.get("extra") or "{}")
@@ -849,6 +850,8 @@ class Work:
                 "thing_id": r.get("thing_id"),
                 "connections": connections.get(r["id"], []),
                 "subtask_progress": progress(connections.get(r["id"], [])),
+                "to_get": to_get.get(r["id"], []),
+                "all_got": self.connections.all_got(r["id"], to_get.get(r["id"], [])),
             })
         return out
 

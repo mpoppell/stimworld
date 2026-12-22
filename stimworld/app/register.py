@@ -344,6 +344,15 @@ class Register:
         self.work.log("changed", item_id, {"fields": ["where"]})
         return self.work.item(item_id)
 
+    def thing_from_task(self, item_id: int) -> dict:
+        """A copy of a task as a thing on the wish list ("Buy screws"), connected to it. The task stays."""
+        task = self.work._raw(item_id)
+        details = {"notes": task["description"]} if task.get("description") else {}
+        made = self.create({"name": task["title"], "status": "wishlist", "parent_id": task.get("thing_id"),
+                            "details": details})
+        self.work.connections.add("connected", ("task", task["id"]), ("thing", made["id"]))
+        return self.thing(made["id"])
+
     def set_main_where(self, item_id: int, thing_id: int) -> dict:
         self.work._raw(item_id)
         row = self.work.connections.find("where", ("task", int(item_id)), ("thing", int(thing_id)))
