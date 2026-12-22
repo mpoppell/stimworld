@@ -53,6 +53,17 @@ function el(tag, attrs = {}, ...kids) {
   return node;
 }
 const $ = (sel) => document.querySelector(sel);
+// append, replaceChildren and friends skip null, undefined and false, like el() does, so
+// `cond ? node : null` can never put the word "null" on screen
+for (const proto of [Element.prototype, DocumentFragment.prototype]) {
+  for (const name of ["append", "prepend", "replaceChildren", "after", "before"]) {
+    const original = proto[name];
+    if (typeof original !== "function") continue;
+    proto[name] = function (...kids) {
+      return original.apply(this, kids.filter((k) => k !== null && k !== undefined && k !== false));
+    };
+  }
+}
 
 function icon(name, cls = "") {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
