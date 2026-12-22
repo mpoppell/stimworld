@@ -127,6 +127,7 @@ class Meetings:
                 if (mine["start"], mine["end"]) != (e.get("start"), e.get("end")):
                     self._times(mine["id"], e)
             series = by_series.get(e["series"])
+            e["series_meeting"] = series["id"] if series else None
             if series and str(e.get("start") or "") >= now[:len(str(e.get("start") or ""))]:
                 if series["id"] not in nxt or str(e["start"]) < str(nxt[series["id"]]["start"]):
                     nxt[series["id"]] = e

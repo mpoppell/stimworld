@@ -435,26 +435,30 @@ class Engine:
         from .connections import as_end
         from .register import TIE_KINDS
         kind = str(data.get("kind") or "connected")
-        a = as_end(data.get("a"))
-        b_in = data.get("b") or {}
         created = None
-        with self.db.tx():
-            if isinstance(b_in, dict) and b_in.get("new"):
-                title = " ".join(str(b_in.get("title") or "").split())
-                new = b_in["new"]
-                if new == "task":
-                    made = self.work.create_item({"title": title})
-                    b = ("task", made["id"])
-                elif new == "thing":
-                    b = ("thing", self.register.create({"name": title, "status": "wishlist"})["id"])
-                elif new == "meeting":
-                    b = ("meeting", self.work.meetings.create(title, every=bool(b_in.get("every")))["id"])
-                else:
-                    from .work import ValidationError
-                    raise ValidationError("Choose a task, thing or meeting to make")
-                created = self.work.connections.ends_info([b]).get(b)
+
+        def end_of(given) -> tuple[str, int]:
+            """An end, or a new one made now: {new: task | thing | meeting, title}."""
+            nonlocal created
+            if not (isinstance(given, dict) and given.get("new")):
+                return as_end(given)
+            title = " ".join(str(given.get("title") or "").split())
+            new = given["new"]
+            if new == "task":
+                made = ("task", self.work.create_item({"title": title})["id"])
+            elif new == "thing":
+                made = ("thing", self.register.create({"name": title, "status": "wishlist"})["id"])
+            elif new == "meeting":
+                made = ("meeting", self.work.meetings.create(title, every=bool(given.get("every")))["id"])
             else:
-                b = as_end(b_in)
+                from .work import ValidationError
+                raise ValidationError("Choose a task, thing or meeting to make")
+            created = self.work.connections.ends_info([made]).get(made)
+            return made
+
+        with self.db.tx():
+            a = end_of(data.get("a"))
+            b = end_of(data.get("b") or {})
             c = self.work.connections
             if a[0] == "task" and b[0] == "task" and kind in ("subtask", "dependency", "leads_to", "connected"):
                 pass  # below, outside the transaction, so Asana is asked first

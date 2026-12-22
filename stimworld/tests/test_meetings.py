@@ -47,6 +47,7 @@ def test_every_one_shows_on_each_occurrence(engine):
     mt.refresh([one, two])
     assert titles(engine, one) == ["Bring the sprint notes"] == titles(engine, two)
     assert one["series"] == two["series"] == "calendar.wrk:su" and one["meeting"] is None
+    assert one["series_meeting"] == two["series_meeting"] == series["id"]
 
 
 def test_moved_occurrence_keeps_the_series(engine):

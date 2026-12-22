@@ -172,7 +172,11 @@ class StandInHA(BaseHTTPRequestHandler):
             return self._send([])
         if path == "/api/calendars/calendar.wrk":
             now = datetime.now(timezone.utc)
-            return self._send([{
+            weekly = [{"summary": "Team stand-up", "uid": "weekly-standup", "recurrence_id": f"r{n}",
+                       "start": {"dateTime": (now + timedelta(days=n, hours=2)).replace(minute=0, second=0, microsecond=0).isoformat()},
+                       "end": {"dateTime": (now + timedelta(days=n, hours=2)).replace(minute=15, second=0, microsecond=0).isoformat()},
+                       "location": "", "description": ""} for n in (1, 7)]
+            return self._send(weekly + [{
                 "summary": "Stand-up with Priya", "uid": "standup-1",
                 "start": {"dateTime": (now - timedelta(minutes=10)).isoformat()},
                 "end": {"dateTime": (now + timedelta(minutes=50)).isoformat()},

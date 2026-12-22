@@ -169,7 +169,7 @@ class Agenda:
             status[cal] = {"ok": True, "error": None, "count": len(mine)}
             events.extend(mine)
         events.sort(key=sort_key)
-        marks = ("series", "meeting")  # added by Meetings.refresh after each read
+        marks = ("series", "meeting", "series_meeting")  # added by Meetings.refresh after each read
         bare = lambda es: [{k: v for k, v in e.items() if k not in marks} for e in es]  # noqa: E731
         changed = bare(events) != bare(self.events) or self.day != day.isoformat()
         self.events, self.day, self.status = events, day.isoformat(), status

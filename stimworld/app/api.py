@@ -120,7 +120,18 @@ def build_router(engine: Engine) -> APIRouter:
 
     @r.post("/meetings")
     async def meeting_add(payload: dict = Body(...)) -> dict:
-        meeting = engine.work.meetings.create(payload.get("title"), every=bool(payload.get("every")))
+        """A new meeting by name (not booked yet), or the one for a calendar event: that occasion, or
+        every one of it (event_id, every)."""
+        m = engine.work.meetings
+        if payload.get("event_id"):
+            event = next((e for e in engine.agenda.events + m.ahead if e["id"] == payload["event_id"]), None)
+            if not event:
+                from .work import ValidationError
+                raise ValidationError("That event isn't on your calendar any more")
+            meeting = m.for_event(event, every=bool(payload.get("every")))
+            m.refresh(engine.agenda.events)  # so the agenda's events know their meeting now
+        else:
+            meeting = m.create(payload.get("title"), every=bool(payload.get("every")))
         return fresh(meeting=meeting)
 
     @r.get("/meetings/{meeting_id}")

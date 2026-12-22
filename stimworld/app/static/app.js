@@ -1269,7 +1269,7 @@ function scheduleSection(day = todayIso()) {
     const current = (!e.task || e.planned) && start <= t && end > t;
     const length = Math.round((end - start) / 60000);
     const li = el("li", { class: `ev ev-${e.context}${past ? " past" : ""}${current ? " current" : ""}${e.task ? " task" : ""}`,
-      tabindex: e.task ? "0" : null, onclick: e.task ? () => openPanel(e.task.id) : null },
+      tabindex: "0", onclick: e.task ? () => openPanel(e.task.id) : () => openEventMeeting(e) },
       el("span", { class: "when" }, el("b", {}, e.began ? "Before" : hm(start)), el("small", {}, e.task && !e.planned ? "due" : length ? mins(length) : "")),
       el("span", { class: "bar" }),
       el("span", { class: "what" },
@@ -2885,8 +2885,11 @@ function connectionsSection(item) {
   const cs = [...(item.connections || []), ...asanaOnly(item)];
   const wrap = el("div", { class: "group conns" },
     el("div", { class: "conns-head" }, el("span", { class: "label" }, "Connections"),
-      (item.connections || []).length ? button("text", "Show the map", () => openMap(item.id), { icon: "hub" }) : null,
+      button("text", "Show all", () => openOutline("task", item.id), { icon: "account_tree" }),
+      button("text", "Make a thing", () => act("POST", `api/things/from-task/${item.id}`, undefined, `Added ${item.title} to the Blueprint, on the wish list`), { icon: "inventory_2" }),
       button("text", "Connect", () => openConnect(item), { icon: "add_link" })));
+  if ((item.to_get || []).length) wrap.append(toGetList(item));
+  wrap.append(otherConnections(item));
   const at = item.thing_id ? thingById(item.thing_id) : null;
   if (at) {
     wrap.append(el("div", { class: "sub" }, "At"), el("ul", { class: "conn-list" }, thingConnRow(at, thingPath(at.id).slice(0, -1).slice(-2).join(" › "),
@@ -2906,6 +2909,40 @@ function connectionsSection(item) {
   }
   return wrap;
 }
+/* A task's list of things (and tasks) to get: ticked off one by one. Nothing finishes the trip by itself. */
+function toGetList(item) {
+  const rows = item.to_get.map((e) => {
+    const box = el("input", { type: "checkbox", "aria-label": `Got ${e.other.title}`,
+      onchange: (ev) => act("PATCH", `api/connections/${e.connection}`, { ticked: ev.target.checked },
+        ev.target.checked ? `Got ${e.other.title}` : `${e.other.title} is back on the list`).then(() => renderPanelForce()) });
+    box.checked = !!e.ticked;
+    return el("li", { class: e.ticked ? "done" : "" }, el("label", { class: "got" }, box,
+      el("span", { class: "t" }, e.other.title, e.other.sub ? el("small", {}, e.other.sub) : null)),
+      iconButton("close", `Take ${e.other.title} off the list`, () => act("DELETE", `api/connections/${e.connection}`, undefined, `${e.other.title} is off the list`)));
+  });
+  return el("div", { class: "to-get-wrap" }, el("div", { class: "sub" }, `To get, ${item.to_get.filter((e) => e.ticked).length} of ${item.to_get.length}`),
+    el("ul", { class: "conn-list to-get" }, rows),
+    item.all_got && item.status === "open" ? el("div", { class: "all-got" }, el("span", {}, "All got. Complete the trip?"),
+      button("filled", "Complete the trip", () => completeItem(item), { icon: "check" })) : null);
+}
+
+/* Things and meetings connected to a task: read from the outline, filled in once it arrives. */
+function otherConnections(item) {
+  const box = el("div", { class: "other-conns" });
+  api("GET", `api/outline/task/${item.id}`).then((data) => {
+    if (!data) return;
+    for (const g of data.groups) {
+      const rows = g.rows.filter((r) => r.end.kind !== "task" && g.kind !== "get");
+      if (!rows.length) continue;
+      box.append(el("div", { class: "sub" }, g.label), el("ul", { class: "conn-list" }, rows.map((r) => el("li", {},
+        icon(END_ICON[r.end.kind]),
+        el("button", { type: "button", class: "t", onclick: () => openEnd(r.end) }, r.end.title, r.end.sub ? el("small", {}, r.end.sub) : null),
+        r.connection ? iconButton("close", `Remove the connection to ${r.end.title}`, () => act("DELETE", `api/connections/${r.connection}`, undefined, "Connection removed")) : null))));
+    }
+  }).catch(() => {});
+  return box;
+}
+
 function connRow(c, ic) {
   const done = c.status === "done" || c.status === "archived";
   if (c.asana) {  // someone else's task, read from Asana: tap to see more of it
@@ -2951,72 +2988,81 @@ async function addSubtask(item, title) {
   await act("POST", "api/links", { kind: "subtask", item: made.item.id, target: item.id }, `Added ${title} as a subtask`);
 }
 
-/* ----- the Connect dialog: pick how, then which task or event ----- */
-const CONNECT_KINDS = [
-  ["where", "At a place or thing"], ["subtask", "Add a subtask"], ["parent", "Subtask of"], ["dependency", "Depends on"], ["leads_to", "Leads to"], ["linked", "Linked to"],
-];
+/* ----- Connect: one search box for tasks, things and meetings, with how they're connected ----- */
+const END_ICON = { task: "radio_button_unchecked", thing: "inventory_2", meeting: "event" };
+/* The kinds offered from each kind of end: [choice, label, kind sent, which way round]. */
+const CONNECT_CHOICES = {
+  task: [["connected", "Connected", "connected"], ["subtasks", "Add a subtask", "subtask", "b"], ["parent", "Part of", "subtask"],
+    ["dependency", "Waiting on", "dependency"], ["get", "To get", "get"], ["get_on", "Get on", "get", "b"],
+    ["where", "Where", "where"], ["leads_to", "Leads to", "leads_to"]],
+  thing: [["connected", "Connected", "connected"], ["get_on", "Get on", "get", "b"], ["here", "Here", "where", "b"],
+    ["needed_for", "Needed for", "dependency", "b"], ["connects_via", "Connects via", "connects_via"],
+    ["member_of", "Member of", "member_of"], ["lent_to", "Lent to", "lent_to"]],
+  meeting: [["connected", "Connected", "connected"], ["where", "Where", "where"], ["led_by", "Led to by", "leads_to", "b"],
+    ["needed_for", "Needed for", "dependency", "b"]],
+};
+const CHOICE_HELP = {
+  connected: "They belong together, nothing more.", subtasks: "It's part of this one.", parent: "This is part of a bigger task.",
+  dependency: "This waits until that's done. A task clears it when it's done; for a thing or meeting, clear it yourself.",
+  get: "Add it to this task's list to get.", get_on: "Put it on a trip's list to get: choose the trip, or make a new one.",
+  where: "Where it happens.", here: "A task that happens here.", leads_to: "It builds up to that. Leading to a meeting plans it before the day.",
+  needed_for: "A task that waits on it.", connects_via: "It connects through that (a bulb through a hub).",
+  member_of: "Part of a group.", lent_to: "Lent to someone.", led_by: "A task that builds up to it.",
+};
 function connectDialog() { return $("#connect"); }
 function closeConnect() { const d = connectDialog(); if (d.open) d.close(); }
 
-function openConnect(item, kind = "subtask") {
+/* From a task's panel: the old entry point, now the one box. */
+function openConnect(item, choice = "connected") {
+  openConnectEnd({ kind: "task", id: item.id, title: item.title }, choice === "subtask" ? "subtasks" : choice);
+}
+
+function openConnectEnd(from, choice = "connected", then = null) {
   const dlg = connectDialog();
-  const st = { kind, q: "", lead: 1 };
-  const results = () => {
-    if (st.kind === "where") {
-      return thingPickList(st.q, new Set([item.thing_id]), async (t) => {
-        await act("POST", `api/items/${item.id}/where`, { thing_id: t.id }, `${item.title} is at ${t.name}`); closeConnect();
-      }, async (name) => {
-        const made = await api("POST", "api/things", { name, kind: "thing" });
-        await act("POST", `api/items/${item.id}/where`, { thing_id: made.thing.id }, `Added ${name}; ${item.title} is at it`); closeConnect();
-      });
+  const choices = CONNECT_CHOICES[from.kind];
+  const st = { choice: choices.some((c) => c[0] === choice) ? choice : "connected", q: "", found: { results: [], create: [] }, seq: 0 };
+  const list = el("ul", { class: "pick-list", "aria-label": "Tasks, things and meetings" });
+  const fill = () => {
+    const rows = [];
+    for (const r of st.found.results) {
+      rows.push(el("li", {}, el("button", { type: "button", class: "state", onclick: () => pick({ kind: r.kind, id: r.id }, r.title) },
+        icon(END_ICON[r.kind]), el("span", { class: "t" }, r.title, r.sub ? el("small", {}, r.sub) : null))));
     }
-    const live = S.items.find((i) => i.id === item.id) || item;
-    const have = new Set((live.connections || []).map((c) => c.other).filter(Boolean));
-    const q = st.q.trim().toLowerCase();
-    const tasks = S.items.filter((i) => i.status === "open" && i.id !== item.id && !have.has(i.id) && (!q || i.title.toLowerCase().includes(q)))
-      .sort((a, b) => (q ? a.title.toLowerCase().indexOf(q) - b.title.toLowerCase().indexOf(q) : 0)).slice(0, 8);
-    const events = st.kind === "leads_to" ? ((S.agenda && S.agenda.events) || [])
-      .filter((ev) => ev.start.slice(0, 10) >= todayIso() && (!q || ev.title.toLowerCase().includes(q))).slice(0, 6) : [];
-    const list = el("ul", { class: "pick-list", "aria-label": "Tasks and events" });
-    for (const ev of events) {
-      list.append(el("li", {}, el("button", { type: "button", class: "state", onclick: () => linkTo(item, st, { event: ev }) },
-        icon("event"), el("span", { class: "t" }, ev.title, el("small", {}, eventWhen(ev))))));
+    for (const c of st.found.create) {
+      const text = c.new === "thing" ? `New thing “${c.title}” (wish list)` : `New ${c.new} “${c.title}”`;
+      rows.push(el("li", {}, el("button", { type: "button", class: "state new", onclick: () => pick({ new: c.new, title: c.title }, c.title) },
+        icon("add"), el("span", { class: "t" }, text))));
     }
-    for (const t of tasks) {
-      list.append(el("li", {}, el("button", { type: "button", class: "state", onclick: () => linkTo(item, st, { target: t.id, title: t.title }) },
-        icon("radio_button_unchecked"), el("span", { class: "t" }, t.title, t.planned_day ? el("small", {}, dayName(t.planned_day)) : null))));
-    }
-    if (q && !S.items.some((i) => i.status === "open" && i.title.toLowerCase() === q)) {
-      list.append(el("li", {}, el("button", { type: "button", class: "state new", onclick: () => linkTo(item, st, { title: st.q.trim(), create: true }) },
-        icon("add"), el("span", { class: "t" }, `Add “${st.q.trim()}” as a new task`))));
-    }
-    if (!list.children.length) list.append(el("li", { class: "empty" }, q ? "Nothing matches." : "No other open tasks yet."));
-    return list;
+    if (!rows.length) rows.push(el("li", { class: "empty" }, st.q.trim() ? "Nothing matches." : "Type to search."));
+    list.replaceChildren(...rows);
   };
-  const draw = () => {
-    const search = el("input", { type: "search", placeholder: " ", value: st.q,
-      oninput: (e) => { st.q = e.target.value; body.querySelector(".pick-list").replaceWith(results()); },
-      onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); const b = dlg.querySelector(".pick-list button"); if (b) b.click(); } } });
-    const body = el("div", { class: "wizard-body" },
-      el("div", { class: "chips conn-kinds", role: "group", "aria-label": "How they're connected" },
-        CONNECT_KINDS.map(([v, text]) => chip(text, { pressed: st.kind === v, onclick: () => { st.kind = v; draw(); } }))),
-      el("p", { class: "conn-explain" }, {
-        where: `Choose the place or thing ${item.title} is about. It shows there in the Blueprint and counts toward everything it's in.`,
-        subtask: `Choose or add a task that's part of ${item.title}.${item.source === "asana" ? " It's added in Asana too, assigned to you." : ""}`,
-        parent: `Choose the bigger task ${item.title} is part of.`,
-        dependency: `Choose what has to be done first. ${item.title} waits until it is, then your phone says it's ready.${item.source === "asana" ? " Between two Asana tasks, it's set in Asana too." : ""}`,
-        leads_to: `Choose the event or task ${item.title} builds up to. Leading to an event plans it before the day.`,
-        linked: `Choose a task that belongs with ${item.title}.`,
-      }[st.kind]),
-      outlined(st.kind === "leads_to" ? "Search tasks and events" : st.kind === "where" ? "Search places and things" : "Search tasks", search),
-      st.kind === "leads_to" ? el("div", { class: "inline lead" }, el("span", {}, "Plan it"),
-        seg([[0, "On the day"], [1, "1 day"], [2, "2 days"], [7, "A week"]], st.lead, (v) => { st.lead = v; draw(); }), el("span", {}, "before an event")) : null,
-      results());
-    dlg.replaceChildren(el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, `Connect ${item.title}`), iconButton("close", "Close", closeConnect)), body);
-    setTimeout(() => { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }, 0);
+  const look = async () => {
+    const mine = ++st.seq;
+    const found = await api("GET", `api/connect/search?from=${from.kind}:${from.id}&q=${encodeURIComponent(st.q)}`);
+    if (mine === st.seq && found) { st.found = found; fill(); }
   };
-  draw();
+  let timer = null;
+  const pick = async (other, title) => {
+    const [, label, kind, way] = choices.find((c) => c[0] === st.choice);
+    const me = { kind: from.kind, id: from.id };
+    const body = way === "b" ? { kind, a: other, b: me } : { kind, a: me, b: other };
+    const out = await act("POST", "api/connections", body, `${label}: ${title}`);
+    if (out) { closeConnect(); if (then) then(out); }
+  };
+  const search = el("input", { type: "search", placeholder: " ", "aria-label": "Search tasks, things and meetings", value: "",
+    oninput: (e) => { st.q = e.target.value; clearTimeout(timer); timer = setTimeout(look, 150); },
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); const b = list.querySelector("button"); if (b) b.click(); } } });
+  const help = el("p", { class: "conn-explain" }, CHOICE_HELP[st.choice]);
+  const kinds = el("div", { class: "chips conn-kinds", role: "group", "aria-label": "How they're connected" });
+  const drawKinds = () => kinds.replaceChildren(...choices.map(([v, text]) => chip(text, { pressed: st.choice === v,
+    onclick: () => { st.choice = v; help.textContent = CHOICE_HELP[v]; drawKinds(); search.focus(); } })));
+  drawKinds();
+  dlg.replaceChildren(el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, `Connect ${from.title}`), iconButton("close", "Close", closeConnect)),
+    el("div", { class: "wizard-body" }, kinds, help, outlined("Search tasks, things and meetings", search), list));
+  fill();
+  look();
   if (!dlg.open) dlg.showModal();
+  setTimeout(() => search.focus(), 0);
 }
 
 /* Make the connection the dialog (or a drag) chose. pick: { target, title } a task, { event } an event,
@@ -3059,159 +3105,120 @@ function openConnectChoice(item, other) {
   if (!dlg.open) dlg.showModal();
 }
 
-/* ----- the map: the web around one task ----- */
-function openMap(rootId) {
+/* ----- the outline: what's inside something and what it connects to, a level at a time ----- */
+function openEnd(end) {
+  closeConnect();
+  if (end.kind === "task") openPanel(end.id);
+  else if (end.kind === "thing") revealThing(end.id);
+  else openMeeting(end.id);
+}
+
+async function openOutline(kind, id) {
   const dlg = connectDialog();
-  const st = { open: new Set([rootId]), selected: rootId };
-  const keyOf = (c) => (c.event ? `e:${c.event.title}|${c.event.start}` : `t:${c.other}`);
-  const refNodes = (it) => (it ? asanaOnly(it) : []);
-  const info = (key) => {
-    if (key.startsWith("t:")) {
-      const id = Number(key.slice(2));
-      const it = S.items.find((i) => i.id === id);
-      return { key, id, title: it ? it.title : "", status: it ? it.status : "open", conns: it ? it.connections || [] : [], item: it };
+  const first = await api("GET", `api/outline/${kind}/${id}`);
+  if (!first) return;
+  const level = (data, path) => {
+    const box = el("div", { class: "ol-level" });
+    if (!data.groups.length) box.append(el("p", { class: "empty" }, "Nothing connected yet."));
+    for (const g of data.groups) {
+      const ul = el("ul", { class: "ol-rows" });
+      for (const r of g.rows) {
+        const key = `${r.end.kind}:${r.end.id}`;
+        const li = el("li", { class: "ol-row" });
+        const kids = el("div", { class: "ol-kids" });
+        const name = el("button", { type: "button", class: "ol-name", onclick: () => openEnd(r.end) },
+          icon(END_ICON[r.end.kind]), el("span", { class: "t" }, r.end.title,
+            el("small", {}, [r.end.sub, r.shown_above ? "shown above" : r.inside ? `${r.inside} inside` : null].filter(Boolean).join(" · "))));
+        let open = false;
+        const toggle = r.shown_above || !r.inside ? el("span", { class: "ol-gap" })
+          : el("button", { type: "button", class: "icon-btn state ol-toggle", "aria-expanded": "false", "aria-label": `Open ${r.end.title}`,
+            onclick: async (e) => {
+              const btn = e.currentTarget;
+              open = !open;
+              btn.setAttribute("aria-expanded", String(open));
+              btn.setAttribute("aria-label", `${open ? "Close" : "Open"} ${r.end.title}`);
+              btn.replaceChildren(icon(open ? "expand_more" : "chevron_right"));
+              if (!open) { kids.replaceChildren(); return; }
+              const here = path[path.length - 1];
+              const next = await api("GET", `api/outline/${r.end.kind}/${r.end.id}?from=${here}&seen=${[...path, key].join(",")}`);
+              if (next && open) kids.replaceChildren(level(next, [...path, key]));
+            } }, icon("chevron_right"));
+        li.append(el("div", { class: "ol-line" }, toggle, name), kids);
+        ul.append(li);
+      }
+      box.append(el("section", { class: "ol-group" }, el("h3", {}, `${g.label} (${g.count})`), ul));
     }
-    const [title, start] = key.slice(2).split("|");
-    return { key, title, start, event: true, conns: [] };
+    return box;
   };
-  const draw = () => {
-    // walk out from the task through the nodes that are open
-    const root = `t:${rootId}`;
-    const nodes = new Map([[root, { ...info(root), depth: 0, parent: null }]]);
-    const edges = new Map();
-    const queue = [root];
-    while (queue.length) {
-      const k = queue.shift();
-      const n = nodes.get(k);
-      if (!n.id || !st.open.has(n.id)) continue;
-      for (const r of refNodes(n.item)) {  // someone else's tasks in the way
-        const rk = `a:${r.gid}`;
-        if (!nodes.has(rk)) {
-          nodes.set(rk, { key: rk, title: r.title, sub: r.unavailable ? "In Asana" : r.completed ? "Done" : r.assignee || "Not assigned",
-            ref: r, status: r.completed ? "done" : "open", conns: [], depth: n.depth + 1, parent: k });
-        }
-        edges.set(`${k}>${rk}`, r.kind === "depends_on" ? { from: rk, to: k, kind: "dependency" } : { from: k, to: rk, kind: "dependency" });
-      }
-      for (const c of n.conns) {
-        const ok = keyOf(c);
-        if (!nodes.has(ok)) {
-          const o = info(ok);
-          if (!o.title) o.title = c.event ? c.event.title : c.title;
-          if (!o.item && c.status) o.status = c.status;
-          nodes.set(ok, { ...o, depth: n.depth + 1, parent: k });
-          queue.push(ok);
-        }
-        // direction: subtask parent→child, dependency first→after, leads to item→target, linked either way
-        const [from, to, kind] = {
-          subtask: [k, ok, "subtask"], parent: [ok, k, "subtask"], depends_on: [ok, k, "dependency"], blocks: [k, ok, "dependency"],
-          leads_to: [k, ok, "leads_to"], led_by: [ok, k, "leads_to"], linked: [k, ok, "linked"],
-        }[c.kind];
-        edges.set(c.link, { from, to, kind });
-      }
-    }
-    // radial tree: each node shares its parent's slice of the circle among its own children
-    const kids = new Map();
-    for (const [k, n] of nodes) if (n.parent) (kids.get(n.parent) || kids.set(n.parent, []).get(n.parent)).push(k);
-    const leaves = (k) => { const ks = kids.get(k) || []; return ks.length ? ks.reduce((t, c) => t + leaves(c), 0) : 1; };
-    // wide screens spread the rings sideways; phones stack them taller so the words stay readable
-    const narrow = window.innerWidth < 600;
-    const RX = narrow ? 105 : 190, RY = narrow ? 150 : 137;
-    const place = (k, a0, a1) => {
-      const n = nodes.get(k);
-      const mid = (a0 + a1) / 2;
-      n.x = n.depth ? Math.cos(mid) * RX * n.depth : 0;
-      n.y = n.depth ? Math.sin(mid) * RY * n.depth : 0;
-      const ks = kids.get(k) || [];
-      const total = ks.reduce((t, c) => t + leaves(c), 0);
-      let a = a0;
-      for (const c of ks) { const span = (a1 - a0) * leaves(c) / total; place(c, a, a + span); a += span; }
-    };
-    place(root, -Math.PI / 2, Math.PI * 1.5);
-    const W = narrow ? 150 : 168, H = 44;
-    // nudge apart any boxes that landed on top of each other; the task in the middle stays put
-    const all = [...nodes.values()];
-    for (let pass = 0; pass < 40; pass++) {
-      let moved = false;
-      for (let i = 0; i < all.length; i++) {
-        for (let j = i + 1; j < all.length; j++) {
-          const a = all[i], b = all[j];
-          const ox = W + 12 - Math.abs(a.x - b.x), oy = H + 12 - Math.abs(a.y - b.y);
-          if (ox <= 0 || oy <= 0) continue;
-          moved = true;
-          const horiz = ox < oy;
-          const d = (horiz ? ox : oy) / (a.depth && b.depth ? 2 : 1);
-          const sign = (horiz ? b.x - a.x : b.y - a.y) >= 0 ? 1 : -1;
-          if (a.depth) { if (horiz) a.x -= sign * d; else a.y -= sign * d; }
-          if (b.depth) { if (horiz) b.x += sign * d; else b.y += sign * d; }
-        }
-      }
-      if (!moved) break;
-    }
-    const xs = [...nodes.values()].map((n) => n.x), ys = [...nodes.values()].map((n) => n.y);
-    const pad = 24;
-    const minX = Math.min(...xs) - W / 2 - pad, maxX = Math.max(...xs) + W / 2 + pad;
-    const minY = Math.min(...ys) - H / 2 - pad, maxY = Math.max(...ys) + H / 2 + pad;
-    const NS = "http://www.w3.org/2000/svg";
-    const svgEl = (tag, attrs = {}, ...kids2) => { const e = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(attrs)) if (v != null) e.setAttribute(a, v); e.append(...kids2); return e; };
-    const svg = svgEl("svg", { class: "conn-map", viewBox: `${minX} ${minY} ${maxX - minX} ${maxY - minY}`, role: "img", "aria-label": "Map of connected tasks",
-      style: `width: ${Math.round(maxX - minX)}px` });  // natural size; it shrinks to fit a narrow screen
-    svg.append(svgEl("defs", {}, svgEl("marker", { id: "map-arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" },
-      svgEl("path", { d: "M0 0L10 5L0 10z", class: "arrowhead" }))));
-    const clip = (a, b) => {  // stop the line at the edge of the box it points to
-      const dx = b.x - a.x, dy = b.y - a.y;
-      const t = Math.min(W / 2 / Math.abs(dx || 1e-6), H / 2 / Math.abs(dy || 1e-6), 1);
-      return [b.x - dx * t, b.y - dy * t, a.x + dx * t, a.y + dy * t];
-    };
-    for (const e of edges.values()) {
-      const a = nodes.get(e.from), b = nodes.get(e.to);
-      if (!a || !b) continue;
-      const [x2, y2, x1, y1] = clip(a, b);
-      svg.append(svgEl("line", { x1, y1, x2, y2, class: `edge ${e.kind}`, "marker-end": e.kind === "dependency" || e.kind === "leads_to" ? "url(#map-arrow)" : null }));
-    }
-    for (const n of nodes.values()) {
-      const more = n.id && !st.open.has(n.id) && n.conns.some((c) => !edges.has(c.link));  // opening it would show something new
-      const g = svgEl("g", { class: `node${n.key === `t:${st.selected}` || n.key === st.selected ? " sel" : ""}${n.depth === 0 ? " root" : ""}${n.event ? " event" : ""}${n.ref ? " ref" : ""}${n.status === "done" || n.status === "archived" ? " done" : ""}`,
-        transform: `translate(${n.x} ${n.y})`, tabindex: n.id ? "0" : null, role: n.id ? "button" : null,
-        "aria-label": n.id ? `${n.title}${more ? ", has more connections" : ""}` : n.title });
-      const fit = narrow ? 19 : 22;
-      const label = n.title.length > fit ? `${n.title.slice(0, fit - 1)}…` : n.title;
-      g.append(svgEl("rect", { x: -W / 2, y: -H / 2, width: W, height: H, rx: n.event ? 22 : 12 }),
-        svgEl("text", { x: 0, y: n.event ? -2 : 5, "text-anchor": "middle" }, label));
-      if (n.event) g.append(svgEl("text", { x: 0, y: 14, "text-anchor": "middle", class: "sub" }, eventWhen({ start: n.start, all_day: n.start.length <= 10 })));
-      if (n.ref) {
-        g.querySelector("text").setAttribute("y", "-2");
-        g.append(svgEl("text", { x: 0, y: 14, "text-anchor": "middle", class: "sub" }, n.sub.length > 24 ? `${n.sub.slice(0, 23)}…` : n.sub));
-        g.setAttribute("tabindex", "0");
-        g.setAttribute("role", "button");
-        const pick = () => { st.selected = n.key; draw(); };
-        g.addEventListener("click", pick);
-        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
-      }
-      if (more) g.append(svgEl("circle", { cx: W / 2 - 2, cy: -H / 2 + 2, r: 9, class: "more" }), svgEl("text", { x: W / 2 - 2, y: -H / 2 + 6, "text-anchor": "middle", class: "more-t" }, "+"));
-      if (n.id) {
-        const pick = () => { st.selected = n.id; if (st.open.has(n.id) && n.depth) st.open.delete(n.id); else st.open.add(n.id); draw(); };
-        g.addEventListener("click", pick);
-        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
-        const t = svgEl("title"); t.textContent = n.title; g.append(t);
-      }
-      svg.append(g);
-    }
-    const sel = nodes.get(`t:${st.selected}`) || nodes.get(st.selected);
-    const legend = el("div", { class: "map-legend" },
-      el("span", { class: "k subtask" }, "Subtask"), el("span", { class: "k dependency" }, "Dependency"),
-      el("span", { class: "k leads_to" }, "Leads to"), el("span", { class: "k linked" }, "Linked"));
-    dlg.replaceChildren(
-      el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, "Connections map"), iconButton("close", "Close", closeConnect)),
-      el("div", { class: "wizard-body map-body" }, el("p", { class: "conn-explain" }, "Tap a task to open out its own connections. Tap it again to fold them away."), el("div", { class: "map-wrap" }, svg), legend),
-      el("div", { class: "wizard-foot" },
-        el("span", { class: "spacer" }, sel ? (sel.ref ? `${sel.title}: ${refLine(sel.ref)}` : sel.title) : ""),
-        sel && sel.id ? button("filled", "Open the task", () => { closeConnect(); openPanel(sel.id); }) : null,
-        sel && sel.ref ? el("a", { class: "btn tonal state", href: sel.ref.link, target: "_blank", rel: "noopener" }, "Open in Asana") : null));
-  };
-  draw();
-  dlg.classList.add("map");
-  dlg.addEventListener("close", () => dlg.classList.remove("map"), { once: true });
+  const top = first.top;
+  dlg.replaceChildren(
+    el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, top.title), iconButton("close", "Close", closeConnect)),
+    el("div", { class: "wizard-body outline" },
+      el("p", { class: "conn-explain" }, [top.sub, "Open a row to see what's connected to it."].filter(Boolean).join(" · ")),
+      level(first, [`${kind}:${id}`])),
+    el("div", { class: "wizard-foot" }, el("span", { class: "spacer" }),
+      button("tonal", "Connect", () => openConnectEnd({ kind, id, title: top.title }, "connected", () => openOutline(kind, id)), { icon: "add_link" })));
   if (!dlg.open) dlg.showModal();
+}
+
+/* ----- meetings: remembered once something connects to them ----- */
+async function openMeeting(id) {
+  const dlg = connectDialog();
+  const data = await api("GET", `api/meetings/${id}`);
+  if (!data) return;
+  const m = data.meeting;
+  const every = !!m.series_key;
+  dlg.replaceChildren(
+    el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, m.title), iconButton("close", "Close", closeConnect)),
+    el("div", { class: "wizard-body" },
+      el("p", { class: "conn-explain" }, [m.sub, every ? "Every one" : null].filter(Boolean).join(" · ")),
+      data.suggestions.length ? el("section", { class: "ol-group" }, el("h3", {}, "Is this it?"),
+        el("ul", { class: "pick-list" }, data.suggestions.map((ev) => el("li", {},
+          el("button", { type: "button", class: "state", onclick: () => act("POST", `api/meetings/${id}/match`, { event_id: ev.id, every }, `${m.title} is ${ev.title}`).then(() => openMeeting(id)) },
+            icon("event"), el("span", { class: "t" }, ev.title, el("small", {}, eventWhen(ev)))))))) : null,
+      endConnections(data.connections, { kind: "meeting", id, title: m.title }, () => openMeeting(id))),
+    el("div", { class: "wizard-foot" }, el("span", { class: "spacer" }),
+      button("text", "Show all", () => openOutline("meeting", id), { icon: "account_tree" }),
+      button("tonal", "Connect", () => openConnectEnd({ kind: "meeting", id, title: m.title }, "connected", () => openMeeting(id)), { icon: "add_link" })));
+  if (!dlg.open) dlg.showModal();
+}
+
+/* A calendar event: what's connected to this occasion and to every one of it, and Connect for each. */
+async function openEventMeeting(ev) {
+  const dlg = connectDialog();
+  const repeats = !!ev.series_meeting || ((S.agenda && S.agenda.events) || []).filter((e) => e.series === ev.series).length > 1;
+  const lists = [];
+  for (const [mid, label] of [[ev.meeting, "This one"], [ev.series_meeting, "Every one"]]) {
+    if (!mid) continue;
+    const data = await api("GET", `api/meetings/${mid}`);
+    if (data && data.connections.length) lists.push(el("section", { class: "ol-group" }, el("h3", {}, label),
+      endConnections(data.connections, { kind: "meeting", id: mid, title: ev.title }, () => openEventMeeting(ev))));
+  }
+  const connectTo = async (every) => {
+    const out = await act("POST", "api/meetings", { event_id: ev.id, every });
+    if (out && out.meeting) openConnectEnd({ kind: "meeting", id: out.meeting.id, title: ev.title }, "connected");
+  };
+  dlg.replaceChildren(
+    el("div", { class: "wizard-head" }, el("h2", { id: "connect-title" }, ev.title), iconButton("close", "Close", closeConnect)),
+    el("div", { class: "wizard-body" }, el("p", { class: "conn-explain" }, eventWhen(ev)),
+      lists.length ? lists : el("p", { class: "empty" }, "Nothing connected to it yet.")),
+    el("div", { class: "wizard-foot" }, el("span", { class: "spacer" }),
+      repeats ? button("text", "Connect to this one", () => connectTo(false), { icon: "add_link" }) : null,
+      button("tonal", repeats ? "Connect to every one" : "Connect", () => connectTo(repeats), { icon: "add_link" })));
+  if (!dlg.open) dlg.showModal();
+}
+
+/* A short list of connections (from Connections.for_end), each opening its end, with a way to remove it. */
+function endConnections(entries, from, after) {
+  if (!entries.length) return el("p", { class: "empty" }, "Nothing connected yet.");
+  return el("ul", { class: "conn-list" }, entries.map((e) => el("li", { "data-kind": e.kind },
+    icon(END_ICON[e.other.kind]),
+    el("button", { type: "button", class: "t", onclick: () => openEnd(e.other) }, e.other.title,
+      el("small", {}, [e.label, e.other.sub].filter(Boolean).join(" · "))),
+    iconButton("close", `Remove the connection to ${e.other.title}`, async () => {
+      await act("DELETE", `api/connections/${e.id}`, undefined, "Connection removed");
+      if (after) after();
+    }))));
 }
 
 
@@ -3852,6 +3859,9 @@ function thingCard(t, depth, mine) {
     facts.length ? el("dl", { class: "src-fields" }, facts.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])) : null,
     d.notes ? el("p", { class: "bp-notes" }, d.notes) : null,
     ties.length ? el("div", { class: "chips" }, ties) : null,
+    el("div", { class: "bp-conns" },
+      button("text", "Connections", () => openOutline("thing", t.id), { icon: "account_tree" }),
+      button("text", "Connect", () => openConnectEnd({ kind: "thing", id: t.id, title: t.name }), { icon: "add_link" })),
     mine.length || done.length ? el("ul", { class: "list" }, mine.map((i) => row(i)), done.map((i) => row(i))) : null,
     add, filesStrip(`thing:${t.id}`, t.name));
 }

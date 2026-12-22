@@ -1339,3 +1339,22 @@ a.chip.state { text-decoration: none; color: inherit; }
 .hidden-fields { display: grid; gap: 6px; }
 .hidden-fields small { color: var(--md-sys-color-on-surface-variant); }
 @media (hover: none) { .pf .pf-acts { opacity: 1; } }
+
+/* ----- connections: the outline, To get lists, meetings ----- */
+.ol-group h3 { font: var(--md-title-s, 500 14px/20px inherit); margin: 12px 0 4px; color: var(--md-on-surface-variant, #555); }
+.ol-rows { list-style: none; margin: 0; padding: 0; }
+.ol-line { display: flex; align-items: center; min-height: 44px; gap: 4px; }
+.ol-toggle, .ol-gap { flex: 0 0 40px; min-height: 40px; }
+.ol-name { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; text-align: left; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.ol-name .t { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ol-name small, .to-get small { color: var(--md-on-surface-variant, #666); }
+.ol-kids { padding-left: 20px; border-left: 2px solid var(--md-outline-variant, #ddd); margin-left: 19px; }
+.ol-kids:empty { display: none; }
+.to-get li { min-height: 44px; }
+.to-get .got { display: flex; align-items: center; gap: 10px; flex: 1; min-height: 44px; cursor: pointer; }
+.to-get .got input { width: 20px; height: 20px; }
+.to-get li.done .t { text-decoration: line-through; opacity: .7; }
+.all-got { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 8px 0;
+  padding: 8px 12px; border-radius: 12px; background: var(--md-secondary-container, #e8f0e0); }
+.bp-conns { display: flex; gap: 4px; flex-wrap: wrap; }
+.wizard-foot { flex-wrap: wrap; }

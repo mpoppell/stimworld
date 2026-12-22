@@ -152,3 +152,25 @@ def test_match_a_meeting_over_the_api(client, engine):
     assert [s["title"] for s in client.get(f"/api/meetings/{derm['id']}").json()["suggestions"]] == ["Dermatology"]
     m = client.post(f"/api/meetings/{derm['id']}/match", json={"event_id": event["id"], "every": False}).json()["meeting"]
     assert m["start"] == event["start"]
+
+
+def test_meeting_for_a_calendar_event(client, engine):
+    one = {"id": "calendar.wrk:su:2027-01-05", "calendar": "calendar.wrk", "title": "Stand-up",
+           "start": "2027-01-05T09:00:00+11:00", "end": "2027-01-05T09:15:00+11:00", "all_day": False}
+    engine.agenda.events = [one]
+    a = client.post("/api/meetings", json={"event_id": one["id"], "every": True}).json()["meeting"]
+    b = client.post("/api/meetings", json={"event_id": one["id"], "every": True}).json()["meeting"]
+    assert a["id"] == b["id"] and a["series_key"] == "calendar.wrk:su"
+    assert engine.agenda.events[0]["series_meeting"] == a["id"]  # the agenda knows straight away
+    only = client.post("/api/meetings", json={"event_id": one["id"], "every": False}).json()["meeting"]
+    assert only["id"] != a["id"] and only["event_key"] == one["id"]
+    gone = client.post("/api/meetings", json={"event_id": "calendar.wrk:nope:x"})
+    assert gone.status_code == 422
+
+
+def test_the_new_end_can_be_on_either_side(client):
+    primer = new_thing(client, "Primer", status="wishlist")
+    out = connect(client, {"new": "task", "title": "Trip to Mitre 10"}, {"kind": "thing", "id": primer["id"]}, kind="get")
+    assert out["created"]["title"] == "Trip to Mitre 10"
+    trip = next(i for i in out["items"] if i["id"] == out["created"]["id"])
+    assert [e["other"]["title"] for e in trip["to_get"]] == ["Primer"]
