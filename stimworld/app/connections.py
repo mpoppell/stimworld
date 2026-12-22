@@ -267,3 +267,121 @@ class Connections:
     def all_got(self, item_id: int, entries: list[dict] | None = None) -> bool:
         entries = self.to_get([item_id]).get(item_id, []) if entries is None else entries
         return bool(entries) and all(e["ticked"] for e in entries)
+
+    # ----- Connect's search box -----
+
+    def _neighbours(self, end: End) -> set[End]:
+        """What's near an end: its place and what shares it, its parent and children, what it connects to."""
+        near: set[End] = set()
+        for e in self.for_end(end):
+            near.add((e["other"]["kind"], e["other"]["id"]))
+        kind, ident = end
+        places: set[int] = set()
+        if kind == "task":
+            places = {r["b_id"] for r in self.rows("where", a=end)}
+        elif kind == "thing":
+            row = self.db.one("SELECT parent_id FROM things WHERE id = ?", (ident,))
+            places = {ident} | ({row["parent_id"]} if row and row["parent_id"] else set())
+        for p in places:
+            near.add(("thing", p))
+            near |= {("thing", r["id"]) for r in self.db.all("SELECT id FROM things WHERE parent_id = ?", (p,))}
+            near |= {("task", r["a_id"]) for r in self.rows("where", b=("thing", p))}
+        near.discard(end)
+        return near
+
+    def search(self, from_end: Any, q: str = "", limit: int = 20) -> dict:
+        """Tasks, things and meetings to connect to, likeliest first: near this one, then changed in the last
+        30 days, then the rest. Under 2 letters, only near and recent ones. When nothing is called exactly
+        that, offer to make a new task, thing or meeting by that name."""
+        end = as_end(from_end)
+        q = " ".join(str(q or "").split())
+        needle = q.lower()
+        since = self.work._now_iso()[:10]
+        try:
+            from datetime import date, timedelta
+            since = (date.fromisoformat(since) - timedelta(days=30)).isoformat()
+        except ValueError:
+            pass
+        like = f"%{needle}%"
+        found: list[tuple[str, int, str]] = []  # kind, id, updated
+        found += [("task", r["id"], r["updated_at"]) for r in self.db.all(
+            "SELECT id, updated_at FROM items WHERE status = 'open' AND lower(title) LIKE ? ORDER BY updated_at DESC "
+            "LIMIT 400", (like,))]
+        found += [("thing", r["id"], r["updated_at"]) for r in self.db.all(
+            "SELECT id, updated_at FROM things WHERE status != 'gone' AND lower(name) LIKE ? ORDER BY updated_at DESC "
+            "LIMIT 400", (like,))]
+        found += [("meeting", r["id"], r["updated_at"]) for r in self.db.all(
+            "SELECT id, updated_at FROM meetings WHERE lower(title) LIKE ? ORDER BY updated_at DESC LIMIT 200", (like,))]
+        near = self._neighbours(end)
+        ranked = []
+        for kind, ident, updated in found:
+            if (kind, ident) == end:
+                continue
+            rank = 0 if (kind, ident) in near else 1 if str(updated or "")[:10] >= since else 2
+            if len(needle) < 2 and rank == 2:
+                continue
+            ranked.append((rank, -_stamp(updated), kind, ident))
+        ranked.sort()
+        picks = [(k, i) for _, _, k, i in ranked[:limit]]
+        info = self.ends_info(picks)
+        results = [info[p] for p in picks if p in info]
+        exact = any(r["title"].lower() == needle for r in results)
+        create = [] if len(needle) < 2 or exact else [{"new": k, "title": q} for k in ("task", "thing", "meeting")]
+        return {"results": results, "create": create}
+
+    # ----- the outline -----
+
+    def outline(self, end: Any, came_from: Any = None, seen: Iterable[Any] = ()) -> dict:
+        """One level of the connections view: what's inside this end, then its connections grouped by kind.
+        The end it was opened from isn't listed; ends already open higher up say so instead of opening."""
+        end = as_end(end)
+        top = self.ends_info([end]).get(end)
+        if not top:
+            raise LinkError("That isn't there any more")
+        came = as_end(came_from) if came_from else None
+        seen_set = {as_end(x) for x in seen if x}
+        groups: dict[str, dict] = {}
+        order: list[str] = []
+
+        def add(label: str, kind: str, other: dict, connection: int | None) -> None:
+            ident = (other["kind"], other["id"])
+            if ident == came:
+                return
+            if label not in groups:
+                groups[label] = {"kind": kind, "label": label, "count": 0, "rows": []}
+                order.append(label)
+            g = groups[label]
+            g["count"] += 1
+            row = {"end": other, "connection": connection}
+            if ident in seen_set:
+                row["shown_above"] = True
+            else:
+                row["inside"] = self._inside_count(ident, exclude=end)
+            g["rows"].append(row)
+
+        if end[0] == "thing":
+            kids = [("thing", r["id"]) for r in self.db.all(
+                "SELECT id FROM things WHERE parent_id = ? ORDER BY sort_order, name COLLATE NOCASE", (end[1],))]
+            info = self.ends_info(kids)
+            for k in kids:
+                if k in info:
+                    add("Inside", "inside", info[k], None)
+        entries = self.for_end(end)
+        contents = [e for e in entries if e["label"] == "Subtasks"]
+        for e in contents + [e for e in entries if e["label"] != "Subtasks"]:
+            add(e["label"], e["kind"], e["other"], e["id"])
+        return {"top": top, "groups": [groups[label] for label in order]}
+
+    def _inside_count(self, end: End, exclude: End) -> int:
+        n = sum(1 for e in self.for_end(end) if (e["other"]["kind"], e["other"]["id"]) != exclude)
+        if end[0] == "thing":
+            n += self.db.one("SELECT COUNT(*) AS n FROM things WHERE parent_id = ?", (end[1],))["n"]
+        return n
+
+
+def _stamp(updated: Any) -> float:
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(str(updated)).timestamp()
+    except ValueError:
+        return 0.0

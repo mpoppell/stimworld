@@ -87,6 +87,60 @@ def build_router(engine: Engine) -> APIRouter:
         await engine.link_remove(link_id)
         return fresh()
 
+    @r.post("/connections")
+    async def connection_add(payload: dict = Body(...)) -> dict:
+        """Connect a task, thing or meeting (a) to another (b), or to a new one: b {new, title}."""
+        return fresh(**await engine.connect(payload))
+
+    @r.patch("/connections/{connection_id}")
+    async def connection_change(connection_id: int, payload: dict = Body(...)) -> dict:
+        return fresh(**await engine.connection_change(connection_id, payload))
+
+    @r.delete("/connections/{connection_id}")
+    async def connection_remove(connection_id: int) -> dict:
+        await engine.connection_remove(connection_id)
+        return fresh()
+
+    @r.get("/connect/search")
+    def connect_search(request: Request) -> dict:
+        p = request.query_params
+        return engine.work.connections.search(p.get("from") or "", p.get("q") or "")
+
+    @r.get("/outline/{kind}/{end_id}")
+    def outline(kind: str, end_id: int, request: Request) -> dict:
+        p = request.query_params
+        seen = [x for x in (p.get("seen") or "").split(",") if x]
+        return engine.work.connections.outline((kind, end_id), p.get("from") or None, seen)
+
+    @r.post("/things/from-task/{item_id}")
+    async def thing_from_task(item_id: int) -> dict:
+        thing = engine.register.thing_from_task(item_id)
+        await engine.changed("item")
+        return fresh(thing=thing)
+
+    @r.post("/meetings")
+    async def meeting_add(payload: dict = Body(...)) -> dict:
+        meeting = engine.work.meetings.create(payload.get("title"), every=bool(payload.get("every")))
+        return fresh(meeting=meeting)
+
+    @r.get("/meetings/{meeting_id}")
+    def meeting_get(meeting_id: int) -> dict:
+        m = engine.work.meetings
+        meeting = m.get(meeting_id)
+        return {"meeting": {**meeting, "sub": m.sub(meeting)}, "suggestions": m.suggestions(meeting_id),
+                "connections": engine.work.connections.for_end(("meeting", meeting_id))}
+
+    @r.post("/meetings/{meeting_id}/match")
+    async def meeting_match(meeting_id: int, payload: dict = Body(...)) -> dict:
+        m = engine.work.meetings
+        event = next((e for e in m.ahead + engine.agenda.events if e["id"] == payload.get("event_id")), None)
+        if not event:
+            from .work import ValidationError
+            raise ValidationError("That event isn't on your calendar any more")
+        meeting = m.match(meeting_id, event, every=bool(payload.get("every")))
+        await engine.changed("item")
+        return fresh(meeting=meeting)
+
     @r.patch("/items/{item_id}")
     async def update(item_id: int, payload: dict = Body(...)) -> dict:
         item = await engine.item_update(item_id, payload)

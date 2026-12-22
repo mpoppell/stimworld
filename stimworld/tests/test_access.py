@@ -18,6 +18,9 @@ DOORS = [
     ("the integration without its key", "GET", "/api/integration/overview", SUPERVISOR, False, 401),
     ("the integration with its key", "GET", "/api/integration/overview", SUPERVISOR, True, 200),
     ("Home Assistant ingress", "GET", "/api/state", INGRESS, False, 200),
+    ("someone on the network", "GET", "/api/connect/search?from=task:1", OUTSIDE, False, 403),
+    ("someone on the network", "GET", "/api/outline/task/1", OUTSIDE, False, 403),
+    # Connections: every read goes through Connections.for_end/outline/search; step 3 adds account rows here.
 ]
 
 
