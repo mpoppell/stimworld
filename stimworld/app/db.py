@@ -8,13 +8,16 @@ PRAGMA user_version. Never edit a migration that has run: add a new one at the e
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
-MIGRATIONS: list[str] = [
+log = logging.getLogger(__name__)
+
+MIGRATIONS: list[str | Callable[[sqlite3.Connection], None]] = [
     # 1: streams, items, time, activity and undo
     """
     CREATE TABLE kv (
@@ -214,7 +217,89 @@ MIGRATIONS: list[str] = [
         PRIMARY KEY (rule_id, key)
     );
     """,
+    # 10: one connections list for everything (tasks, places and things, meetings), and meetings
+    # remembered once something connects to them. Task links, Blueprint ties and each task's place
+    # move in; leads-to calendar events become meetings. The old tables stay, unused, for now.
+    lambda conn: _move_to_connections(conn),
 ]
+
+_CONNECTIONS_SCHEMA = """
+CREATE TABLE meetings (
+    id           INTEGER PRIMARY KEY,
+    title        TEXT NOT NULL,
+    start        TEXT,
+    end          TEXT,
+    all_day      INTEGER NOT NULL DEFAULT 0,
+    calendar     TEXT,
+    event_key    TEXT,                 -- one occurrence's agenda id
+    series_key   TEXT,                 -- set for "Every one": calendar:uid
+    done         INTEGER NOT NULL DEFAULT 0,
+    off_calendar INTEGER NOT NULL DEFAULT 0,
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
+);
+CREATE TABLE connections (
+    id             INTEGER PRIMARY KEY,
+    kind           TEXT NOT NULL,      -- connected, dependency, subtask, leads_to, where, get, connects_via, member_of, lent_to
+    a_kind         TEXT NOT NULL,      -- task, thing, meeting
+    a_id           INTEGER NOT NULL,
+    b_kind         TEXT NOT NULL,
+    b_id           INTEGER NOT NULL,
+    ticked         INTEGER NOT NULL DEFAULT 0,
+    ticked_changed INTEGER NOT NULL DEFAULT 0,
+    main           INTEGER NOT NULL DEFAULT 0,
+    auto_waiting   INTEGER NOT NULL DEFAULT 0,
+    lead_days      INTEGER,
+    origin         TEXT,
+    note           TEXT,
+    created_at     TEXT NOT NULL,
+    UNIQUE (kind, a_kind, a_id, b_kind, b_id)
+);
+CREATE INDEX connections_a ON connections (a_kind, a_id);
+CREATE INDEX connections_b ON connections (b_kind, b_id)
+"""
+
+_MOVE_LINKS = """
+INSERT OR IGNORE INTO connections (kind, a_kind, a_id, b_kind, b_id, auto_waiting, lead_days, origin, created_at)
+SELECT CASE kind WHEN 'linked' THEN 'connected' ELSE kind END, 'task', item_id, 'task', target_id,
+       auto_waiting, lead_days, origin, created_at
+FROM links WHERE target_id IS NOT NULL
+"""
+_MOVE_EVENTS = """
+INSERT INTO meetings (title, start, all_day, calendar, event_key, created_at, updated_at)
+SELECT event_title, event_start, event_all_day,
+       CASE WHEN instr(event_key, ':') > 0 THEN substr(event_key, 1, instr(event_key, ':') - 1) END,
+       event_key, MIN(created_at), MIN(created_at)
+FROM links WHERE kind = 'leads_to' AND target_id IS NULL AND event_key IS NOT NULL GROUP BY event_key
+"""
+_MOVE_EVENT_LINKS = """
+INSERT OR IGNORE INTO connections (kind, a_kind, a_id, b_kind, b_id, lead_days, created_at)
+SELECT 'leads_to', 'task', l.item_id, 'meeting', m.id, l.lead_days, l.created_at
+FROM links l JOIN meetings m ON m.event_key = l.event_key
+WHERE l.kind = 'leads_to' AND l.target_id IS NULL
+"""
+_MOVE_TIES = """
+INSERT OR IGNORE INTO connections (kind, a_kind, a_id, b_kind, b_id, note, created_at)
+SELECT kind, 'thing', from_id, 'thing', to_id, note, created_at FROM ties
+"""
+_MOVE_WHERES = """
+SELECT 'where', 'task', id, 'thing', thing_id, 1, updated_at FROM items WHERE thing_id IS NOT NULL
+"""
+
+
+def _move_to_connections(conn: sqlite3.Connection) -> None:
+    for statement in _split(_CONNECTIONS_SCHEMA):
+        conn.execute(statement)
+    n = lambda sql: conn.execute(sql).fetchone()[0]  # noqa: E731
+    expected = (n("SELECT COUNT(*) FROM links WHERE target_id IS NOT NULL OR event_key IS NOT NULL")
+                + n("SELECT COUNT(*) FROM ties") + n("SELECT COUNT(*) FROM items WHERE thing_id IS NOT NULL"))
+    for sql in (_MOVE_LINKS, _MOVE_EVENTS, _MOVE_EVENT_LINKS, _MOVE_TIES):
+        conn.execute(sql)
+    conn.execute("INSERT OR IGNORE INTO connections (kind, a_kind, a_id, b_kind, b_id, main, created_at) " + _MOVE_WHERES)
+    moved = n("SELECT COUNT(*) FROM connections")
+    if moved != expected:
+        raise RuntimeError(f"Connections didn't move cleanly ({moved} of {expected}); nothing was changed")
+    log.info("Moved %d connections and %d meetings", moved, n("SELECT COUNT(*) FROM meetings"))
 
 
 class NotFound(LookupError):
@@ -242,16 +327,26 @@ class Database:
     def schema_version(self) -> int:
         return self.conn.execute("PRAGMA user_version").fetchone()[0]
 
-    def migrate(self) -> int:
+    def migrate(self, upto: int | None = None) -> int:
         version = self.schema_version()
-        for number, sql in enumerate(MIGRATIONS, start=1):
-            if number <= version:
+        if 0 < version < 10 and (upto is None or upto >= 10):
+            self.backup(self.path.with_name(self.path.name + ".before-connections"))
+        for number, step in enumerate(MIGRATIONS, start=1):
+            if number <= version or (upto is not None and number > upto):
                 continue
             with self.tx():
-                for statement in _split(sql):
-                    self.conn.execute(statement)
+                if callable(step):
+                    step(self.conn)
+                else:
+                    for statement in _split(step):
+                        self.conn.execute(statement)
                 self.conn.execute(f"PRAGMA user_version = {number}")
         return self.schema_version()
+
+    def backup(self, to: Path) -> None:
+        """A copy of the whole database, taken safely while it's open."""
+        with self._lock, sqlite3.connect(to) as copy:
+            self.conn.backup(copy)
 
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:
