@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.1
+
+- **Asana task titles go to Asana.** On an Asana task, the title now waits for **Sync to Asana** (or Ctrl+S) like Asana's own fields, marked with an Asana tag while it waits, and then renames the task in Asana. The title here follows Asana again afterwards, including one you'd renamed here before. A subtask shown on its own as "Parent › Name" only sends its own name. Stimworld's Notes on Asana tasks still stay here.
+
 ## 0.29.0
 
 **Saved views, rules and pinned fields.**

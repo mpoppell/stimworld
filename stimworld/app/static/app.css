@@ -384,6 +384,7 @@ body.is-dragging, body.is-dragging * { user-select: none; cursor: grabbing !impo
 .sync-mark .ic { width: 14px; height: 14px; color: var(--md-sys-color-primary); }
 .sync-mark .app-tag { padding: 0 6px; border-radius: 8px; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); font: 500 11px/16px var(--md-ref-typeface); }
 .src-notes.pending { box-shadow: inset 3px 0 0 var(--md-sys-color-tertiary); }
+.field.outlined.pending { box-shadow: -4px 0 0 var(--md-sys-color-tertiary); border-radius: 4px; }
 .src-actions small { flex: 1; align-self: center; color: var(--md-sys-color-on-surface-variant); }
 .star { color: var(--md-sys-color-primary); }
 .scrim { position: fixed; inset: 0; background: var(--md-sys-color-scrim); opacity: 0.32; z-index: 19; }

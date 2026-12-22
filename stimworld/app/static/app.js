@@ -1585,10 +1585,23 @@ function renderPanel() {
   const autoFields = new Set((item.syncs || []).filter((x) => x.how === "auto").flatMap((x) => x.fields));
   const syncMark = (field, text) => autoFields.has(field)
     ? el("span", { class: "sync-mark", title: `${text} syncs to Home Assistant as you edit` }, text, icon("sync")) : text;
-  form.append(el("div", { class: "title-block" },
-    outlined(syncMark("title", "Title"), el("input", { value: val(item, "title"), maxlength: "300",
-      oninput: (e) => setDraft(item, "title", e.target.value), onblur: () => flushSave(item.id) }), "big"),
-    syncsLine(item)));
+  // the title: saved here as you edit, or, for an app that takes it with Sync to … (Asana), waiting for that
+  const titleApp = (item.syncs || []).find((x) => x.how === "manual" && x.fields.includes("title"));
+  let titleField;
+  if (titleApp) {
+    const app = titleApp.app;
+    const waiting = (syncDrafts[item.id] || {})[`${app}:__title__`];
+    titleField = outlined(
+      el("span", { class: "sync-mark manual", title: `Goes to ${app} when you press Sync to ${app} (Ctrl+S)` }, "Title", el("span", { class: "app-tag" }, app)),
+      el("input", { value: waiting ? waiting.text : item.title, maxlength: "300",
+        oninput: (e) => { setSyncDraft(item, app, "__title__", e.target.value, item.title); titleField.classList.toggle("pending", e.target.value !== item.title); } }),
+      "big");
+    titleField.classList.toggle("pending", !!waiting);
+  } else {
+    titleField = outlined(syncMark("title", "Title"), el("input", { value: val(item, "title"), maxlength: "300",
+      oninput: (e) => setDraft(item, "title", e.target.value), onblur: () => flushSave(item.id) }), "big");
+  }
+  form.append(el("div", { class: "title-block" }, titleField, syncsLine(item)));
   const notes = el("textarea", { rows: "4", oninput: (e) => setDraft(item, "description", e.target.value), onblur: () => flushSave(item.id) });
   notes.value = val(item, "description") || "";
   form.append(outlined(syncMark("description", "Notes"), notes));
@@ -1768,7 +1781,8 @@ async function syncPanel(id) {
   const apps = pendingSyncApps(id);
   try {
     for (const [key, e] of edits) {
-      if (e.app === "Asana") await act("POST", "api/asana/notes", { item: id, name: e.name, text: e.text });
+      if (e.app === "Asana" && e.name === "__title__") await act("POST", "api/asana/title", { item: id, title: e.text });
+      else if (e.app === "Asana") await act("POST", "api/asana/notes", { item: id, name: e.name, text: e.text });
       delete syncDrafts[id][key];
     }
     delete syncDrafts[id];

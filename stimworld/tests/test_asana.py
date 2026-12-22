@@ -10,6 +10,7 @@ import pytest
 
 from app.asana import AsanaClient
 from app.main import create_app
+from app.work import ValidationError
 
 from .conftest import make_settings, run
 
@@ -99,6 +100,8 @@ class FakeAsana:
                 t["completed"] = body["completed"]
             if "notes" in body:
                 t["notes"] = body["notes"]
+            if "name" in body:
+                t["name"] = body["name"]
             for fgid, text in (body.get("custom_fields") or {}).items():
                 f = next(f for f in t["custom_fields"] if f["gid"] == fgid)
                 f["display_value"] = text
@@ -198,7 +201,7 @@ def test_turning_on_brings_in_the_slice_with_mapping(eng, fake):
     assert [c["title"] for c in fix["connections"] if c["kind"] == "subtask"] == ["Write test plan", "Deploy fix"]
     assert items["Write test plan"]["streams"] == fix["streams"]
     # Asana's own fields wait for Sync to Asana; the title and Notes here stay in Stimworld
-    assert [(x["app"], x["how"], x["fields"]) for x in fix["syncs"]] == [("Asana", "manual", ["source_notes"])]
+    assert [(x["app"], x["how"], x["fields"]) for x in fix["syncs"]] == [("Asana", "manual", ["title", "source_notes"])]
     assert fix["source_fields"] == {"Effort": "M"} and fix["link"].endswith("/a1")
     assert items["Vendor contract"]["waiting"]
     assert items["Vendor contract"]["streams"] == [eng.work.find_stream("support-bau")["id"]]
@@ -541,6 +544,34 @@ def test_notes_edited_here_go_to_asana(eng, fake):
     assert fake.tasks["a1"]["notes"] == "Background"
     assert eng.work.item(fix["id"])["source_notes"][0]["text"] == "Deploy Thursday"
 
+
+
+def test_titles_renamed_here_go_to_asana(eng, fake):
+    """Sync to Asana renames the task there; the title here then follows Asana again. A subtask
+    shown on its own as "Parent › Name" only sends the name."""
+    items = on_with(eng)
+    fix = items["Fix checkout bug"]
+    assert fix["syncs"][0]["fields"] == ["title", "source_notes"]
+    run(eng.asana_title(fix["id"], "Fix checkout bug on mobile"))
+    assert fake.tasks["a1"]["name"] == "Fix checkout bug on mobile"
+    assert eng.work.item(fix["id"])["title"] == "Fix checkout bug on mobile"
+    # renamed here earlier, then synced: Asana gets it and later Asana renames come in again
+    eng.work.update_item(fix["id"], {"title": "Checkout (mine)"})
+    run(eng.asana_title(fix["id"], "Checkout bug, mobile"))
+    assert fake.tasks["a1"]["name"] == "Checkout bug, mobile"
+    assert eng.work.item(fix["id"])["title"] == "Checkout bug, mobile"
+    fake.tasks["a1"]["name"] = "Checkout bug (Android)"
+    run(eng.asana.refresh())
+    eng.asana.apply()
+    assert eng.work.item(fix["id"])["title"] == "Checkout bug (Android)"
+    # a subtask on its own: only its name goes
+    sub = next(i for i in asana_items(eng) if i["title"] == "Someone else's launch › Review copy")
+    gid = eng.db.one("SELECT source_id FROM items WHERE id = ?", (sub["id"],))["source_id"]
+    run(eng.asana_title(sub["id"], "Someone else's launch › Review the copy"))
+    assert fake.tasks[gid]["name"] == "Review the copy"
+    assert eng.work.item(sub["id"])["title"] == "Someone else's launch › Review the copy"
+    with pytest.raises(ValidationError):
+        run(eng.asana_title(sub["id"], "Someone else's launch › "))
 
 
 def test_other_peoples_tasks_in_the_way_are_shown(eng, fake):

@@ -136,9 +136,9 @@ def syncs(r: dict, extra: dict, link_app: str | None) -> list[dict]:
             out.append({"app": app, "how": "auto", "fields": [],
                         "what": f"{app} put it on the list. Ticking it off here tells {app} (for a dose: logged as taken)."})
     if source == "asana":
-        out.append({"app": "Asana", "how": "manual", "fields": ["source_notes"],
-                    "what": "Asana's own fields below go to Asana with Sync to Asana (Ctrl+S). Completing, restoring, "
-                            "subtasks and dependencies go straight away. The title and Notes here stay in Stimworld."})
+        out.append({"app": "Asana", "how": "manual", "fields": ["title", "source_notes"],
+                    "what": "The title and Asana's own fields below go to Asana with Sync to Asana (Ctrl+S). Completing, "
+                            "restoring, subtasks and dependencies go straight away. Notes here stay in Stimworld."})
     if source == "gmail":
         out.append({"app": "Gmail", "how": "auto", "fields": [],
                     "what": "Completing or deleting it unstars the email; restoring stars it again."})

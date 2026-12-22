@@ -434,6 +434,15 @@ class Engine:
             raise ValidationError(str(err)) from err
         await self.changed("item")
 
+    async def asana_title(self, item_id: int, title: str) -> None:
+        from .asana import AsanaError
+        from .work import ValidationError
+        try:
+            await self.asana.set_title(item_id, title)
+        except AsanaError as err:
+            raise ValidationError(str(err)) from err
+        await self.changed("item")
+
     async def after_item(self, item: dict, what: str = "item") -> dict:
         if item.get("source") == "ha_todo" and item.get("todo_entity"):
             self.sync_soon(item["todo_entity"])

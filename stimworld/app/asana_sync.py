@@ -1058,6 +1058,30 @@ class AsanaSync:
             self._store([task], replace=False)
             self.apply()
 
+    async def set_title(self, item_id: int, title: str) -> None:
+        """Rename the task in Asana (Sync to Asana). A subtask shown on its own as "Parent › Name"
+        keeps the parent part here: only the name goes. Afterwards the title here follows Asana again."""
+        if not self.client:
+            raise AsanaError("Asana isn't connected")
+        gid = self._gid(item_id)
+        if not gid:
+            raise AsanaError("That task isn't from Asana")
+        stored = self.db.one("SELECT data FROM asana_tasks WHERE gid = ?", (gid,))
+        parent = ((json.loads(stored["data"]) if stored else {}).get("parent") or {}).get("name") or ""
+        name = " ".join(str(title or "").split())
+        prefix = f"{parent.strip()[:120]} ›"
+        if parent and (name == prefix or name.startswith(prefix + " ")):
+            name = name[len(prefix):].strip()
+        if not name:
+            raise AsanaError("Give the task a name")
+        async with self._lock:
+            task = await self.client.update(gid, {"name": name[:1024]})
+            row = self.db.one("SELECT source_title FROM items WHERE id = ?", (item_id,))
+            if row and row["source_title"]:  # no longer "renamed here": the new Asana name comes in
+                self.db.run("UPDATE items SET title = ? WHERE id = ?", (row["source_title"], item_id))
+            self._store([task], replace=False)
+            self.apply()
+
     async def set_subtask(self, gid: str, completed: bool) -> None:
         if not self.client:
             raise AsanaError("Asana isn't connected")

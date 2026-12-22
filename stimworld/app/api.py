@@ -394,6 +394,13 @@ def build_router(engine: Engine) -> APIRouter:
         await engine.asana_notes(int(payload["item"]), str(payload.get("name") or ""), str(payload.get("text") or ""))
         return fresh()
 
+    @r.post("/asana/title")
+    async def asana_title(payload: dict = Body(...)) -> dict:
+        """Rename the task in Asana."""
+        _asana_ready()
+        await engine.asana_title(int(payload["item"]), str(payload.get("title") or ""))
+        return fresh()
+
     @r.post("/asana/subtask")
     async def asana_subtask(payload: dict = Body(...)) -> dict:
         _asana_ready()
