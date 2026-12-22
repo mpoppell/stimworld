@@ -36,6 +36,15 @@ const SORTS = [["mine", "My order"], ["score", "Priority"], ["updated", "Updated
 
 /* ================= helpers ================= */
 
+/* An address that's safe to tap: web, email, phone, or one of Stimworld's own paths. Anything else gives null. */
+function safeHref(href) {
+  const text = String(href ?? "").trim();
+  if (!text || /[\u0000-\u001f\u007f]/.test(text)) return null;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(text)) return text;
+  if (/^\/(?!\/)/.test(text) || text.startsWith("#") || text.startsWith("./") || text.startsWith("api/")) return text;
+  return null;
+}
+
 function el(tag, attrs = {}, ...kids) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -43,6 +52,7 @@ function el(tag, attrs = {}, ...kids) {
     if (k === "class") node.className = v;
     else if (k === "style" && typeof v === "object") { for (const [p, val] of Object.entries(v)) node.style.setProperty(p, val); }
     else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k === "href" || k === "src") { const safe = safeHref(v); if (safe !== null) node.setAttribute(k, safe); }
     else if (v === true) node.setAttribute(k, "");
     else node.setAttribute(k, v);
   }
@@ -571,7 +581,7 @@ function row(item, opts = {}) {
     "data-id": item.id, "data-rail": rail(item), tabindex: "0",
     onclick: (e) => {
       if (e.target.closest("button, a, .handle") || li.dataset.dragged) return;
-      if ((e.ctrlKey || e.metaKey) && item.link) { window.open(item.link, "_blank", "noopener"); return; }
+      if ((e.ctrlKey || e.metaKey) && safeHref(item.link)) { window.open(safeHref(item.link), "_blank", "noopener"); return; }
       openPanel(item.id);
     },
     onkeydown: (e) => {
@@ -3821,7 +3831,7 @@ function viewBlueprint() {
 function thingCard(t, depth, mine) {
   const d = t.details || {};
   const facts = [...DETAIL_LABELS, ...(reg().fields || []).map((f) => [f.key, f.label, f.type])].filter(([k]) => d[k] !== undefined && d[k] !== "" && k !== "notes")
-    .map(([k, text, type]) => [text, type === "date" ? shortDate(d[k]) : type === "url" ? el("a", { href: d[k], target: "_blank", rel: "noopener" }, "Open") : k === "cost" ? `$${Number(d[k]).toLocaleString()}` : String(d[k])]);
+    .map(([k, text, type]) => [text, type === "date" ? shortDate(d[k]) : type === "url" ? (safeHref(d[k]) ? el("a", { href: d[k], target: "_blank", rel: "noopener" }, "Open") : String(d[k])) : k === "cost" ? `$${Number(d[k]).toLocaleString()}` : String(d[k])]);
   const ties = reg().ties.filter((x) => x.from_id === t.id || x.to_id === t.id).map((x) => {
     const other = thingById(x.from_id === t.id ? x.to_id : x.from_id);
     const words = TIE_KINDS[x.kind] || [x.kind, x.kind];

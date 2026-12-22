@@ -437,6 +437,13 @@ const tierFor = (t) => (t.tier ?? (DATA.streamDone[t.stream] >= TIER_AT[2] ? 3 :
 
 /* ---------------- HTML helpers ---------------- */
 const $ = (s) => document.querySelector(s);
+/* An address that's safe to tap: web, email, phone, or one of Stimworld's own paths. Anything else gives null. */
+const safeHref = (href) => {
+  const text = String(href ?? "").trim();
+  if (!text || /[\u0000-\u001f\u007f]/.test(text)) return null;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(text) || /^\/(?!\/)/.test(text) || text.startsWith("#") || text.startsWith("./")) return text;
+  return null;
+};
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -3152,7 +3159,7 @@ function select(key) {
     card.innerHTML = `${BACK}
       <div class="kind">${esc(P.kind)}</div><h2>${esc(P.title)}</h2>
       <dl>${P.body().map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
-      <p style="margin:0;color:var(--soft);font-size:15px">${esc(P.note)}</p>${P.open ? `<div class="acts"><button class="btn main" type="button" id="cardOpen">${esc(P.open.label)}</button></div>` : ""}${P.link ? `<div class="acts"><a class="btn${P.doses ? "" : " main"}" href="${esc(P.link.href)}"${P.link.top ? ' target="_top"' : ""} style="display:inline-flex;align-items:center;text-decoration:none">${esc(P.link.label)}</a></div>` : ""}${P.tiers ? `
+      <p style="margin:0;color:var(--soft);font-size:15px">${esc(P.note)}</p>${P.open ? `<div class="acts"><button class="btn main" type="button" id="cardOpen">${esc(P.open.label)}</button></div>` : ""}${P.link && safeHref(P.link.href) ? `<div class="acts"><a class="btn${P.doses ? "" : " main"}" href="${esc(safeHref(P.link.href))}"${P.link.top ? ' target="_top"' : ""} style="display:inline-flex;align-items:center;text-decoration:none">${esc(P.link.label)}</a></div>` : ""}${P.tiers ? `
       <div class="acts" aria-label="Preview tiers">${[1, 2, 3].map((k) => `<button class="btn${k === P.tiers.get() ? " main" : ""}" type="button" data-ptier="${k}">Tier ${k}</button>`).join("")}${P.tiers.previewing() ? `<button class="btn" type="button" data-ptier="0">Back to real progress</button>` : ""}</div>` : ""}`;
     card.querySelectorAll("[data-ptier]").forEach((b) => (b.onclick = () => { P.tiers.set(+b.dataset.ptier); select(key); }));
     if (P.open) $("#cardOpen").onclick = P.open.fn;
