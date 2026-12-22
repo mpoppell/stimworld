@@ -79,7 +79,7 @@ Right-click a stream, or press its **+**, to start a task in that stream.
 
 ## Working with tasks
 
-Click a task to open its sheet. Ctrl or Cmd + click opens its link instead.
+Click a task to open its sheet. Ctrl or Cmd + click opens its link instead. A link can be a web address (http or https), an email address (mailto:) or a phone number (tel:); anything else is refused.
 
 - **Focus** marks it as one of today's chosen tasks (and plans it for today). Focus clears itself overnight.
 - **In progress**, **Waiting**, **Watching** and **Ongoing** stay until you turn them off. The coloured edge of each row shows the most important one.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0
+
+**Safer links, and checks every release has to pass.**
+
+- **Links.** A link you save on a task, place or thing, or in a link field of your own, can be a web address (http or https), an email address (mailto:) or a phone number (tel:). Anything else is refused with a message saying so. A link saved before this release that isn't one of those (such as one starting `javascript:`) now shows as plain text instead of something you can tap.
+- **Protective headers.** Stimworld now tells your browser to run only its own scripts, to show it only inside Home Assistant, and not to pass its address on to sites you open from it.
+- **Checks before every release.** Each version is now opened in a real browser at phone and desktop width before it's built: every view, a task's panel and Landfall valley, plus adding, editing and completing a task. A script error, a stray "null" or "undefined" on screen, or a page wider than your phone stops the release until it's fixed. Each release is also checked for known security problems in the packages Stimworld uses, and updates to those packages are proposed weekly.
+
 ## 0.29.2
 
 - Fixed: the Home/Work chip at the top of the phone layout read "Work null" (or "Home null") unless you'd picked a side by hand. An empty Asana notes field also showed a stray "null" under its Add button. Neither can happen anywhere in the app now.
