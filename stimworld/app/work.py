@@ -543,7 +543,7 @@ class Work:
                 "planned_day, planned_week, remind_at, focus_day, created_at, updated_at, extra) "
                 "VALUES ('pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 ("ha_todo" if todo_entity else source, "todo" if todo_entity else "task", title,
-                 str(data.get("description") or "")[:20000], _link(data.get("link")), importance, primary_id,
+                 str(data.get("description") or "")[:20000], safe_link(data.get("link")), importance, primary_id,
                  _date(data.get("planned_day"), "Planned day"), _date(data.get("planned_week"), "Planned week"),
                  _datetime(data.get("remind_at"), "Reminder", self.tz),
                  today if data.get("focus") else None, now, now,
@@ -584,7 +584,7 @@ class Work:
             elif field == "description":
                 value = str(value or "")[:20000]
             elif field == "link":
-                value = _link(value)
+                value = safe_link(value)
             elif field == "importance":
                 if value not in IMPORTANCE:
                     raise ValidationError("Importance is critical, high, normal or low")
@@ -996,12 +996,16 @@ def _one_line(text: Any) -> str:
     return " ".join(str(text or "").split())[:300]
 
 
-def _link(text: Any) -> str | None:
+SAFE_SCHEME = re.compile(r"(https?://|mailto:|tel:)", re.I)
+
+
+def safe_link(text: Any) -> str | None:
+    """An address people can tap: web, email or phone only. Anything else is refused."""
     text = str(text or "").strip()
     if not text:
         return None
-    if not re.match(r"^https?://", text):
-        raise ValidationError("Links start with http:// or https://")
+    if not SAFE_SCHEME.match(text) or any(ord(c) < 32 or ord(c) == 127 for c in text):
+        raise ValidationError("Links start with http://, https://, mailto: or tel:")
     return text[:2000]
 
 

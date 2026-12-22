@@ -9,7 +9,7 @@ import re
 from typing import Any
 
 from .db import NotFound
-from .work import ValidationError, Work
+from .work import ValidationError, Work, safe_link
 
 PLACE_KINDS = ("home", "floor", "room", "zone", "outside", "place", "person")
 THING_KINDS = ("thing", "plant", "group")
@@ -37,7 +37,7 @@ BUILT_IN_COLUMNS = ("name", "kind", "where", "status", "open", "files", "width",
                     "berry_season", "tolerances", "size_notes", "care_guide")
 
 
-def _clean_details(raw: Any, before: dict | None = None) -> dict:
+def _clean_details(raw: Any, before: dict | None = None, link_keys: set[str] = frozenset()) -> dict:
     out = dict(before or {})
     if raw is None:
         return out
@@ -49,6 +49,8 @@ def _clean_details(raw: Any, before: dict | None = None) -> dict:
         limit = DETAIL_FIELDS.get(key, 2000)  # your own fields hold text
         if value in (None, ""):
             out.pop(key, None)
+        elif key == "link" or key in link_keys:
+            out[key] = safe_link(value)
         elif limit == 0:  # a number
             try:
                 out[key] = round(float(value), 2)
@@ -142,6 +144,9 @@ class Register:
     def fields(self) -> list[dict]:
         return list(self.db.kv_get("register_fields", []) or [])
 
+    def _link_keys(self) -> set[str]:
+        return {f["key"] for f in self.fields() if f.get("type") == "url"}
+
     def add_field(self, data: dict) -> dict:
         label = " ".join(str(data.get("label") or "").split())[:60]
         if not label:
@@ -223,7 +228,7 @@ class Register:
         cur = self.db.run(
             "INSERT INTO things (kind, name, parent_id, sort_order, status, details, airtable_id, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (kind, name, parent_id, (top["m"] or 0) + 1, status, json.dumps(_clean_details(data.get("details"))),
+            (kind, name, parent_id, (top["m"] or 0) + 1, status, json.dumps(_clean_details(data.get("details"), link_keys=self._link_keys())),
              data.get("airtable_id") or None, now, now))
         return self.thing(cur.lastrowid)
 
@@ -248,7 +253,7 @@ class Register:
         if "sort_order" in data:
             changes["sort_order"] = float(data["sort_order"])
         if "details" in data:
-            changes["details"] = json.dumps(_clean_details(data["details"], json.loads(row["details"] or "{}")))
+            changes["details"] = json.dumps(_clean_details(data["details"], json.loads(row["details"] or "{}"), self._link_keys()))
         if changes:
             sets = ", ".join(f"{k} = :{k}" for k in changes)
             self.db.run(f"UPDATE things SET {sets}, updated_at = :now WHERE id = :id",
