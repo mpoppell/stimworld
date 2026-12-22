@@ -90,7 +90,7 @@ A connection joins two **ends**. An end is one of:
 | subtask | "Part of" / "Subtasks" | task → task | one parent; the tree; Asana mirrors it |
 | leads_to | "Leads to" | task → task or meeting | plans the task a few days before a meeting, as today |
 | where | "Where" / "Here" | task or meeting → thing | where it happens; a task can now have several |
-| get | "To get" / "Get on" | task → thing | a shopping list on the task (below) |
+| get | "To get" / "Get on" | task → thing or task | a shopping list on the task (below) |
 | connects_via, member_of, lent_to | as in the Blueprint today | thing → thing | as today |
 
 "Inside" stays as it is: things are in things by their parent, and subtasks are the task
@@ -109,10 +109,18 @@ A dependency's waiting end is always a task. What it waits on can be any end.
 
 ### Shopping trips (the "get" kind)
 
-- Any task can have things to get. A task with at least one gets a **To get** checklist in its
-  panel, showing each thing and what it's for (its own connected or needed-for tasks).
+- Any task can have things or tasks to get. A task with at least one gets a **To get**
+  checklist in its panel, showing each entry and what it's for (its own connected or
+  needed-for tasks).
 - Ticking a thing marks it got: the connection is ticked, and a wish-list thing becomes Owned.
   Unticking undoes both.
+- A task on the list ("Buy screws") stays a task: ticking it completes it, unticking reopens it.
+  (Matthew's decision.)
+- **Make a thing from this**, on any task (in its panel and on its row in the list), copies it
+  as a new thing on the Wish list: the task's title as the thing's name, its notes as the
+  thing's notes, its main place as the thing's place. The task stays as it was, and the two are
+  Connected. Matthew sets the thing to Owned himself. (Matthew's decision; the copied fields are
+  Claude's call.)
 - Nothing finishes on its own (Matthew's decision). When the last thing on a task's list is
   ticked (or the rest removed), the task asks "All got. Complete the trip?" with one tap to
   complete it. This is the same for every task, so there's no separate "trip" setting.
@@ -134,6 +142,20 @@ A dependency's waiting end is always a task. What it waits on can be any end.
 - A matched event that's gone from the calendar within the 90 days read keeps its last-known
   time, marked "No longer on your calendar". One further out than that just keeps its time.
 - Today's leads-to links to events become meetings, matched to their event.
+
+### Recurring meetings (Matthew's decision)
+
+- Connecting to an event that repeats asks **This one** or **Every one**.
+- **Every one** connects to the series: the connection shows on every occurrence, past and
+  future, and the series shows as "Weekly stand-up · next Tue 7 Jan 9:00" in the outline and in
+  Connect's results.
+- A series is known by its calendar and the event's id without its occurrence, so it follows a
+  change of time or title. (Claude's call; where a calendar gives no id, by its title.)
+- An unbooked meeting can be a series too ("Fortnightly physio"), matched like any other.
+- Leads to a series plans the task before the next occurrence only, once; it doesn't repeat the
+  task. (Claude's call: repeating tasks are their own feature.)
+- One occurrence of a series can still have its own connections ("This one"), shown with the
+  series' under it.
 
 ### Rolling up
 
@@ -219,7 +241,8 @@ thing or meeting stays in Stimworld.
 
 ### Testing and privacy QA (standing rule)
 
-- Unit tests for each kind's rules, Waiting across kinds, the trip's "All got" prompt, meeting
+- Unit tests for each kind's rules, series connections showing on every occurrence, Make a
+  thing from this, Waiting across kinds, the trip's "All got" prompt, meeting
   matching, rollup loops, the data move (counts and a sample of each old kind), and deletes.
 - Browser checks: the outline and Connect at phone and desktop width, plus a flow that makes a
   trip, adds a new thing to get, ticks it, sees the thing Owned and "All got", and completes it.
