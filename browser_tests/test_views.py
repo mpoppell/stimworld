@@ -1,0 +1,59 @@
+import re
+
+import pytest
+from playwright.sync_api import expect
+
+from conftest import api, check_page, settle
+
+VIEWS = ["today", "week", "streams", "blueprint:tree", "blueprint:table", "blueprint:map", "settings"]
+WIDTHS = ["phone", "desktop"]
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("view", VIEWS)
+def test_view_is_clean(server, page_at, width, view):
+    route, _, mode = view.partition(":")
+    page = page_at(width, {"sw-bp-mode": mode} if mode else None)
+    page.goto(f"{server['base']}#/{route}")
+    settle(page)
+    check_page(page, view.replace(":", "-"))
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_open_task_panel_is_clean(server, page_at, width):
+    page = page_at(width)
+    page.goto(f"{server['base']}#/today")
+    settle(page)
+    page.evaluate(f"openPanel({server['seed']['asana']['id']})")
+    page.wait_for_selector("#panel .src-notes")
+    page.wait_for_timeout(300)
+    check_page(page, "task-panel")
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_landfall_loads(server, page_at, width):
+    page = page_at(width)
+    page.goto(f"{server['base']}landfall")
+    page.wait_for_timeout(2500)
+    check_page(page, "landfall", text=False, width=False)
+
+
+def test_add_edit_complete(server, page_at):
+    page = page_at("desktop")
+    page.goto(f"{server['base']}#/today")
+    settle(page)
+    page.fill("#quick-input", "Buy bulbs #chores today")
+    page.press("#quick-input", "Enter")
+    page.wait_for_timeout(600)
+    item = next(i for i in api(server["base"], "GET", "state")["items"] if i["title"] == "Buy bulbs")
+    page.evaluate(f"openPanel({item['id']})")
+    title = page.locator("#panel input[maxlength='300']").first
+    title.fill("Buy LED bulbs")
+    expect(page.locator("#save-status")).to_contain_text("Saved", timeout=5000)
+    titles = {i["id"]: i["title"] for i in api(server["base"], "GET", "state")["items"]}
+    assert titles[item["id"]] == "Buy LED bulbs"
+    page.get_by_role("button", name=re.compile(r"^Complete$")).first.click()
+    page.wait_for_timeout(600)
+    done = next(i for i in api(server["base"], "GET", "state")["items"] if i["id"] == item["id"])
+    assert done["status"] == "done"
+    check_page(page, "after-complete", width=False)
