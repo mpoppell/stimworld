@@ -89,24 +89,34 @@ Click a task to open its sheet. Ctrl or Cmd + click opens its link instead. A li
 - Drag a task into another list to change it. On Today: **Focus** makes it a focus task, **Today** plans it for today, **Done today** completes it, and **Coming up this week** plans it for the day of the task you drop it beside. On Streams: dropping it in another stream moves it there, keeping any other streams it's in.
 - **Remind me on my phone at** sends a notification with **Done** and **In an hour** buttons.
 
-## Connecting tasks
+## Connections
 
-Tasks can be connected four ways:
+Any task, place, thing, person or meeting can connect to any other. **Connected** is the usual way; the others do something:
 
-- **Subtasks**: smaller tasks that are part of a bigger one, like in Asana. A subtask has one parent. The parent's row shows "2 of 5 subtasks", and when you tick off the last one Stimworld offers to complete the parent too.
-- **Dependency**: a task that can't start until another is done. It's marked **Waiting** while that one is open. When everything it depends on is done, the Waiting comes off and your phone says it's **Ready to start**. Opening the other task again puts the Waiting back. Waiting you set by hand is left alone.
-- **Leads to**: what a task builds up to, another task or a calendar event (from this week or next). Leading to an event plans the task on the day, 1 day, 2 days or a week before, unless it's already planned.
-- **Linked**: two tasks that belong together, nothing more.
+- **Subtasks** and **Part of**: smaller tasks that are part of a bigger one, like in Asana. A subtask has one parent. The parent's row shows "2 of 5 subtasks", and when you tick off the last one Stimworld offers to complete the parent too.
+- **Waiting on**: a task waits on a task, a thing or a meeting, and is marked **Waiting**. Waiting on a task comes off by itself when that task is done (your phone says it's **Ready to start**), and comes back if it's opened again. Waiting on a thing or a meeting stays until you take it off.
+- **To get**: a task's list of things (or tasks) to get, like a trip to Bunnings. Tick each one off at the shop: a thing on the wish list becomes Owned, a task is completed. When everything's ticked, the task asks **All got. Complete the trip?** Nothing finishes on its own.
+- **Where**: where a task or meeting happens. A task can be in several places; the first is its main place, used by rules, the floor map and the Blueprint's counts.
+- **Leads to**: what a task builds up to, another task or a meeting. Leading to a meeting plans the task on the day, 1 day, 2 days or a week before, unless it's already planned. For a series, it's planned before the next one only.
+- In the Blueprint, a thing can also **connect via** another (a bulb through a hub), be a **member of** a group, or be **lent to** someone.
 
-Three ways to connect them:
+**Connect** is one search box on a task, a thing (on its Blueprint card) or a meeting. Choose how they're connected with the buttons above it, then search tasks, things and meetings together. The nearest come first: what's in the same place, then what's changed lately. If nothing fits, make it there: a new task, a new thing (on the wish list), or a new meeting. From a thing, **Get on** puts it on a trip, and can make the trip.
 
-- Open a task and press **Connect** under Connections. Choose how, then search for the task or event, or type a new name to add it as a new task. A task with subtasks also has an **Add a subtask** box.
+Other ways to connect tasks:
+
 - **Drag one task onto another and hold** for a moment. The one underneath lights up; let go and choose how they're connected. (Dragging over the top or bottom edge of a task still reorders.)
 - In the add box, end with `> name` to make a subtask.
+- **Make a thing** in a task's Connections copies it into the Blueprint as a thing on the wish list ("Buy screws"), connected to the task. The task stays as it was.
 
-Each row shows one line about its connections: what it's waiting on first, then subtask progress, then the event it leads to, with "N more" if there are others. The open task lists them all, grouped; click one to open it, tick a subtask off, or remove a connection with ×.
+**Show all** opens the outline: what's inside something, then everything connected to it, grouped and counted. Open a row to see its own connections, a level at a time; a closed row says how many it has inside.
 
-**Show the map** draws the web around a task: its connections, with lines for subtasks, dashed arrows for dependencies (from what comes first) and arrows for what it leads to. Tap a task on the map to open out its own connections, and tap again to fold them away. A **+** marks tasks with more to see.
+### Meetings
+
+A meeting is remembered once something connects to it. Tap a meeting in the schedule to see what's connected to it. For one that repeats, **Connect to this one** is just this occasion, and **Connect to every one** is the whole series: it shows on every occasion, and the series shows when the next one is.
+
+A meeting can also be **not booked yet** ("Dermatologist appointment"): make it from Connect. Stimworld reads your calendars 90 days ahead once a day, and when an event looks like it ("Dermatology – Dr Lee") the meeting asks **Is this it?** Tap it to match them. A matched meeting follows the event's time, and says so if it's no longer on your calendar.
+
+Your connections from before 0.31.0 moved into the one list when you updated; a copy of the database from before the move is kept as `stimworld.db.before-connections` in the app's data folder.
 
 ## Pomodoro and timer
 
@@ -148,7 +158,7 @@ What comes in: open tasks assigned to you that none of your fields leaves out (*
 **Subtasks and dependencies.** Your subtasks of a task that comes in come with it, as its subtasks here (in its stream, just under it), so its row shows "1 of 3 subtasks". Only subtasks assigned to you: Asana doesn't share the rest. Where Asana says one task depends on another and both are here, it's a dependency here too: Waiting until the other is done, then "Ready to start". Tasks in the way are shown here, not just linked:
 
 - **Yours**: an open task of yours that one of these depends on (or that depends on one of them) comes in too, even outside your slice and limit, just under the task it's in the way of.
-- **Someone else's**: read from Asana every 15 minutes and shown in the open task under Depends on (or Needed before): who has it, when it's due and its status. Tap it for its project and its Notes / Next Steps. The row says "Depends on Legal review (Rachel Ng)", and it's on the map with a dashed outline. They never come in as tasks of yours. Connections that are in Asana are marked **Asana**.
+- **Someone else's**: read from Asana every 15 minutes and shown in the open task under Depends on (or Needed before): who has it, when it's due and its status. Tap it for its project and its Notes / Next Steps. The row says "Depends on Legal review (Rachel Ng)". They never come in as tasks of yours. Connections that are in Asana are marked **Asana**.
 
 They match both ways:
 

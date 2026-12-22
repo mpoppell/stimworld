@@ -2783,7 +2783,7 @@ start();
 /* ================= connections ================= */
 /* Tasks connect four ways: a subtask of a bigger task, a dependency (it can't start until another is
    done), leads to (a task or a calendar event it builds up to), or linked. A row shows one hint, the
-   task sheet lists them all, and the map draws the web around one task, opening outwards on click. */
+   task sheet lists them all, and the outline (Show all) opens them a level at a time. */
 const CONN_GROUPS = [
   ["subtask", "Subtasks", "account_tree"],
   ["parent", "Subtask of", "account_tree"],

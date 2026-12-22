@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.31.0
+
+**Connections for everything.**
+
+- **Anything connects to anything.** Tasks, places, things, people and meetings can all connect to each other. **Connected** is the usual way; Waiting on, To get, Where, Part of, Leads to and the Blueprint's ties are the others.
+- **One Connect box.** On a task, a thing or a meeting: choose how they're connected, then search tasks, things and meetings together, nearest first. If nothing fits, make a new task, thing or meeting right there.
+- **To get lists.** Give a task (a trip to Bunnings) things or tasks to get, and tick them off one by one. A wish-list thing becomes Owned when ticked. When everything's ticked, the task asks **All got. Complete the trip?**
+- **Waiting on things and meetings.** A task can wait on a thing or a meeting as well as a task. Waiting on a task still clears itself; waiting on a thing or meeting stays until you clear it.
+- **Make a thing from a task.** Copies "Buy screws" into the Blueprint as a thing on the wish list, connected to the task.
+- **The outline** (Show all) replaces the task map: what's inside something and what it connects to, grouped and counted, opened a level at a time. It works on a phone.
+- **Meetings are remembered.** Tap a meeting in the schedule to connect to it: to this one, or to every one when it repeats. A meeting can be not booked yet; when one turns up on your calendar within 90 days, it asks **Is this it?**
+- **A task can be in several places.** The first stays its main place.
+- Your existing connections, Blueprint ties and task places moved into the new list. A copy of the database from before the move is kept as `stimworld.db.before-connections`.
+
 ## 0.30.0
 
 **Safer links, and checks every release has to pass.**
