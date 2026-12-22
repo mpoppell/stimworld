@@ -75,6 +75,7 @@ class Engine:
         self._asana_task: asyncio.Task | None = None
         self.agenda = Agenda(self.ha.calendar_events, self.tz)
         self.agenda.lookup = self._google_calendar_id
+        self._ahead_day: str | None = None
         self.presence: str | None = None
         self.holidays: dict[str, bool] = {}
         self.last_context: str | None = None
@@ -371,7 +372,17 @@ class Engine:
 
     async def refresh_agenda(self) -> None:
         try:
-            if await self.agenda.refresh(self.work.settings().get("calendars") or {}, self.clock()):
+            calendars = self.work.settings().get("calendars") or {}
+            changed = await self.agenda.refresh(calendars, self.clock())
+            meetings = self.work.meetings
+            meetings.refresh(self.agenda.events, window=(self.agenda.first, self.agenda.last))
+            today = self.clock().date().isoformat()
+            if self._ahead_day != today and self.db.one("SELECT 1 FROM meetings LIMIT 1"):
+                self._ahead_day = today  # remembered meetings: read 90 days ahead once a day, to match them
+                ahead = await self.agenda.read_ahead(calendars, self.clock())
+                last = (self.clock().date() + timedelta(days=90)).isoformat()
+                meetings.refresh(ahead, window=(today, last), ahead=True)
+            if changed:
                 await self.changed("agenda")
         except Exception:  # noqa: BLE001
             log.exception("Calendar read failed")

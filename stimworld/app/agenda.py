@@ -128,6 +128,21 @@ class Agenda:
         self.calendar_ids: dict[str, str | None] = {}  # calendar entity -> its Google calendar id (None: not Google)
         self.lookup: Callable[[str], Awaitable[str | None]] | None = None
 
+    async def read_ahead(self, calendars: dict[str, str], now: datetime, days: int = 90) -> list[dict]:
+        """Every event from today to `days` ahead, for matching remembered meetings. Not shown."""
+        first = now.astimezone(self.tz).date()
+        last = first + timedelta(days=days)
+        start = datetime.combine(first, time.min, self.tz)
+        end = datetime.combine(last + timedelta(days=1), time.min, self.tz)
+        out: list[dict] = []
+        for cal, ctx in calendars.items():
+            if ctx not in CONTEXTS:
+                continue
+            raw = await self.fetch(cal, start.isoformat(), end.isoformat())
+            out.extend(e for e in (event_in_range(ev, cal, ctx, first, last, self.tz, self.calendar_ids.get(cal))
+                                   for ev in raw or []) if e)
+        return sorted(out, key=sort_key)
+
     async def refresh(self, calendars: dict[str, str], now: datetime) -> bool:
         """Read this week and next from each chosen calendar. True if what's shown changed."""
         day = now.astimezone(self.tz).date()
@@ -154,7 +169,9 @@ class Agenda:
             status[cal] = {"ok": True, "error": None, "count": len(mine)}
             events.extend(mine)
         events.sort(key=sort_key)
-        changed = events != self.events or self.day != day.isoformat()
+        marks = ("series", "meeting")  # added by Meetings.refresh after each read
+        bare = lambda es: [{k: v for k, v in e.items() if k not in marks} for e in es]  # noqa: E731
+        changed = bare(events) != bare(self.events) or self.day != day.isoformat()
         self.events, self.day, self.status = events, day.isoformat(), status
         self.first, self.last = first.isoformat(), last.isoformat()
         return changed
