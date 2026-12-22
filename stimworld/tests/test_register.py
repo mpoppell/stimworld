@@ -180,3 +180,17 @@ def test_rules(client, clock):
     assert len(state["rules"]) == 4
     client.delete(f"/api/rules/{r['id']}")
     assert len(client.get("/api/state").json()["rules"]) == 3
+
+
+def test_import_keeps_going_past_odd_links(client):
+    """Airtable links were free text: a bare domain gains https://, anything else unsafe is left out."""
+    payload = {"things": [
+        {"ref": "recA", "kind": "thing", "name": "Drill", "details": {"link": "www.bunnings.com.au/drill"}},
+        {"ref": "recB", "kind": "thing", "name": "Saw", "details": {"link": "javascript:alert(1)", "supplier": "Ozito"}},
+        {"ref": "recC", "kind": "thing", "name": "Sander", "details": {"link": "https://example.com/s"}}]}
+    r = client.post("/api/register/import", json=payload)
+    assert r.status_code == 200
+    things = {t["name"]: t for t in client.get("/api/state").json()["register"]["things"]}
+    assert things["Drill"]["details"]["link"] == "https://www.bunnings.com.au/drill"
+    assert "link" not in things["Saw"]["details"] and things["Saw"]["details"]["supplier"] == "Ozito"
+    assert things["Sander"]["details"]["link"] == "https://example.com/s"

@@ -8,8 +8,11 @@ import socket
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
+from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -36,8 +39,22 @@ def api(base: str, method: str, path: str, body: dict | None = None) -> dict:
         return json.loads(r.read() or b"{}")
 
 
+def eventually(check, timeout: float = 8.0, what: str = "it"):
+    """Ask again until check() gives something truthy, instead of guessing how long to wait."""
+    end = time.monotonic() + timeout
+    while True:
+        result = check()
+        if result:
+            return result
+        if time.monotonic() > end:
+            raise AssertionError(f"Waited {timeout}s for {what}")
+        time.sleep(0.2)
+
+
 def seed(base: str, db: Path) -> dict:
-    """Something of everything the views draw: links, a subtask, a dependency, places and things, an Asana task."""
+    """Something of everything the views draw: links, a subtask, a dependency, places and things, an Asana
+    task, Home Assistant list items and a meeting. Both sides show, so it doesn't matter what time it is."""
+    api(base, "POST", "context", {"context": "both"})
     a = api(base, "POST", "items", {"title": "Paint the fence", "link": "https://example.com/paint",
                                     "context": "home"})["item"]
     api(base, "POST", "quick-add", {"text": "Buy primer > Paint the fence", "context": "home"})
@@ -54,15 +71,24 @@ def seed(base: str, db: Path) -> dict:
         con.execute("UPDATE items SET source = 'asana', source_id = '1200000000000001', extra = ? WHERE id = ?",
                     (json.dumps({"notes": [{"name": "Notes / Next Steps", "text": ""}], "status": "In progress"}),
                      asana["id"]))
-    return {"fence": a, "gate": b, "asana": asana, "drill": drill}
+    shopping = api(base, "POST", "quick-add", {"text": "Light bulbs today", "context": "home"})["item"]
+    dose = api(base, "POST", "quick-add", {"text": "Evening dose today", "context": "home"})["item"]
+    with sqlite3.connect(db) as con:  # as if they came in from Home Assistant to-do lists
+        con.execute("UPDATE items SET source = 'ha_todo', source_id = 'uid-bulbs', extra = ? WHERE id = ?",
+                    (json.dumps({"todo_entity": "todo.shopping_list"}), shopping["id"]))
+        con.execute("UPDATE items SET source = 'ha_todo', source_id = 'uid-dose', extra = ?, description = ? WHERE id = ?",
+                    (json.dumps({"todo_entity": "todo.health"}),
+                     "From Wellbeing.\nOpen in Wellbeing: /hassio/ingress/wellbeing_panel", dose["id"]))
+    return {"fence": a, "gate": b, "asana": asana, "drill": drill, "list_item": shopping, "dose": dose}
 
 
 @pytest.fixture(scope="session")
-def server(tmp_path_factory):
+def server(tmp_path_factory, stand_in_ha):
     data = tmp_path_factory.mktemp("data")
     port = _free_port()
     env = {**os.environ, "STIMWORLD_DEV": "1", "STIMWORLD_DATA_DIR": str(data), "STIMWORLD_PORT": str(port),
-           "STIMWORLD_HA_CONFIG": str(data / "ha")}
+           "STIMWORLD_HA_CONFIG": str(data / "ha"), "STIMWORLD_HA_API_URL": stand_in_ha,
+           "SUPERVISOR_TOKEN": "browser-checks", "STIMWORLD_PANEL_PATH": "/stimworld"}
     log = open(data / "server.log", "w")
     proc = subprocess.Popen([sys.executable, "-m", "app.main"], cwd=APP_DIR, env=env, stdout=log, stderr=subprocess.STDOUT)
     base = f"http://127.0.0.1:{port}/"
@@ -102,6 +128,8 @@ def page_at(browser):
             ctx.add_init_script("".join(f"localStorage.setItem({json.dumps(k)}, {json.dumps(v)});"
                                         for k, v in local_storage.items()))
         contexts.append(ctx)
+        # Google Fonts (Landfall's lettering) is blocked, so the checks never wait on the internet
+        ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda route: route.abort())
         page = ctx.new_page()
         page.width_name = width
         page.errors = []
@@ -115,9 +143,55 @@ def page_at(browser):
 
 
 def _ignored(message) -> bool:
-    """The floor map lives in Home Assistant's /local/ folder, which dev mode doesn't have."""
+    """The floor map lives in Home Assistant's /local/ folder, which dev mode doesn't have, and
+    Google Fonts is blocked on purpose (see page_at)."""
     url = (message.location or {}).get("url", "")
-    return "Failed to load resource" in message.text and "/local/" in url
+    return "Failed to load resource" in message.text and (
+        "/local/" in url or "fonts.googleapis.com" in url or "fonts.gstatic.com" in url)
+
+
+class StandInHA(BaseHTTPRequestHandler):
+    """Just enough of Home Assistant's REST API for the views: a calendar with a meeting happening now."""
+
+    def log_message(self, *args) -> None:
+        pass
+
+    def _send(self, body, status: int = 200) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:
+        path = self.path.split("?")[0]
+        if path == "/api/config":
+            return self._send({"time_zone": "Australia/Melbourne", "location_name": "Home"})
+        if path == "/api/states":
+            return self._send([])
+        if path == "/api/calendars/calendar.wrk":
+            now = datetime.now(timezone.utc)
+            return self._send([{
+                "summary": "Stand-up with Priya", "uid": "standup-1",
+                "start": {"dateTime": (now - timedelta(minutes=10)).isoformat()},
+                "end": {"dateTime": (now + timedelta(minutes=50)).isoformat()},
+                "location": "https://meet.google.com/abc-defg-hij", "description": ""}])
+        if path.startswith("/api/calendars/"):
+            return self._send([])
+        return self._send({"message": "Not found"}, 404)
+
+    def do_POST(self) -> None:
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        return self._send({}, 404)
+
+
+@pytest.fixture(scope="session")
+def stand_in_ha():
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), StandInHA)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}/api"
+    httpd.shutdown()
 
 
 def settle(page: Page) -> None:

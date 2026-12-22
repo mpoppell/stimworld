@@ -2,6 +2,7 @@ import json
 import sqlite3
 
 import pytest
+from playwright.sync_api import expect
 
 from conftest import api, settle
 
@@ -21,7 +22,7 @@ def test_stored_bad_link_is_not_clickable(server, page_at, bad_thing):
     page.goto(f"{server['base']}#/blueprint")
     settle(page)
     page.evaluate(f"revealThing({bad_thing['id']})")
-    page.wait_for_timeout(600)
+    expect(page.get_by_text("javascript:alert(1)", exact=True).first).to_be_visible()
     hrefs = page.evaluate("[...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href'))")
     assert not [h for h in hrefs if h.strip().lower().startswith(("javascript:", "data:", "vbscript:"))]
     assert "javascript:alert(1)" in page.evaluate("document.body.innerText")
@@ -33,7 +34,7 @@ def test_own_paths_still_link(server, page_at):
     settle(page)
     fence = server["seed"]["fence"]
     page.evaluate(f"openPanel({fence['id']})")
-    page.wait_for_timeout(400)
+    expect(page.locator("#panel a[href='https://example.com/paint']").first).to_be_attached()
     hrefs = page.evaluate("[...document.querySelectorAll('#panel a[href]')].map(a => a.getAttribute('href'))")
     assert "https://example.com/paint" in hrefs
     assert page.evaluate("safeHref('/todo?entity_id=todo.shopping_list')") == "/todo?entity_id=todo.shopping_list"
@@ -42,3 +43,16 @@ def test_own_paths_still_link(server, page_at):
         assert page.evaluate(f"safeHref({json.dumps(bad)})") is None, bad
     for ok in ("mailto:a@b.au", "tel:131313", "HTTPS://x.au"):
         assert page.evaluate(f"safeHref({json.dumps(ok)})") == ok
+
+
+def test_meeting_and_list_links_are_drawn(server, page_at):
+    """Links the app builds itself: a meeting's Join and calendar links, a Home Assistant list,
+    and an app's own page (Wellbeing) opened from a to-do item."""
+    page = page_at("desktop")
+    page.goto(f"{server['base']}#/today")
+    settle(page)
+    expect(page.get_by_text("Stand-up with Priya", exact=True)).to_be_visible()
+    hrefs = page.evaluate("[...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href'))")
+    assert "https://meet.google.com/abc-defg-hij" in hrefs
+    assert "/hassio/ingress/wellbeing_panel" in hrefs
+    assert "/todo?entity_id=todo.shopping_list" in hrefs

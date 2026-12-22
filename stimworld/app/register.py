@@ -37,6 +37,9 @@ BUILT_IN_COLUMNS = ("name", "kind", "where", "status", "open", "files", "width",
                     "berry_season", "tolerances", "size_notes", "care_guide")
 
 
+BARE_DOMAIN = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?$", re.I)
+
+
 def _clean_details(raw: Any, before: dict | None = None, link_keys: set[str] = frozenset()) -> dict:
     out = dict(before or {})
     if raw is None:
@@ -143,6 +146,22 @@ class Register:
 
     def fields(self) -> list[dict]:
         return list(self.db.kv_get("register_fields", []) or [])
+
+    def _imported_links(self, details: dict) -> dict:
+        """Airtable links were free text: a bare domain gains https://, and anything else that
+        isn't a safe link is left out, so one odd link doesn't stop the whole import."""
+        out = dict(details)
+        for key in {"link"} | self._link_keys():
+            value = str(out.get(key) or "").strip()
+            if not value:
+                continue
+            if BARE_DOMAIN.match(value):
+                value = "https://" + value
+            try:
+                out[key] = safe_link(value)
+            except ValidationError:
+                out.pop(key)
+        return out
 
     def _link_keys(self) -> set[str]:
         return {f["key"] for f in self.fields() if f.get("type") == "url"}
@@ -327,6 +346,8 @@ class Register:
                     raise ValidationError("Each thing needs its ref")
                 existing = self.db.one("SELECT id FROM things WHERE airtable_id = ?", (ref,))
                 body = {k: t.get(k) for k in ("kind", "name", "status", "details") if t.get(k) is not None}
+                if isinstance(body.get("details"), dict):
+                    body["details"] = self._imported_links(body["details"])
                 if existing:
                     self.update(existing["id"], body)
                     ids[ref] = existing["id"]

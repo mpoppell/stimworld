@@ -3,7 +3,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import api, check_page, settle
+from conftest import api, check_page, eventually, settle
 
 VIEWS = ["today", "week", "streams", "blueprint:tree", "blueprint:table", "blueprint:map", "settings"]
 WIDTHS = ["phone", "desktop"]
@@ -44,8 +44,8 @@ def test_add_edit_complete(server, page_at):
     settle(page)
     page.fill("#quick-input", "Buy bulbs #chores today")
     page.press("#quick-input", "Enter")
-    page.wait_for_timeout(600)
-    item = next(i for i in api(server["base"], "GET", "state")["items"] if i["title"] == "Buy bulbs")
+    item = eventually(lambda: next((i for i in api(server["base"], "GET", "state")["items"]
+                                    if i["title"] == "Buy bulbs"), None), what="the new task")
     page.evaluate(f"openPanel({item['id']})")
     title = page.locator("#panel input[maxlength='300']").first
     title.fill("Buy LED bulbs")
@@ -53,7 +53,6 @@ def test_add_edit_complete(server, page_at):
     titles = {i["id"]: i["title"] for i in api(server["base"], "GET", "state")["items"]}
     assert titles[item["id"]] == "Buy LED bulbs"
     page.get_by_role("button", name=re.compile(r"^Complete$")).first.click()
-    page.wait_for_timeout(600)
-    done = next(i for i in api(server["base"], "GET", "state")["items"] if i["id"] == item["id"])
-    assert done["status"] == "done"
+    eventually(lambda: next(i for i in api(server["base"], "GET", "state")["items"]
+                            if i["id"] == item["id"])["status"] == "done", what="the task to be done")
     check_page(page, "after-complete", width=False)
