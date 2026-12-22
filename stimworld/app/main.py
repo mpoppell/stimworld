@@ -11,6 +11,7 @@ import json
 import asyncio
 import logging
 import os
+import re
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -44,6 +45,25 @@ def _zone(name: str | None) -> ZoneInfo | None:
     except (ZoneInfoNotFoundError, ValueError):
         return None
 
+
+
+def csp(nonce: str | None = None, landfall: bool = False) -> str:
+    """Content-Security-Policy: only this app's own files, plus Google Fonts on the Landfall page."""
+    script = "'self'" + (f" 'nonce-{nonce}'" if nonce else "")
+    style = "'self' 'unsafe-inline'" + (" https://fonts.googleapis.com" if landfall else "")
+    parts = [
+        "default-src 'self'", f"script-src {script}", f"style-src {style}",
+        "img-src 'self' data: blob:", "connect-src 'self'", "frame-src 'self'",
+        "frame-ancestors 'self'", "object-src 'none'", "base-uri 'none'",
+    ]
+    if landfall:
+        parts.append("font-src 'self' https://fonts.gstatic.com")
+    return "; ".join(parts)
+
+
+def with_nonce(page: str, nonce: str) -> str:
+    """Mark every inline script (not ones loaded with src=) with this page's nonce."""
+    return re.sub(r"<script(?![^>]*\bsrc=)(?=[\s>])", f'<script nonce="{nonce}"', page)
 
 def create_app(settings: Settings, background: bool = False, clock=None, ha: HomeAssistant | None = None,
                gmail: GmailMailbox | None = None, asana: AsanaClient | None = None,
@@ -127,6 +147,16 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
             log.warning("Rejected request from %s (not Home Assistant ingress)", client_ip)
             return JSONResponse({"detail": "Access only through Home Assistant"}, status_code=403)
         return await call_next(request)
+
+    @app.middleware("http")
+    async def protective_headers(request: Request, call_next):
+        response = await call_next(request)
+        nonce = getattr(request.state, "nonce", None)
+        response.headers.setdefault("Content-Security-Policy",
+                                    csp(nonce, landfall=request.url.path.rstrip("/").endswith("/landfall")))
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
 
     @app.exception_handler(AirtableError)
     async def _airtable(_: Request, exc: AirtableError):
@@ -225,11 +255,12 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     index_html = (STATIC_DIR / "index.html").read_text().replace("{{v}}", __version__)
 
     @app.get("/", include_in_schema=False)
-    def index() -> HTMLResponse:
-        return HTMLResponse(index_html, headers={"Cache-Control": "no-cache"})
+    def index(request: Request) -> HTMLResponse:
+        request.state.nonce = nonce = secrets.token_urlsafe(16)
+        return HTMLResponse(with_nonce(index_html, nonce), headers={"Cache-Control": "no-cache"})
 
     @app.get("/landfall", include_in_schema=False)
-    async def landfall() -> HTMLResponse:
+    async def landfall(request: Request) -> HTMLResponse:
         """Landfall valley, the game view: the page with your live data written in, so it builds straight away.
         three.js comes from this app, not the internet; your layout and notes are kept here (see game.py)."""
         live = await game.game_view(engine)
@@ -245,7 +276,8 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         page = page.replace("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", f"static/landfall/three.min.js?v={__version__}")
         boot = "<script>window.STIMWORLD = " + json.dumps(live).replace("</", "<\\/") + ";</script>"
         page = page.replace("<script src=", boot + "\n<script src=", 1)
-        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+        request.state.nonce = nonce = secrets.token_urlsafe(16)
+        return HTMLResponse(with_nonce(page, nonce), headers={"Cache-Control": "no-cache"})
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app

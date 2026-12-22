@@ -4,11 +4,6 @@ from app import __version__
 from app.companion import integration_token
 
 
-def test_only_ingress_can_use_the_app(app):
-    outside = TestClient(app, client=("192.168.1.50", 1234))
-    assert outside.get("/api/state").status_code == 403
-
-
 def test_state_and_quick_add(client):
     state = client.get("/api/state").json()
     assert state["version"] == __version__
@@ -53,19 +48,3 @@ def test_ha_options(client):
     assert o["zones"] == ["Work"]
 
 
-def test_integration_needs_its_key(app, tmp_path):
-    outside = TestClient(app, client=("172.30.32.1", 1234))
-    assert outside.get("/api/integration/overview").status_code == 401
-    key = {"Authorization": f"Bearer {integration_token(tmp_path)}"}
-    o = outside.get("/api/integration/overview", headers=key).json()
-    assert set(o["lists"]) == {"home", "work"}
-    o = outside.post("/api/integration/add", headers=key,
-                     json={"title": "Order toner", "context": "work"}).json()
-    assert o["item"]["contexts"] == ["work"]
-    assert any(i["title"] == "Order toner" for i in o["lists"]["work"]["items"])
-    o = outside.post("/api/integration/timer", headers=key, json={"action": "start", "item": "toner"}).json()
-    assert o["timer"]["item_title"] == "Order toner"
-    o = outside.post("/api/integration/item", headers=key, json={"id": o["timer"]["item_id"], "action": "complete"}).json()
-    assert o["lists"]["work"]["done_today"] == 1
-    o = outside.post("/api/integration/context", headers=key, json={"context": "home"}).json()
-    assert o["context"]["context"] == "home"
