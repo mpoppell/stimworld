@@ -124,7 +124,7 @@ A dependency's waiting end is always a task. What it waits on can be any end.
 - A meeting is remembered once something connects to it: title, start and end (may be empty
   while unbooked), and the calendar event it matches, if any.
 - **Unbooked:** created from Connect by name ("Dermatologist appointment"). It shows as
-  "Not booked yet" and is never finished by time.
+  "Not booked yet".
 - **Reading ahead:** for unbooked and matched meetings only, the chosen calendars are read
   90 days ahead once a day (the agenda itself still reads this week and next). (Claude's call.)
 - **Matching:** when a calendar event appears whose title shares a meaningful word with an
