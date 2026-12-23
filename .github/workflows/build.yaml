@@ -50,6 +50,14 @@ jobs:
         run: |
           pip install -r stimworld/requirements.txt -r browser_tests/requirements.txt
           python -m playwright install --with-deps chromium
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: stimworld/web/package-lock.json
+      - name: Check the React components and build them
+        working-directory: stimworld/web
+        run: npm ci && npm run check && npm test && npm run build
       - name: Check every view
         working-directory: browser_tests
         run: python -m pytest -q
@@ -59,6 +67,52 @@ jobs:
         with:
           name: screenshots
           path: browser_tests/screenshots/
+          if-no-files-found: ignore
+
+  compare:
+    # Draws every view and the valley twice, before and after this pull request, with the same data
+    # and a stopped clock. It lists what looks different and never fails for it, since a difference
+    # is often the point of the change.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Stimworld and the browser
+        run: |
+          pip install -r stimworld/requirements.txt -r browser_tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Get the code from before this pull request
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git worktree add ../before "origin/$BASE_REF"
+      - name: Build the React code in both
+        run: |
+          for copy in ../before .; do
+            if [ -f "$copy/stimworld/web/package.json" ]; then (cd "$copy/stimworld/web" && npm ci && npm run build); fi
+          done
+      - name: Compare how they look
+        working-directory: browser_tests
+        run: |
+          code=0
+          python compare.py ../../before .. --out differences > found.txt || code=$?
+          { echo "## What looks different"; echo '```'; cat found.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat found.txt
+          if [ "$code" = 3 ]; then echo "::warning::Something looks different. See this job's summary and pictures."; exit 0; fi
+          exit "$code"
+      - name: Keep the pictures of what changed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: differences
+          path: browser_tests/differences/
           if-no-files-found: ignore
 
   integration:

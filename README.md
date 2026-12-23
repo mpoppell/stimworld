@@ -203,6 +203,17 @@ python -m pytest
 STIMWORLD_DEV=1 STIMWORLD_DATA_DIR=./devdata python -m app.main   # http://localhost:8099
 ```
 
+The React components in `stimworld/web` need [Node.js 22](https://nodejs.org) or newer. They're only on the gallery page so far, at `http://localhost:8099/gallery`:
+
+```bash
+cd stimworld/web
+npm ci
+npm run build   # or npm run dev, then open http://localhost:5173/gallery.html to see edits straight away
+npm run check   # types, the component rules, and whether the component map is up to date
+```
+
+[AGENTS.md](AGENTS.md) has the rules for components, and [docs/COMPONENTS.md](docs/COMPONENTS.md) lists each one.
+
 In dev mode the app accepts requests from anywhere and has no Home Assistant connection. Inside Home Assistant it only accepts requests through ingress, plus the companion integration's, which carry their own key.
 
 The companion integration's tests run inside a real Home Assistant test instance:
@@ -224,6 +235,7 @@ cd integration_tests && python -m pytest -q
 | Asana (API, feed, slice, suggestions) | `stimworld/app/asana.py`, `asana_sync.py` |
 | Background loop, notifications, Home Assistant events, setup checklist | `stimworld/app/engine.py` |
 | Screens, including guided setup | `stimworld/app/static/app.js`, `app.css` (Material Design 3 tokens and components) |
+| React components, replacing `app.js` and the valley a part at a time | `stimworld/web/src/` |
 | Colour schemes (generated: edit the seeds, then `cd scripts/theme && npm install && npm run build`) | `scripts/theme/make-theme.mjs` → `stimworld/app/static/theme.css` |
 | Icons (Material Symbols, only the ones used) | `stimworld/app/static/icons.js` |
 | Database tables (add migrations at the end, never edit one that has run) | `stimworld/app/db.py` |

@@ -1,0 +1,11 @@
+/* The state layer: a faint wash over anything you can press, stronger while hovered, focused or held.
+   Use it with `composes: state from "../../styles/state.module.css"`. */
+.state { position: relative; isolation: isolate; }
+.state::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: currentColor; opacity: 0; pointer-events: none; z-index: -1;
+  transition: opacity 0.15s var(--md-ease);
+}
+.state:hover::before { opacity: 0.08; }
+.state:focus-visible::before, .state:active::before { opacity: 0.1; }
+.state:disabled::before { opacity: 0; }
