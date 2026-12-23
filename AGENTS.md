@@ -36,7 +36,7 @@ Folders go from small to large. A file may use its own size or smaller, never la
 
 1. When a small part needs something bigger to happen, it's given that action as an option, such as `onOpen`.
 2. Aim for under 12 KB a file. Over 20 KB fails the check.
-3. A component is three files with one name: `Name.tsx`, `Name.module.css` for its styles, and `Name.gallery.tsx` with examples using made-up data. A test must cover anything it does beyond showing what it's given.
+3. A component is three files with one name: `Name.tsx`, `Name.module.css` for its styles, and `Name.gallery.tsx` with examples using made-up data (`src/gallery/sample.ts` has some for parts that read the shared data). A page needs no gallery file, because it's seen in the app. A test must cover anything it does beyond showing what it's given.
 4. Every `.ts` and `.tsx` file in these folders, except the `.gallery.tsx` ones, starts with its note, in this exact shape:
 
    ```tsx

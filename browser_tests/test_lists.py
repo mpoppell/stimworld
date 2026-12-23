@@ -2,8 +2,18 @@
 import pytest
 from playwright.sync_api import expect
 
-from conftest import api, eventually, settle
+from conftest import APP_DIR, api, eventually, seed, settle, start_server
 from test_actions import add, drag, item_now, today
+
+
+@pytest.fixture(scope="module")
+def server(tmp_path_factory, stand_in_ha):
+    """Its own Stimworld, because lists show only so many tasks and the other tests leave some behind."""
+    server, proc = start_server(APP_DIR, tmp_path_factory.mktemp("lists"), stand_in_ha)
+    server["seed"] = seed(server["base"], server["db"])
+    yield server
+    proc.terminate()
+    proc.wait(10)
 
 
 def task_row(page, task: dict):

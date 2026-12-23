@@ -8,7 +8,7 @@ import { row } from "../molecules/task-row.js";
 import { openThingPanel } from "../organisms/task-sheet.js";
 import { openConnectEnd } from "../organisms/connect-dialog.js";
 import { openOutline } from "../organisms/outline.js";
-import { THING_KINDS, THING_STATUS, TIE_KINDS, tasksAt, thingKids } from "../state/things.js";
+import { DETAIL_LABELS, THING_KINDS, THING_STATUS, TIE_KINDS, tasksAt, thingKids } from "../state/things.js";
 import { openThing } from "../organisms/thing-editor.js";
 import { filesStrip } from "../molecules/files.js";
 import { viewBlueprintTable } from "./blueprint-table.js";

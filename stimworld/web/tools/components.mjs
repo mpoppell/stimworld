@@ -100,7 +100,7 @@ export function checkComponents(root) {
     const title = `${file.name} (${file.kind})`, note = readNote(file.text);
     if (note?.title !== title) problem(`needs a note at the very top: /* ${title}, then a "For:" line and a "Remember:" line.`);
     const example = file.path.replace(/\.tsx$/, ".gallery.tsx");
-    if (file.size > 0 && file.path.endsWith(".tsx") && !paths.has(example)) problem(`isn't in the gallery. Add ${basename(example)} beside it.`);
+    if (file.size > 0 && file.kind !== "page" && file.path.endsWith(".tsx") && !paths.has(example)) problem(`isn't in the gallery. Add ${basename(example)} beside it.`);
   }
   return problems;
 }

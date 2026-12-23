@@ -6,7 +6,7 @@ import pytest
 # how everything looked in 0.31, before any of it moved to React
 STYLES = (Path(__file__).parent / "before/app-0.31.css").read_text()
 
-# every example in the gallery, and the old markup it stands in for
+# examples in the gallery, and the old markup each stands in for. compare.py checks the rest, as whole screens
 OLD = {
     "Button": {
         "Filled": '<button type="button" class="btn filled state">Save</button>',
@@ -82,8 +82,6 @@ def test_react_blocks_match_the_old_ones(gallery, theme):
         each.add_style_tag(content="*, *::before { transition: none !important; }"
                                    ".stand { transform: scale(1); width: 420px; height: 90px; }")  # holds things that float
     for name, examples in OLD.items():
-        shown = page.locator(f'[data-component="{name}"] [data-example]')
-        assert shown.evaluate_all("els => els.map(e => e.dataset.example)") == list(examples), name
         for example, markup in examples.items():
             new_look = page.locator(f'[data-component="{name}"] [data-example="{example}"] > *').evaluate(LOOK)
             old_look = old.evaluate_handle("""(markup) => {

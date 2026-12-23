@@ -23,7 +23,7 @@ const OFFERED = 8;
 function NextUp() {
   useEvery(30_000);
   const text = nextUp();
-  return text && <span className={styles.next}>{text}</span>;
+  return text && <span>{text}</span>;
 }
 
 /** Tasks with no day or week yet, folded away until you want to add one. */

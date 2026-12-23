@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import "@static/theme.css";
 import "../styles/tokens.css";
 import "../styles/base.css";
+import { setState } from "../app/state/store";
 import { Gallery } from "./Gallery";
+import { sample } from "./sample";
 
+setState(sample);
 createRoot(document.getElementById("root")!).render(<Gallery />);

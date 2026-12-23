@@ -38,7 +38,7 @@ def test_drag_changes_the_order(server, page_at):
     rows = {i["id"]: page.locator(f'#view li[data-id="{i["id"]}"]').first for i in (first, second)}
     shown = lambda: [i for i in page.evaluate("[...document.querySelectorAll('#view li[data-id]')].map(l => +l.dataset.id)") if i in rows]
     before = shown()
-    drag(page, rows[before[0]].locator(".handle"), rows[before[1]], at=0.95)
+    drag(page, rows[before[0]].locator("[data-handle]"), rows[before[1]], at=0.95)
     eventually(lambda: shown() == before[::-1], what="the two tasks to swap")
     page.reload()
     settle(page)
