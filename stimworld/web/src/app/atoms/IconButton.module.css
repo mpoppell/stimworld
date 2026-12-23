@@ -1,0 +1,8 @@
+.button {
+  composes: state from "../../styles/state.module.css";
+  width: 40px; height: 40px; padding: 8px; border: 0; border-radius: var(--md-shape-full);
+  background: transparent; color: var(--md-sys-color-on-surface-variant); cursor: pointer;
+  display: inline-grid; place-items: center; flex: none;
+}
+.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.button:disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); cursor: default; }

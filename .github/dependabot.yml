@@ -10,6 +10,13 @@ updates:
     directory: /browser_tests
     schedule: {interval: weekly}
     groups: {browser-checks: {patterns: ["*"]}}
+  - package-ecosystem: npm
+    directory: /stimworld/web
+    schedule: {interval: weekly}
+    groups: {web: {patterns: ["*"]}}
+    ignore:  # React Three Fiber 9, which will draw the valley, doesn't work with React 19.4 yet
+      - {dependency-name: react, versions: [">=19.4"]}
+      - {dependency-name: react-dom, versions: [">=19.4"]}
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}

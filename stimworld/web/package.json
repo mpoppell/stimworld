@@ -1,0 +1,26 @@
+{
+  "name": "stimworld-web",
+  "private": true,
+  "type": "module",
+  "description": "Stimworld's screens, as React components. Builds into ../app/static/dist.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "types": "tsc --noEmit",
+    "map": "node tools/components.mjs --write",
+    "check": "tsc --noEmit && node tools/components.mjs",
+    "test": "node --test tools/*.test.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

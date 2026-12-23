@@ -1,0 +1,6 @@
+# made on the way, so never copied in from someone's own folder
+web/node_modules
+app/static/dist
+**/__pycache__
+tests
+devdata

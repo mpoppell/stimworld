@@ -279,6 +279,15 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         request.state.nonce = nonce = secrets.token_urlsafe(16)
         return HTMLResponse(with_nonce(page, nonce), headers={"Cache-Control": "no-cache"})
 
+    @app.get("/gallery", include_in_schema=False)
+    def gallery() -> HTMLResponse:
+        """Every React component on one page, for whoever is working on them. Built from web/."""
+        built = STATIC_DIR / "dist" / "gallery.html"
+        if not built.exists():
+            return HTMLResponse("The gallery hasn't been built. Run npm run build in stimworld/web.", status_code=404)
+        # the build's own addresses are relative to dist/, and this page is served from the top
+        return HTMLResponse(built.read_text().replace('"./assets/', '"static/dist/assets/'), headers={"Cache-Control": "no-cache"})
+
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app
 
