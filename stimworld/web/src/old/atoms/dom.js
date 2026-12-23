@@ -1,16 +1,8 @@
+import { safeHref } from "../../app/state/links";
 
 
 
 /* ================= helpers ================= */
-
-/* An address that's safe to tap: web, email, phone, or one of Stimworld's own paths. Anything else gives null. */
-function safeHref(href) {
-  const text = String(href ?? "").trim();
-  if (!text || /[\u0000-\u001f\u007f]/.test(text)) return null;
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(text)) return text;
-  if (/^\/(?!\/)/.test(text) || text.startsWith("#") || text.startsWith("./") || text.startsWith("api/")) return text;
-  return null;
-}
 
 function el(tag, attrs = {}, ...kids) {
   const node = document.createElement(tag);
@@ -101,4 +93,4 @@ function switchRow(text, checked, onchange) {
 }
 function isPhone() { return window.matchMedia("(max-width: 599px)").matches; }
 
-export { $, button, chip, el, icon, iconButton, isPhone, outlined, safeHref, seg, select, smallChip, switchRow };
+export { $, button, chip, el, icon, iconButton, isPhone, outlined, seg, select, smallChip, switchRow };

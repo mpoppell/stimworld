@@ -6,8 +6,9 @@ import styles from "./Button.module.css";
 import { Icon } from "./Icon";
 
 export type ButtonProps = Omit<ComponentProps<"button">, "className"> & {
-  /** From loudest to quietest. "danger" is a text button for deleting things. */
-  kind: "filled" | "tonal" | "outlined" | "text" | "danger";
+  /** From loudest to quietest. "danger" is a text button for deleting things.
+   *  "inverse" and "onError" are text buttons for a dark message bar and a red one. */
+  kind: "filled" | "tonal" | "outlined" | "text" | "danger" | "inverse" | "onError";
   /** Name of an icon to show before the words. */
   icon?: string;
 };

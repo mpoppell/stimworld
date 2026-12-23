@@ -1,11 +1,12 @@
-import { S, listen, refresh, ui } from "./state/store.js";
-import { TITLES } from "./state/names.js";
+import { act } from "../app/state/api";
+import { now, todayIso } from "../app/state/dates";
+import { listen, refresh } from "../app/state/live";
+import { TITLES } from "../app/state/names";
+import { S, changed as render, ui } from "../app/state/store";
+import { followTheme, isDark, onTheme, setTheme } from "../app/state/theme";
+import "./pages/render.js";
 import { $, icon, isPhone } from "./atoms/dom.js";
-import { act } from "./state/api.js";
-import { now, todayIso } from "./state/dates.js";
-import { applyTheme, setTheme } from "./state/theme.js";
 import { renderSwitch, renderUndo, tickClock } from "./organisms/app-bar.js";
-import { render } from "./pages/render.js";
 import { mondayOf } from "./pages/week.js";
 import { focusQuick, previewQuick, submitQuick } from "./organisms/quick-add.js";
 import { closePanel, dirty, flushSave, pendingSyncApps, syncPanel } from "./organisms/task-sheet.js";
@@ -60,18 +61,21 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "n") { e.preventDefault(); focusQuick(); return; }
   if (e.key === "/") { e.preventDefault(); $("#search").focus(); return; }
   if (e.key === "p") { act("POST", "api/timer/toggle"); return; }
-  if (e.key === "d") setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  if (e.key === "d") setTheme(isDark() ? "light" : "dark");
 });
 
 function start() {
   for (const node of document.querySelectorAll("[data-icon]")) node.prepend(icon(node.dataset.icon));
   for (const b of document.querySelectorAll("[data-add]")) { b.append(icon("add")); b.addEventListener("click", focusQuick); }
   for (const b of document.querySelectorAll(".icon-btn, .rail a, .navbar a")) b.classList.add("state");
-  applyTheme();
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) applyTheme(); });
-  setInterval(() => { if (ui.theme === "auto") applyTheme(); }, 10000);  // follows Home Assistant switching themes
-  $("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+  onTheme(() => {
+    const b = $("#theme"), dark = isDark();
+    b.replaceChildren(icon(dark ? "light_mode" : "dark_mode"));
+    b.title = dark ? "Use light theme" : "Use dark theme";
+    b.setAttribute("aria-label", b.title);
+  });
+  followTheme();
+  $("#theme").addEventListener("click", () => setTheme(isDark() ? "light" : "dark"));
   $("#quick").addEventListener("submit", submitQuick);
   $("#quick-input").addEventListener("input", previewQuick);
   $("#search").addEventListener("input", (e) => { ui.search = e.target.value; render(); });

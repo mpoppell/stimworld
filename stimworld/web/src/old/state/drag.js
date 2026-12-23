@@ -1,10 +1,9 @@
-import { S, ui } from "./store.js";
+import { act } from "../../app/state/api";
+import { addDays, dayName, todayIso } from "../../app/state/dates";
+import { streamById } from "../../app/state/filters";
+import { S, changed as render, ui } from "../../app/state/store";
+import { toast } from "../../app/state/toast";
 import { el, icon, iconButton, isPhone, outlined } from "../atoms/dom.js";
-import { act } from "./api.js";
-import { toast } from "../atoms/toast.js";
-import { addDays, dayName, todayIso } from "./dates.js";
-import { streamById } from "./lookup.js";
-import { render } from "../pages/render.js";
 import { mondayOf } from "../pages/week.js";
 import { shortDate } from "../organisms/schedule.js";
 import { closePanel } from "../organisms/task-sheet.js";

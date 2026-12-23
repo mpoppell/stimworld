@@ -1,8 +1,7 @@
-import { S, ui } from "../state/store.js";
+import { act } from "../../app/state/api";
+import { S, changed as render, ui } from "../../app/state/store";
+import { toast } from "../../app/state/toast";
 import { $, button, chip, el, icon, iconButton, outlined, select, switchRow } from "../atoms/dom.js";
-import { act } from "../state/api.js";
-import { toast } from "../atoms/toast.js";
-import { render } from "../pages/render.js";
 import { renderPanelForce } from "./task-sheet.js";
 import { THING_STATUS, reg, thingById, thingOptions } from "../state/things.js";
 import { bpPrefs, bpSave } from "../pages/blueprint-table.js";

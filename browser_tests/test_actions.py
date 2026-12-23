@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 from playwright.sync_api import expect
 
-from conftest import api, eventually, settle
+from conftest import api, eventually, open_panel, settle
 
 
 def add(server, title: str, **details) -> dict:
@@ -108,3 +108,33 @@ def test_column_menu_filters_and_hides(server, page_at):
     settle(page)
     expect(page.locator("#view table th").filter(has_text="Supplier")).to_have_count(0)
     assert page.errors == []
+
+
+def test_a_finished_task_can_be_undone_from_the_message(server, page_at):
+    task = api(server["base"], "POST", "items", {"title": "Undo me"})["item"]
+    page = page_at("desktop")
+    page.goto(server["base"])
+    open_panel(page, task["id"])
+    page.locator("#panel").get_by_role("button", name="Complete", exact=True).first.click()
+    page.get_by_role("status").get_by_role("button", name="Undo").click()
+    eventually(lambda: next(i for i in api(server["base"], "GET", "state")["items"] if i["id"] == task["id"])["status"] == "open",
+               what="the task to be open again")
+
+
+def test_a_change_that_fails_says_why(server, page_at):
+    page = page_at("phone")
+    page.goto(server["base"])
+    page.wait_for_selector("#view li")
+    page.route("**/api/context", lambda r: r.fulfill(status=400, json={"detail": "Not right now"}))
+    page.keyboard.press("h")
+    expect(page.get_by_role("status").filter(has_text="Not right now")).to_be_visible()
+    page.errors.clear()  # the browser notes the refused call
+
+
+def test_light_and_dark_are_remembered(server, page_at):
+    page = page_at("desktop")
+    page.goto(server["base"])
+    page.get_by_role("button", name="Use dark theme").click()
+    page.reload()
+    expect(page.get_by_role("button", name="Use light theme")).to_be_visible()
+    assert page.evaluate("document.documentElement.dataset.theme") == "dark"

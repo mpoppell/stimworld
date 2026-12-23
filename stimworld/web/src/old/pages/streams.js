@@ -1,10 +1,8 @@
-import { S, ui } from "../state/store.js";
-import { STREAM_LIMIT } from "../state/names.js";
+import { visibleItems } from "../../app/state/filters";
+import { STREAM_LIMIT, label } from "../../app/state/names";
+import { S, changed as render, ui } from "../../app/state/store";
 import { $, button, el, icon, iconButton, isPhone } from "../atoms/dom.js";
-import { label } from "../state/lookup.js";
-import { visibleItems } from "../state/filters.js";
 import { row } from "../molecules/task-row.js";
-import { render } from "./render.js";
 import { section } from "../molecules/section.js";
 import { focusQuick, previewQuick } from "../organisms/quick-add.js";
 

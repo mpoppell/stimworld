@@ -1,5 +1,5 @@
+import { changed as render } from "../../app/state/store";
 import { $, button, el, icon, iconButton } from "../atoms/dom.js";
-import { render } from "../pages/render.js";
 
 
 /* ================= guided setup ================= */

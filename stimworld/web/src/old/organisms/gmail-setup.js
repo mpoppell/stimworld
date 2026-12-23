@@ -1,7 +1,7 @@
-import { S, setState } from "../state/store.js";
+import { api } from "../../app/state/api";
+import { label } from "../../app/state/names";
+import { S, setState } from "../../app/state/store";
 import { $, button, el, outlined, select, switchRow } from "../atoms/dom.js";
-import { api } from "../state/api.js";
-import { label } from "../state/lookup.js";
 import { saveSettings } from "../pages/settings.js";
 import { linkButton, note, stepsFrom, stepsList, wizard } from "./wizard.js";
 

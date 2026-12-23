@@ -1,5 +1,5 @@
-import { S, ui } from "../state/store.js";
-import { TITLES } from "../state/names.js";
+import { TITLES } from "../../app/state/names";
+import { onChange, ui } from "../../app/state/store";
 import { $ } from "../atoms/dom.js";
 import { renderSwitch, renderTimer, renderToolbar, renderUndo } from "../organisms/app-bar.js";
 import { viewWeek } from "./week.js";
@@ -16,9 +16,6 @@ import { showFloorMap } from "../organisms/floor-map.js";
 /* ================= views ================= */
 
 function render() {
-  if (!S) return;
-  if (ui.dragging) { ui.renderPending = true; return; }
-  ui.renderPending = false;
   document.body.classList.toggle("display", ui.view === "display");
   for (const a of document.querySelectorAll("[data-view]")) {
     if (a.dataset.view === ui.view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -39,4 +36,4 @@ function render() {
   if (ui.planDay && !document.querySelector(".pl-ghost")) drawPlanner();
 }
 
-export { render };
+onChange(render);

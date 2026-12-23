@@ -1,12 +1,11 @@
-import { S, ui } from "../state/store.js";
+import { act } from "../../app/state/api";
+import { addDays, dayName, now, todayIso } from "../../app/state/dates";
+import { visibleItems } from "../../app/state/filters";
+import { label } from "../../app/state/names";
+import { S, changed as render, ui } from "../../app/state/store";
+import { toast } from "../../app/state/toast";
 import { $, button, el, icon, iconButton, isPhone, seg } from "../atoms/dom.js";
-import { act } from "../state/api.js";
-import { toast } from "../atoms/toast.js";
-import { addDays, dayName, now, todayIso } from "../state/dates.js";
-import { label } from "../state/lookup.js";
-import { visibleItems } from "../state/filters.js";
 import { dueDay, row } from "../molecules/task-row.js";
-import { render } from "./render.js";
 import { calendarCovers, eventHref, eventsOn, hm, mins, scheduleSection, shortDate } from "../organisms/schedule.js";
 import { quickContext } from "../organisms/quick-add.js";
 import { daySwipe } from "../state/drag.js";

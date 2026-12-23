@@ -1,8 +1,7 @@
-import { S, ui } from "../state/store.js";
+import { act } from "../../app/state/api";
+import { S, changed as render, ui } from "../../app/state/store";
 import { button, el, icon } from "../atoms/dom.js";
-import { act } from "../state/api.js";
 import { startTimer } from "./app-bar.js";
-import { render } from "../pages/render.js";
 import { haOptions, saveSettings } from "../pages/settings.js";
 import { stepsList, wizard } from "./wizard.js";
 import { gmailWizard } from "./gmail-setup.js";

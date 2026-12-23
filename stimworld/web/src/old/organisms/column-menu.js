@@ -1,7 +1,7 @@
+import { act } from "../../app/state/api";
+import { addDays, todayIso } from "../../app/state/dates";
+import { changed as render } from "../../app/state/store";
 import { $, button, el, outlined, select } from "../atoms/dom.js";
-import { act } from "../state/api.js";
-import { addDays, todayIso } from "../state/dates.js";
-import { render } from "../pages/render.js";
 import { shortDate } from "./schedule.js";
 import { bpPrefs, bpSave, bpValue } from "../pages/blueprint-table.js";
 

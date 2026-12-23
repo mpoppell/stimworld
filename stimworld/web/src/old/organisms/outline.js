@@ -1,5 +1,5 @@
+import { api } from "../../app/state/api";
 import { button, el, icon, iconButton } from "../atoms/dom.js";
-import { api } from "../state/api.js";
 import { openPanel } from "./task-sheet.js";
 import { END_ICON, closeConnect, connectDialog, openConnectEnd } from "./connect-dialog.js";
 import { openMeeting } from "./meeting.js";

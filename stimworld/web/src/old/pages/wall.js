@@ -1,9 +1,9 @@
-import { S } from "../state/store.js";
+import { act } from "../../app/state/api";
+import { clock, now, todayIso } from "../../app/state/dates";
+import { inContext } from "../../app/state/filters";
+import { label } from "../../app/state/names";
+import { S } from "../../app/state/store";
 import { button, el, icon } from "../atoms/dom.js";
-import { act } from "../state/api.js";
-import { clock, now, todayIso } from "../state/dates.js";
-import { label } from "../state/lookup.js";
-import { inContext } from "../state/filters.js";
 import { startTimer, timerItem, timerRemaining } from "../organisms/app-bar.js";
 import { row } from "../molecules/task-row.js";
 

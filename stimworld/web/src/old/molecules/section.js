@@ -1,7 +1,6 @@
-import { ui } from "../state/store.js";
+import { changed as render, ui } from "../../app/state/store";
 import { button, el } from "../atoms/dom.js";
 import { row } from "./task-row.js";
-import { render } from "../pages/render.js";
 
 
 function section(title, items, empty, zone, limit = 0) {

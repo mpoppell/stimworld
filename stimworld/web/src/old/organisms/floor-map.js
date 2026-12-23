@@ -1,7 +1,6 @@
-import { S, ui } from "../state/store.js";
+import { S, changed as render, ui } from "../../app/state/store";
+import { toast } from "../../app/state/toast";
 import { $, el } from "../atoms/dom.js";
-import { toast } from "../atoms/toast.js";
-import { render } from "../pages/render.js";
 import { reg, thingById } from "../state/things.js";
 
 

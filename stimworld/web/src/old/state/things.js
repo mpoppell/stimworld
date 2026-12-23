@@ -1,4 +1,4 @@
-import { S } from "./store.js";
+import { S } from "../../app/state/store";
 
 
 /* ================= Blueprint: the home's places and things, as a tree ================= */

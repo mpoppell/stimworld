@@ -1,10 +1,9 @@
-import { S, ui } from "../state/store.js";
+import { act } from "../../app/state/api";
+import { streamById } from "../../app/state/filters";
+import { S, changed as render, ui } from "../../app/state/store";
+import { setTheme } from "../../app/state/theme";
 import { $, el, icon } from "../atoms/dom.js";
-import { act } from "../state/api.js";
-import { streamById } from "../state/lookup.js";
-import { setTheme } from "../state/theme.js";
 import { startTimer } from "./app-bar.js";
-import { render } from "../pages/render.js";
 import { openPanel } from "./task-sheet.js";
 import { quickContext } from "./quick-add.js";
 import { openPlanner } from "./planner.js";

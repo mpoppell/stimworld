@@ -1,8 +1,8 @@
-import { S, ui } from "../state/store.js";
+import { act } from "../../app/state/api";
+import { dayName, now, todayIso } from "../../app/state/dates";
+import { inContext } from "../../app/state/filters";
+import { S, ui } from "../../app/state/store";
 import { button, el, iconButton } from "../atoms/dom.js";
-import { act } from "../state/api.js";
-import { dayName, now, todayIso } from "../state/dates.js";
-import { inContext } from "../state/filters.js";
 import { dueDay, dueText } from "../molecules/task-row.js";
 import { isWorkDay } from "../pages/week.js";
 import { hm, mins, todaysAgenda } from "./schedule.js";

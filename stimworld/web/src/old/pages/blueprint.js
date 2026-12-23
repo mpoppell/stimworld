@@ -1,9 +1,9 @@
-import { ui } from "../state/store.js";
-import { $, button, chip, el, icon, iconButton, outlined, safeHref, seg, smallChip } from "../atoms/dom.js";
-import { act } from "../state/api.js";
-import { todayIso } from "../state/dates.js";
+import { act } from "../../app/state/api";
+import { todayIso } from "../../app/state/dates";
+import { safeHref } from "../../app/state/links";
+import { changed as render, ui } from "../../app/state/store";
+import { $, button, chip, el, icon, iconButton, outlined, seg, smallChip } from "../atoms/dom.js";
 import { row } from "../molecules/task-row.js";
-import { render } from "./render.js";
 import { shortDate } from "../organisms/schedule.js";
 import { openThingPanel } from "../organisms/task-sheet.js";
 import { openConnectEnd } from "../organisms/connect-dialog.js";

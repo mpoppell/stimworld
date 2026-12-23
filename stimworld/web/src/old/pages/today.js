@@ -1,10 +1,9 @@
-import { S, ui } from "../state/store.js";
+import { addDays, todayIso } from "../../app/state/dates";
+import { visibleItems } from "../../app/state/filters";
+import { label } from "../../app/state/names";
+import { S, changed as render, ui } from "../../app/state/store";
 import { button, el } from "../atoms/dom.js";
-import { addDays, todayIso } from "../state/dates.js";
-import { label } from "../state/lookup.js";
-import { visibleItems } from "../state/filters.js";
 import { dueDay, row } from "../molecules/task-row.js";
-import { render } from "./render.js";
 import { waterMeter } from "../molecules/water.js";
 import { nextUp, scheduleSection } from "../organisms/schedule.js";
 import { section } from "../molecules/section.js";

@@ -1,0 +1,63 @@
+/* dates (state)
+   For: today, days and lengths of time, in words.
+   Remember: use now() and todayIso(), never the device's own clock. They follow the server, which follows Home Assistant's time zone. */
+import { S, skew } from "./store";
+
+const DAY = 86_400_000;
+
+export function now(): Date { return new Date(Date.now() + skew); }
+export function todayIso(): string { return S ? S.today : new Date().toISOString().slice(0, 10); }
+
+export function addDays(iso: string, n: number): string {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** "Today", "Tomorrow", "Thursday", or "Fri, 25 Dec" when it's further away. */
+export function dayName(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const today = todayIso();
+  if (iso === today) return "Today";
+  if (iso === addDays(today, 1)) return "Tomorrow";
+  if (iso === addDays(today, -1)) return "Yesterday";
+  const d = new Date(`${iso}T12:00:00`);
+  const near = Math.abs((d.getTime() - new Date(`${today}T12:00:00`).getTime()) / DAY) < 6;
+  return d.toLocaleDateString(undefined, near ? { weekday: "long" } : { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** "4:05", or "1:04:05". */
+export function clock(seconds: number): string {
+  const all = Math.max(0, Math.round(seconds));
+  const h = Math.floor(all / 3600), m = Math.floor((all % 3600) / 60), s = all % 60;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}
+
+/** "10 min" or "1 h 30 min", and nothing for under a minute. */
+export function duration(seconds: number | null | undefined): string {
+  if (!seconds || seconds < 60) return "";
+  const m = Math.round(seconds / 60);
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ""}`.trim();
+}
+
+/** "just now", "5 min ago", "3 d ago", or the date after a month. */
+export function ago(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const mins = Math.round((now().getTime() - new Date(iso).getTime()) / 60_000);
+  if (mins < 2) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const h = Math.round(mins / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d < 30 ? `${d} d ago` : new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+/** "Untouched 3 weeks", for a task nobody has changed in two weeks or more. */
+export function untouched(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const days = (now().getTime() - new Date(iso).getTime()) / DAY;
+  if (days < 14) return null;
+  return days < 60 ? `Untouched ${Math.floor(days / 7)} weeks` : `Untouched ${Math.floor(days / 30)} months`;
+}

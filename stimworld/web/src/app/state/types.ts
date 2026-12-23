@@ -1,0 +1,57 @@
+/* types (state)
+   For: the shape of everything the server sends, as in GET api/state.
+   Remember: add a field here when the server gains one. Times are ISO text, days are "2026-12-24". */
+export type Context = "home" | "work" | "both";
+export type Dict<T> = Record<string, T>;
+
+export type Stream = {
+  id: number; key: string; name: string; context: Context; color: string; sort_order: number; archived: number; todo_entity: string | null;
+};
+
+/** One end of a connection between tasks, things and meetings. */
+export type Link = { link: number; origin: string | null; kind: string; other: number; title: string; status: string; planned_day: string | null; due: string | null };
+
+/** What another app keeps about a task, and which fields go back to it. */
+export type Sync = { app: string; how: string; fields: string[]; what: string };
+
+export type Item = {
+  id: number; key: string; source: string; kind: string; title: string; description: string;
+  link: string | null; link_app: string | null; syncs: Sync[]; syncing: boolean; todo_entity: string | null;
+  status: "open" | "done" | "archived"; completed_at: string | null; completed_by: string | null; created_at: string; updated_at: string;
+  streams: number[]; primary_stream_id: number; contexts: Context[]; importance: "critical" | "high" | "normal" | "low";
+  planned_day: string | null; planned_week: string | null; planned_time: string | null; due: string | null; remind_at: string | null;
+  estimate: number | null; source_estimate: number | null; source_estimate_from: string | null; weight: number | null;
+  today: boolean; overdue: boolean; carried: number; seconds: number; seconds_today: number;
+  focus: boolean; in_progress: boolean; waiting: boolean; watching: boolean; ongoing: boolean;
+  email_from: string | null; email_received: string | null;
+  source_status: string | null; source_score: number | null; source_score_field: string | null; source_rank: number | null;
+  source_fields: Dict<unknown>; source_projects: string[]; source_notes: { name: string; text: string }[];
+  source_depends_on: unknown[]; source_needed_for: unknown[]; source_updated_at: string | null;
+  thing_id: number | null; connections: Link[]; subtask_progress: { done: number; total: number } | null; to_get: unknown[]; all_got: boolean;
+};
+
+export type AgendaEvent = {
+  id: string; calendar: string; context: Context; title: string; all_day: boolean; location: string | null; join: string | null;
+  link: string; link_app: string; start: string; end: string; series: string; meeting: number | null; series_meeting: number | null;
+};
+
+export type Thing = {
+  id: number; kind: string; name: string; parent_id: number | null; sort_order: number; status: string; details: Dict<unknown>;
+  airtable_id: string | null; updated_at: string;
+};
+
+export type Timer = { status: string; phase: string | null; mode: string | null } & Dict<any>;
+export type AppStatus = { ok: boolean; at?: string; error?: string | null } & Dict<unknown>;
+
+export type State = {
+  version: string; change: number; now: string; today: string; connected: boolean;
+  context: { context: Context; label: string; manual: boolean; reason: string; auto: Context; auto_reason: string } & Dict<unknown>;
+  streams: Stream[]; items: Item[]; timer: Timer;
+  undo: { label: string; expires_at: string } | null;
+  settings: Dict<any>;
+  todo_status: Dict<AppStatus>; email_status: Dict<Dict<any>>; asana_status: Dict<any>;
+  agenda: { day: string; first: string; last: string; events: AgendaEvent[]; status: Dict<AppStatus> };
+  setup: Dict<boolean>;
+  register: { things: Thing[]; ties: Dict<any>[]; fields: Dict<any>[]; labels: Dict<any>; views: Dict<any>[]; files: Dict<any>[]; files_ready: boolean };
+  rules: Dict<any>[];
+};

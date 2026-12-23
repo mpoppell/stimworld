@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 // Every address in the build is relative, because Home Assistant serves Stimworld under a long path of its own.
 export default defineConfig({
@@ -15,5 +15,6 @@ export default defineConfig({
     rollupOptions: { input: { index: "index.html", gallery: "gallery.html" } },
   },
   // the code at the end keeps two files with the same name apart
+  test: { include: ["src/**/*.test.{ts,tsx}"] },
   css: { modules: { generateScopedName: "[name]_[local]_[hash:base64:5]" } },
 });

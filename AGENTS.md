@@ -72,7 +72,7 @@ Then run what your change touches, from the folder named. Everything must pass b
 | `browser_tests` | `python -m pytest -q` | Every screen on phone and desktop, in a real browser |
 | `browser_tests` | `python compare.py ../../before ..` | That the screens look the same as before. Pictures of anything that doesn't go in `differences/` |
 
-`compare.py` needs a copy of the code from before your change. Make it once, from the top folder, with `git worktree add ../before master`, then `npm ci && npm run build` in its `stimworld/web`. It only sees screens and the valley: changes in the server need the tests in `stimworld/tests`.
+`compare.py` needs a copy of the code from before your change. Make it once, from the top folder, with `git worktree add ../before master`, then `npm ci && npm run build` in its `stimworld/web`. Add `--only today week` to check just those views. It only sees screens and the valley: changes in the server need the tests in `stimworld/tests`.
 
 Write the test first, and see it fail. Never change a test only to make it pass.
 

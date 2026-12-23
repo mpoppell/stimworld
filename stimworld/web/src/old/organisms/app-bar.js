@@ -1,10 +1,11 @@
-import { S, refresh, store, ui } from "../state/store.js";
-import { FILTERS, SORTS } from "../state/names.js";
+import { act } from "../../app/state/api";
+import { clock, now } from "../../app/state/dates";
+import { refresh } from "../../app/state/live";
+import { FILTERS, SORTS, label } from "../../app/state/names";
+import { saved as store } from "../../app/state/saved";
+import { saved } from "../../app/state/saved";
+import { S, changed as render, ui } from "../../app/state/store";
 import { $, button, chip, el, icon, iconButton, seg } from "../atoms/dom.js";
-import { act } from "../state/api.js";
-import { clock, now } from "../state/dates.js";
-import { label } from "../state/lookup.js";
-import { render } from "../pages/render.js";
 import { previewQuick } from "./quick-add.js";
 
 
@@ -130,14 +131,14 @@ function renderToolbar() {
   box.hidden = !both;
   if (both) {
     box.replaceChildren(...seg([["home", "Home"], ["work", "Work"]], ui.quickCtx, (c) => {
-      ui.quickCtx = c; store.set("sw.quickCtx", c); renderToolbar(); previewQuick();
+      ui.quickCtx = c; saved.set("sw.quickCtx", c); renderToolbar(); previewQuick();
     }, "seg-sm").childNodes);
   }
   $("#filters").replaceChildren(...FILTERS.map(([value, text]) => chip(text, {
     pressed: ui.filter === value, onclick: () => { ui.filter = value; render(); },
   })));
   $("#sort").replaceChildren(...seg(SORTS, ui.sort, (v) => {
-    ui.sort = v; store.set("sw.sort", v); render();
+    ui.sort = v; saved.set("sw.sort", v); render();
   }, "seg-sm").childNodes);
   // Filters and order fold into one button that says what's on; open it to change them
   const active = [ui.filter !== "all" ? FILTERS.find(([v]) => v === ui.filter)[1] : "", ui.sort !== "mine" ? `by ${SORTS.find(([v]) => v === ui.sort)[1].toLowerCase()}` : ""].filter(Boolean);
@@ -153,7 +154,7 @@ function renderToolbar() {
   let reset = panel.querySelector(".fp-reset");
   if (!reset) { reset = el("button", { type: "button", class: "btn text state fp-reset" }, "Show all, my order"); panel.append(reset); }
   reset.hidden = !active.length;
-  reset.onclick = () => { ui.filter = "all"; ui.sort = "mine"; store.set("sw.sort", "mine"); render(); };
+  reset.onclick = () => { ui.filter = "all"; ui.sort = "mine"; saved.set("sw.sort", "mine"); render(); };
   document.documentElement.dataset.sort = ui.sort;
   const showTools = ui.view === "today" || ui.view === "streams" || ui.view === "week";
   $(".toolbar").hidden = !showTools;

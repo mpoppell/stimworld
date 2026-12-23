@@ -1,9 +1,8 @@
-import { S, ui } from "../state/store.js";
+import { act, api } from "../../app/state/api";
+import { S, changed as render, ui } from "../../app/state/store";
+import { toast } from "../../app/state/toast";
 import { button, chip, el, icon, iconButton, isPhone, outlined, select } from "../atoms/dom.js";
-import { act, api } from "../state/api.js";
-import { toast } from "../atoms/toast.js";
 import { row } from "../molecules/task-row.js";
-import { render } from "../pages/render.js";
 import { closePanel, openThingPanel, panelEditing } from "./task-sheet.js";
 import { closeConnect, connectDialog } from "./connect-dialog.js";
 import { DETAIL_LABELS, PLANT_KEYS, THING_KINDS, THING_STATUS, TIE_KINDS, reg, tasksAt, thingBelow, thingById, thingKids, thingOptions, thingPath } from "../state/things.js";

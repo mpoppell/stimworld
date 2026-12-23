@@ -237,9 +237,11 @@ def main() -> int:
     ap.add_argument("old", type=Path)
     ap.add_argument("new", type=Path)
     ap.add_argument("--out", type=Path, default=Path(__file__).parent / "differences")
+    ap.add_argument("--only", nargs="+", metavar="VIEW", choices=[*VIEWS, "valley"], help=f"just these: {', '.join(VIEWS)}, valley")
     args = ap.parse_args()
-    problems = compare(args.old, args.new, args.out)
-    print("\n".join(problems) or "Everything matches: every view, the valley's 3D scene and its pictures.")
+    problems = compare(args.old, args.new, args.out, set(args.only or ()))
+    print("\n".join(problems) or (f"These match: {', '.join(args.only)}." if args.only
+                                  else "Everything matches: every view, the valley's 3D scene and its pictures."))
     return 3 if problems else 0  # not 1, which is what a crash gives
 
 

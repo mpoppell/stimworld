@@ -1,10 +1,8 @@
-import { S, ui } from "../state/store.js";
-import { DAYS } from "../state/names.js";
+import { act, api } from "../../app/state/api";
+import { DAYS, label } from "../../app/state/names";
+import { S, changed as render, ui } from "../../app/state/store";
+import { setTheme } from "../../app/state/theme";
 import { $, button, chip, el, icon, iconButton, outlined, seg, select, switchRow } from "../atoms/dom.js";
-import { act, api } from "../state/api.js";
-import { label } from "../state/lookup.js";
-import { setTheme } from "../state/theme.js";
-import { render } from "./render.js";
 import { asanaCard } from "../organisms/asana-card.js";
 import { gmailWizard } from "../organisms/gmail-setup.js";
 import { connectionsCard } from "../organisms/connections-card.js";

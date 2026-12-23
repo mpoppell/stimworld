@@ -1,8 +1,8 @@
-import { S, ui } from "../state/store.js";
+import { act, api } from "../../app/state/api";
+import { dayName, todayIso } from "../../app/state/dates";
+import { S, ui } from "../../app/state/store";
+import { toast } from "../../app/state/toast";
 import { $, smallChip } from "../atoms/dom.js";
-import { act, api } from "../state/api.js";
-import { toast } from "../atoms/toast.js";
-import { dayName, todayIso } from "../state/dates.js";
 
 
 function focusQuick() {

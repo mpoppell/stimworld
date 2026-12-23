@@ -1,6 +1,6 @@
+import { api } from "../../app/state/api";
+import { toast } from "../../app/state/toast";
 import { button, el, icon } from "../atoms/dom.js";
-import { api } from "../state/api.js";
-import { toast } from "../atoms/toast.js";
 
 
 /* Water from the Wellbeing Tracker, on Today: a meter towards the day's goal, and a button to add a glass.

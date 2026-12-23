@@ -453,21 +453,6 @@ body.display .view { padding: 32px 40px; }
 .wall .side .btn { height: 56px; padding: 0 32px; font-size: 18px; }
 .wall .exit { position: fixed; bottom: 16px; right: 16px; }
 
-/* ---------- snackbar ---------- */
-.snackbar {
-  position: fixed; left: calc(var(--rail-w) + 24px); bottom: 24px; z-index: 30;
-  display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: min(560px, calc(100vw - 32px));
-  padding: 4px 8px 4px 16px; border-radius: var(--md-shape-xs);
-  background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface);
-  box-shadow: var(--md-elev-3);
-  opacity: 0; transform: translateY(8px); pointer-events: none; transition: all 0.2s var(--md-ease);
-}
-.snackbar.show { opacity: 1; transform: none; pointer-events: auto; }
-.snackbar span { flex: 1; padding: 10px 0; }
-.snackbar .btn.text { color: var(--md-sys-color-inverse-primary); }
-.snackbar.error { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
-.snackbar.error .btn.text { color: var(--md-sys-color-on-error-container); }
-
 /* ---------- window sizes ---------- */
 @media (max-width: 1180px) {
   .appbar { grid-template-columns: 1fr auto; }
@@ -506,7 +491,6 @@ body.display .view { padding: 32px 40px; }
   .stream-edit { grid-template-columns: 40px minmax(0, 1fr); }
   .stream-edit > :nth-child(n+3) { grid-column: 1 / -1; }
   .wall { grid-template-columns: minmax(0, 1fr); }
-  .snackbar { left: 16px; bottom: 96px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

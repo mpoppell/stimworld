@@ -1,5 +1,5 @@
+import { act, api } from "../../app/state/api";
 import { $, chip, el, icon, iconButton, outlined } from "../atoms/dom.js";
-import { act, api } from "../state/api.js";
 
 
 /* ----- Connect: one search box for tasks, things and meetings, with how they're connected ----- */

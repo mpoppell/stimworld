@@ -1,8 +1,8 @@
-import { S, ui } from "../state/store.js";
+import { addDays, now, todayIso } from "../../app/state/dates";
+import { inContext } from "../../app/state/filters";
+import { label } from "../../app/state/names";
+import { S, ui } from "../../app/state/store";
 import { button, el, icon } from "../atoms/dom.js";
-import { addDays, now, todayIso } from "../state/dates.js";
-import { label } from "../state/lookup.js";
-import { inContext } from "../state/filters.js";
 import { startTimer } from "./app-bar.js";
 import { openPanel } from "./task-sheet.js";
 import { openEventMeeting } from "./meeting.js";

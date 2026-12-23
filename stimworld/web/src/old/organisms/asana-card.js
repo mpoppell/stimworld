@@ -1,10 +1,9 @@
-import { S, ui } from "../state/store.js";
+import { act, api } from "../../app/state/api";
+import { ago } from "../../app/state/dates";
+import { label } from "../../app/state/names";
+import { S, changed as render, ui } from "../../app/state/store";
+import { toast } from "../../app/state/toast";
 import { button, chip, el, icon, iconButton, outlined, seg, select, switchRow } from "../atoms/dom.js";
-import { act, api } from "../state/api.js";
-import { toast } from "../atoms/toast.js";
-import { label } from "../state/lookup.js";
-import { ago } from "../state/filters.js";
-import { render } from "../pages/render.js";
 import { settingsBusy } from "../pages/settings.js";
 import { asanaWizard } from "./asana-setup.js";
 
