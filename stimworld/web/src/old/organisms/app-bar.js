@@ -2,7 +2,6 @@ import { act } from "../../app/state/api";
 import { clock, now } from "../../app/state/dates";
 import { refresh } from "../../app/state/live";
 import { FILTERS, SORTS, label } from "../../app/state/names";
-import { saved as store } from "../../app/state/saved";
 import { saved } from "../../app/state/saved";
 import { S, changed as render, ui } from "../../app/state/store";
 import { $, button, chip, el, icon, iconButton, seg } from "../atoms/dom.js";
