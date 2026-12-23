@@ -1,5 +1,5 @@
 # Builds the React screens. Only the finished files go into the app's own image, below.
-FROM node:22-slim AS web
+FROM node:26-slim AS web
 
 WORKDIR /src/web
 
