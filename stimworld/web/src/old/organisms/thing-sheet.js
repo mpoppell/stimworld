@@ -1,3 +1,4 @@
+import { register as reg, thingById, thingPath } from "../../app/state/things";
 import { act, api } from "../../app/state/api";
 import { S, changed as render, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
@@ -5,7 +6,7 @@ import { button, chip, el, icon, iconButton, isPhone, outlined, select } from ".
 import { row } from "../molecules/task-row.js";
 import { closePanel, openThingPanel, panelEditing } from "./task-sheet.js";
 import { closeConnect, connectDialog } from "./connect-dialog.js";
-import { DETAIL_LABELS, PLANT_KEYS, THING_KINDS, THING_STATUS, TIE_KINDS, reg, tasksAt, thingBelow, thingById, thingKids, thingOptions, thingPath } from "../state/things.js";
+import { DETAIL_LABELS, PLANT_KEYS, THING_KINDS, THING_STATUS, TIE_KINDS, tasksAt, thingBelow, thingKids, thingOptions } from "../state/things.js";
 import { revealThing } from "../pages/blueprint.js";
 import { openThing } from "./thing-editor.js";
 import { filesStrip } from "../molecules/files.js";

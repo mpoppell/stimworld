@@ -1,36 +1,23 @@
+import { completeTask as completeItem } from "../../app/state/tasks";
+import { thingPath, whereLabel } from "../../app/state/things";
+import { startTimer } from "../../app/state/timer";
+import { estimateOf, minuteOf as minOf, timeLabel } from "../../app/state/estimates";
 import { act } from "../../app/state/api";
-import { ago, dayName, duration, todayIso, untouched } from "../../app/state/dates";
+import { ago, dayName, dueText, duration, minutes as mins, todayIso, untouched } from "../../app/state/dates";
 import { marker as rail, streamById } from "../../app/state/filters";
 import { safeHref } from "../../app/state/links";
 import { SOURCE_NAMES } from "../../app/state/names";
 import { S, ui } from "../../app/state/store";
 import { el, icon, iconButton } from "../atoms/dom.js";
-import { startTimer } from "../organisms/app-bar.js";
 import { dragStart, nudge, touchRow } from "../state/drag.js";
-import { mins } from "../organisms/schedule.js";
 import { openPanel } from "../organisms/task-sheet.js";
-import { completeItem, connectionHint } from "../organisms/connections.js";
-import { estimateOf, minOf, timeLabel } from "../organisms/planner.js";
-import { thingPath, whereLabel } from "../state/things.js";
+import { connectionHint } from "../organisms/connections.js";
 
 
 /* ================= list items ================= */
 
 /* The local day something is due: a UTC time (Asana's due_at) can fall on tomorrow here. */
-function dueDay(due) {
-  if (!due) return null;
-  if (due.length <= 10) return due;
-  const t = new Date(due);
-  return Number.isNaN(t.getTime()) ? due.slice(0, 10) : t.toLocaleDateString("en-CA");
-}
 /* "Today 8am" for a due time (a dose from Wellbeing), "Friday" for a due day. */
-function dueText(due) {
-  const day = dayName(dueDay(due));
-  if (due.length <= 10 || /T00:00(:00)?/.test(due)) return day;
-  const t = new Date(due);
-  if (Number.isNaN(t.getTime())) return day;
-  return `${day} ${t.toLocaleTimeString([], { hour: "numeric", minute: t.getMinutes() ? "2-digit" : undefined }).replace(/\s/g, "").toLowerCase()}`;
-}
 function itemMeta(item, opts = {}) {
   const bits = [];
   if (item.importance === "critical") bits.push(el("span", { class: "crit" }, "Critical"));
@@ -139,4 +126,4 @@ function row(item, opts = {}) {
   return li;
 }
 
-export { dueDay, dueText, row };
+export { row };

@@ -1,13 +1,11 @@
+import { completeTask as completeItem } from "../../app/state/tasks";
 import { act } from "../../app/state/api";
-import { addDays, dayName, todayIso } from "../../app/state/dates";
+import { addDays, dayName, mondayOf, shortDate, todayIso } from "../../app/state/dates";
 import { streamById } from "../../app/state/filters";
 import { S, changed as render, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { el, icon, iconButton, isPhone, outlined } from "../atoms/dom.js";
-import { mondayOf } from "../pages/week.js";
-import { shortDate } from "../organisms/schedule.js";
 import { closePanel } from "../organisms/task-sheet.js";
-import { completeItem } from "../organisms/connections.js";
 import { closeConnect, connectDialog, openConnectChoice } from "../organisms/connect-dialog.js";
 import { drawPlanner, openPlanner } from "../organisms/planner.js";
 

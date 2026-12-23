@@ -1,10 +1,10 @@
+import { startTimer, timerItem, timerSeconds as timerRemaining } from "../../app/state/timer";
 import { act } from "../../app/state/api";
 import { clock, now, todayIso } from "../../app/state/dates";
 import { inContext } from "../../app/state/filters";
 import { label } from "../../app/state/names";
 import { S } from "../../app/state/store";
 import { button, el, icon } from "../atoms/dom.js";
-import { startTimer, timerItem, timerRemaining } from "../organisms/app-bar.js";
 import { row } from "../molecules/task-row.js";
 
 

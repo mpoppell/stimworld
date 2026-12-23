@@ -1,9 +1,10 @@
+import { register as reg, thingById } from "../../app/state/things";
 import { act } from "../../app/state/api";
 import { S, changed as render, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { $, button, chip, el, icon, iconButton, outlined, select, switchRow } from "../atoms/dom.js";
 import { renderPanelForce } from "./task-sheet.js";
-import { THING_STATUS, reg, thingById, thingOptions } from "../state/things.js";
+import { THING_STATUS, thingOptions } from "../state/things.js";
 import { bpPrefs, bpSave } from "../pages/blueprint-table.js";
 import { closeColumnMenu, columnMenuAway } from "./column-menu.js";
 

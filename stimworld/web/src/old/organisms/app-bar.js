@@ -1,3 +1,4 @@
+import { onBreak, startTimer, timerItem, timerSeconds as timerRemaining } from "../../app/state/timer";
 import { act } from "../../app/state/api";
 import { clock, now } from "../../app/state/dates";
 import { refresh } from "../../app/state/live";
@@ -10,10 +11,6 @@ import { previewQuick } from "./quick-add.js";
 
 /* ================= app bar ================= */
 
-function onBreak() {
-  const t = S.timer;
-  return t.status === "running" && (t.phase === "short_break" || t.phase === "long_break");
-}
 
 function renderSwitch() {
   const ctx = S.context;
@@ -54,19 +51,6 @@ function renderSwitch() {
   }
 }
 
-function timerItem() {
-  return S.timer.item_id ? S.items.find((i) => i.id === S.timer.item_id) : null;
-}
-function timerRemaining() {
-  const t = S.timer;
-  if (t.status === "running" && t.ends_at) return (new Date(t.ends_at) - now()) / 1000;
-  if (t.status === "paused" && t.remaining !== undefined) return t.remaining;
-  if (t.mode === "timer") {
-    if (t.status === "running") return (t.elapsed || 0) + (now() - new Date(S.now)) / 1000;
-    return t.elapsed || 0;
-  }
-  return 0;
-}
 
 function renderTimer() {
   const box = $("#timer");
@@ -111,10 +95,6 @@ function tickClock() {
   if (w) w.textContent = now().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-async function startTimer(mode, itemId = null) {
-  await act("POST", "api/timer/start", { mode, item_id: itemId },
-    mode === "pomodoro" ? "Pomodoro started" : "Timer started");
-}
 
 function renderUndo() {
   const b = $("#undo");
@@ -160,4 +140,4 @@ function renderToolbar() {
   if (!showTools) $("#filter-panel").hidden = true;
 }
 
-export { renderSwitch, renderTimer, renderToolbar, renderUndo, startTimer, tickClock, timerItem, timerRemaining };
+export { renderSwitch, renderTimer, renderToolbar, renderUndo, tickClock };

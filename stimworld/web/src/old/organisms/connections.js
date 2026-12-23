@@ -1,13 +1,13 @@
+import { completeTask as completeItem } from "../../app/state/tasks";
+import { thingById, thingPath } from "../../app/state/things";
+import { eventWhen } from "../../app/state/agenda";
 import { act, api } from "../../app/state/api";
-import { ago, dayName, todayIso } from "../../app/state/dates";
+import { ago, dayName, dueText, todayIso } from "../../app/state/dates";
 import { S, ui } from "../../app/state/store";
-import { toast } from "../../app/state/toast";
 import { button, el, icon, iconButton, outlined } from "../atoms/dom.js";
-import { dueText } from "../molecules/task-row.js";
 import { openPanel, renderPanelForce, setSyncDraft, syncDrafts } from "./task-sheet.js";
 import { END_ICON, openConnect } from "./connect-dialog.js";
 import { openEnd, openOutline } from "./outline.js";
-import { thingById, thingPath } from "../state/things.js";
 import { thingConnRow } from "./thing-sheet.js";
 
 
@@ -26,11 +26,6 @@ const CONN_GROUPS = [
 ];
 const CONN_VERB = { parent: "Subtask of", leads_to: "Leads to", led_by: "Comes after", blocks: "Needed before", depends_on: "Depended on", linked: "Linked to" };
 
-function eventWhen(ev) {
-  const name = dayName(ev.start.slice(0, 10));
-  if (ev.all_day || ev.start.length <= 10) return name;
-  return `${name} ${new Date(ev.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
-}
 function upcomingEvent(c) { return c.kind === "leads_to" && c.event && c.event.start.slice(0, 10) >= todayIso(); }
 
 /* The one line a row shows: what's holding it up, then subtask progress, then the event it leads to. */
@@ -60,14 +55,6 @@ function connectionHint(item) {
 }
 
 /* Completing a task: when it's the last open subtask, offer to complete the bigger task too. */
-async function completeItem(item) {
-  await act("POST", `api/items/${item.id}/complete`, undefined, `Completed ${item.title}`);
-  const up = (item.connections || []).find((c) => c.kind === "parent");
-  const parent = up && S.items.find((i) => i.id === up.other);
-  if (parent && parent.status === "open" && parent.subtask_progress && parent.subtask_progress.done === parent.subtask_progress.total) {
-    toast(`That was the last subtask of ${parent.title}`, { action: ["Complete it", () => act("POST", `api/items/${parent.id}/complete`, undefined, `Completed ${parent.title}`)] });
-  }
-}
 
 /* A notes field from Asana (Notes / Next Steps, or the description): read here, and edited here
    straight into Asana. Its own Save, separate from the task's. */
@@ -219,4 +206,4 @@ async function addSubtask(item, title) {
   await act("POST", "api/links", { kind: "subtask", item: made.item.id, target: item.id }, `Added ${title} as a subtask`);
 }
 
-export { asanaNote, completeItem, connectionHint, connectionsSection, eventWhen };
+export { asanaNote, connectionHint, connectionsSection };

@@ -61,3 +61,34 @@ export function untouched(iso: string | null | undefined): string | null {
   if (days < 14) return null;
   return days < 60 ? `Untouched ${Math.floor(days / 7)} weeks` : `Untouched ${Math.floor(days / 30)} months`;
 }
+
+/** The day something is due here: a time kept in UTC, as Asana's are, can fall on tomorrow. */
+export function dueDay(due: string | null | undefined): string | null {
+  if (!due) return null;
+  if (due.length <= 10) return due;
+  const t = new Date(due);
+  return Number.isNaN(t.getTime()) ? due.slice(0, 10) : t.toLocaleDateString("en-CA");
+}
+
+/** "Today 8am" when it's due at a time, "Friday" when it's due on a day. */
+export function dueText(due: string): string {
+  const day = dayName(dueDay(due));
+  const t = new Date(due);
+  if (due.length <= 10 || /T00:00(:00)?/.test(due) || Number.isNaN(t.getTime())) return day;
+  const time = t.toLocaleTimeString([], { hour: "numeric", minute: t.getMinutes() ? "2-digit" : undefined });
+  return `${day} ${time.replace(/\s/g, "").toLowerCase()}`;
+}
+
+/** "9:30 am", the way this device writes times. */
+export function timeOfDay(d: Date): string { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+/** "24 Dec". */
+export function shortDate(iso: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+/** A number of minutes as "45 min", "2 h" or "1h 30m". */
+export function minutes(n: number): string {
+  if (n < 60) return `${n} min`;
+  return n % 60 ? `${Math.floor(n / 60)}h ${n % 60}m` : `${n / 60} h`;
+}
+/** The Monday of the week a day is in. */
+export function mondayOf(iso: string): string { return addDays(iso, -((new Date(`${iso}T12:00:00`).getDay() + 6) % 7)); }

@@ -1,3 +1,4 @@
+import { register as reg } from "../../app/state/things";
 import { S } from "../../app/state/store";
 
 
@@ -24,17 +25,10 @@ const DETAIL_LABELS = [
 const PLANT_KEYS = ["botanical_name", "placement", "plant_type", "sun", "plant_height", "plant_width", "spacing", "pruning", "fertiliser", "growth_speed",
   "native", "growth_habit", "root_style", "leaf_colour", "flower_colour", "flower_type", "flower_season", "berry_colour", "berry_season", "tolerances", "care_guide"];
 
-function reg() { return (S && S.register) || { things: [], ties: [] }; }
-function thingById(id) { return reg().things.find((t) => t.id === id); }
 function thingKids(id) {
   const order = (t) => (["home", "floor", "outside", "room", "zone", "place", "person"].includes(t.kind) ? 0 : 1);
   return reg().things.filter((t) => (t.parent_id || null) === (id || null) && t.id !== id)
     .sort((a, b) => order(a) - order(b) || a.sort_order - b.sort_order || a.name.localeCompare(b.name));
-}
-function thingPath(id) {
-  const names = [];
-  for (let t = thingById(id), n = 0; t && n < 20; t = thingById(t.parent_id), n++) names.unshift(t.name);
-  return names;
 }
 function thingBelow(id) {  /* every place or thing inside it, at any depth */
   const out = new Set();
@@ -46,10 +40,6 @@ function tasksAt(id, deep) {
   const ids = deep ? new Set([id, ...thingBelow(id)]) : new Set([id]);
   for (const tie of reg().ties) if (tie.kind === "member_of" && tie.to_id === id) ids.add(tie.from_id);  // a group's members
   return S.items.filter((i) => i.thing_id && ids.has(i.thing_id));
-}
-function whereLabel(item) {
-  const path = item.thing_id ? thingPath(item.thing_id) : [];
-  return path.length ? path.slice(-2).join(" › ") : "";
 }
 /* every place and thing, in tree order, for a picker: [id, "  indented name"] */
 function thingOptions(skip) {
@@ -65,4 +55,4 @@ function thingOptions(skip) {
   return out;
 }
 
-export { DETAIL_LABELS, PLANT_KEYS, THING_KINDS, THING_STATUS, TIE_KINDS, reg, tasksAt, thingBelow, thingById, thingKids, thingOptions, thingPath, whereLabel };
+export { DETAIL_LABELS, PLANT_KEYS, THING_KINDS, THING_STATUS, TIE_KINDS, tasksAt, thingBelow, thingKids, thingOptions };

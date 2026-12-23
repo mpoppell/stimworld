@@ -1,19 +1,17 @@
-import { addDays, now, todayIso } from "../../app/state/dates";
-import { inContext } from "../../app/state/filters";
+import { startTimer } from "../../app/state/timer";
+import { dayPlan, planSummary } from "../../app/state/plan";
+import { calendarCovers, dayAgenda as todaysAgenda, nextUp } from "../../app/state/agenda";
+import { minutes as mins, now, shortDate, timeOfDay as hm, todayIso } from "../../app/state/dates";
 import { label } from "../../app/state/names";
 import { S, ui } from "../../app/state/store";
 import { button, el, icon } from "../atoms/dom.js";
-import { startTimer } from "./app-bar.js";
 import { openPanel } from "./task-sheet.js";
 import { openEventMeeting } from "./meeting.js";
-import { dayPlan, estimateOf, openPlanner, planSummary } from "./planner.js";
+import { openPlanner } from "./planner.js";
 
 
 /* ----- Schedule: today's calendar events, in time order, with a line at now ----- */
 
-function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
-function shortDate(iso) { return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
-function mins(n) { return n < 60 ? `${n} min` : n % 60 ? `${Math.floor(n / 60)}h ${n % 60}m` : `${n / 60} h`; }
 
 /* Where an event opens: Google Calendar's page for it (to change it there), or Home Assistant's calendar. */
 function eventHref(e) {
@@ -28,55 +26,8 @@ function eventLinkButton(e) {
 
 /* A day's events (the calendars are read for this week and next). Timed events crossing midnight
    are clipped to the day, marked began (started the day before) or continues (ends the next day). */
-function eventsOn(day) {
-  const start = new Date(`${day}T00:00:00`);
-  const end = new Date(`${addDays(day, 1)}T00:00:00`);
-  const out = [];
-  for (const e of (S.agenda || {}).events || []) {
-    if (e.all_day) { if (e.start <= day && day <= e.end) out.push(e); continue; }
-    const s0 = new Date(e.start), e0 = new Date(e.end);
-    if (!(s0 < end && (e0 > start || (+e0 === +s0 && s0 >= start)))) continue;
-    out.push({ ...e, start: (s0 < start ? start : s0).toISOString(), end: (e0 > end ? end : e0).toISOString(), began: s0 < start, continues: e0 > end });
-  }
-  return out;
-}
-function calendarCovers(day) {
-  const a = S.agenda || {};
-  return !!(a.first && a.first <= day && day <= a.last);
-}
 
-function todaysAgenda(day = todayIso()) {
-  const ctx = S.context.context;
-  const all = eventsOn(day);
-  // timed events follow Home/Work; all-day events show in every view, coloured by their side
-  const events = all.filter((e) => !e.all_day && (ctx === "both" || e.context === ctx));
-  // tasks due at a time today sit among the events
-  const timed = S.items.filter((i) => i.status === "open" && inContext(i) && i.due && i.due.length > 10)
-    .map((i) => ({ i, at: new Date(i.due) }))
-    .filter(({ at }) => !isNaN(at) && at.toLocaleDateString("en-CA") === day)
-    .map(({ i, at }) => ({ task: i, title: i.title, start: at.toISOString(), end: at.toISOString(), all_day: false, context: i.contexts[0] }));
-  // and tasks planned for a time, as long as their estimate
-  const planned = S.items.filter((i) => i.status === "open" && inContext(i) && i.planned_day === day && i.planned_time)
-    .map((i) => {
-      const start = new Date(`${day}T${i.planned_time}:00`);
-      return { task: i, planned: true, title: i.title, start: start.toISOString(),
-        end: new Date(start.getTime() + estimateOf(i).m * 60000).toISOString(), all_day: false, context: i.contexts[0] };
-    });
-  const allDay = all.filter((e) => e.all_day);
-  const list = [...events, ...timed, ...planned].sort((a, b) => new Date(a.start) - new Date(b.start));
-  return { allDay, list };
-}
 
-function nextUp() {
-  const { list } = todaysAgenda();
-  const t = now();
-  const current = list.find((e) => !e.task && new Date(e.start) <= t && new Date(e.end) > t);
-  if (current) return `Now: ${current.title}, until ${hm(new Date(current.end))}`;
-  const next = list.find((e) => new Date(e.start) > t);
-  if (!next) return "";
-  const m = Math.round((new Date(next.start) - t) / 60000);
-  return `Next: ${next.title} at ${hm(new Date(next.start))}${m <= 120 ? ` (in ${mins(Math.max(m, 1))})` : ""}`;
-}
 
 function scheduleSection(day = todayIso()) {
   const cals = Object.values(S.settings.calendars || {}).some((v) => v !== "off");
@@ -146,4 +97,4 @@ setInterval(() => {
   if (next) next.textContent = nextUp();
 }, 30000);
 
-export { calendarCovers, eventHref, eventsOn, hm, mins, nextUp, scheduleSection, shortDate, todaysAgenda };
+export { eventHref, scheduleSection };

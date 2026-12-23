@@ -1,8 +1,8 @@
+import { register as reg } from "../../app/state/things";
 import { act } from "../../app/state/api";
 import { ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { button, el, icon, iconButton } from "../atoms/dom.js";
-import { reg } from "../state/things.js";
 
 
 /* ----- Files: photos, receipts, warranties and manuals, kept in Airtable with a thumbnail here ----- */

@@ -1,5 +1,5 @@
 import { act } from "../app/state/api";
-import { now, todayIso } from "../app/state/dates";
+import { mondayOf, now, todayIso } from "../app/state/dates";
 import { listen, refresh } from "../app/state/live";
 import { TITLES } from "../app/state/names";
 import { S, changed as render, ui } from "../app/state/store";
@@ -7,7 +7,6 @@ import { followTheme, isDark, onTheme, setTheme } from "../app/state/theme";
 import "./pages/render.js";
 import { $, icon, isPhone } from "./atoms/dom.js";
 import { renderSwitch, renderUndo, tickClock } from "./organisms/app-bar.js";
-import { mondayOf } from "./pages/week.js";
 import { focusQuick, previewQuick, submitQuick } from "./organisms/quick-add.js";
 import { closePanel, dirty, flushSave, pendingSyncApps, syncPanel } from "./organisms/task-sheet.js";
 import { openPalette } from "./organisms/palette.js";

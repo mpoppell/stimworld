@@ -1,11 +1,10 @@
+import { dayPlan, planSummary } from "../../app/state/plan";
+import { estimateOf, hhmmOf, timeLabel } from "../../app/state/estimates";
 import { act } from "../../app/state/api";
-import { dayName, now, todayIso } from "../../app/state/dates";
+import { dayName, dueDay, dueText, minutes as mins, now, todayIso } from "../../app/state/dates";
 import { inContext } from "../../app/state/filters";
 import { S, ui } from "../../app/state/store";
 import { button, el, iconButton } from "../atoms/dom.js";
-import { dueDay, dueText } from "../molecules/task-row.js";
-import { isWorkDay } from "../pages/week.js";
-import { hm, mins, todaysAgenda } from "./schedule.js";
 import { closeConnect, connectDialog } from "./connect-dialog.js";
 
 
@@ -16,55 +15,10 @@ import { closeConnect, connectDialog } from "./connect-dialog.js";
 const PLAN_SNAP = 15;
 const PLAN_GUESS = 30;
 
-function minOf(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }
-function hhmmOf(m) { return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }
-function timeLabel(m) { const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60); return hm(d); }
 
-function estimateOf(item) {
-  if (item.estimate) return { m: item.estimate, from: "set here" };
-  if (item.source_estimate) return { m: item.source_estimate, from: `from ${item.source_estimate_from || "Asana"}` };
-  return { m: PLAN_GUESS, from: "a guess", guess: true };
-}
 
 /* The day as minutes: its hours, its meetings, the tasks with a time, and what's free. */
-function dayPlan(day = todayIso()) {
-  const st = S.settings;
-  const ctx = S.context.context;
-  const workish = ctx !== "home" && isWorkDay(day);
-  let from = workish ? minOf(st.work_start || "09:00") : 8 * 60;
-  let to = workish ? minOf(st.work_end || "17:00") : 21 * 60;
-  const startOfDay = new Date(`${day}T00:00:00`);
-  const minute = (d) => Math.round((new Date(d) - startOfDay) / 60000);
-  const meetings = todaysAgenda(day).list.filter((e) => !e.task && !e.all_day)
-    .map((e) => ({ title: e.title, start: Math.max(0, minute(e.start)), end: Math.min(24 * 60, minute(e.end)), join: e.join, context: e.context }))
-    .filter((e) => e.end > e.start);
-  for (const e of meetings) { from = Math.min(from, e.start); to = Math.max(to, e.end); }
-  const isToday = day === todayIso();
-  const nowM = isToday ? minute(now()) : -1;
-  const tasks = S.items.filter((i) => i.status === "open" && inContext(i) && i.planned_day === day && i.planned_time)
-    .map((i) => { const e = estimateOf(i); const start = minOf(i.planned_time); return { item: i, start, end: start + e.m, est: e }; })
-    .sort((a, b) => a.start - b.start);
-  // free: the hours (from now, today) minus meetings
-  const open = Math.max(from, isToday ? Math.ceil(nowM / 5) * 5 : from);
-  const cut = (spans, blocks) => {
-    let out = spans;
-    for (const b of blocks) {
-      out = out.flatMap(([a, z]) => (b.end <= a || b.start >= z ? [[a, z]] : [[a, b.start], [b.end, z]].filter(([x, y]) => y - x > 0)));
-    }
-    return out;
-  };
-  const freeSpans = cut(open < to ? [[open, to]] : [], meetings);
-  const free = freeSpans.reduce((t, [a, z]) => t + z - a, 0);
-  const plannedLeft = tasks.reduce((t, x) => t + Math.max(0, Math.min(x.end, to) - Math.max(x.start, open)), 0);
-  const gaps = cut(freeSpans, tasks).filter(([a, z]) => z - a >= PLAN_SNAP);
-  return { day, from, to, nowM, open, meetings, tasks, free, planned: plannedLeft, gaps, isToday };
-}
 
-function planSummary(p) {
-  if (!p.free && !p.planned) return p.isToday && p.nowM >= p.to ? "Your hours are over for today." : "No free time in your hours.";
-  const spare = p.free - p.planned;
-  return `${mins(p.free)} free, ${p.planned ? `${mins(p.planned)} planned, ` : ""}${spare >= 0 ? `${mins(spare)} to spare` : `${mins(-spare)} more than fits`}`;
-}
 
 /* The tasks to fit in: planned for the day (or earlier, or in focus, or due by then) first, then the rest. */
 function planCandidates(day) {
@@ -256,4 +210,4 @@ function planDragStart(ev, item, from) {
   window.addEventListener("pointercancel", up);
 }
 
-export { dayPlan, drawPlanner, estimateOf, minOf, openPlanner, planSummary, timeLabel };
+export { drawPlanner, openPlanner };

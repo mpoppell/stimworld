@@ -1,7 +1,7 @@
+import { eventWhen } from "../../app/state/agenda";
 import { act, api } from "../../app/state/api";
 import { S } from "../../app/state/store";
 import { button, el, icon, iconButton } from "../atoms/dom.js";
-import { eventWhen } from "./connections.js";
 import { END_ICON, closeConnect, connectDialog, openConnectEnd } from "./connect-dialog.js";
 import { openEnd, openOutline } from "./outline.js";
 

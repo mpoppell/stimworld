@@ -1,12 +1,14 @@
+import { isWorkDay } from "../../app/state/plan";
+import { calendarCovers, eventsOn } from "../../app/state/agenda";
 import { act } from "../../app/state/api";
-import { addDays, dayName, now, todayIso } from "../../app/state/dates";
+import { addDays, dayName, dueDay, minutes as mins, mondayOf, now, shortDate, timeOfDay as hm, todayIso } from "../../app/state/dates";
 import { visibleItems } from "../../app/state/filters";
 import { label } from "../../app/state/names";
 import { S, changed as render, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { $, button, el, icon, iconButton, isPhone, seg } from "../atoms/dom.js";
-import { dueDay, row } from "../molecules/task-row.js";
-import { calendarCovers, eventHref, eventsOn, hm, mins, scheduleSection, shortDate } from "../organisms/schedule.js";
+import { row } from "../molecules/task-row.js";
+import { scheduleSection } from "../organisms/schedule.js";
 import { quickContext } from "../organisms/quick-add.js";
 import { daySwipe } from "../state/drag.js";
 
@@ -14,10 +16,6 @@ import { daySwipe } from "../state/drag.js";
 /* ----- Week: plan the week by dragging tasks onto days, with each day's calendar beside them ----- */
 
 const UNPLANNED_LIMIT = 15;
-function mondayOf(iso) {
-  const d = new Date(`${iso}T12:00:00`);
-  return addDays(iso, -((d.getDay() + 6) % 7));
-}
 function weekLabel(monday) {
   const sun = addDays(monday, 6);
   const f = (iso, opts) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, opts);
@@ -43,10 +41,6 @@ function weekShowsWorkDays() {
 function setWeekShows(v) {
   try { localStorage.setItem(`sw.weekdays.${S.context.context}`, v); } catch { /* no storage */ }
   render();
-}
-function isWorkDay(day) {
-  const wd = (new Date(`${day}T12:00:00`).getDay() + 6) % 7;  // Monday 0, like Home Assistant's settings
-  return (S.settings.working_days || [0, 1, 2, 3, 4]).includes(wd);
 }
 function openDay(day) { location.hash = `#/week/${day}`; }
 
@@ -227,4 +221,4 @@ function viewDay(day) {
     el("div", { class: "day-grid" }, schedule, el("div", { class: "day-side" }, planned, laneAnyDay(monday, anyDay, { wide: true }), laneNotPlanned(notPlanned))));
 }
 
-export { isWorkDay, mondayOf, viewWeek };
+export { viewWeek };

@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { addDays, ago, clock, dayName, duration, now, todayIso, untouched } from "./dates";
+import { addDays, ago, clock, dayName, dueDay, dueText, duration, minutes, mondayOf, now, todayIso, untouched } from "./dates";
 import { setState } from "./store";
 import type { State } from "./types";
 
@@ -39,4 +39,18 @@ test("how long ago", () => {
 test("a task counts as untouched after two weeks", () => {
   const before = (days: number) => new Date(now().getTime() - days * 86_400_000).toISOString();
   expect([13, 21, 90].map((d) => untouched(before(d)))).toEqual([null, "Untouched 3 weeks", "Untouched 3 months"]);
+});
+
+test("something due shows its day, with a time only when it has one", () => {
+  expect(dueDay("2026-12-08")).toBe("2026-12-08");
+  expect(dueDay(null)).toBeNull();
+  expect(dueText("2026-12-08")).toBe("Tomorrow");
+  expect(dueText("2026-12-08T00:00:00")).toBe("Tomorrow");
+  expect(dueText("2026-12-08T08:00:00")).toMatch(/^Tomorrow 0?8(am|:00)?$/);
+  expect(dueText("2026-12-08T08:30:00")).toMatch(/^Tomorrow 0?8:30/);
+});
+
+test("lengths in minutes, and the Monday of a week", () => {
+  expect([45, 60, 90].map(minutes)).toEqual(["45 min", "1 h", "1h 30m"]);
+  expect(["2026-12-07", "2026-12-13", "2026-12-14"].map(mondayOf)).toEqual(["2026-12-07", "2026-12-07", "2026-12-14"]);
 });

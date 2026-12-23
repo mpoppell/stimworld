@@ -1,9 +1,10 @@
+import { register as reg, thingById } from "../../app/state/things";
 import { act } from "../../app/state/api";
 import { ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { $, button, chip, el, iconButton, outlined, select } from "../atoms/dom.js";
 import { openThingPanel } from "./task-sheet.js";
-import { DETAIL_LABELS, THING_KINDS, THING_STATUS, TIE_KINDS, reg, thingById, thingOptions } from "../state/things.js";
+import { DETAIL_LABELS, THING_KINDS, THING_STATUS, TIE_KINDS, thingOptions } from "../state/things.js";
 import { revealThing } from "../pages/blueprint.js";
 
 

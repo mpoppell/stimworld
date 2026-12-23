@@ -1,7 +1,7 @@
+import { register as reg, thingById } from "../../app/state/things";
 import { S, changed as render, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { $, el } from "../atoms/dom.js";
-import { reg, thingById } from "../state/things.js";
 
 
 /* ----- the floor map, inside the Blueprint: the Floor Map app's page, linked to places by room ----- */

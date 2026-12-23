@@ -1,3 +1,6 @@
+import { completeTask as completeItem } from "../../app/state/tasks";
+import { register as reg, thingById } from "../../app/state/things";
+import { startTimer } from "../../app/state/timer";
 import { act, api } from "../../app/state/api";
 import { addDays, ago, duration, todayIso } from "../../app/state/dates";
 import { streamById } from "../../app/state/filters";
@@ -5,11 +8,9 @@ import { IMPORTANCE, MARKERS, SOURCE_NAMES, label } from "../../app/state/names"
 import { S, changed as render, setState, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { $, button, chip, el, icon, iconButton, isPhone, outlined, seg, smallChip } from "../atoms/dom.js";
-import { startTimer } from "./app-bar.js";
 import { settingsBusy } from "../pages/settings.js";
-import { asanaNote, completeItem, connectionsSection } from "./connections.js";
+import { asanaNote, connectionsSection } from "./connections.js";
 import { openPlanMenu } from "../state/drag.js";
-import { reg, thingById } from "../state/things.js";
 import { filesFor, filesStrip } from "../molecules/files.js";
 import { renderThingPanel } from "./thing-sheet.js";
 import { pointMapAt } from "./floor-map.js";

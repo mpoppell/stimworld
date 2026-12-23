@@ -1,9 +1,10 @@
+import { register as reg, thingById, thingPath } from "../../app/state/things";
+import { shortDate } from "../../app/state/dates";
 import { act } from "../../app/state/api";
 import { changed as render, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { $, button, chip, el, icon, iconButton, outlined, select } from "../atoms/dom.js";
-import { shortDate } from "../organisms/schedule.js";
-import { THING_KINDS, THING_STATUS, reg, tasksAt, thingById, thingOptions, thingPath } from "../state/things.js";
+import { THING_KINDS, THING_STATUS, tasksAt, thingOptions } from "../state/things.js";
 import { revealThing } from "./blueprint.js";
 import { openThing } from "../organisms/thing-editor.js";
 import { filesFor } from "../molecules/files.js";

@@ -9,7 +9,10 @@ export type Stream = {
 };
 
 /** One end of a connection between tasks, things and meetings. */
-export type Link = { link: number; origin: string | null; kind: string; other: number; title: string; status: string; planned_day: string | null; due: string | null };
+export type Link = { link: number; origin: string | null; kind: string; other: number; title: string; status: string; planned_day: string | null; due: string | null;
+  /** For a meeting, when it is. */
+  event?: { title: string; start: string; all_day: boolean };
+};
 
 /** What another app keeps about a task, and which fields go back to it. */
 export type Sync = { app: string; how: string; fields: string[]; what: string };
@@ -26,13 +29,15 @@ export type Item = {
   email_from: string | null; email_received: string | null;
   source_status: string | null; source_score: number | null; source_score_field: string | null; source_rank: number | null;
   source_fields: Dict<unknown>; source_projects: string[]; source_notes: { name: string; text: string }[];
-  source_depends_on: unknown[]; source_needed_for: unknown[]; source_updated_at: string | null;
+  source_depends_on: { name: string; assignee?: string | null; here?: unknown; completed?: boolean; unavailable?: boolean }[]; source_needed_for: unknown[]; source_updated_at: string | null;
   thing_id: number | null; connections: Link[]; subtask_progress: { done: number; total: number } | null; to_get: unknown[]; all_got: boolean;
 };
 
 export type AgendaEvent = {
   id: string; calendar: string; context: Context; title: string; all_day: boolean; location: string | null; join: string | null;
   link: string; link_app: string; start: string; end: string; series: string; meeting: number | null; series_meeting: number | null;
+  /** How many days an all-day event lasts. */
+  days?: number;
 };
 
 export type Thing = {

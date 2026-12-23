@@ -1,14 +1,14 @@
+import { register as reg, thingById } from "../../app/state/things";
 import { act } from "../../app/state/api";
-import { todayIso } from "../../app/state/dates";
+import { shortDate, todayIso } from "../../app/state/dates";
 import { safeHref } from "../../app/state/links";
 import { changed as render, ui } from "../../app/state/store";
 import { $, button, chip, el, icon, iconButton, outlined, seg, smallChip } from "../atoms/dom.js";
 import { row } from "../molecules/task-row.js";
-import { shortDate } from "../organisms/schedule.js";
 import { openThingPanel } from "../organisms/task-sheet.js";
 import { openConnectEnd } from "../organisms/connect-dialog.js";
 import { openOutline } from "../organisms/outline.js";
-import { DETAIL_LABELS, THING_KINDS, THING_STATUS, TIE_KINDS, reg, tasksAt, thingById, thingKids } from "../state/things.js";
+import { THING_KINDS, THING_STATUS, TIE_KINDS, tasksAt, thingKids } from "../state/things.js";
 import { openThing } from "../organisms/thing-editor.js";
 import { filesStrip } from "../molecules/files.js";
 import { viewBlueprintTable } from "./blueprint-table.js";
