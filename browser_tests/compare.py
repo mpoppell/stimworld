@@ -30,7 +30,10 @@ FRAME = "requestAnimationFrame(frame);"
 
 
 def _panel(page, seeds):
-    page.locator(f'li[data-id="{seeds["asana"]["id"]}"] .headline').first.click()
+    _search(page, seeds)  # found by search, because it isn't on every page at every width
+    page.keyboard.type(seeds["asana"]["title"])
+    page.wait_for_timeout(200)
+    page.keyboard.press("Enter")
     page.wait_for_selector("#panel .src-notes")
 
 
@@ -71,17 +74,20 @@ VALLEY = [("diorama", 13), ("diorama", 22), ("watercolour", 13), ("watercolour",
 
 
 def differs(a: bytes, b: bytes) -> str | None:
-    """What's different between two pictures, or None when every pixel matches."""
+    """What's different between two pictures, or None when they look the same."""
     if a == b:
         return None
     one, two = (Image.open(io.BytesIO(x)).convert("RGB") for x in (a, b))
     if one.size != two.size:
         return f"size {one.size} became {two.size}"
     diff = ImageChops.difference(one, two)
+    # drawing the same page twice can round a pixel one shade up or down, so only two shades or more count
+    diff = diff.point(lambda shade: shade if shade > 1 else 0)
     if not diff.getbbox():
         return None
-    counts = diff.convert("L").histogram()
-    return f"{100 * (1 - counts[0] / sum(counts)):.2f}% of the picture changed, inside {diff.getbbox()}"
+    red, green, blue = diff.split()
+    counts = ImageChops.lighter(ImageChops.lighter(red, green), blue).histogram()
+    return f"{sum(counts[1:])} pixels ({100 * sum(counts[1:]) / sum(counts):.2f}%) changed, inside {diff.getbbox()}"
 
 
 class Copy:
@@ -227,7 +233,7 @@ def main() -> int:
     args = ap.parse_args()
     problems = compare(args.old, args.new, args.out)
     print("\n".join(problems) or "Everything matches: every view, the valley's 3D scene and its pictures.")
-    return 1 if problems else 0
+    return 3 if problems else 0  # not 1, which is what a crash gives
 
 
 if __name__ == "__main__":

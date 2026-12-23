@@ -22,7 +22,7 @@ window.__print = () => {
 window.__picture = (look) => {
   window.requestAnimationFrame = () => 0;
   setLook(look);
-  for (let i = 0; i < 6; i += 1) frame(1000 + i * 33);
+  for (let i = 0; i < 6; i += 1) frame(1e6 + i * 33); // far past the real clock, so each step takes the same time every run
   return renderer.domElement.toDataURL("image/png");
 };
 window.__ready = true;

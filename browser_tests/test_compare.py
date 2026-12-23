@@ -1,10 +1,12 @@
 """The before-and-after check itself: it must stay quiet when nothing changed, and speak up when something did."""
+import io
 import shutil
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
-from compare import compare
+from compare import compare, differs
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -44,3 +46,15 @@ def test_nudged_part_in_the_valley_is_found(changed, tmp_path):
     copy = changed("landfall/index.html", 'g.add(box(240, 2, 6, "#e1b463", 0, 12.5, -24))', 'g.add(box(240, 2, 6, "#e1b463", 0, 12.6, -24))')
     found = compare(ROOT, copy, tmp_path / "out", only={"valley"})
     assert any("1 objects changed" in p for p in found), found
+
+
+def picture(colour) -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (4, 4), colour).save(out, "PNG")
+    return out.getvalue()
+
+
+def test_drawing_noise_is_ignored_but_a_new_colour_is_not():
+    # the same page drawn twice can round a pixel one shade up or down
+    assert differs(picture((120, 130, 140)), picture((121, 130, 139))) is None
+    assert differs(picture((120, 130, 140)), picture((123, 130, 140)))
