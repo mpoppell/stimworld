@@ -6,3 +6,7 @@ devdata/
 *.db-wal
 *.db-shm
 .venv/
+browser_tests/screenshots/
+browser_tests/differences/
+stimworld/web/node_modules/
+stimworld/app/static/dist/
