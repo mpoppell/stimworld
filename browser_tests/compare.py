@@ -1,0 +1,234 @@
+"""Shows that two copies of Stimworld look the same: python compare.py OLD_DIR NEW_DIR [--out DIR]
+
+Each folder is a whole copy of the project. Both copies are given the same recorded data, with the browser's
+clock stopped at the moment it was recorded, so any difference comes from the code. It compares pictures of
+every view at phone and desktop width, a fingerprint of everything in the valley's 3D scene, and pictures of
+the valley by day and night. Exits with 1 if anything differs, and saves both pictures to look at.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import io
+import re
+import sys
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime
+from multiprocessing import get_context
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from PIL import Image, ImageChops
+from playwright.sync_api import sync_playwright
+
+from conftest import HA_TZ, WIDTHS, _ignored, api, run_stand_in_ha, seed, start_server
+
+HOOK = (Path(__file__).parent / "valley_print.js").read_text()
+LIVE = re.compile(r"window\.STIMWORLD = .*?;</script>", re.S)
+FRAME = "requestAnimationFrame(frame);"
+
+
+def _panel(page, seeds):
+    page.locator(f'li[data-id="{seeds["asana"]["id"]}"] .headline').first.click()
+    page.wait_for_selector("#panel .src-notes")
+
+
+def _connect(page, seeds):
+    _panel(page, seeds)
+    page.locator("#panel").get_by_role("button", name=re.compile("Connect")).first.click()
+    page.wait_for_selector("#connect[open]")
+
+
+def _planner(page, _):
+    page.evaluate("document.querySelector('#nav-plan').click()")
+    page.wait_for_selector("#connect[open] .pl-timeline")
+
+
+def _search(page, _):
+    page.keyboard.press("Control+k")
+    page.wait_for_timeout(200)
+
+
+# name: (address, saved browser settings, Home/Work/Both, what to do before the picture)
+VIEWS = {
+    "today": ("today", {}, "both", None),
+    "week": ("week", {}, "both", None),
+    "streams": ("streams", {}, "both", None),
+    "blueprint-tree": ("blueprint", {"sw-bp-mode": "tree"}, "both", None),
+    "blueprint-table": ("blueprint", {"sw-bp-mode": "table"}, "both", None),
+    "settings": ("settings", {}, "both", None),
+    "wall": ("display", {}, "both", None),
+    "dark": ("today", {"sw.theme": "dark"}, "both", None),
+    "home": ("today", {}, "home", None),
+    "work-dark": ("today", {"sw.theme": "dark"}, "work", None),
+    "task-panel": ("today", {}, "both", _panel),
+    "connect": ("today", {}, "both", _connect),
+    "planner": ("today", {}, "both", _planner),
+    "search": ("today", {}, "both", _search),
+}
+VALLEY = [("diorama", 13), ("diorama", 22), ("watercolour", 13), ("watercolour", 22)]  # look, hour
+
+
+def differs(a: bytes, b: bytes) -> str | None:
+    """What's different between two pictures, or None when every pixel matches."""
+    if a == b:
+        return None
+    one, two = (Image.open(io.BytesIO(x)).convert("RGB") for x in (a, b))
+    if one.size != two.size:
+        return f"size {one.size} became {two.size}"
+    diff = ImageChops.difference(one, two)
+    if not diff.getbbox():
+        return None
+    counts = diff.convert("L").histogram()
+    return f"{100 * (1 - counts[0] / sum(counts)):.2f}% of the picture changed, inside {diff.getbbox()}"
+
+
+class Copy:
+    """One copy of Stimworld in the browser, answered from `recorded` instead of its own live data."""
+
+    def __init__(self, browser, base: str, recorded: dict, source: str):
+        self.browser, self.base, self.recorded, self.source = browser, base, recorded, source
+
+    def _answer(self, route, context: str) -> None:
+        path = route.request.url[len(self.base):]
+        if route.request.method != "GET" or path == "api/stream":
+            return route.abort()
+        if path not in self.recorded:
+            self.recorded[path] = api(self.source, "GET", path[4:])
+        body = self.recorded[path]
+        if path == "api/state":
+            body = {**body, "context": {**body["context"], "context": context}}
+        route.fulfill(json=body)
+
+    def _page(self, width: str, when: datetime, settings: dict, context: str):
+        ctx = self.browser.new_context(**WIDTHS[width], reduced_motion="reduce")
+        page = ctx.new_page()
+        page.errors = []
+        page.on("pageerror", lambda e: page.errors.append(f"page error: {e}"))
+        # refused calls are ours: live updates are off here
+        page.on("console", lambda m: m.type == "error" and not _ignored(m) and "ERR_FAILED" not in m.text
+                and page.errors.append(f"console: {m.text}"))
+        page.clock.set_fixed_time(when)
+        ctx.add_init_script("".join(f"localStorage.setItem({k!r}, {v!r});" for k, v in settings.items()))
+        ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+        ctx.route(re.compile(re.escape(self.base) + "api/.*"), lambda r: self._answer(r, context))
+        return ctx, page
+
+    def view(self, name: str, width: str, when: datetime, seeds: dict) -> bytes:
+        address, settings, context, before = VIEWS[name]
+        ctx, page = self._page(width, when, settings, context)
+        page.goto(f"{self.base}#/{address}")
+        page.wait_for_function("document.querySelector('#view').childElementCount > 0")
+        page.evaluate("document.fonts.ready")
+        if before:
+            before(page, seeds)
+        page.wait_for_timeout(400)
+        shot = page.screenshot(full_page=True, animations="disabled")
+        ctx.close()
+        if page.errors:
+            raise RuntimeError("; ".join(page.errors))
+        return shot
+
+    def valley(self, when: datetime, looks: list[str]) -> tuple[list[str], dict[str, bytes]]:
+        ctx, page = self._page("desktop", when, {}, "both")
+
+        def serve(route):
+            reply = route.fetch()
+            html = reply.text()
+            live = self.recorded.setdefault("landfall", LIVE.search(html)[0])
+            html = LIVE.sub(lambda _: live, html, count=1)
+            head, found, tail = html.rpartition(FRAME)
+            if not found:
+                raise RuntimeError("The valley's page has no first frame to hook into")
+            route.fulfill(response=reply, body=head + HOOK + tail)
+
+        ctx.route(self.base + "landfall", serve)
+        page.goto(self.base + "landfall")
+        try:
+            page.wait_for_function("window.__ready", timeout=60_000)
+        except Exception as e:
+            raise RuntimeError("; ".join(page.errors) or "The valley didn't finish loading") from e
+        print_ = page.evaluate("__print()")
+        pictures = {look: base64.b64decode(page.evaluate("(l) => __picture(l)", look).split(",")[1]) for look in looks}
+        ctx.close()
+        if page.errors:
+            raise RuntimeError("; ".join(page.errors))
+        return print_, pictures
+
+
+def _check_one(job) -> list[str]:
+    """Compare one view, or the valley at one hour. Runs in its own process, with its own browser."""
+    kind, name, width, when, seeds, old, new, out = job
+    out, problems, recorded = Path(out), [], {}
+
+    def pictures(label: str, a: bytes, b: bytes) -> None:
+        if found := differs(a, b):
+            (out / f"{label}-old.png").write_bytes(a)
+            (out / f"{label}-new.png").write_bytes(b)
+            problems.append(f"{label}: {found}")
+
+    label = f"{name}-{width}"
+    with sync_playwright() as p:
+        browser = p.chromium.launch(args=["--enable-unsafe-swiftshader"])
+        try:
+            copies = [Copy(browser, base, recorded, old) for base in (old, new)]
+            if kind == "view":
+                pictures(label, *(c.view(name, width, when, seeds) for c in copies))
+            else:
+                (print_a, a), (print_b, b) = (c.valley(when, width) for c in copies)
+                label = name
+                changed = [(x, y) for x, y in zip(print_a, print_b) if x != y]
+                if len(print_a) != len(print_b):
+                    problems.append(f"{name}: {len(print_a)} objects became {len(print_b)}")
+                if changed:
+                    problems.append(f"{name}: {len(changed)} objects changed, first {changed[0][0]} became {changed[0][1]}")
+                for look in a:
+                    pictures(f"{name}-{look}", a[look], b[look])
+        except Exception as e:  # a page that won't load must never count as the same
+            problems.append(f"{label}: {str(e).splitlines()[0]}")
+        finally:
+            browser.close()
+    return problems
+
+
+def compare(old_dir: Path, new_dir: Path, out: Path, only: set[str] | None = None, workers: int = 3) -> list[str]:
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp, run_stand_in_ha() as ha:
+        servers = []
+        try:
+            for name, folder in (("old", old_dir), ("new", new_dir)):
+                data = Path(tmp) / name
+                data.mkdir()
+                servers.append(start_server(Path(folder).resolve() / "stimworld", data, ha))
+            (old, _), (new, _) = servers
+            seeds = seed(old["base"], old["db"])
+            when = datetime.fromisoformat(api(old["base"], "GET", "state")["now"])
+            jobs = [("view", v, w, when, seeds) for v in VIEWS for w in WIDTHS if not only or v in only]
+            if not only or "valley" in only:
+                day = when.astimezone(ZoneInfo(HA_TZ))
+                for hour in sorted({h for _, h in VALLEY}):
+                    jobs.append(("valley", f"valley-{hour}h", [k for k, h in VALLEY if h == hour],
+                                 day.replace(hour=hour, minute=0, second=0), seeds))
+            with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
+                found = pool.map(_check_one, [(*j, old["base"], new["base"], str(out)) for j in jobs])
+                return [p for problems in found for p in problems]
+        finally:
+            for _, proc in servers:
+                proc.terminate()
+                proc.wait(10)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("old", type=Path)
+    ap.add_argument("new", type=Path)
+    ap.add_argument("--out", type=Path, default=Path(__file__).parent / "differences")
+    args = ap.parse_args()
+    problems = compare(args.old, args.new, args.out)
+    print("\n".join(problems) or "Everything matches: every view, the valley's 3D scene and its pictures.")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

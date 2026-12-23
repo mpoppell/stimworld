@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 import urllib.request
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -91,15 +92,14 @@ def seed(base: str, db: Path) -> dict:
     return {"fence": a, "gate": b, "asana": asana, "drill": drill, "list_item": shopping, "dose": dose}
 
 
-@pytest.fixture(scope="session")
-def server(tmp_path_factory, stand_in_ha):
-    data = tmp_path_factory.mktemp("data")
+def start_server(app_dir: Path, data: Path, ha_url: str) -> tuple[dict, subprocess.Popen]:
+    """Start the Stimworld in app_dir with an empty database in data, and wait until it answers."""
     port = _free_port()
     env = {**os.environ, "STIMWORLD_DEV": "1", "STIMWORLD_DATA_DIR": str(data), "STIMWORLD_PORT": str(port),
-           "STIMWORLD_HA_CONFIG": str(data / "ha"), "STIMWORLD_HA_API_URL": stand_in_ha,
+           "STIMWORLD_HA_CONFIG": str(data / "ha"), "STIMWORLD_HA_API_URL": ha_url,
            "SUPERVISOR_TOKEN": "browser-checks", "STIMWORLD_PANEL_PATH": "/stimworld"}
     log = open(data / "server.log", "w")
-    proc = subprocess.Popen([sys.executable, "-m", "app.main"], cwd=APP_DIR, env=env, stdout=log, stderr=subprocess.STDOUT)
+    proc = subprocess.Popen([sys.executable, "-m", "app.main"], cwd=app_dir, env=env, stdout=log, stderr=subprocess.STDOUT)
     base = f"http://127.0.0.1:{port}/"
     for _ in range(100):
         try:
@@ -112,8 +112,13 @@ def server(tmp_path_factory, stand_in_ha):
     else:
         proc.kill()
         raise RuntimeError("Stimworld didn't start:\n" + (data / "server.log").read_text())
-    server = {"base": base, "db": data / "stimworld.db"}
-    server["seed"] = seed(base, server["db"])
+    return {"base": base, "db": data / "stimworld.db"}, proc
+
+
+@pytest.fixture(scope="session")
+def server(tmp_path_factory, stand_in_ha):
+    server, proc = start_server(APP_DIR, tmp_path_factory.mktemp("data"), stand_in_ha)
+    server["seed"] = seed(server["base"], server["db"])
     yield server
     proc.terminate()
     proc.wait(10)
@@ -199,12 +204,18 @@ class StandInHA(BaseHTTPRequestHandler):
         return self._send({}, 404)
 
 
-@pytest.fixture(scope="session")
-def stand_in_ha():
+@contextmanager
+def run_stand_in_ha():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), StandInHA)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}/api"
     httpd.shutdown()
+
+
+@pytest.fixture(scope="session")
+def stand_in_ha():
+    with run_stand_in_ha() as url:
+        yield url
 
 
 def settle(page: Page) -> None:
