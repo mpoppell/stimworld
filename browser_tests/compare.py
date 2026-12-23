@@ -17,7 +17,7 @@ import re
 import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta
 from multiprocessing import get_context
 from pathlib import Path
 from urllib.error import HTTPError
@@ -48,13 +48,33 @@ def _connect(page, seeds):
 
 
 def _planner(page, _):
-    page.evaluate("document.querySelector('#nav-plan').click()")
+    page.evaluate("document.querySelector('[data-plan]').click()")
     page.wait_for_selector("#connect[open] .pl-timeline")
 
 
 def _search(page, _):
     page.keyboard.press("Control+k")
     page.wait_for_timeout(200)
+
+
+def _filters(page, _):
+    if page.viewport_size["width"] < 600:  # a phone shows the filters only when asked
+        page.keyboard.press("Control+k")
+        page.keyboard.type("Search and filter")
+        page.keyboard.press("Enter")
+    else:
+        page.get_by_role("button", name="Filter and sort").click()
+    page.get_by_role("button", name="Focus", exact=True).click()
+    page.wait_for_timeout(200)
+
+
+def _context(page, _):
+    page.get_by_role("button", name=re.compile("^Showing|^Chosen")).locator("visible=true").click()
+
+
+def _adding(page, _):
+    page.keyboard.press("n")
+    page.wait_for_timeout(300)
 
 
 # name: (address, saved browser settings, Home/Work/Both, what to do before the picture)
@@ -73,7 +93,14 @@ VIEWS = {
     "connect": ("today", {}, "both", _connect),
     "planner": ("today", {}, "both", _planner),
     "search": ("today", {}, "both", _search),
+    "filters": ("today", {}, "both", _filters),
+    "context": ("today", {}, "both", _context),
+    "adding": ("streams", {}, "both", _adding),
+    "timing": ("today", {}, "home", None),
+    "break": ("week", {}, "work", None),
 }
+# views that need a timer running
+TIMERS = {"timing": {"status": "running", "phase": "focus", "phase_name": "Focus"}, "break": {"status": "paused", "phase": "short_break", "phase_name": "Short break"}}
 VALLEY = [("diorama", 13), ("diorama", 22), ("watercolour", 13), ("watercolour", 22)]  # look, hour
 
 
@@ -100,7 +127,7 @@ class Copy:
     def __init__(self, browser, base: str, recorded: dict, source: str):
         self.browser, self.base, self.recorded, self.source = browser, base, recorded, source
 
-    def _answer(self, route, context: str) -> None:
+    def _answer(self, route, context: str, timer: dict) -> None:
         path = route.request.url[len(self.base):]
         if route.request.method != "GET" or path == "api/stream":
             return route.abort()
@@ -111,10 +138,10 @@ class Copy:
                 self.recorded[path] = api(self.base, "GET", path[4:])
         body = self.recorded[path]
         if path == "api/state":
-            body = {**body, "context": {**body["context"], "context": context}}
+            body = {**body, "context": {**body["context"], "context": context}, "timer": {**body["timer"], **timer}}
         route.fulfill(json=body)
 
-    def _page(self, width: str, when: datetime, settings: dict, context: str):
+    def _page(self, width: str, when: datetime, settings: dict, context: str, timer: dict = {}):
         ctx = self.browser.new_context(**WIDTHS[width], reduced_motion="reduce")
         page = ctx.new_page()
         page.errors = []
@@ -125,12 +152,14 @@ class Copy:
         page.clock.set_fixed_time(when)
         ctx.add_init_script("".join(f"localStorage.setItem({k!r}, {v!r});" for k, v in settings.items()))
         ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
-        ctx.route(re.compile(re.escape(self.base) + "api/.*"), lambda r: self._answer(r, context))
+        ctx.route(re.compile(re.escape(self.base) + "api/.*"), lambda r: self._answer(r, context, timer))
         return ctx, page
 
     def view(self, name: str, width: str, when: datetime, seeds: dict) -> bytes:
         address, settings, context, before = VIEWS[name]
-        ctx, page = self._page(width, when, settings, context)
+        timer = TIMERS.get(name) and {**TIMERS[name], "mode": "pomodoro", "round": 2, "rounds": 4, "remaining": 754, "item_id": seeds["fence"]["id"],
+                                      "ends_at": (when + timedelta(seconds=754)).isoformat() if name == "timing" else None}
+        ctx, page = self._page(width, when, settings, context, timer or {})
         page.goto(f"{self.base}#/{address}")
         page.wait_for_function("document.querySelector('#view').childElementCount > 0")
         page.evaluate("document.fonts.ready")

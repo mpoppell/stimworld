@@ -57,7 +57,7 @@ def eventually(check, timeout: float = 8.0, what: str = "it"):
 
 def open_panel(page: Page, item_id: int) -> None:
     """Open a task's panel once the page itself has the task (the server can be a moment ahead)."""
-    eventually(lambda: page.evaluate(f"S.items.some(i => i.id === {int(item_id)})"), what="the page to have the task")
+    eventually(lambda: page.evaluate(f"!!S && S.items.some(i => i.id === {int(item_id)})"), what="the page to have the task")
     page.evaluate(f"openPanel({int(item_id)})")
 
 

@@ -11,8 +11,9 @@ export type IconButtonProps = Omit<ComponentProps<"button">, "className" | "chil
   icon: string;
   /** What the button does, such as "Edit". */
   label: string;
-  /** "accent" is a coloured icon, "tonal" has a coloured background, and "on" is brighter still, for something running. */
-  kind?: "plain" | "accent" | "tonal" | "on";
+  /** "accent" is a coloured icon, "tonal" has a coloured background, "on" is brighter still, for something running,
+   *  and "onColour" takes the colour of the words around it. */
+  kind?: "plain" | "accent" | "tonal" | "on" | "onColour";
   /** Its width and height. */
   size?: 28 | 36 | 40;
   iconSize?: IconSize;

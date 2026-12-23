@@ -2,13 +2,13 @@
    For: one stream on the Streams page: its tasks, and a place to drop others.
    Remember: a stream with nothing open is a StreamPill instead. On a phone this folds to its name. */
 import type { KeyboardEvent, MouseEvent } from "react";
-import { addInStream } from "../../old/doors.js";
 import { Button } from "../atoms/Button";
 import { Dot } from "../atoms/Dot";
 import { Hint } from "../atoms/Hint";
 import { Icon } from "../atoms/Icon";
 import { IconButton } from "../atoms/IconButton";
 import { STREAM_LIMIT } from "../state/names";
+import { addInStream } from "../state/quick";
 import { useIsPhone } from "../state/screen";
 import { changed, useStore } from "../state/store";
 import type { Item, Stream } from "../state/types";

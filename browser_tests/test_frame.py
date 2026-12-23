@@ -60,14 +60,14 @@ def test_switch_on_a_phone(server, page_at):
 def test_timer_runs_pauses_and_stops(server, page_at):
     page = show(page_at("desktop"), server)
     page.get_by_role("button", name="Pomodoro").click()
-    clock = page.locator(".appbar").get_by_text(re.compile(r"^\d+:\d\d$"))
+    clock = page.get_by_role("banner").get_by_text(re.compile(r"^\d+:\d\d$"))
     first = clock.inner_text()
     eventually(lambda: clock.inner_text() != first, what="the clock to move")
     page.get_by_role("button", name="Pause").first.click()
-    expect(page.locator(".appbar").get_by_text(re.compile("paused"))).to_be_visible()
+    expect(page.get_by_role("banner").get_by_text(re.compile("paused"))).to_be_visible()
     page.keyboard.press("p")
-    expect(page.locator(".appbar").get_by_role("button", name="Pause")).to_be_visible()
-    page.locator(".appbar").get_by_role("button", name="Stop").click()
+    expect(page.get_by_role("banner").get_by_role("button", name="Pause")).to_be_visible()
+    page.get_by_role("banner").get_by_role("button", name="Stop").click()
     expect(page.get_by_role("button", name="Pomodoro")).to_be_visible()
     assert page.errors == []
 
@@ -78,7 +78,7 @@ def test_add_a_task_with_a_preview(server, page_at):
     box = page.get_by_label("Add a task", exact=True).and_(page.locator("input"))
     expect(box).to_be_focused()
     box.fill("Book the hall ! friday")
-    preview = page.locator(".toolbar [aria-live]")
+    preview = page.locator("form [aria-live]")
     expect(preview).to_contain_text("High")
     # an update from elsewhere leaves what's typed alone
     add(server, "From another device", planned_day=today(server))
@@ -124,7 +124,7 @@ def test_search_filter_and_order(server, page_at):
     page.get_by_role("group", name="Show", exact=True).get_by_role("button", name="Focus").click()
     expect(page.locator("#view").get_by_text("Zebra crossing")).to_have_count(0)
     page.get_by_role("button", name=re.compile("^Focus")).last.wait_for()
-    page.get_by_role("group", name="Order").get_by_role("button", name="Priority").click()
+    page.get_by_role("radiogroup", name="Order").get_by_role("radio", name="Priority").click()
     page.get_by_role("group", name="Show", exact=True).get_by_role("button", name="All open").click()
     ids = lambda: page.evaluate("[...document.querySelectorAll('#view li[data-id]')].map(l => +l.dataset.id)")
     eventually(lambda: ids().index(far["id"]) < ids().index(near["id"]), what="the critical task to come first")
@@ -140,10 +140,10 @@ def test_undo_by_button_and_by_key(server, page_at):
     task = add(server, "Undo me", planned_day=today(server))
     page = show(page_at("desktop"), server)
     done = lambda: item_now(server, task["id"])["status"] == "done"
-    for undo in (lambda: page.locator(".appbar").get_by_role("button", name=re.compile("^Undo")).click(), lambda: page.keyboard.press("Control+z")):
+    for undo in (lambda: page.get_by_role("banner").get_by_role("button", name=re.compile("^Undo")).click(), lambda: page.keyboard.press("Control+z")):
         page.get_by_role("button", name="Complete Undo me").first.click()
         eventually(done, what="the task to be done")
-        expect(page.locator(".appbar").get_by_role("button", name=re.compile("^Undo"))).to_be_visible()
+        expect(page.get_by_role("banner").get_by_role("button", name=re.compile("^Undo"))).to_be_visible()
         undo()
         eventually(lambda: not done(), what="the task to be open again")
     assert page.errors == []
@@ -156,9 +156,9 @@ def test_keys_move_between_pages(server, page_at):
         expect(page.get_by_role("heading", level=1)).to_have_text(title)
         expect(page.get_by_role("navigation").locator("visible=true").locator("[aria-current=page]")).to_have_text(title)
     page.goto(f"{server['base']}#/display")
-    expect(page.locator(".appbar")).not_to_be_visible()
+    expect(page.get_by_role("banner")).not_to_be_visible()
     page.keyboard.press("Escape")
-    expect(page.locator(".appbar")).to_be_visible()
+    expect(page.get_by_role("banner")).to_be_visible()
     assert page.errors == []
 
 
@@ -166,7 +166,7 @@ def test_the_top_bar_slips_away_on_a_phone(server, page_at):
     for n in range(12):
         add(server, f"Filler {n}", planned_day=today(server))
     page = show(page_at("phone"), server)
-    bar = page.locator(".appbar")
+    bar = page.get_by_role("banner")
     top = lambda: bar.bounding_box()["y"]
     page.evaluate("scrollTo(0, 200)")
     page.evaluate("scrollTo(0, 400)")

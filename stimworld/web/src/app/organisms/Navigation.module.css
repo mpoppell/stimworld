@@ -1,0 +1,16 @@
+.side {
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 44px 0 16px; background: var(--md-sys-color-surface);
+}
+.side > a { width: 56px; }
+.add { margin-bottom: 28px; }
+.bottom { display: none; }
+.float { position: fixed; right: 16px; bottom: 96px; z-index: 6; display: none; }
+@media (max-width: 599px) {
+  .side { display: none; }
+  .bottom {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
+    height: 80px; padding: 12px 0 16px; background: var(--md-sys-color-surface-container);
+  }
+  .float { display: block; }
+}

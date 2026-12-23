@@ -5,7 +5,7 @@ import { S, changed as render, ui } from "../../app/state/store";
 import { setTheme } from "../../app/state/theme";
 import { $, el, icon } from "../atoms/dom.js";
 import { openPanel } from "./task-sheet.js";
-import { quickContext } from "./quick-add.js";
+import { focusSearch, quickContext } from "../../app/state/quick";
 import { openPlanner } from "./planner.js";
 
 
@@ -29,7 +29,7 @@ function paletteActions(q) {
     t.status === "idle" ? ["Start a pomodoro", "play_arrow", () => startTimer("pomodoro"), "pomodoro focus timer start"]
       : ["Stop the timer", "stop", () => act("POST", "api/timer/stop"), "stop timer pomodoro"],
     ["Dark or light", "dark_mode", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"), "theme dark light"],
-    ["Search and filter the list", "filter_list", () => { document.body.classList.add("tools-open"); ui.filtersOpen = true; render(); setTimeout(() => $("#search").focus(), 50); }, "search filter sort order"],
+    ["Search and filter the list", "filter_list", () => { ui.filtersOpen = true; focusSearch(); }, "search filter sort order"],
   ];
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return acts.filter(([text, , , keys]) => words.every((w) => `${text} ${keys}`.toLowerCase().includes(w)));

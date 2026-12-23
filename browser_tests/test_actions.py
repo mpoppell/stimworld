@@ -64,7 +64,7 @@ def test_planner_gives_and_takes_a_time(server, page_at):
     page = page_at("desktop")
     page.goto(f"{server['base']}#/today")
     settle(page)
-    page.evaluate("document.querySelector('#nav-plan').click()")
+    page.evaluate("document.querySelector('[data-plan]').click()")
     card = page.locator(f'#connect .pl-card[data-id="{task["id"]}"]')
     expect(card).to_be_visible()
     hours = page.locator("#connect .pl-hours")

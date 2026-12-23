@@ -14,7 +14,9 @@
   --md-shape-full: 999px;
   /* elevation (shadows only; surfaces carry the tone) */
   --md-elev-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+  --md-elev-2: 0 2px 6px rgb(0 0 0 / 0.2);
   --md-elev-3: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
+  --md-elev-4: 0 4px 16px rgb(0 0 0 / 0.22);
   /* water, the same in every theme */
   --sw-water: #2c5d86;
   /* motion */

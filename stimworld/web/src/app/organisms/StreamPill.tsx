@@ -1,10 +1,10 @@
 /* StreamPill (organism)
    For: a stream with nothing open, on one line: still a place to drop a task or add one.
    Remember: it holds an empty list, because that's what the drag code drops into. */
-import { addInStream } from "../../old/doors.js";
 import { Dot } from "../atoms/Dot";
 import { Icon } from "../atoms/Icon";
 import { IconButton } from "../atoms/IconButton";
+import { addInStream } from "../state/quick";
 import type { Stream } from "../state/types";
 import styles from "./StreamPill.module.css";
 import { TaskList } from "./TaskList";

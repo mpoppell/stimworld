@@ -97,7 +97,7 @@ def test_react_blocks_match_the_old_ones(gallery, theme):
 
 def test_gallery_can_switch_between_light_and_dark(gallery):
     page = gallery
-    page.get_by_role("button", name="Dark").click()
+    page.get_by_role("button", name="Dark", exact=True).click()
     assert page.evaluate("document.documentElement.dataset.theme") == "dark"
-    page.get_by_role("button", name="Work").click()
+    page.get_by_role("button", name="Work", exact=True).click()
     assert page.evaluate("document.documentElement.dataset.context") == "work"

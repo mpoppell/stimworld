@@ -1,0 +1,7 @@
+.toolbar, .find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.toolbar { padding: 4px 24px 8px; }
+@media (max-width: 599px) {
+  .toolbar { padding: 4px 16px 8px; display: none; }
+  .adding, .finding { display: grid; }
+  .toolbar:not(.adding) > .add, .toolbar:not(.finding) > .find { display: none; }
+}

@@ -9,7 +9,7 @@ import { toast } from "../../app/state/toast";
 import { $, button, el, icon, iconButton, isPhone, seg } from "../atoms/dom.js";
 import { row } from "../molecules/task-row.js";
 import { eventHref, scheduleSection } from "../organisms/schedule.js";
-import { quickContext } from "../organisms/quick-add.js";
+import { quickContext } from "../../app/state/quick";
 import { daySwipe } from "../state/drag.js";
 
 

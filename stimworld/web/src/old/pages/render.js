@@ -1,9 +1,6 @@
-import { TITLES } from "../../app/state/names";
-import { onChange, ui } from "../../app/state/store";
+import { ui } from "../../app/state/store";
 import { $ } from "../atoms/dom.js";
-import { renderSwitch, renderTimer, renderToolbar, renderUndo } from "../organisms/app-bar.js";
 import { viewWeek } from "./week.js";
-import { host } from "./host.js";
 import { renderPanel } from "../organisms/task-sheet.js";
 import { renderSettings, settingsBusy } from "./settings.js";
 import { drawPlanner } from "../organisms/planner.js";
@@ -11,27 +8,23 @@ import { viewBlueprint } from "./blueprint.js";
 import { showFloorMap } from "../organisms/floor-map.js";
 
 
-/* ================= views ================= */
+/* ================= the pages that haven't moved to React, inside the place React keeps for them ================= */
+
+function drawOldPage() {
+  const page = $("#old-page");
+  if (!page || page.dataset.page !== ui.view) return;  // React hasn't changed pages yet. It asks again when it has
+  if (ui.view === "settings") {
+    if (!settingsBusy()) renderSettings(page);
+  } else if (ui.view === "blueprint") page.replaceChildren(viewBlueprint());
+  else if (ui.view === "week") page.replaceChildren(viewWeek());
+}
 
 function render() {
-  document.body.classList.toggle("display", ui.view === "display");
-  for (const a of document.querySelectorAll("[data-view]")) {
-    if (a.dataset.view === ui.view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  }
-  $("#title").textContent = TITLES[ui.view] || "Stimworld";
-  renderSwitch();
-  renderTimer();
-  renderUndo();
-  renderToolbar();
-  const view = $("#view");
-  if (ui.view === "settings") {
-    if (!settingsBusy()) renderSettings(view);
-  } else if (ui.view === "blueprint") view.replaceChildren(viewBlueprint());
-  else if (ui.view === "week") view.replaceChildren(viewWeek());
-  else if (view.firstChild !== host) view.replaceChildren(host);
+  document.documentElement.dataset.sort = ui.sort;
+  drawOldPage();
   renderPanel();
   showFloorMap(ui.view === "blueprint" && ui.bpMode === "map");
   if (ui.planDay && !document.querySelector(".pl-ghost")) drawPlanner();
 }
 
-onChange(render);
+export { drawOldPage, render };

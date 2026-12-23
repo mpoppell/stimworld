@@ -1,0 +1,5 @@
+.button {
+  width: 56px; height: 56px; border-radius: var(--md-shape-lg); border: 0; cursor: pointer;
+  background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); display: grid; place-items: center;
+}
+.floating { box-shadow: var(--md-elev-3); }

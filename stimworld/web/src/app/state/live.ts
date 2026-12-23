@@ -2,7 +2,8 @@
    For: keeping the screen up to date while it's open, whichever device or app made the change.
    Remember: when the live connection drops, it asks every 15 seconds until it's back. */
 import { api } from "./api";
-import { setState } from "./store";
+import { S, setState } from "./store";
+import { timerSeconds } from "./timer";
 
 let refreshing: Promise<void> | null = null;
 
@@ -23,5 +24,6 @@ export function listen(): void {
   } catch {
     ask();
   }
+  setInterval(() => { if (S?.timer.ends_at && S.timer.status !== "waiting" && timerSeconds() <= 0) refresh(); }, 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 }

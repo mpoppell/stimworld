@@ -1,7 +1,8 @@
 /* CurrentPage (page)
    For: showing the page the address asks for.
    Remember: a new page goes in PAGES here, and in TITLES in state/names. */
-import type { ComponentType } from "react";
+import { type ComponentType, useLayoutEffect } from "react";
+import { drawOldPage } from "../../old/doors.js";
 import { useStore } from "../state/store";
 import type { Dict } from "../state/types";
 import { Streams } from "./Streams";
@@ -10,8 +11,15 @@ import { Wall } from "./Wall";
 
 export const PAGES: Dict<ComponentType> = { today: Today, streams: Streams, display: Wall };
 
+/** A place for a page that hasn't moved to React yet. The old code draws in it, now and after every change. */
+function OldPage({ view }: { view: string }) {
+  useLayoutEffect(() => { drawOldPage(); }, []);
+  return <div id="old-page" data-page={view} />;
+}
+
 export function CurrentPage() {
   const { S, ui } = useStore();
   const Page = PAGES[ui.view];
-  return S && Page ? <Page key={ui.view} /> : null;
+  if (!S) return null;
+  return Page ? <Page key={ui.view} /> : <OldPage key={ui.view} view={ui.view} />;
 }
