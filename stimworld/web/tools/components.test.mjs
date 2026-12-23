@@ -67,6 +67,19 @@ broken("a component can't hold a colour code", { "app/atoms/Dot.tsx": dot + 'con
 broken("a file has to be in one of the known folders", { "app/things/Odd.tsx": note("Odd", "thing") },
   "app/things/Odd.tsx", /folder/);
 
+broken("a bigger part can't be reached through its folder", { "app/atoms/Dot.tsx": dot + 'import { Row } from "../molecules";\n' },
+  "app/atoms/Dot.tsx", /app\/molecules/);
+broken("or by its full file name", { "app/atoms/Dot.tsx": dot + 'import { Row } from "../molecules/Row.js";\n' },
+  "app/atoms/Dot.tsx", /molecules\/Row/);
+broken("folders belong to one half of the project", { "app/panels/Odd.ts": note("Odd", "panel") }, "app/panels/Odd.ts", /folder/);
+broken("nothing sits outside the app and the valley", { "components/Odd.tsx": note("Odd", "atom") }, "components/Odd.tsx", /folder/);
+broken("only TypeScript", { "app/atoms/Odd.jsx": note("Odd", "atom") }, "app/atoms/Odd.jsx", /\.tsx/);
+broken("a model can't hold a colour the three.js way", { "app/atoms/Dot.tsx": dot + "const c = 0xe1b463;\n" }, "app/atoms/Dot.tsx", /0xe1b463/);
+broken("a component can't style with a colour's name", { "app/atoms/Dot.tsx": dot + 'const s = { backgroundColor: "white" };\n' },
+  "app/atoms/Dot.tsx", /white/);
+broken("styles can't use a rarer colour name", { "app/atoms/Dot.module.css": ".dot { color: whitesmoke; }" },
+  "app/atoms/Dot.module.css", /whitesmoke/);
+
 test("the valley's palette is the one place for its colours", (t) => {
   const root = project(t, { "valley/atoms/palette.ts": note("palette", "atom") + 'export const roof = "#a1b2c3";\n' });
   assert.deepEqual(checkComponents(root), []);
@@ -75,7 +88,8 @@ test("the valley's palette is the one place for its colours", (t) => {
 test("words that look like colours are fine in comments, class names and addresses", (t) => {
   const root = project(t, {
     "app/atoms/Dot.module.css": "/* was #fff, or white */\n.white, .tan:hover { color: var(--red); background: url(red.png); }\n",
-    "app/atoms/Dot.tsx": dot + '// once "#fff"\nconst id = "#edBack";\n',
+    "app/atoms/Dot.tsx": dot + '// once "#fff"\nconst id = "#edBack";\nconst link = <a href="#add">white</a>;\n',
+    "app/atoms/Dot.gallery.tsx": 'import { Dot } from "./Dot";\nexport default { "Bug #123": <Dot /> };\n',
   });
   assert.deepEqual(checkComponents(root), []);
 });

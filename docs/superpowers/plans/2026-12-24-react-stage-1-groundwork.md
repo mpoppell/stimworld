@@ -34,7 +34,7 @@
 
 **Files:** Create `browser_tests/compare.py`, `browser_tests/test_compare.py`; modify `browser_tests/conftest.py` (take `start_server(app_dir, data, ha_url)` out of the `server` fixture).
 
-**Interfaces:** `python compare.py OLD_DIR NEW_DIR [--out DIR]` exits 0 when all match, 1 with a list of what differs. `differs(a: bytes, b: bytes) -> str | None` compares two PNGs. `VALLEY_PRINT` is the script that fingerprints the 3D scene.
+**Interfaces:** `python compare.py OLD_DIR NEW_DIR [--out DIR]` exits 0 when all match, 3 with a list of what differs. `differs(a: bytes, b: bytes) -> str | None` compares two PNGs. `VALLEY_PRINT` is the script that fingerprints the 3D scene.
 
 - [ ] Tests first: identical folders give no differences for one view; a changed colour in `app.css` is reported by name; a nudged part in the valley is reported by the fingerprint; a page that throws an error is reported.
 - [ ] Record the old copy's `api/**` answers and valley data once, freeze the page clock at that moment, and answer both copies from the recording.

@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
+import { COLOUR_NAMES } from "./colour-names.mjs";
 
 const MAX_KB = 20;
 const AREAS = { app: "The app", valley: "The Landfall valley" };
@@ -14,34 +15,42 @@ const FOLDERS = {
   organisms: ["organism", 3], land: ["land", 3], panels: ["panel", 3],
   pages: ["page", 4], tools: ["tool", 4],
 };
+const ONLY_IN = { state: "app", pages: "app", world: "valley", land: "valley", panels: "valley", tools: "valley" };
+const NOT_COMPONENTS = ["gallery", "styles"]; // the gallery page itself, and the shared styles
 const PALETTE = "valley/atoms/palette.ts"; // the one place for the valley's colours
 
 const COLOUR_CODE = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i;
-const COLOUR_NAME = new RegExp("(?<![\\w.-])(?:black|white|gr[ae]y|silver|red|green|blue|yellow|orange|purple|pink|brown|gold"
-  + "|beige|cream|ivory|tan|teal|navy|maroon|olive|lime|aqua|cyan|magenta|fuchsia|violet|indigo|crimson|coral|salmon|tomato|khaki)(?![\\w.-])", "i");
+const NAMES = `(?:${COLOUR_NAMES.join("|")})(?![\\w.-])`;
+const COLOUR_NAME = new RegExp(`(?<![\\w.-])${NAMES}`, "i"); // anywhere in a CSS value
+const COLOUR_SET = new RegExp(`(?:colou?r|background|fill|stroke)["']?\\s*[:=]\\s*\\{?\\s*["'\`](${NAMES})`, "i"); // color: "white"
 
-/** Every source file under app/ and valley/, with what the rules need to know about it. */
+/** The folder a path is in, as { kind, size }, or {} when it isn't one of the known folders. */
+function place(path) {
+  const [area, folder] = path.split("/");
+  const known = area in AREAS && folder in FOLDERS && (ONLY_IN[folder] ?? area) === area;
+  return known ? { kind: FOLDERS[folder][0], size: FOLDERS[folder][1] } : {};
+}
+
+/** Every source file for components, with what the rules need to know about it. */
 function readFiles(root) {
   const files = new Map();
-  for (const area of Object.keys(AREAS)) {
-    if (!existsSync(join(root, area))) continue;
-    for (const entry of readdirSync(join(root, area), { recursive: true, withFileTypes: true })) {
-      if (!entry.isFile() || !/\.(tsx?|css)$/.test(entry.name)) continue;
-      const path = join(entry.parentPath, entry.name).slice(root.length + 1).replaceAll("\\", "/");
-      const text = readFileSync(join(root, path), "utf8");
-      const [kind, size] = FOLDERS[path.split("/")[1]] ?? [];
-      files.set(path, {
-        path, text, area, kind, size,
-        type: /\.gallery\.tsx$/.test(path) ? "gallery" : path.endsWith(".css") ? "styles" : "code",
-        name: basename(path).replace(/\..*$/, ""),
-      });
-    }
+  for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !/\.([cm]?[jt]sx?|css)$/.test(entry.name) || entry.name.endsWith(".d.ts")) continue;
+    const path = join(entry.parentPath, entry.name).slice(root.length + 1).replaceAll("\\", "/");
+    if (NOT_COMPONENTS.includes(path.split("/")[0])) continue;
+    files.set(path, {
+      path, text: readFileSync(join(root, path), "utf8"), area: path.split("/")[0], ...place(path),
+      type: path.endsWith(".gallery.tsx") ? "gallery" : path.endsWith(".css") ? "styles" : "code",
+      name: basename(path).replace(/\..*$/, ""),
+    });
   }
   for (const file of files.values()) {
-    file.uses = file.type === "styles" ? [] : [...file.text.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["'](\.[^"']+)["']/g)]
-      .map(([, to]) => posix.join(posix.dirname(file.path), to))
-      .map((to) => files.get(to) ?? files.get(`${to}.tsx`) ?? files.get(`${to}.ts`))
-      .filter((used) => used?.type === "code");
+    file.imports = file.type === "styles" ? [] : [...file.text.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["'](\.[^"']+)["']/g)]
+      .map(([, to]) => posix.join(posix.dirname(file.path), to));
+    file.uses = file.imports
+      .map((to) => to.replace(/\.[jt]sx?$/, ""))
+      .map((to) => [`${to}.tsx`, `${to}.ts`, `${to}/index.ts`, `${to}/index.tsx`].map((path) => files.get(path)).find(Boolean))
+      .filter(Boolean);
   }
   return [...files.values()].sort((a, b) => a.path.localeCompare(b.path, "en"));
 }
@@ -53,14 +62,16 @@ function readNote(text) {
 }
 
 function findColour({ type, text }) {
+  if (type === "gallery") return undefined; // made-up data, where "Bug #123" is only a name
   const live = text.replace(/\/\*[\s\S]*?\*\//g, "");
   if (type === "styles") {
     // only what comes after a property's name, without addresses and var(--names)
     const values = [...live.matchAll(/:([^;{}]*)(?=[;}])/g)].map(([, value]) => value.replace(/url\([^)]*\)|--[\w-]+/g, "")).join(";");
     return (values.match(COLOUR_CODE) ?? values.match(COLOUR_NAME))?.[0];
   }
-  const strings = live.replace(/(^|\s)\/\/.*$/gm, "").match(/(["'`])(?:\\.|(?!\1)[\s\S])*\1/g) ?? [];
-  return strings.join(";").match(COLOUR_CODE)?.[0];
+  const code = live.replace(/(^|\s)\/\/.*$/gm, "").replace(/\bhref=(["'])#.*?\1/g, "");
+  const strings = code.match(/(["'`])(?:\\.|(?!\1)[\s\S])*\1/g) ?? [];
+  return strings.join(";").match(COLOUR_CODE)?.[0] ?? code.match(/\b0x[\da-f]{6}\b/i)?.[0] ?? code.match(COLOUR_SET)?.[1];
 }
 
 /** What breaks the rules, one line each, starting with the file. Empty when all is well. */
@@ -69,7 +80,12 @@ export function checkComponents(root) {
   for (const file of files) {
     const problem = (what) => problems.push(`${file.path}: ${what}`);
     if (!file.kind) {
-      problem(`isn't in a known folder. Use one of ${Object.keys(FOLDERS).join(", ")}.`);
+      const folders = (area) => Object.keys(FOLDERS).filter((folder) => (ONLY_IN[folder] ?? area) === area).join(", ");
+      problem(`isn't in a known folder. Use app/ with ${folders("app")}, or valley/ with ${folders("valley")}.`);
+      continue;
+    }
+    if (/js|mjs|cjs/.test(file.path.split(".").pop())) {
+      problem("is JavaScript. Make it .tsx, or .ts if it shows nothing.");
       continue;
     }
     const size = Buffer.byteLength(file.text) / 1024;
@@ -78,8 +94,8 @@ export function checkComponents(root) {
     if (colour) problem(`has its own colour, ${colour}. Use one from the theme, such as var(--md-sys-color-primary)${file.area === "valley" ? `, or ${PALETTE}` : ""}.`);
     if (file.type !== "code") continue;
 
-    for (const used of file.uses) {
-      if (used.size > file.size) problem(`uses ${used.path}, which is bigger than it is. Take what it needs as an option instead.`);
+    for (const used of file.imports) {
+      if (place(used).size > file.size) problem(`uses ${used}, which is bigger than it is. Take what it needs as an option instead.`);
     }
     const title = `${file.name} (${file.kind})`, note = readNote(file.text);
     if (note?.title !== title) problem(`needs a note at the very top: /* ${title}, then a "For:" line and a "Remember:" line.`);

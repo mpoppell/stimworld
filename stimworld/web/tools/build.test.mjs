@@ -1,0 +1,27 @@
+// The build itself: what vite.config.ts has to get right for components to stay apart.
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { build } from "vite";
+
+test("two components with the same file name keep their own styles", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "build-"));
+  t.after(() => rmSync(root, { recursive: true }));
+  for (const [folder, width] of [["pages", 1], ["panels", 2]]) {
+    mkdirSync(join(root, folder));
+    writeFileSync(join(root, folder, "Settings.module.css"), `.box { width: ${width}px; }`);
+  }
+  writeFileSync(join(root, "gallery.html"), '<script type="module" src="./main.js"></script>');
+  writeFileSync(join(root, "main.js"), ["pages", "panels"].map((folder, i) =>
+    `import s${i} from "./${folder}/Settings.module.css"; console.log(s${i}.box);`).join("\n"));
+  const { output } = await build({
+    root, logLevel: "silent", build: { write: false },
+    configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
+  });
+  const css = String(output.find((file) => file.fileName.endsWith(".css")).source);
+  const classes = [...css.matchAll(/\.([\w-]+)\s*\{/g)].map(([, name]) => name);
+  assert.equal(new Set(classes).size, 2, css);
+});

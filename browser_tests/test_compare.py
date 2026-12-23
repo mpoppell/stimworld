@@ -13,14 +13,15 @@ ROOT = Path(__file__).resolve().parent.parent
 
 @pytest.fixture
 def changed(tmp_path):
-    """A copy of the project with one file edited."""
-    def make(path: str, old: str, new: str) -> Path:
+    """A copy of the project with some text changed: changed((file, old, new), ...)."""
+    def make(*edits: tuple[str, str, str]) -> Path:
         copy = tmp_path / "copy"
         shutil.copytree(ROOT / "stimworld", copy / "stimworld", ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
-        file = copy / "stimworld/app/static" / path
-        text = file.read_text()
-        assert old in text
-        file.write_text(text.replace(old, new, 1))
+        for path, old, new in edits:
+            file = copy / "stimworld/app" / path
+            text = file.read_text()
+            assert old in text
+            file.write_text(text.replace(old, new, 1))
         return copy
     return make
 
@@ -30,22 +31,33 @@ def test_same_code_matches(tmp_path):
 
 
 def test_changed_style_is_found(changed, tmp_path):
-    copy = changed("app.css", ".btn.filled { background: var(--md-sys-color-primary)", ".btn.filled { background: var(--md-sys-color-tertiary)")
+    copy = changed(("static/app.css", ".btn.filled { background: var(--md-sys-color-primary)", ".btn.filled { background: var(--md-sys-color-tertiary)"))
     found = compare(ROOT, copy, tmp_path / "out", only={"wall"})
     assert len(found) == 2 and all(p.startswith("wall-") and "changed" in p for p in found), found
     assert (tmp_path / "out/wall-desktop-new.png").exists()
 
 
 def test_broken_page_is_found(changed, tmp_path):
-    copy = changed("app.js", "function start() {", "function start() { throw new Error('broken on purpose');")
+    copy = changed(("static/app.js", "function start() {", "function start() { throw new Error('broken on purpose');"))
     found = compare(ROOT, copy, tmp_path / "out", only={"streams"})
     assert len(found) == 2, found
 
 
-def test_nudged_part_in_the_valley_is_found(changed, tmp_path):
-    copy = changed("landfall/index.html", 'g.add(box(240, 2, 6, "#e1b463", 0, 12.5, -24))', 'g.add(box(240, 2, 6, "#e1b463", 0, 12.6, -24))')
+def test_an_address_only_the_new_code_has_still_works(changed, tmp_path):
+    copy = changed(("main.py", '    @app.get("/gallery"', '    @app.get("/api/hello")\n    def hello() -> dict:\n        return {}\n\n    @app.get("/gallery"'),
+                   ("static/app.js", "function start() {", "function start() { fetch('api/hello').then((r) => { if (!r.ok) throw new Error('no hello'); });"))
+    assert compare(ROOT, copy, tmp_path / "out", only={"wall"}) == []
+
+
+def test_small_changes_in_the_valley_are_found(changed, tmp_path):
+    page = "static/landfall/index.html"
+    copy = changed(
+        (page, 'g.add(box(240, 2, 6, "#e1b463", 0, 12.5, -24))', 'g.add(box(240, 2, 6, "#e1b463", 0, 12.6, -24))'),  # one part, 0.1 higher
+        (page, "m.transparent = true; m.opacity = 0.8;", "m.transparent = true; m.opacity = 0.81;"),  # six panes of glass, slightly less clear
+        (page, "const v = 0.94 + hash(i, 33) * 0.14; s.makeScale(v, 1, 1);", "const v = 0.95 + hash(i, 33) * 0.14; s.makeScale(v, 1, 1);"),  # longer cars: all the bodies are one object, and so are the cabs
+    )
     found = compare(ROOT, copy, tmp_path / "out", only={"valley"})
-    assert any("1 objects changed" in p for p in found), found
+    assert any("9 objects changed" in p for p in found), found
 
 
 def picture(colour) -> bytes:

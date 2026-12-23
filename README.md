@@ -188,7 +188,7 @@ Everything about day-to-day use is in [stimworld/DOCS.md](stimworld/DOCS.md), wh
 
 1. Bump `version` in `stimworld/config.yaml` and `__version__` in `stimworld/app/__init__.py`. Bump `version` in `stimworld/integration/stimworld/manifest.json` only when the integration itself changed: a new integration version makes Home Assistant ask for a restart.
 2. Add a `## <version>` entry to `stimworld/CHANGELOG.md`.
-3. Push to `master`. GitHub Actions runs the tests, then builds images for amd64 and aarch64 and publishes them to GitHub Container Registry. Home Assistant offers the update once the store refreshes.
+3. Push to `master`. GitHub Actions runs the tests, then builds images for amd64 and aarch64 and publishes them to GitHub Container Registry. Home Assistant offers the update once the store refreshes. A version that's already published is never replaced by a push, so changes without a new version number wait for the next release.
 
 The tests fail if the version numbers differ or the changelog entry is missing.
 

@@ -3,7 +3,10 @@
 Each folder is a whole copy of the project. Both copies are given the same recorded data, with the browser's
 clock stopped at the moment it was recorded, so any difference comes from the code. It compares pictures of
 every view at phone and desktop width, a fingerprint of everything in the valley's 3D scene, and pictures of
-the valley by day and night. Exits with 1 if anything differs, and saves both pictures to look at.
+the valley by day and night. Exits with 3 if anything differs, and saves both pictures to look at.
+
+It compares the screens only: both copies are answered by the old server, so a change in the server
+never shows here. The tests in stimworld/tests are for that.
 """
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from multiprocessing import get_context
 from pathlib import Path
+from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageChops
@@ -101,7 +105,10 @@ class Copy:
         if route.request.method != "GET" or path == "api/stream":
             return route.abort()
         if path not in self.recorded:
-            self.recorded[path] = api(self.source, "GET", path[4:])
+            try:
+                self.recorded[path] = api(self.source, "GET", path[4:])
+            except HTTPError:  # an address only the new code has
+                self.recorded[path] = api(self.base, "GET", path[4:])
         body = self.recorded[path]
         if path == "api/state":
             body = {**body, "context": {**body["context"], "context": context}}

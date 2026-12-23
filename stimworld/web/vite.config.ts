@@ -14,5 +14,6 @@ export default defineConfig({
     target: "es2022",
     rollupOptions: { input: { gallery: "gallery.html" } },
   },
-  css: { modules: { generateScopedName: "[name]_[local]" } },
+  // the code at the end keeps two files with the same name apart
+  css: { modules: { generateScopedName: "[name]_[local]_[hash:base64:5]" } },
 });
