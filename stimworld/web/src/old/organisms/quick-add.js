@@ -54,4 +54,13 @@ async function submitQuick(e) {
   } catch { /* the snackbar says why */ }
 }
 
-export { focusQuick, previewQuick, quickContext, submitQuick };
+/* Add a task to a stream: its name goes in the box, ready for the title. */
+function addInStream(s) {
+  const input = $("#quick-input");
+  const tag = `#${s.key}`;
+  if (!input.value.includes(tag)) input.value = `${input.value.trim()} ${tag} `.trimStart();
+  focusQuick();
+  previewQuick();
+}
+
+export { addInStream, focusQuick, previewQuick, quickContext, submitQuick };

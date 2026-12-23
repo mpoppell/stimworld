@@ -104,7 +104,7 @@ function thingCard(t, depth, mine) {
     el("div", { class: "bp-conns" },
       button("text", "Connections", () => openOutline("thing", t.id), { icon: "account_tree" }),
       button("text", "Connect", () => openConnectEnd({ kind: "thing", id: t.id, title: t.name }), { icon: "add_link" })),
-    mine.length || done.length ? el("ul", { class: "list" }, mine.map((i) => row(i)), done.map((i) => row(i))) : null,
+    mine.length || done.length ? el("ul", { class: "list", "data-tasks": true }, mine.map((i) => row(i)), done.map((i) => row(i))) : null,
     add, filesStrip(`thing:${t.id}`, t.name));
 }
 

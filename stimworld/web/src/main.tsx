@@ -2,7 +2,10 @@
 import { createRoot } from "react-dom/client";
 import "@static/icons.js";
 import "@static/theme.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
 import "@static/app.css";
+import "./styles/drag.css";
 import { Toast } from "./app/molecules/Toast";
 import { act } from "./app/state/api";
 import { hideToast, useToast } from "./app/state/toast";

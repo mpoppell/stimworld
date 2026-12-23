@@ -1,0 +1,9 @@
+.stream { background: var(--md-sys-color-surface-container); border-radius: var(--md-shape-lg); padding: 4px 8px 8px; }
+.stream > header { display: flex; align-items: center; gap: 12px; padding: 8px 4px 8px 12px; }
+.stream h3 { font: 500 16px/24px var(--md-ref-typeface); letter-spacing: 0.15px; flex: 1; }
+.count { color: var(--md-sys-color-on-surface-variant); font: 500 12px/16px var(--md-ref-typeface); }
+.linked { display: flex; align-items: center; gap: 6px; font: 400 12px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); padding: 0 12px 8px; }
+.bad { color: var(--md-sys-color-error); }
+.folded { padding-top: 0; padding-bottom: 0; }
+.folded > [data-tasks]:not(:has(> [data-gap])) { display: none; }
+@media (max-width: 599px) { .stream > header { cursor: pointer; min-height: 48px; } }

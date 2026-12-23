@@ -8,7 +8,7 @@ import { S, changed as render, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { $, button, el, icon, iconButton, isPhone, seg } from "../atoms/dom.js";
 import { row } from "../molecules/task-row.js";
-import { scheduleSection } from "../organisms/schedule.js";
+import { eventHref, scheduleSection } from "../organisms/schedule.js";
 import { quickContext } from "../organisms/quick-add.js";
 import { daySwipe } from "../state/drag.js";
 
@@ -62,8 +62,8 @@ function weekData(monday) {
 function laneAnyDay(monday, tasks, opts = {}) {
   return el("section", { class: `wk-day anyday${opts.wide ? " wide" : ""}`, "data-zone": `week:${monday}`, "aria-label": "Any day this week" },
     el("header", {}, el("span", { class: "dow" }, "Any day this week"), el("span", { class: "count" }, tasks.length ? `${tasks.length}` : "")),
-    el("ul", { class: "list" }, tasks.map((i) => row(i, { noTimer: !opts.wide }))),
-    tasks.length ? null : el("p", { class: "empty drop-hint" }, "For this week, not a set day"));
+    el("ul", { class: "list", "data-tasks": true }, tasks.map((i) => row(i, { noTimer: !opts.wide }))),
+    tasks.length ? null : el("p", { class: "empty drop-hint", "data-hint": true }, "For this week, not a set day"));
 }
 
 function laneNotPlanned(tasks) {
@@ -71,8 +71,8 @@ function laneNotPlanned(tasks) {
   const shown = all ? tasks : tasks.slice(0, UNPLANNED_LIMIT);
   return el("section", { class: "unplanned", "data-zone": "unplanned" },
     el("h3", { class: "section-title" }, `Not planned yet${tasks.length ? ` (${tasks.length})` : ""}`),
-    el("ul", { class: "list" }, shown.map((i) => row(i))),
-    tasks.length ? null : el("p", { class: "empty drop-hint" }, "Everything open is planned. Drag a task here to unplan it."),
+    el("ul", { class: "list", "data-tasks": true }, shown.map((i) => row(i))),
+    tasks.length ? null : el("p", { class: "empty drop-hint", "data-hint": true }, "Everything open is planned. Drag a task here to unplan it."),
     tasks.length > UNPLANNED_LIMIT ? button("text", all ? "Show fewer" : `Show ${tasks.length - UNPLANNED_LIMIT} more`, () => { ui.showAll.unplanned = !all; render(); }) : null);
 }
 
@@ -139,7 +139,7 @@ function viewWeek() {
       el("span", { class: "dow" }, d.toLocaleDateString(undefined, { weekday: "narrow" })),
       el("span", { class: "dom" }, String(d.getDate())),
       el("span", { class: "n" }, n ? String(n) : ""),
-      el("ul", { class: "list" }));
+      el("ul", { class: "list", "data-tasks": true }));
     }));
   }
   const board = el("div", { class: `week-board${phone ? " one-day" : ""}`, style: { "--cols": String(shownDays.length + 1) } });
@@ -176,7 +176,7 @@ function viewWeek() {
         }),
         more > 0 ? el("li", { class: "more" }, el("button", { type: "button", onclick: () => openDay(day) }, `${more} more`)) : null));
     }
-    col.append(el("ul", { class: "list" }, tasks.map((i) => row(i, { noTimer: true, noDay: true }))));
+    col.append(el("ul", { class: "list", "data-tasks": true }, tasks.map((i) => row(i, { noTimer: true, noDay: true }))));
     if (!past) col.append(addOnDay(day));
     if (phone) daySwipe(col, shownDays, day);
     board.append(col);
@@ -212,8 +212,8 @@ function viewDay(day) {
       iconButton("chevron_right", "Next day", () => openDay(step(1)))));
   const planned = el("section", { class: "day-tasks", "data-zone": `day:${day}`, "aria-label": `Tasks on ${dayName(day)}` },
     el("h3", { class: "section-title" }, `Planned${tasks.length ? ` (${tasks.length})` : ""}`),
-    el("ul", { class: "list" }, tasks.map((i) => row(i, { noDay: true }))),
-    tasks.length ? null : el("p", { class: "empty drop-hint" }, "Nothing planned. Drag a task here, or add one."),
+    el("ul", { class: "list", "data-tasks": true }, tasks.map((i) => row(i, { noDay: true }))),
+    tasks.length ? null : el("p", { class: "empty drop-hint", "data-hint": true }, "Nothing planned. Drag a task here, or add one."),
     day >= todayIso() ? addOnDay(day) : null);
   const schedule = scheduleSection(day) || el("section", { class: "schedule" }, el("h3", { class: "section-title" }, "Schedule"),
     el("p", { class: "empty" }, "Choose calendars in Settings → Calendars to see your events here."));

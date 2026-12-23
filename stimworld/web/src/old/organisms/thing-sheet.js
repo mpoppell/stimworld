@@ -161,7 +161,7 @@ function renderThingPanel(panel, scrim, t) {
     await act("POST", `api/items/${made.item.id}/where`, { thing_id: t.id }, `Added ${title} at ${t.name}`);
   } });
   form.append(el("div", { class: "group" }, el("span", { class: "label" }, open.length ? `Tasks, ${open.length} open` : "Tasks"),
-    mine.length ? el("ul", { class: "list" }, open.map((i) => row(i)), mine.filter((i) => i.status !== "open").map((i) => row(i))) : null,
+    mine.length ? el("ul", { class: "list", "data-tasks": true }, open.map((i) => row(i)), mine.filter((i) => i.status !== "open").map((i) => row(i))) : null,
     outlined(`Add a task for ${t.name}`, add, "conn-add"),
     inner.length ? el("small", { class: "conn-help" }, `${inner.length} more open inside it. Open the places and things below to see them.`) : null));
 

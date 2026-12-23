@@ -22,3 +22,8 @@
   box-shadow: none; cursor: default; border-color: transparent;
 }
 .text:disabled, .danger:disabled, .inverse:disabled, .onError:disabled { background: transparent; }
+.onColour { background: transparent; color: inherit; padding: 0 12px; font-weight: 700; }
+.onColour:disabled { background: transparent; }
+
+.small { height: 32px; padding: 0 12px; }
+.large { height: 56px; padding: 0 32px; font-size: 18px; }

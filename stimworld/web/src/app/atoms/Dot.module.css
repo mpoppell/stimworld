@@ -1,0 +1,7 @@
+.dot { border-radius: 50%; flex: none; }
+.s6 { width: 6px; height: 6px; }
+.s8 { width: 8px; height: 8px; }
+.s10 { width: 10px; height: 10px; }
+.s12 { width: 12px; height: 12px; }
+.home { background: var(--sw-home); }
+.work { background: var(--sw-work); }

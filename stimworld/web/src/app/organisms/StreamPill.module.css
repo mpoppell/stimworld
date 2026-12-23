@@ -1,0 +1,6 @@
+.pill { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 2px 2px 14px; min-height: 40px;
+  border-radius: var(--md-shape-full); background: var(--md-sys-color-surface-container); font: 500 14px/20px var(--md-ref-typeface); }
+.sync { color: var(--md-sys-color-on-surface-variant); }
+.pill > [data-tasks] { flex-basis: 100%; }
+.pill > [data-tasks]:empty { display: none; }
+.pill:has([data-gap]) { outline: 2px dashed var(--md-sys-color-primary); }

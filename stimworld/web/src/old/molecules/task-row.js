@@ -82,9 +82,9 @@ function row(item, opts = {}) {
   const timing = S.timer.status !== "idle" && S.timer.item_id === item.id;
   const li = el("li", {
     class: `item state${item.status === "done" ? " done" : ""}${ui.openId === item.id ? " selected" : ""}${timing ? " timing" : ""}`,
-    "data-id": item.id, "data-rail": rail(item), tabindex: "0",
+    "data-id": item.id, "data-done": item.status === "done", "data-rail": rail(item), tabindex: "0",
     onclick: (e) => {
-      if (e.target.closest("button, a, .handle") || li.dataset.dragged) return;
+      if (e.target.closest("button, a, [data-handle]") || li.dataset.dragged) return;
       if ((e.ctrlKey || e.metaKey) && safeHref(item.link)) { window.open(safeHref(item.link), "_blank", "noopener"); return; }
       openPanel(item.id);
     },
@@ -117,10 +117,10 @@ function row(item, opts = {}) {
         () => timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id), "go")
       : null),
   item.status === "open"
-    ? el("span", { class: "handle", title: "Drag to reorder (or Alt + ↑ ↓)", "aria-hidden": "true" }, icon("drag_indicator"))
+    ? el("span", { class: "handle", "data-handle": true, title: "Drag to reorder (or Alt + ↑ ↓)", "aria-hidden": "true" }, icon("drag_indicator"))
     : el("span"));
   li.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "touch" && !e.target.closest(".handle")) touchRow(e, li, item);
+    if (e.pointerType === "touch" && !e.target.closest("[data-handle]")) touchRow(e, li, item);
     else if (item.status === "open") dragStart(e, li, item);
   });
   return li;

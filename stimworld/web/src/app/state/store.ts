@@ -42,11 +42,16 @@ export function onChange(draw: () => void): () => void {
   return () => { listeners.delete(draw); };
 }
 
+const putBack: (() => void)[] = [];
+/** Run something just before the next draw, such as putting a dragged row back where React left it. */
+export function beforeNextDraw(run: () => void): void { putBack.push(run); }
+
 /** Say that S or ui changed. While something is being dragged, drawing waits, so what's in hand stays there. */
 export function changed(): void {
   if (!S) return;
   ui.renderPending = Boolean(ui.dragging);
   if (ui.renderPending) return;
+  for (const run of putBack.splice(0)) run();
   version += 1;
   for (const draw of [...listeners]) draw();
 }

@@ -1,0 +1,9 @@
+.water {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; padding: 8px 8px 8px 16px; border-radius: 16px;
+  background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); max-width: 560px;
+}
+.water > svg { color: var(--sw-water); }
+.words { font: 500 14px/20px var(--md-ref-typeface); letter-spacing: 0.1px; }
+.bar { flex: 1 1 120px; height: 8px; border-radius: 4px; background: var(--md-sys-color-surface-container-highest); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 4px; background: var(--sw-water); transition: width .3s; }
+@media (prefers-reduced-motion: reduce) { .bar > span { transition: none; } }

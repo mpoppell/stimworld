@@ -2,7 +2,7 @@ import { completeTask as completeItem } from "../../app/state/tasks";
 import { act } from "../../app/state/api";
 import { addDays, dayName, mondayOf, shortDate, todayIso } from "../../app/state/dates";
 import { streamById } from "../../app/state/filters";
-import { S, changed as render, ui } from "../../app/state/store";
+import { S, beforeNextDraw, changed as render, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { el, icon, iconButton, isPhone, outlined } from "../atoms/dom.js";
 import { closePanel } from "../organisms/task-sheet.js";
@@ -20,10 +20,10 @@ const DRAG_START_PX = { handle: 3, row: 6 };
 function dragStart(e, li, item) {
   if (drag || e.button !== 0) return;
   if (ui.sort !== "mine") {
-    if (e.target.closest(".handle")) toast("Choose My order to drag tasks into your own order");
+    if (e.target.closest("[data-handle]")) toast("Choose My order to drag tasks into your own order");
     return;
   }
-  const onHandle = !!e.target.closest(".handle");
+  const onHandle = !!e.target.closest("[data-handle]");
   if (!onHandle && (e.pointerType !== "mouse" || e.target.closest("button, a, input, textarea, select"))) return;
   if (onHandle) e.preventDefault();  // no text selection or scrolling from the handle
   drag = { li, item, pointer: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY,
@@ -34,9 +34,12 @@ function dragStart(e, li, item) {
   window.addEventListener("keydown", dragKey, true);
 }
 
+/** A task that can be dropped beside: finished ones stay at the end. */
+function isOpenRow(r) { return !!r.dataset.id && !r.dataset.done; }
+
 function zoneOf(node) {
   const z = node && node.closest("[data-zone]");
-  return z ? { el: z, name: z.dataset.zone, list: z.querySelector("ul.list") } : null;
+  return z ? { el: z, name: z.dataset.zone, list: z.querySelector("ul[data-tasks]") } : null;
 }
 
 function dragActivate() {
@@ -47,10 +50,10 @@ function dragActivate() {
   d.home = zoneOf(d.li);
   d.dx = d.x - box.left;
   d.dy = d.y - box.top;
-  d.gap = el("li", { class: "drop-gap", "aria-hidden": "true", style: { height: `${box.height}px` } });
+  d.gap = el("li", { "data-gap": true, "aria-hidden": "true", style: { height: `${box.height}px` } });
   d.li.before(d.gap);
   Object.assign(d.li.style, { position: "fixed", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, margin: "0" });
-  d.li.classList.add("dragging");  // fixed-position, so it floats free of its list but keeps its looks
+  d.li.dataset.drag = "held";  // fixed-position, so it floats free of its list but keeps its looks
   document.body.classList.add("is-dragging");
   d.zone = d.home;
   d.raf = requestAnimationFrame(dragScroll);
@@ -83,7 +86,7 @@ function dragLayout() {
     if (list.firstChild !== d.gap) list.prepend(d.gap);
     return;
   }
-  const rows = [...list.children].filter((r) => r.classList.contains("item") && !r.classList.contains("done") && r !== d.li);
+  const rows = [...list.children].filter((r) => isOpenRow(r) && r !== d.li);
   // over the middle of a task in the same list: leave the gap be, so the task stays put to hold over and connect
   if (list === d.gap.parentElement && rows.some((r) => inMiddle(r, d.lastY))) return;
   let before = null;
@@ -93,7 +96,7 @@ function dragLayout() {
   }
   if (before) { if (d.gap.nextSibling !== before) before.before(d.gap); }
   else {
-    const firstDone = [...list.children].find((r) => r.classList.contains("done"));
+    const firstDone = [...list.children].find((r) => r.dataset.done);
     if (firstDone) { if (d.gap.nextSibling !== firstDone) firstDone.before(d.gap); }
     else if (list.lastChild !== d.gap) list.append(d.gap);
   }
@@ -118,18 +121,19 @@ function connectHover() {
   d.holdTimer = setTimeout(() => {
     if (drag !== d || !d.active) return;
     const hit = document.elementFromPoint(d.lastX, d.lastY);
-    const r = hit && hit.closest(".item[data-id]");
+    const r = hit && hit.closest("li[data-id]");
     if (!r || r === d.li || !inMiddle(r, d.lastY) || !S.items.some((i) => i.id === Number(r.dataset.id))) return;
     d.connect = r;
-    r.classList.add("connect-target");
-    d.li.classList.add("connecting");
+    r.dataset.drag = "target";
+    d.li.dataset.drag = "connecting";
   }, CONNECT_HOLD_MS);
   return false;
 }
 function connectClear(d) {
   clearTimeout(d.holdTimer);
-  if (d.connect) d.connect.classList.remove("connect-target");
-  d.li.classList.remove("connecting");
+  if (!d.connect) return;
+  delete d.connect.dataset.drag;
+  d.li.dataset.drag = "held";
   d.connect = null;
 }
 
@@ -168,9 +172,14 @@ function dragCleanup(keep) {
   connectClear(d);
   cancelAnimationFrame(d.raf);
   d.li.removeAttribute("style");
-  d.li.classList.remove("dragging");
+  delete d.li.dataset.drag;
   document.body.classList.remove("is-dragging");
-  if (keep) d.gap.replaceWith(d.li);  // where it was dropped
+  if (keep) {
+    // stay where it was dropped, until the next draw puts it there for good. React must find it where it left it.
+    const list = d.li.parentElement, next = d.li.nextSibling === d.gap ? d.gap.nextSibling : d.li.nextSibling;
+    beforeNextDraw(() => list.insertBefore(d.li, next));
+    d.gap.replaceWith(d.li);
+  }
   else d.gap.remove();                // it never left its place
   d.li.dataset.dragged = "1";  // the click that ends a drag doesn't open the task
   setTimeout(() => { delete d.li.dataset.dragged; }, 0);
@@ -191,7 +200,7 @@ function dragEnd(e) {
   }
   const zone = d.zone;
   const rows = zone && zone.list ? [...zone.list.children].filter((r) => r === d.gap
-    || (r.classList.contains("item") && !r.classList.contains("done") && r !== d.li)) : [];
+    || (isOpenRow(r) && r !== d.li)) : [];
   const at = rows.indexOf(d.gap);
   const prev = at > 0 ? rows[at - 1] : null;
   const next = at >= 0 && at < rows.length - 1 ? rows[at + 1] : null;
@@ -268,12 +277,12 @@ function dragKey(e) {
 }
 
 function nudge(item, dir, li) {
-  const rows = [...li.parentElement.querySelectorAll(".item")].filter((r) => !r.classList.contains("done"));
+  const rows = [...li.parentElement.children].filter(isOpenRow);
   const target = rows[rows.indexOf(li) + dir];
   if (!target) return;
   const body = dir < 0 ? { item_id: item.id, before_id: Number(target.dataset.id) } : { item_id: item.id, after_id: Number(target.dataset.id) };
   act("POST", "api/order", body).then(() => {
-    const again = document.querySelector(`.item[data-id="${item.id}"]`);
+    const again = document.querySelector(`li[data-id="${item.id}"]`);
     if (again) again.focus();
   });
 }
@@ -324,7 +333,7 @@ function touchRow(e, li, item) {
       el("span", { class: "l" }, icon(item.status === "done" ? "undo" : "check"), item.status === "done" ? "Restore" : "Complete"),
       el("span", { class: "r" }, "Plan", icon("schedule")));
       document.body.append(bg);
-      li.classList.add("swiping");
+      li.dataset.drag = "swiped";
     }
     if (s.mode !== "swipe") return;
     s.dx = item.status === "done" ? Math.max(0, dx) : dx;  // a done task only swipes right, to restore
@@ -347,7 +356,7 @@ function touchRow(e, li, item) {
       setTimeout(() => {
         li.style.transition = "";
         if (bg) bg.remove();
-        li.classList.remove("swiping");
+        delete li.dataset.drag;
         if (then) then();
       }, 180);
     };
@@ -429,7 +438,7 @@ function sheetGestures(panel) {
 /* Swipe across a day on a phone's Week for the day before or after. Tasks keep their own swipes. */
 function daySwipe(col, days, day) {
   col.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch" || e.target.closest("li.item, button, a, input")) return;
+    if (e.pointerType !== "touch" || e.target.closest("li[data-id], button, a, input")) return;
     const x0 = e.clientX;
     const y0 = e.clientY;
     const up = (ev) => {

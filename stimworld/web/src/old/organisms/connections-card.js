@@ -79,24 +79,4 @@ function scrollToCard(name) {
   }, 80);
 }
 
-function setupCard() {
-  const s = S.setup || {};
-  if (s.dismissed) return null;
-  const items = [
-    ["phone", "Get notifications on your phone", s.phone, () => scrollToCard("connections")],
-    ["lists", "Keep your Home Assistant to-do lists in step", s.lists, () => scrollToCard("streams")],
-    ["gmail", "Turn starred Gmail into tasks", s.gmail, () => gmailWizard()],
-    ["asana", "Bring in your most important Asana tasks", s.asana, () => (S.asana_status || {}).configured ? asanaWizard(2) : asanaWizard()],
-    ["pomodoro", "Try a pomodoro", s.pomodoro, () => startTimer("pomodoro")],
-  ];
-  const done = items.filter((i) => i[2]).length;
-  if (done === items.length) return null;
-  return el("section", { class: "setup-card" },
-    el("div", { class: "setup-head" }, el("h3", {}, "Get Stimworld set up"), el("span", { class: "muted" }, `${done} of ${items.length} done`),
-      el("span", { class: "spacer" }), button("text", "Hide", () => act("POST", "api/setup/dismiss", {}, "Hidden. Settings → Connections has it all."))),
-    el("ul", {}, items.map(([key, text, ok, go]) => el("li", { class: ok ? "done" : "" },
-      icon(ok ? "check_circle_fill" : "radio_button_unchecked"), el("span", {}, text),
-      ok ? null : button("text", key === "pomodoro" ? "Start one" : "Set up", go)))));
-}
-
-export { connectionsCard, setupCard };
+export { connectionsCard, scrollToCard };

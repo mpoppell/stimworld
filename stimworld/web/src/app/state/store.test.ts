@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { act } from "./api";
-import { changed, onChange, S, setState, ui } from "./store";
+import { beforeNextDraw, changed, onChange, S, setState, ui } from "./store";
 import { getToast } from "./toast";
 import type { State } from "./types";
 
@@ -46,4 +46,13 @@ test("a change that fails says why, and keeps the data", async () => {
   await expect(act("POST", "api/items")).rejects.toMatchObject({ shown: true, status: 400 });
   expect(getToast()).toMatchObject({ text: "That stream is archived", error: true });
   expect(S.items).toEqual([]);
+});
+
+test("what a drag moved by hand is put back just before the next draw, once", () => {
+  const order: string[] = [];
+  onChange(() => order.push("draw"));
+  beforeNextDraw(() => order.push("put back"));
+  changed();
+  changed();
+  expect(order).toEqual(["put back", "draw", "draw"]);
 });

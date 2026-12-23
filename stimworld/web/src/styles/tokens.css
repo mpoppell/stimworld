@@ -1,5 +1,4 @@
-/* Shared values: lettering, corner sizes, shadows, movement and fixed widths. Colours are in theme.css.
-   Until the old screens are gone, app.css holds the same values. */
+/* Shared values: lettering, corner sizes, shadows, movement and fixed widths. Colours are in theme.css. */
 @font-face { font-family: "Roboto"; src: url("@static/fonts/roboto-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Roboto"; src: url("@static/fonts/roboto-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Roboto"; src: url("@static/fonts/roboto-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
@@ -16,6 +15,8 @@
   /* elevation (shadows only; surfaces carry the tone) */
   --md-elev-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
   --md-elev-3: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
+  /* water, the same in every theme */
+  --sw-water: #2c5d86;
   /* motion */
   --md-ease: cubic-bezier(0.2, 0, 0, 1);
   --md-ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);

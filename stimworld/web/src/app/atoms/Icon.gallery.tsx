@@ -3,5 +3,5 @@ import { Icon } from "./Icon";
 
 export default {
   Normal: <Icon name="edit" />,
-  Small: <Icon name="edit" size="small" />,
+  Small: <Icon name="edit" size={18} />,
 } satisfies Examples;

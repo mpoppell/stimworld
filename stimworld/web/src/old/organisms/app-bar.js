@@ -91,8 +91,6 @@ function tickClock() {
     c.textContent = clock(left);
     if (S.timer.ends_at && left <= 0) refresh();
   }
-  const w = document.getElementById("wall-clock");
-  if (w) w.textContent = now().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 
