@@ -1,6 +1,7 @@
 """The before-and-after check itself: it must stay quiet when nothing changed, and speak up when something did."""
 import io
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -14,14 +15,17 @@ ROOT = Path(__file__).resolve().parent.parent
 @pytest.fixture
 def changed(tmp_path):
     """A copy of the project with some text changed: changed((file, old, new), ...)."""
-    def make(*edits: tuple[str, str, str]) -> Path:
+    def make(*edits: tuple[str, str, str], build: bool = True) -> Path:
         copy = tmp_path / "copy"
         shutil.copytree(ROOT / "stimworld", copy / "stimworld", ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
         for path, old, new in edits:
-            file = copy / "stimworld/app" / path
+            file = copy / "stimworld" / path
             text = file.read_text()
             assert old in text
             file.write_text(text.replace(old, new, 1))
+        (copy / "stimworld/web/node_modules").symlink_to(ROOT / "stimworld/web/node_modules")
+        if build:
+            subprocess.run(["npm", "run", "build"], cwd=copy / "stimworld/web", check=True, capture_output=True)
         return copy
     return make
 
@@ -31,26 +35,26 @@ def test_same_code_matches(tmp_path):
 
 
 def test_changed_style_is_found(changed, tmp_path):
-    copy = changed(("static/app.css", ".btn.filled { background: var(--md-sys-color-primary)", ".btn.filled { background: var(--md-sys-color-tertiary)"))
+    copy = changed(("app/static/app.css", ".btn.filled { background: var(--md-sys-color-primary)", ".btn.filled { background: var(--md-sys-color-tertiary)"))
     found = compare(ROOT, copy, tmp_path / "out", only={"wall"})
     assert len(found) == 2 and all(p.startswith("wall-") and "changed" in p for p in found), found
     assert (tmp_path / "out/wall-desktop-new.png").exists()
 
 
 def test_broken_page_is_found(changed, tmp_path):
-    copy = changed(("static/app.js", "function start() {", "function start() { throw new Error('broken on purpose');"))
+    copy = changed(("web/src/old/main.js", "function start() {", "function start() { throw new Error('broken on purpose');"))
     found = compare(ROOT, copy, tmp_path / "out", only={"streams"})
     assert len(found) == 2, found
 
 
 def test_an_address_only_the_new_code_has_still_works(changed, tmp_path):
-    copy = changed(("main.py", '    @app.get("/gallery"', '    @app.get("/api/hello")\n    def hello() -> dict:\n        return {}\n\n    @app.get("/gallery"'),
-                   ("static/app.js", "function start() {", "function start() { fetch('api/hello').then((r) => { if (!r.ok) throw new Error('no hello'); });"))
+    copy = changed(("app/main.py", '    @app.get("/gallery"', '    @app.get("/api/hello")\n    def hello() -> dict:\n        return {}\n\n    @app.get("/gallery"'),
+                   ("web/src/old/main.js", "function start() {", "function start() { fetch('api/hello').then((r) => { if (!r.ok) throw new Error('no hello'); });"))
     assert compare(ROOT, copy, tmp_path / "out", only={"wall"}) == []
 
 
 def test_small_changes_in_the_valley_are_found(changed, tmp_path):
-    page = "static/landfall/index.html"
+    page = "app/static/landfall/index.html"
     copy = changed(
         (page, 'g.add(box(240, 2, 6, "#e1b463", 0, 12.5, -24))', 'g.add(box(240, 2, 6, "#e1b463", 0, 12.6, -24))'),  # one part, 0.1 higher
         (page, "m.transparent = true; m.opacity = 0.8;", "m.transparent = true; m.opacity = 0.81;"),  # six panes of glass, slightly less clear
@@ -58,6 +62,12 @@ def test_small_changes_in_the_valley_are_found(changed, tmp_path):
     )
     found = compare(ROOT, copy, tmp_path / "out", only={"valley"})
     assert any("9 objects changed" in p for p in found), found
+
+
+def test_a_forgotten_build_is_an_error_not_a_match(changed, tmp_path):
+    copy = changed(("web/src/old/main.js", "function start() {", "function start() { document.body.remove();"), build=False)
+    with pytest.raises(RuntimeError, match="npm run build"):
+        compare(ROOT, copy, tmp_path / "out", only={"wall"})
 
 
 def picture(colour) -> bytes:

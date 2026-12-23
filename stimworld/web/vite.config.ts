@@ -12,7 +12,7 @@ export default defineConfig({
     outDir: "../app/static/dist",
     emptyOutDir: true,
     target: "es2022",
-    rollupOptions: { input: { gallery: "gallery.html" } },
+    rollupOptions: { input: { index: "index.html", gallery: "gallery.html" } },
   },
   // the code at the end keeps two files with the same name apart
   css: { modules: { generateScopedName: "[name]_[local]_[hash:base64:5]" } },

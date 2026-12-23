@@ -92,8 +92,19 @@ def seed(base: str, db: Path) -> dict:
     return {"fence": a, "gate": b, "asana": asana, "drill": drill, "list_item": shopping, "dose": dose}
 
 
+def check_built(app_dir: Path) -> None:
+    """Stops when the screens in app/static/dist are older than their code, or these tests would check the old ones."""
+    web, built = app_dir / "web", app_dir / "app/static/dist/index.html"
+    if not (web / "index.html").exists():
+        return  # from before the screens had a build
+    code = [*web.glob("*.*"), *(web / "src").rglob("*.*"), *(app_dir / "app/static").glob("*.*")]
+    if not built.exists() or built.stat().st_mtime < max(f.stat().st_mtime for f in code):
+        raise RuntimeError(f"The screens in {app_dir} aren't built, or have changed since. Run npm run build in {web}.")
+
+
 def start_server(app_dir: Path, data: Path, ha_url: str) -> tuple[dict, subprocess.Popen]:
     """Start the Stimworld in app_dir with an empty database in data, and wait until it answers."""
+    check_built(app_dir)
     port = _free_port()
     env = {**os.environ, "STIMWORLD_DEV": "1", "STIMWORLD_DATA_DIR": str(data), "STIMWORLD_PORT": str(port),
            "STIMWORLD_HA_CONFIG": str(data / "ha"), "STIMWORLD_HA_API_URL": ha_url,

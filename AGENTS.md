@@ -6,17 +6,19 @@ Stimworld is a Home Assistant app: a Python server (`stimworld/app`), screens in
 
 ## Find your way
 
+`stimworld/web/src/old/` is the old code, cut into files as it was. It's being rewritten into `app/` a part at a time (`docs/superpowers/plans/2026-12-24-react-stage-2-screens.md`), so add nothing new to it.
+
 Read this file, then [docs/COMPONENTS.md](docs/COMPONENTS.md) (what each component is for, what it uses, what uses it), then only the files you need.
 
 | For | Look in |
 | --- | --- |
 | React components | `stimworld/web/src/app`, and later `stimworld/web/src/valley` |
-| Screens not moved to React yet | `stimworld/app/static/app.js`, `app.css` |
+| Screens not moved to React yet | `stimworld/web/src/old`, with their styles in `stimworld/app/static/app.css` |
 | The valley, not moved to React yet | `stimworld/app/static/landfall/index.html` |
 | The server | the table "Where things are" in [README.md](README.md) |
 | Approved designs and plans | `docs/superpowers/` |
 
-`app.js` and the valley's `index.html` are far too big to read whole. Search them for the function or heading you need, and read around it.
+`app.css` and the valley's `index.html` are far too big to read whole. Search them for the function or heading you need, and read around it.
 
 ## Rules for components
 
@@ -65,12 +67,12 @@ Then run what your change touches, from the folder named. Everything must pass b
 | `stimworld/web` | `npm run map` | Nothing: it rewrites the map. Run it after adding, renaming or re-describing a file |
 | `stimworld/web` | `npm run check` | Types, the rules above, and that the map is current |
 | `stimworld/web` | `npm test` | The rules check itself |
-| `stimworld/web` | `npm run build` | The build. The screen checks and `/gallery` use its result |
+| `stimworld/web` | `npm run build` | The build. Stimworld and the screen checks use its result, so run it after every change |
 | `stimworld` | `python -m pytest -q` | The server |
 | `browser_tests` | `python -m pytest -q` | Every screen on phone and desktop, in a real browser |
 | `browser_tests` | `python compare.py ../../before ..` | That the screens look the same as before. Pictures of anything that doesn't go in `differences/` |
 
-`compare.py` needs a copy of the code from before your change. Make it once, from the top folder, with `git worktree add ../before master`. It only sees screens and the valley: changes in the server need the tests in `stimworld/tests`.
+`compare.py` needs a copy of the code from before your change. Make it once, from the top folder, with `git worktree add ../before master`, then `npm ci && npm run build` in its `stimworld/web`. It only sees screens and the valley: changes in the server need the tests in `stimworld/tests`.
 
 Write the test first, and see it fail. Never change a test only to make it pass.
 

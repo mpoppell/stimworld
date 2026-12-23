@@ -14,6 +14,7 @@ test("two components with the same file name keep their own styles", async (t) =
     mkdirSync(join(root, folder));
     writeFileSync(join(root, folder, "Settings.module.css"), `.box { width: ${width}px; }`);
   }
+  writeFileSync(join(root, "index.html"), "");
   writeFileSync(join(root, "gallery.html"), '<script type="module" src="./main.js"></script>');
   writeFileSync(join(root, "main.js"), ["pages", "panels"].map((folder, i) =>
     `import s${i} from "./${folder}/Settings.module.css"; console.log(s${i}.box);`).join("\n"));

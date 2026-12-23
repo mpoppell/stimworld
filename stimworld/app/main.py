@@ -252,12 +252,24 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         await engine.timer_action(str(data.pop("action", "toggle")), data)
         return engine.overview()
 
-    index_html = (STATIC_DIR / "index.html").read_text().replace("{{v}}", __version__)
+    def built_page(request: Request, name: str) -> HTMLResponse:
+        """A page made by the React build (web/), with its files found from wherever Home Assistant serves it."""
+        built = STATIC_DIR / "dist" / name
+        if not built.exists():
+            return HTMLResponse("This page hasn't been built. Run npm ci && npm run build in stimworld/web.", status_code=503)
+        # the build's own addresses are relative to dist/, and its pages are served from the top
+        page = built.read_text().replace('"./assets/', '"static/dist/assets/')
+        request.state.nonce = nonce = secrets.token_urlsafe(16)
+        return HTMLResponse(with_nonce(page, nonce), headers={"Cache-Control": "no-cache"})
 
     @app.get("/", include_in_schema=False)
     def index(request: Request) -> HTMLResponse:
-        request.state.nonce = nonce = secrets.token_urlsafe(16)
-        return HTMLResponse(with_nonce(index_html, nonce), headers={"Cache-Control": "no-cache"})
+        return built_page(request, "index.html")
+
+    @app.get("/gallery", include_in_schema=False)
+    def gallery(request: Request) -> HTMLResponse:
+        """Every React component on one page, for whoever is working on them."""
+        return built_page(request, "gallery.html")
 
     @app.get("/landfall", include_in_schema=False)
     async def landfall(request: Request) -> HTMLResponse:
@@ -278,15 +290,6 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         page = page.replace("<script src=", boot + "\n<script src=", 1)
         request.state.nonce = nonce = secrets.token_urlsafe(16)
         return HTMLResponse(with_nonce(page, nonce), headers={"Cache-Control": "no-cache"})
-
-    @app.get("/gallery", include_in_schema=False)
-    def gallery() -> HTMLResponse:
-        """Every React component on one page, for whoever is working on them. Built from web/."""
-        built = STATIC_DIR / "dist" / "gallery.html"
-        if not built.exists():
-            return HTMLResponse("The gallery hasn't been built. Run npm run build in stimworld/web.", status_code=404)
-        # the build's own addresses are relative to dist/, and this page is served from the top
-        return HTMLResponse(built.read_text().replace('"./assets/', '"static/dist/assets/'), headers={"Cache-Control": "no-cache"})
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app
