@@ -23,6 +23,9 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, companion
 from .airtable import Airtable, AirtableError
+from .access.current import VIEWER
+from .access.doors import who
+from .access.viewer import Viewer
 from .api import build_router
 from . import game
 from .db import Conflict, Database, NotFound
@@ -141,12 +144,20 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         client_ip = request.client.host if request.client else None
         if request.url.path.startswith("/api/integration/"):
             if secrets.compare_digest(request.headers.get("Authorization", ""), f"Bearer {token}"):
-                return await call_next(request)
+                mark = VIEWER.set(Viewer.shared())  # Home Assistant's own entities: what anyone may see
+                try:
+                    return await call_next(request)
+                finally:
+                    VIEWER.reset(mark)
             return JSONResponse({"detail": "Wrong or missing key"}, status_code=401)
         if not settings.dev_mode and client_ip != INGRESS_IP:
             log.warning("Rejected request from %s (not Home Assistant ingress)", client_ip)
             return JSONResponse({"detail": "Access only through Home Assistant"}, status_code=403)
-        return await call_next(request)
+        mark = VIEWER.set(await who(request, engine, settings.dev_mode))
+        try:
+            return await call_next(request)
+        finally:
+            VIEWER.reset(mark)
 
     @app.middleware("http")
     async def protective_headers(request: Request, call_next):

@@ -7,6 +7,8 @@ from __future__ import annotations
 from fastapi import Body
 from fastapi import Request
 from fastapi import APIRouter
+from ..access.current import viewer
+from ..access.doors import filter_outline
 from ..engine import Engine
 
 
@@ -69,7 +71,7 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
     def outline(kind: str, end_id: int, request: Request) -> dict:
         p = request.query_params
         seen = [x for x in (p.get("seen") or "").split(",") if x]
-        return engine.work.connections.outline((kind, end_id), p.get("from") or None, seen)
+        return filter_outline(engine, viewer(), engine.work.connections.outline((kind, end_id), p.get("from") or None, seen))
 
     @r.post("/things/from-task/{item_id}")
     async def thing_from_task(item_id: int) -> dict:

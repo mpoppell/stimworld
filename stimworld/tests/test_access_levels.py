@@ -1,0 +1,155 @@
+"""Every level against every way in, reads and changes: Everything (Pops), Assigned (Em), Nothing (anyone new)."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from .conftest import POPS
+
+INGRESS = ("172.30.32.2", 50000)
+EM = {"X-Remote-User-Id": "u-em", "X-Remote-User-Display-Name": "Em"}
+NEW = {"X-Remote-User-Id": "u-new", "X-Remote-User-Display-Name": "New"}
+
+
+@pytest.fixture
+def house(app):
+    pops = TestClient(app, client=INGRESS, headers=POPS)
+    pops.get("/api/state")  # Pops opens Stimworld first, so gets Everything
+    em, new = TestClient(app, client=INGRESS, headers=EM), TestClient(app, client=INGRESS, headers=NEW)
+    em.get("/api/state")
+    new.get("/api/state")
+    pops.patch("/api/accounts/u-em", json={"level": "assigned"})
+    add = lambda title: pops.post("/api/items", json={"title": title, "description": f"notes for {title}"}).json()["item"]
+    mine, near, secret, vet = add("Feed the cat"), add("Buy cat food"), add("Pops's secret"), add("Book the vet")
+    thing = lambda name: pops.post("/api/things", json={"kind": "thing", "name": name}).json()["thing"]
+    bowl, medicine, diary = thing("Cat bowl"), thing("Cat medicine"), thing("Pops's diary")
+    for kind, ident in (("thing", medicine["id"]), ("task", vet["id"])):
+        assert pops.post("/api/health", json={"kind": kind, "id": ident, "health": True}).status_code == 200
+    connect = lambda a, b: pops.post("/api/connections", json={"kind": "connected", "a": a, "b": b})
+    for other in ({"kind": "thing", "id": bowl["id"]}, {"kind": "thing", "id": medicine["id"]},
+                  {"kind": "task", "id": near["id"]}, {"kind": "task", "id": vet["id"]}):
+        assert connect({"kind": "task", "id": mine["id"]}, other).status_code == 200
+    connect({"kind": "task", "id": secret["id"]}, {"kind": "thing", "id": diary["id"]})
+    assert pops.post("/api/assign", json={"kind": "task", "id": mine["id"], "accounts": ["u-em"]}).status_code == 200
+    return {"pops": pops, "em": em, "new": new, "mine": mine, "near": near, "secret": secret, "vet": vet,
+            "bowl": bowl, "medicine": medicine, "diary": diary, "app": app}
+
+
+def titles(state):
+    return sorted(i["title"] for i in state["items"])
+
+
+def ends(outline):
+    return {(r["end"]["kind"], r["end"]["id"]) for g in outline["groups"] for r in g["rows"]}
+
+
+# ----- Nothing -----
+
+def test_nothing_gets_an_empty_state_and_no_other_door(house):
+    new = house["new"]
+    s = new.get("/api/state").json()
+    assert s["viewer"]["level"] == "nothing" and s["items"] == [] and s["register"]["things"] == []
+    for method, path, body in [("POST", "/api/items", {"title": "x"}), ("GET", f"/api/outline/task/{house['mine']['id']}", None),
+                               ("GET", f"/api/connect/search?from=task:{house['mine']['id']}", None),
+                               ("PATCH", "/api/settings", {"work_start": "08:00"}), ("GET", "/api/game", None),
+                               ("POST", f"/api/items/{house['mine']['id']}/complete", None)]:
+        assert new.request(method, path, json=body).status_code == 403, path
+
+
+def test_ingress_without_an_account_gets_nothing(house):
+    s = TestClient(house["app"], client=INGRESS).get("/api/state").json()
+    assert s["viewer"]["level"] == "nothing" and s["items"] == []
+
+
+def test_account_headers_from_outside_ingress_arent_believed(house):
+    r = TestClient(house["app"], client=("192.168.1.50", 1234), headers=POPS).get("/api/state")
+    assert r.status_code == 403
+
+
+# ----- Assigned -----
+
+def test_assigned_sees_its_tasks_and_one_connection_away_but_no_health(house):
+    s = house["em"].get("/api/state").json()
+    assert titles(s) == ["Buy cat food", "Feed the cat"]
+    assert sorted(t["name"] for t in s["register"]["things"]) == ["Cat bowl"]
+    assert s["accounts"] == [] and s["settings"]["notify_targets"] == []
+
+
+def test_assigned_outline_shows_only_what_it_may_see(house):
+    em, h = house["em"], house
+    out = em.get(f"/api/outline/task/{h['mine']['id']}").json()
+    assert ends(out) == {("thing", h["bowl"]["id"]), ("task", h["near"]["id"])}
+    assert em.get(f"/api/outline/task/{h['secret']['id']}").status_code == 403
+    assert em.get(f"/api/outline/thing/{h['medicine']['id']}").status_code == 403
+    assert em.get(f"/api/outline/thing/{h['diary']['id']}").status_code == 403
+
+
+@pytest.mark.parametrize("method, path, body", [
+    ("POST", "/api/items", {"title": "New task"}),
+    ("POST", "/api/things", {"kind": "thing", "name": "New thing"}),
+    ("GET", "/api/connect/search?from=task:{mine}&q=cat", None),
+    ("POST", "/api/connections", {"kind": "connected", "a": {"kind": "task", "id": "{mine}"}, "b": {"kind": "task", "id": "{secret}"}}),
+    ("PATCH", "/api/items/{mine}", {"title": "Renamed"}),
+    ("PATCH", "/api/items/{secret}", {"planned_day": "2026-12-08"}),
+    ("PATCH", "/api/items/{near}", {"planned_day": "2026-12-08"}),
+    ("POST", "/api/items/{near}/complete", None),
+    ("POST", "/api/items/{mine}/delete", None),
+    ("POST", "/api/items/{mine}/archive", None),
+    ("POST", "/api/plan", {"day": "2026-12-08", "slots": [{"item": "{secret}", "time": "10:00"}]}),
+    ("PATCH", "/api/settings", {"work_start": "08:00"}),
+    ("PATCH", "/api/accounts/u-em", {"level": "everything"}),
+    ("POST", "/api/assign", {"kind": "task", "id": "{secret}", "accounts": ["u-em"]}),
+    ("POST", "/api/health", {"kind": "task", "id": "{vet}", "health": False}),
+    ("GET", "/api/activity", None), ("GET", "/api/archive", None),
+    ("PUT", "/api/game/doc/layout/valley", {"x": 1}),
+    ("POST", "/api/timer/start", {"mode": "timer"}),
+    ("POST", "/api/asana/refresh", None), ("POST", "/api/email/sync", None),
+])
+def test_assigned_is_refused_everything_else(house, method, path, body):
+    ids = {k: house[k]["id"] for k in ("mine", "near", "secret", "vet")}
+    fill = lambda v: (int(v.format(**ids)) if isinstance(v, str) and v.startswith("{") else
+                      {k: fill(x) for k, x in v.items()} if isinstance(v, dict) else [fill(x) for x in v] if isinstance(v, list) else v)
+    assert house["em"].request(method, path.format(**ids), json=fill(body)).status_code == 403
+
+
+def test_assigned_can_plan_complete_and_reopen_its_own_task(house):
+    em, mine = house["em"], house["mine"]["id"]
+    assert em.patch(f"/api/items/{mine}", json={"planned_day": "2026-12-08", "description": "fed"}).status_code == 200
+    assert em.post("/api/plan", json={"day": "2026-12-08", "slots": [{"item": mine, "time": "10:00"}]}).status_code == 200
+    assert em.post(f"/api/items/{mine}/complete").status_code == 200
+    assert em.post(f"/api/items/{mine}/reopen").status_code == 200
+
+
+def test_the_valley_shows_an_assigned_account_only_its_tasks(house):
+    house["pops"].patch(f"/api/items/{house['secret']['id']}", json={"planned_day": "2026-12-07"})
+    house["pops"].patch(f"/api/items/{house['mine']['id']}", json={"planned_day": "2026-12-07"})
+    g = house["em"].get("/api/game").json()
+    shown = str(g["tasks"]) + str(g["upcoming"])
+    assert "Pops's secret" not in shown and g["wellbeing"] is None and g["meetings"] == []
+    assert "Pops's secret" in str(house["pops"].get("/api/game").json()["tasks"])
+
+
+# ----- undo -----
+
+def test_each_account_undoes_only_its_own_actions(house):
+    em, pops = house["em"], house["pops"]
+    em.post(f"/api/items/{house['mine']['id']}/complete")
+    assert em.get("/api/state").json()["undo"] is not None
+    assert pops.get("/api/state").json()["undo"] is None
+    pops.post(f"/api/items/{house['secret']['id']}/complete")
+    assert em.get("/api/state").json()["undo"] is None
+    assert em.post("/api/undo").status_code == 422
+    assert pops.post("/api/undo").status_code == 200
+
+
+# ----- Everything -----
+
+def test_everything_sees_all_and_who_things_are_assigned_to(house):
+    s = house["pops"].get("/api/state").json()
+    assert titles(s) == ["Book the vet", "Buy cat food", "Feed the cat", "Pops's secret"]
+    assert {a["user_id"]: a["level"] for a in s["accounts"]} == {"u-pops": "everything", "u-em": "assigned", "u-new": "nothing"}
+    assert next(i for i in s["items"] if i["title"] == "Feed the cat")["assigned"] == ["u-em"]
+    assert next(i for i in s["items"] if i["title"] == "Book the vet")["health"] is True
+
+
+def test_the_last_everything_account_cant_lower_itself(house):
+    assert house["pops"].patch("/api/accounts/u-pops", json={"level": "nothing"}).status_code == 422
