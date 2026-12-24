@@ -187,5 +187,34 @@ async def test_the_health_card_needs_a_signed_in_person(hass: HomeAssistant, aio
 
 async def test_the_health_card_script_is_served(hass: HomeAssistant, aioclient_mock, hass_client):
     await setup(hass, aioclient_mock)
-    r = await (await hass_client()).get("/stimworld_static/stimworld-health-card.js")
+    r = await (await hass_client()).get("/stimworld_static/stimworld-health-card.js")  # HEALTH_CARD_URL
     assert r.status == 200 and "stimworld-health-card" in await r.text()
+
+
+def resource_urls(hass):
+    from homeassistant.components.lovelace.const import LOVELACE_DATA
+    return sorted(item["url"] for item in hass.data[LOVELACE_DATA].resources.async_items())
+
+
+async def test_the_outdoors_card_comes_from_stimworld_under_both_names(hass: HomeAssistant, aioclient_mock, hass_client):
+    from homeassistant.loader import async_get_integration
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.stimworld.card import HEALTH_CARD_URL, OUTDOORS_CARD_URL
+    assert await async_setup_component(hass, "lovelace", {})
+    await setup(hass, aioclient_mock)
+    text = await (await (await hass_client()).get(OUTDOORS_CARD_URL)).text()
+    # the new name, and Wellbeing's, so cards already on dashboards keep working once Wellbeing is gone
+    assert '["stimworld-outdoors-card", "wellbeing-outdoors-card"]' in text and "customElements.define(name" in text
+    version = (await async_get_integration(hass, DOMAIN)).version
+    assert resource_urls(hass) == sorted([f"{HEALTH_CARD_URL}?v={version}", f"{OUTDOORS_CARD_URL}?v={version}"])
+
+
+async def test_the_outdoors_card_loads_everywhere_when_resources_are_yaml(hass: HomeAssistant, aioclient_mock):
+    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.stimworld.card import OUTDOORS_CARD_URL
+    assert await async_setup_component(hass, "lovelace", {"lovelace": {"resource_mode": "yaml"}})
+    await setup(hass, aioclient_mock)
+    assert any(u.startswith(OUTDOORS_CARD_URL) for u in hass.data[DATA_EXTRA_MODULE_URL].urls)

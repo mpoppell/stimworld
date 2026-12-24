@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.39.0
+
+**The Outdoors card moves into Stimworld.** The weather card (heads-up, rain for the next 12 hours, UV, pollen, fire danger and the next few days) now comes with the Stimworld integration, unchanged, so it stays when Wellbeing is switched off.
+
+- Cards already on your dashboards keep working with no change: Stimworld's card also answers to Wellbeing's name for it.
+- In the card picker it's **Outdoors**. Until Wellbeing is switched off you may see it listed twice; both are the same card.
+- Restart Home Assistant after updating, so it loads the new integration (0.5.0).
+
 ## 0.38.0
 
 **A Health card for your dashboards.** The Stimworld integration adds a **Stimworld Health** card: your next dose, how many of today's are taken, last night's sleep, and anything running out, with a link to the Health page.
