@@ -10,7 +10,7 @@ import { PAL } from "../atoms/palette";
 
 /** Deciduous trees, in four kinds: a broad oak, a pale-barked birch, a round maple (now and then turning gold and rust),
     and a vase-shaped elm. A real trunk, limbs reaching out, and a faceted canopy built from clumps at the limb ends. */
-const LIMB = (x: number, y: number, z: number, len: number, r: number, yaw: number, lean: number) => new THREE.Matrix4().compose(new THREE.Vector3(x + Math.cos(yaw) * Math.sin(lean) * len / 2, y + Math.cos(lean) * len / 2, z + Math.sin(yaw) * Math.sin(lean) * len / 2),
+const LIMB = (x: number, y: number, z: number, len: number, yaw: number, lean: number) => new THREE.Matrix4().compose(new THREE.Vector3(x + Math.cos(yaw) * Math.sin(lean) * len / 2, y + Math.cos(lean) * len / 2, z + Math.sin(yaw) * Math.sin(lean) * len / 2),
   new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(yaw) * Math.sin(lean), Math.cos(lean), Math.sin(yaw) * Math.sin(lean))), new THREE.Vector3(1, 1, 1));
 export function tree(x: number, z: number, s: number, k: number, cs?: string[]) {
   const y = height(x, z), kind = Math.floor(hash(k, 7) * 4);
@@ -22,7 +22,7 @@ export function tree(x: number, z: number, s: number, k: number, cs?: string[]) 
   if (kind === 1) for (let i = 0; i < 3; i++) addPart(new THREE.BoxGeometry(3.4 * s, 1.6 * s, 3.4 * s), PAL.charcoal, M(x, y + H * (0.25 + i * 0.22), z), k + i, 0); // birch bark marks
   for (let i = 0; i < limbs; i++) {
     const yaw = (i / limbs) * Math.PI * 2 + hash(k, i) * 0.8, lean = 0.5 + spread * 0.6 + hash(k, i + 5) * 0.2, len = (14 + hash(k, i + 9) * 8) * s * (0.7 + spread * 0.5);
-    addPart(new THREE.CylinderGeometry(1 * s, 2.2 * s, len, 4), bark, LIMB(x, y + H * 0.85, z, len, 0, yaw, lean), k + 10 + i);
+    addPart(new THREE.CylinderGeometry(1 * s, 2.2 * s, len, 4), bark, LIMB(x, y + H * 0.85, z, len, yaw, lean), k + 10 + i);
     const tx = x + Math.cos(yaw) * Math.sin(lean) * len, ty = y + H * 0.85 + Math.cos(lean) * len, tz = z + Math.sin(yaw) * Math.sin(lean) * len;
     const r = (kind === 1 ? 9 : 14 + hash(k, i + 13) * 5) * s;
     addPart(new THREE.IcosahedronGeometry(r, 0), c[i % 2], M(tx, ty + r * 0.3, tz, 1, kind === 1 ? 1.3 : 0.75), k + 20 + i);

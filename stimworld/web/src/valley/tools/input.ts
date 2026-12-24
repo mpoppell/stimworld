@@ -1,10 +1,8 @@
 /* input (tool)
    For: moving about with a mouse, a finger or the keys.
    Remember: Edit and Build get the first chance at every press. */
-import { $ } from "../world/page";
 import { canvas } from "../world/renderer";
-import { EDIT, fly, goal, HOME, lowPitch, pan, zoomTo } from "../world/view";
-import { select } from "../panels/card";
+import { EDIT, goal, lowPitch, pan, zoomTo } from "../world/view";
 import { hover, pick } from "./pick";
 
 export function startInput() {
@@ -38,10 +36,6 @@ export function startInput() {
     else return;
     e.preventDefault();
   });
-  $("#zin").onclick = () => (zoomTo(goal.dist * 0.8));
-  $("#zout").onclick = () => (zoomTo(goal.dist * 1.25));
-  $("#spin").onclick = () => (goal.yaw -= Math.PI / 4);
-  $("#home").onclick = () => { fly(HOME); select(null); };
 }
 const pointers = new Map();
 let dragged = 0, pinch0 = 0;

@@ -42,7 +42,7 @@ function netContour(S: Float32Array, nx: number, nz: number, x0: number, z0: num
       (ends.get(ka) || ends.set(ka, []).get(ka)).push(i); (ends.get(kb) || ends.set(kb, []).get(kb)).push(i); });
   }
   const lines: any[] = [];
-  segs.forEach((s0, i0) => { if (s0.used) return; s0.used = true; const line = [s0.pa, s0.pb];
+  segs.forEach((s0) => { if (s0.used) return; s0.used = true; const line = [s0.pa, s0.pb];
     for (const dir of [1, -1]) { let k = dir > 0 ? s0.kb : s0.ka;
       for (;;) { const nxt = (ends.get(k) || []).find((j: any) => !segs[j].used); if (nxt === undefined) break; const s = segs[nxt]; s.used = true;
         const fwd = s.ka === k; k = fwd ? s.kb : s.ka; if (dir > 0) line.push(fwd ? s.pb : s.pa); else line.unshift(fwd ? s.pb : s.pa); } }

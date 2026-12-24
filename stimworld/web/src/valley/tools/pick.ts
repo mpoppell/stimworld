@@ -2,11 +2,11 @@
    For: finding what's under the pointer.
    Remember: hidden things can't be picked. */
 import * as THREE from "three";
+import { select } from "../world/select";
 import { pickables } from "../world/places";
 import { camera, canvas } from "../world/renderer";
 import type { Model } from "../world/types";
 import { EDIT } from "../world/view";
-import { select } from "../panels/card";
 
 export const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
 export function hit(e: PointerEvent) {

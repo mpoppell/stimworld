@@ -1,0 +1,20 @@
+.editor { position: fixed; top: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; width: 340px; overflow: hidden; }
+.head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; }
+.head h2 { flex: 1; font-size: 19px; }
+.tools { margin: 0 12px 4px; }
+.hint { margin: 2px 16px 8px; color: var(--v-soft); font-size: 13px; line-height: 1.35; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
+.show { margin: 10px 8px 2px; }
+.spin { min-height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: var(--v-ink-7); font-size: 14px; font-weight: 800; cursor: pointer; }
+.spin[aria-pressed="true"] { background: var(--v-accent); color: var(--v-on-accent); }
+.time { display: flex; align-items: center; gap: 10px; padding: 0 16px 8px; font-size: 14px; font-weight: 700; }
+.time input { flex: 1; min-height: 32px; accent-color: var(--v-accent); }
+.time output { min-width: 108px; color: var(--v-soft); text-align: right; }
+.search { flex: none; min-height: 40px; margin: 8px 12px 6px; padding: 0 12px; border: 1px solid var(--v-line); border-radius: 12px; background: var(--v-field); font: inherit; }
+.foot { display: flex; align-items: center; gap: 10px; padding: 10px 12px 12px; border-top: 1px solid var(--v-line); }
+.foot button { flex: none; white-space: nowrap; }
+.foot small { color: var(--v-soft); font-size: 12.5px; line-height: 1.3; }
+@media (max-width: 899px) {
+  .editor { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 62dvh; overflow: auto; }
+  .head { position: sticky; top: 0; z-index: 1; background: var(--v-panel); }
+}

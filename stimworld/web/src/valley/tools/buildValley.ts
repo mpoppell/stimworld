@@ -1,7 +1,6 @@
 /* buildValley (tool)
    For: putting the whole valley up, one step at a time.
    Remember: the order matters. Later steps look at what earlier ones placed, and share one run of random numbers. */
-import { startHud } from "../panels/hud";
 import { showPicture } from "../world/renderer";
 import { buildGround } from "../land/ground";
 import { buildRiver } from "../land/river";
@@ -28,16 +27,13 @@ import { addDecor, addWoods } from "../land/merged";
 import { buildFolk } from "../organisms/folk/folk";
 import { buildDee } from "../organisms/dee";
 import { startInput } from "./input";
-import { startClinicNote } from "../panels/clinicNote";
-import { startSettings } from "../panels/settings";
-import { startList } from "../panels/list";
 import { startLook } from "./setLook";
 import { findSpinners, startFrames } from "./frame";
 import { addPlinth } from "./edit/state";
 import { loadNotes } from "./edit/notes";
-import { startEditor, startEditButton, openFromAddress } from "./edit/editor";
+import { openFromAddress } from "./edit/openClose";
 import { countHomes, loadLayout } from "./edit/layout";
-import { startTools } from "./edit/tools";
+import { syncTools } from "./edit/tools";
 import { addCity, countCity } from "./build/city";
 import { addRing } from "./build/marks";
 import { startBuild } from "./build/build";
@@ -45,7 +41,6 @@ import { hideLoading, sharpen } from "./finish";
 import { startLive } from "./live";
 
 export function buildValley() {
-  startHud();
   showPicture();
   buildGround();
   buildRiver();
@@ -75,19 +70,14 @@ export function buildValley() {
   buildDee();
   addWoods();
   startInput();
-  startClinicNote();
-  startSettings();
-  startList();
   startLook();
   findSpinners();
   addPlinth();
   finishYard();
   loadNotes();
-  startEditor();
   countHomes();
   loadLayout();
-  startTools();
-  startEditButton();
+  syncTools();
   addCity();
   countCity();
   addRing();

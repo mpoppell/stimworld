@@ -1,0 +1,8 @@
+.note { position: fixed; left: 50%; bottom: 14px; padding: 3px 10px; border-radius: 99px; background: var(--v-ink-78); color: var(--v-on-ink); font-size: 12px; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+@media (max-width: 899px) {
+  .note { right: 200px; bottom: 18px; left: auto; font-size: 11px; transform: none; }
+  .behind { display: none; }
+}
+@media (max-width: 520px) {
+  .note { display: none; }
+}

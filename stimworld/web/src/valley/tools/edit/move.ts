@@ -2,10 +2,10 @@
    For: picking up a building, dragging it, turning it and raising it.
    Remember: ruins and homes can move. The land can't. */
 import * as THREE from "three";
+import { changed } from "../../world/changes";
 import { camera, canvas, renderer } from "../../world/renderer";
 import { EDIT } from "../../world/view";
-import { toast } from "../../panels/toast";
-import { drawInspector } from "./inspector";
+import { toast } from "../../world/toast";
 import { LAY, ORIG, placeBuilding, saveLayout, startOf } from "./layout";
 import { chooseModel } from "./show";
 import { mouse, ray } from "../pick";
@@ -28,7 +28,7 @@ EDIT.grab = (e: any) => {
 EDIT.dragTo = (e: any) => { const D = EDIT.drag, B = ORIG.get(D.a.bkey), g = pointAtHeight(e, B.py); if (!g) return;
   const snap = (v: number) => Math.round(v / 5) * 5;
   LAY.moves[D.a.bkey] = { ...D.d0, dx: snap(D.d0.dx + g.x - D.g0.x), dz: snap(D.d0.dz + g.z - D.g0.z) }; placeBuilding(D.a.bkey); EDIT.helpers.forEach((h: any) => h.update()); };
-EDIT.drop = () => { EDIT.drag = null; saveLayout(); drawInspector(); };
+EDIT.drop = () => { EDIT.drag = null; saveLayout(); changed(); };
 EDIT.lift = (step: any) => { const a = chosenBuilding(); if (!a) return; const m = LAY.moves[a.bkey] || { dx: 0, dz: 0, a: 0 }; LAY.moves[a.bkey] = { ...m, dy: Math.round(((m.dy || 0) + step) * 10) / 10 };
-  placeBuilding(a.bkey); EDIT.helpers.forEach((h: any) => h.update()); saveLayout(); drawInspector(); renderer.shadowMap.needsUpdate = true; };
-EDIT.turn = (dir: any) => { const a = chosenBuilding(); if (!a) return; const m = LAY.moves[a.bkey] || { dx: 0, dz: 0, a: 0 }; LAY.moves[a.bkey] = { ...m, a: m.a + (dir * Math.PI) / 12 }; placeBuilding(a.bkey); EDIT.helpers.forEach((h: any) => h.update()); saveLayout(); drawInspector(); };
+  placeBuilding(a.bkey); EDIT.helpers.forEach((h: any) => h.update()); saveLayout(); changed(); renderer.shadowMap.needsUpdate = true; };
+EDIT.turn = (dir: any) => { const a = chosenBuilding(); if (!a) return; const m = LAY.moves[a.bkey] || { dx: 0, dz: 0, a: 0 }; LAY.moves[a.bkey] = { ...m, a: m.a + (dir * Math.PI) / 12 }; placeBuilding(a.bkey); EDIT.helpers.forEach((h: any) => h.update()); saveLayout(); changed(); };

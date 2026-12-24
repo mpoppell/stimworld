@@ -18,7 +18,7 @@ import { framedWindow } from "../molecules/windows";
 
 const CLINIC_AT = [0, 7, 30];
 const clinicState: { preview?: number; [more: string]: any } = { preview: undefined };
-export let rebuildClinic: any = null;
+export let rebuildClinic: () => void = () => {};
 const clinicTier = () => clinicState.preview ?? (DATA.wellDays >= CLINIC_AT[2] ? 3 : DATA.wellDays >= CLINIC_AT[1] ? 2 : 1);
 export function buildClinic() {
   const g = new THREE.Group(), cx = -640, cz = 700; // home side, by the settlement

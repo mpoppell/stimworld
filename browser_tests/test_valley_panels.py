@@ -27,12 +27,12 @@ def test_the_list_has_todays_sections(valley):
     page = valley().open()
     side = page.locator("#list")
     expect(side.locator("h2")).to_have_text("Today in the colony")
-    expect(side.locator(".sum")).to_have_text("3 to do, 1 high, 1 done, 3 supplies earned")
+    expect(side.locator("[data-part=sum]")).to_have_text("3 to do, 1 high, 1 done, 3 supplies earned")
     expect(side.locator("h3")).to_have_text(["Focus", "Schedule", "Carried over", "Also today"])
     expect(side.locator("details summary")).to_have_text(["Done today (1)", "Coming up this week (1)"])
     expect(side.get_by_text("Review <b>the copy</b>")).to_be_visible()  # shown as typed, never as a page's code
     expect(side.locator('[data-key="task:2"] small')).to_have_text("Projects, planned, overdue, waiting on Copy from Sam")
-    expect(side.locator("li.now")).to_contain_text("until 2:00pm, on now")
+    expect(side.locator("li[data-now]")).to_contain_text("until 2:00pm, on now")
 
     side.get_by_role("button", name="Home", exact=True).click()
     expect(side.locator("h3")).to_have_text(["Carried over"])
@@ -40,7 +40,7 @@ def test_the_list_has_todays_sections(valley):
 
     side.locator("summary", has_text="Done today").click()
     side.get_by_role("tab", name="Colony").click()
-    expect(side.locator(".reads div")).to_have_text(["Water3 of 8", "Battery74%", "Solar1.2 kW", "WeatherSunny", "DeeDocked"])
+    expect(side.locator("dl div")).to_have_text(["Water3 of 8", "Battery74%", "Solar1.2 kW", "WeatherSunny", "DeeDocked"])
     expect(side.locator('[data-key="clinic"] small')).to_have_text("1 dose due now")
     side.get_by_role("tab", name="Tasks").click()
     expect(side.locator("details[data-fold=done]")).to_have_attribute("open", "")  # stays open
@@ -53,7 +53,7 @@ def test_finish_reopen_and_undo(valley):
     page.get_by_role("button", name="Finish Write the test plan").click()
     expect(page.locator("#toast")).to_contain_text("Finished: Write the test plan. +5 supplies")
     v.until(lambda: v.supplies == before + 5, what="the supplies")
-    expect(page.locator("#list .sum")).to_contain_text("2 to do, 2 done")
+    expect(page.locator("#list [data-part=sum]")).to_contain_text("2 to do, 2 done")
     page.wait_for_timeout(1500)  # the valley looks again soon after each change, and that has to land first
     page.locator("#toast").get_by_role("button", name="Undo").click()
     expect(page.locator("#toast")).to_be_hidden()
@@ -80,14 +80,14 @@ def test_a_tasks_card(valley):
     page = v.open()
     side = page.locator("#list")
     side.locator('[data-key="task:1"]').click()
-    expect(side.locator(".kind")).to_have_text("Work district, in focus")
+    expect(side.locator("[data-part=kind]")).to_have_text("Work district, in focus")
     expect(side.locator("h2")).to_have_text("Write the test plan")
     rows = dict(zip(side.locator("dt").all_inner_texts(), side.locator("dd").all_inner_texts()))
     assert rows == {"Earns": "5 supplies when it's done", "Stream": "Projects", "Importance": "High", "Stage": "Planned", "Estimate": "90 min"}
     expect(side.locator("#close")).to_be_focused()
 
     side.get_by_role("button", name="Take out of focus").click()
-    expect(side.locator(".kind")).to_have_text("Work district")
+    expect(side.locator("[data-part=kind]")).to_have_text("Work district")
     side.get_by_role("button", name="Start a 25 min shift").click()
     expect(page.locator("#shift")).to_contain_text(re.compile(r"Shift 2[45]:\d\d"))
     expect(side.get_by_role("button", name="Stop the shift")).to_be_visible()
@@ -123,7 +123,7 @@ def test_water_and_doses(valley):
     expect(page.locator("#water")).to_contain_text("Water 3 of 8 glasses")
     page.get_by_role("button", name="+1 glass").click()
     expect(page.locator("#water")).to_contain_text("Water 4 of 8 glasses")
-    expect(page.locator("#water .on")).to_have_count(4)
+    expect(page.locator("#water [data-full]")).to_have_count(4)
     expect(page.locator("#toast")).to_contain_text("Water logged: 4 of 8 glasses")
 
     note = page.locator("#clinicNote")
@@ -159,19 +159,19 @@ def test_places_and_their_previews(valley):
         expect(side.locator(f'[data-key="{key}"]')).to_be_focused()
     side.locator('[data-key="clinic"]').click()
     side.get_by_role("button", name="Tier 3").click()
-    expect(side.get_by_role("button", name="Tier 3")).to_have_class(re.compile("main"))
+    expect(side.get_by_role("button", name="Tier 3")).to_have_attribute("aria-pressed", "true")
     side.get_by_role("button", name="Back to real progress").click()
     expect(side.get_by_role("button", name="Back to real progress")).to_have_count(0)
     side.locator("#close").click()
 
     side.locator('[data-key^="ruin:"]').click()
     side.get_by_role("button", name="Preview it reclaimed").click()
-    expect(side.locator(".kind")).to_have_text("Reclaimed")
+    expect(side.locator("[data-part=kind]")).to_have_text("Reclaimed")
     side.get_by_role("button", name="Back to real progress").click()
     side.get_by_role("button", name="Demolish").click()
-    expect(side.locator(".kind")).to_have_text("Cleared")
+    expect(side.locator("[data-part=kind]")).to_have_text("Cleared")
     side.locator("#buildSel").select_option("cabin")
-    expect(side.locator(".kind")).to_have_text("Built by the colony")
+    expect(side.locator("[data-part=kind]")).to_have_text("Built by the colony")
     assert list(page.evaluate("JSON.parse(localStorage['landfall-structs'])").values()) == ["cabin"]
     side.get_by_role("button", name="Bring back the original").click()
     assert page.evaluate("localStorage['landfall-structs']") == "{}"
@@ -220,7 +220,7 @@ def test_changed_tasks_are_offered_not_forced(valley):
     page.locator("#toast").get_by_role("button", name="Show them").click()
     expect(page.locator("#list")).to_contain_text("Wash the car", timeout=60_000)
     page.get_by_role("tab", name="Colony").click()
-    expect(page.locator(".reads")).to_contain_text("41%")
+    expect(page.locator("#list dl")).to_contain_text("41%")
 
 
 def test_a_sample_day_without_stimworld(server, page_at):

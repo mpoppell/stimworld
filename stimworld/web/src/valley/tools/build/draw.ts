@@ -1,16 +1,17 @@
 /* draw (tool)
    For: drawing the town you've built, and wearing the ground under it.
    Remember: only what changed is built again. */
+import { changed } from "../../world/changes";
+import { STORES } from "../../organisms/stores";
 import { SUPPLY } from "../../world/day";
 import { height } from "../../world/hills";
 import { hash } from "../../world/random";
 import { renderer } from "../../world/renderer";
-import { CLAIMS, greenR } from "../../world/streets";
+import { CLAIMS } from "../../world/streets";
 import { NET } from "../../atoms/stone";
 import { FACES, paintGround } from "../../land/ground";
 import { buildNetwork } from "../../land/network";
 import { BUILD, SITE_KINDS } from "../../organisms/homes/kinds";
-import { drawHud } from "../../panels/hud";
 import { city, CITY, homesGrown, pegs, PLAN, supplies } from "./city";
 import { PROP_MODELS } from "./props";
 import { distanceToRoad, pathOf, stepsAlong } from "./roads";
@@ -30,7 +31,7 @@ function paintCity() {
   BUILT_CLAIMS.forEach((cl) => { const i = CLAIMS.indexOf(cl); if (i >= 0) CLAIMS.splice(i, 1); }); BUILT_CLAIMS.length = 0;
   segs.forEach((r) => stepsAlong(pathOf(r), 140).forEach((q) => BUILT_CLAIMS.push([q.x, q.z, 190])));
   c.zones.forEach((z) => z.plots.forEach((pl) => BUILT_CLAIMS.push([pl.x, pl.z, 170])));
-  CLAIMS.push(...BUILT_CLAIMS); paintGround(greenR);
+  CLAIMS.push(...BUILT_CLAIMS); paintGround();
 }
 export function drawCity() { // bring the scene in line with the saved city, building only what changed
   paintCity();
@@ -42,5 +43,5 @@ export function drawCity() { // bring the scene in line with the saved city, bui
   c.props.forEach((p) => want.set(`prop:${p.id}:${p.kind}:${p.x},${p.z},${p.a}`, () => { const o = PROP_MODELS[p.kind](); o.position.set(p.x, height(p.x, p.z), p.z); o.rotation.y = p.a; return o; }));
   PLAN.cache.forEach((o: any, k: any) => { if (!want.has(k)) { CITY.remove(o); PLAN.cache.delete(k); } });
   want.forEach((mk, k) => { if (PLAN.cache.has(k)) return; const o = mk(); o.userData.cityKey = k; o.traverse((m: any) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); CITY.add(o); PLAN.cache.set(k, o); });
-  SUPPLY.n = supplies(); drawHud(); renderer.shadowMap.needsUpdate = true;
+  SUPPLY.n = supplies(); STORES.update(SUPPLY.n); changed(); renderer.shadowMap.needsUpdate = true;
 }

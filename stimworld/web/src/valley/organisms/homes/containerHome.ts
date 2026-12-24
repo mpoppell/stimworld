@@ -16,7 +16,7 @@ export function containerHome(s: number, seed: number) {
   stack.forEach(([dx, lvl, ry, i]) => { const c = new THREE.Group(), colr = C[(seed + i) % 5];
     c.add(box(96, 30, 30, colr, 0, 15, 0, { seed: seed + i, jitter: 0.05, metal: true }));
     c.add(box(2, 24, 26, PAL.pureWhite, 49, 15, 0, { glass: true })); c.add(box(3, 28, 30, PAL.darkGreyBlue, 49.5, 15, 0, { jitter: 0 })); // glazed end in a dark frame
-    framedWindow(c, -14, 17, 15, 24, 14, false, PAL.darkGreyBlue); framedWindow(c, 22, 17, 15, 16, 14, false, PAL.darkGreyBlue);
+    framedWindow(c, -14, 17, 15, 24, 14, PAL.darkGreyBlue); framedWindow(c, 22, 17, 15, 16, 14, PAL.darkGreyBlue);
     c.position.set(dx, lvl * 30, 0); c.rotation.y = ry; bakeInto(g, c); });
   // the entrance: a glazed door in the ground-floor container, a timber step and a canopy
   g.add(box(16, 26, 2, PAL.pureWhite, -36, 14, 16, { glass: true })); g.add(box(20, 30, 2, PAL.darkGreyBlue, -36, 15, 15.4));

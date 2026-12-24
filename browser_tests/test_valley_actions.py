@@ -94,7 +94,7 @@ def test_build_a_road_zone_it_and_undo(server, page_at):
 
     page.click('#bbTools [data-tool="zone"]')  # no tool: click what you've built to pick it
     page.mouse.click(*start)
-    expect(page.locator(".bbSel")).to_have_text("Road")
+    expect(page.locator("[data-part=picked]")).to_have_text("Road")
     kept = {**city()}
     page.click("#bbRemove")
     expect(page.locator("#toast")).to_contain_text("Removed road")

@@ -5,16 +5,15 @@ import * as THREE from "three";
 import { SUPPLY } from "../world/day";
 import { height, riverDist } from "../world/hills";
 import { LIVE } from "../world/live";
-import { $ } from "../world/page";
 import { place, places } from "../world/places";
 import { renderer, scene } from "../world/renderer";
 import { KEEP_CLEAR, roadDist } from "../world/streets";
 import type { Spot } from "../world/types";
+import { EDIT } from "../world/view";
 import { concat } from "../atoms/merge";
 import { mesh } from "../atoms/mesh";
 import { PAL } from "../atoms/palette";
 import { HQ } from "./sites";
-import { select } from "../panels/card";
 
 export var STORES_READY = false;
 export let STORES!: { update: (n: number) => void; centre: () => any; MAX: number; TOP: number; };
@@ -109,10 +108,10 @@ export function buildStores() {
     }
     const update = (n: number) => { real = n || 0; show(); };
     const centre = () => new THREE.Vector3(root.position.x, root.position.y + 40, root.position.z);
-    const P = place("stores", root, { kind: "Stores", title: "Supplies", body: () => [["To build with", SUPPLY.n ?? 0], ["Earned today", LIVE && LIVE.today_points ? LIVE.today_points.total : "—"],
+    place("stores", root, { kind: "Stores", title: "Supplies", body: () => [["To build with", SUPPLY.n ?? 0], ["Earned today", LIVE && LIVE.today_points ? LIVE.today_points.total : "—"],
         ["On the heap", `${Math.min(MAX, shown * CHUNK)} of ${MAX} pieces`]],
       note: "What your work brings in: boxes, timber, pipe, sacks and barrels heaped beside the hauler. Finishing a task adds to it (low 1, normal 3, high 5, critical 8 supplies); building in Build takes from it. It's full at " + TOP + " supplies.",
-      open: { label: "Build with them", fn: () => { select(null); $("#buildBtn").click(); } } });
+      open: { label: "Build with them", fn: () => EDIT.build() } });
     /* the editor's slider: see the heap at any number of supplies, without changing yours */
     places.stores.preview = { label: "Preview the heap", min: 0, max: TOP, step: 10, hint: "Slide to see the heap at that many supplies. Yours come back when you pick something else.",
       get: () => preview ?? real, set: (n) => { preview = n; show(); }, reset: () => { preview = null; show(); } };

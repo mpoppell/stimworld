@@ -2,8 +2,8 @@
    For: what moving the pointer shows while building.
    Remember: it changes nothing. */
 import * as THREE from "three";
+import { changed } from "../../world/changes";
 import { height } from "../../world/hills";
-import { $ } from "../../world/page";
 import { scene } from "../../world/renderer";
 import type { Model } from "../../world/types";
 import { city, PLAN, PLOT_COST, plotsFor, ROAD_COST, supplies } from "./city";
@@ -14,6 +14,9 @@ import { distanceToRoad, lenOf, pathOf, ROAD_WIDTH, roadMesh, roadOk } from "./r
 import { LAY, ORIG } from "../edit/layout";
 
 export function buildHover(e: PointerEvent) {
+  const said = PLAN.msg; showHover(e); if (PLAN.msg !== said) changed();
+}
+function showHover(e: PointerEvent) {
   const p: any = pointOnGround(e); PLAN.msg = "";
   if (!p) { buildRing.visible = false; if (ghost) ghost.visible = false; return; }
   if (PLAN.tool === "road") {
@@ -39,5 +42,4 @@ export function buildHover(e: PointerEvent) {
     if (rk) buildRing.visible = true;
     if (rk) { const B = ORIG.get(rk), m = LAY.moves[rk] || { dx: 0, dz: 0 }; buildRing.material = RING_NO; buildRing.position.set(B.px + m.dx, B.py + 4, B.pz + m.dz); buildRing.scale.setScalar(rk.startsWith("walls") ? 90 : 120); PLAN.msg = "Click to clear this ruin and free up the space. It's free, and Edit can put it back."; } if (o) { const b = new THREE.Box3().setFromObject(o), c2 = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); buildRing.material = RING_NO; buildRing.position.set(c2.x, b.min.y + 4, c2.z); buildRing.scale.setScalar(Math.max(24, Math.max(s.x, s.z) * 0.6)); PLAN.msg = "Click to remove it, for " + refundOf(o.userData.cityKey) + " supplies back"; }
   }
-  $("#bbHint").textContent = PLAN.msg || $("#bbHint").textContent;
 }

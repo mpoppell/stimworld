@@ -2,12 +2,12 @@
    For: the rings and ghosts that show where something will go.
    Remember: green means it fits, and red means it doesn't. */
 import * as THREE from "three";
+import { changed } from "../../world/changes";
 import { height } from "../../world/hills";
 import { camera, canvas, scene } from "../../world/renderer";
 import type { Model } from "../../world/types";
 import { PAL } from "../../atoms/palette";
-import { toast } from "../../panels/toast";
-import { drawBar } from "./bar";
+import { toast } from "../../world/toast";
 import { city, CITY, PLAN } from "./city";
 import { drawCity } from "./draw";
 import { nameOf, recordOf, refundOf } from "./place";
@@ -44,8 +44,8 @@ export function highlight(key: string | null, mat?: THREE.Material) {
 export function removeKey(key: string) {
   const [t, r]: any[] = recordOf(key); if (!r) return; const c = city(), before = JSON.stringify(c), back = refundOf(key), name = nameOf(key);
   if (t === "road") { c.roads = c.roads.filter((x) => x !== r); c.zones = c.zones.filter((z) => z.road !== r.id); } else if (t === "zone") c.zones = c.zones.filter((x) => x !== r); else c.props = c.props.filter((x) => x !== r);
-  PLAN.sel = null; highlight(null); saveLayout(); drawCity(); markAll(); drawBar();
-  toast(`Removed ${name.toLowerCase()}: ${back} supplies back`, () => { LAY.city = JSON.parse(before); saveLayout(); drawCity(); markAll(); drawBar(); });
+  PLAN.sel = null; highlight(null); saveLayout(); drawCity(); markAll(); changed();
+  toast(`Removed ${name.toLowerCase()}: ${back} supplies back`, () => { LAY.city = JSON.parse(before); saveLayout(); drawCity(); markAll(); changed(); });
 }
 // with Remove on, everything you've built gets a red marker, so it's clear what can go
 export function markAll() {

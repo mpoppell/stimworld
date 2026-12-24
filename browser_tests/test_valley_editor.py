@@ -45,11 +45,11 @@ def test_the_list_of_models(valley):
     page.locator('#edTree [data-exp="nature"]').click()
     expect(page.locator('#edTree [data-item="dee"]')).to_have_count(0)
     page.locator('#edTree [data-type="homes"]').click()
-    expect(insp.locator(".kind")).to_have_text("All 7, together")
+    expect(insp.locator("[data-part=kind]")).to_have_text("All 7, together")
     page.click("#edBack")
     page.locator('#edTree [data-exp="abandoned"]').click()
     page.locator('#edTree [data-group^="abandoned|"]').first.click()
-    expect(insp.locator(".kind")).to_contain_text("Abandoned buildings: all")
+    expect(insp.locator("[data-part=kind]")).to_contain_text("Abandoned buildings: all")
     assert "#edit/type:abandoned|" in page.evaluate("decodeURIComponent(location.hash)")
 
     page.get_by_role("button", name="See it on its own").click()
@@ -76,16 +76,16 @@ def test_notes_verdicts_and_pictures(valley):
     page.get_by_role("button", name="Needs work").click()
     expect(page.locator("#edNotes")).to_have_value("Make the door <wider>")
     page.set_input_files("#edPicFile", {"name": "door.png", "mimeType": "image/png", "buffer": DOT})
-    expect(page.locator("#edPics .pic img")).to_have_attribute("src", re.compile("^data:image/jpeg"))
+    expect(page.locator("#edPics [data-pic] img")).to_have_attribute("src", re.compile("^data:image/jpeg"))
     note = lambda: v.docs.get("review/notes", {}).get("notes", {}).get("clinic", {})
     v.until(lambda: note().get("v") == "fix" and note()["n"] == "Make the door <wider>" and len(note().get("imgs", [])) == 1, what="the note to be saved")
     assert v.docs[f"review/img-{note()['imgs'][0]}"]["item"] == "clinic"
-    page.locator("#edPics .pic").click()
+    page.locator("#edPics [data-pic]").click()
     expect(page.get_by_role("dialog", name="Picture")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.locator("#picView")).to_have_count(0)
     page.click("#edBack")
-    expect(page.locator('#edTree [data-item="clinic"] .dot')).to_have_class("dot fix")
+    expect(page.locator('#edTree [data-item="clinic"] [data-verdict]')).to_have_attribute("data-verdict", "fix")
 
     page.set_input_files("#edPicFile", []) if page.locator("#edPicFile").count() else None
     page.evaluate("navigator.clipboard.writeText = async (t) => { window.copied = t; }")
@@ -96,7 +96,7 @@ def test_notes_verdicts_and_pictures(valley):
     v.open("#edit/clinic")
     expect(page.locator("#edNotes")).to_have_value("Make the door <wider>")
     page.locator("#edPics [data-unpic]").click()
-    expect(page.locator("#edPics .pic")).to_have_count(0)
+    expect(page.locator("#edPics [data-pic]")).to_have_count(0)
     page.get_by_role("button", name="Needs work").click()  # pressing it again takes it back
     v.until(lambda: note().get("imgs") == [] and "v" not in note(), what="both to be taken back")
 
@@ -126,7 +126,7 @@ def test_move_turn_lift_and_put_back(valley):
     page.get_by_role("button", name="Turn right").click()
     page.get_by_role("button", name="Raise").click()
     page.get_by_role("button", name="Raise").click(modifiers=["Shift"])
-    expect(page.locator(".liftV")).to_have_text("+6 above the ground")
+    expect(page.locator("[data-part=height]")).to_have_text("+6 above the ground")
     v.until(lambda: move() and move().get("dy") == 6 and round(move()["a"], 3) == 0.262, what="the turn and the height")
 
     page.locator("#edInsp").get_by_role("button", name="Move", exact=True).click()
@@ -141,7 +141,7 @@ def test_move_turn_lift_and_put_back(valley):
     saved = move()
 
     v.open("#edit/clinic")
-    expect(page.locator(".liftV")).to_have_text("+1 above the ground")
+    expect(page.locator("[data-part=height]")).to_have_text("+1 above the ground")
     assert v.layout["moves"]["clinic"] == saved
     page.get_by_role("button", name="Put it back").click()
     expect(page.get_by_role("button", name="Put it back")).to_have_count(0)

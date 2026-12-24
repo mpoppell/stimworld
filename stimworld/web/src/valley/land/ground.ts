@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { height, riverDist } from "../world/hills";
 import { hash, vnoise } from "../world/random";
 import { scene } from "../world/renderer";
-import { claimAt, greenR, roadDist } from "../world/streets";
+import { claimAt, roadDist } from "../world/streets";
 import { LIT } from "../atoms/materials";
 import { col, PAL } from "../atoms/palette";
 
@@ -25,7 +25,7 @@ export const ground = new THREE.Mesh(groundGeo, LIT);
 ground.receiveShadow = true;
 export function buildGround() {
   scene.add(ground);
-  paintGround(greenR);
+  paintGround();
 }
 // Each patch of ground is scored once (river, roads, height, noise), so repainting as the green spreads stays cheap.
 export const FACES = (() => {
@@ -46,7 +46,7 @@ const GROUND = {
   sage: col(PAL.dullGreen), sage2: col(PAL.dullGreen), grass: col(PAL.emerald), grass2: col(PAL.emerald), rock: col(PAL.grey57), rock2: col(PAL.battleshipGrey),
   bloom: [col(PAL.paleRose), col(PAL.lightKhaki), col(PAL.offWhite), col(PAL.water2)],
 };
-export function paintGround(r: number) {
+export function paintGround() {
   const n = FACES.x.length;
   const c = groundGeo.attributes.color || new THREE.BufferAttribute(new Float32Array(n * 3), 3);
   const C = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, col(v)])) as Record<keyof typeof PAL, THREE.Color>;

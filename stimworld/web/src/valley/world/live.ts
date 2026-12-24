@@ -1,6 +1,7 @@
 /* live (world)
    For: the live link to Stimworld: the first data, asking for more, and where your layout and notes are kept.
    Remember: the page can run inside Stimworld, as a Claude artifact, or on its own with a sample day. */
+import { changed } from "./changes";
 import type { Live, Store } from "./types";
 
 /* live from Stimworld
@@ -22,6 +23,12 @@ export const LIVE: Live = window.STIMWORLD || CACHED_LIVE || null;
 export let refreshLiveNow = () => {};
 export const setRefreshLiveNow = (v: () => void) => (refreshLiveNow = v);
 export const LINK: { state: string; at: Date | null; err?: string | null } = { state: SERVED ? "served" : "sample", at: null }; // what the settings menu says about the data
+export function setLink(state: string, err?: string) {
+  LINK.state = state; LINK.err = err || null; if (state === "live" || state === "served") LINK.at = new Date();
+  changed();
+}
+/** True when what you do here is kept in Stimworld, not only tried on the sample day. */
+export const isLive = () => !!LIVE && LINK.state !== "sample";
 let MCP_P: Promise<any> | null = null;
 export const mcpBridge = () => MCP_P || (MCP_P = (async () => {
   if (SERVED || !window.claude || !window.claude.use) return null;

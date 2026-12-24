@@ -6,9 +6,10 @@ import { shift } from "../world/chosen";
 import { clock, frameNo, last, setClock, setFrameNo, setLast } from "../world/clock";
 import { DATA, isReclaimed } from "../world/day";
 import { height, riverW, riverX } from "../world/hills";
-import { $, reduce } from "../world/page";
+import { reduce } from "../world/page";
 import { camera, renderer, scene } from "../world/renderer";
 import { CLAIMS, greenGoal, greenR, setGreenR } from "../world/streets";
+import { toast } from "../world/toast";
 import { EDIT, goal, placeCamera, view } from "../world/view";
 import { LOOK, looks } from "../atoms/looks";
 import { PAINT } from "../atoms/painting";
@@ -22,9 +23,8 @@ import { dee } from "../organisms/dee";
 import { folk, folkCheck, folkTick, setFolkCheck, walkFolk } from "../organisms/folk/folk";
 import { lanterns, launch } from "../organisms/lanterns";
 import { ruins } from "../organisms/ruins/list";
-import { stopShift } from "../panels/actions";
-import { placeClinicNote } from "../panels/clinicNote";
-import { toast } from "../panels/toast";
+import { stopShift } from "../panels/act";
+import { placeClinicNote } from "../panels/noteSpot";
 import { adapt, perf, QUALITY } from "./setLook";
 
 const SPINNERS: any[] = [];
@@ -53,8 +53,8 @@ export function frame(now: number) {
     r.wild.visible = r.k < 0.98; r.wild.scale.setScalar(Math.max(0.01, 1 - r.k));
     r.kept.visible = r.k > 0.02; r.kept.scale.set(1, Math.max(0.01, r.k), 1);
     if (r.fWild) { r.fWild.visible = !r.cleared && r.k < 0.5; r.fKept.visible = !r.cleared && r.k >= 0.5; }
-    if (want && !r.was) { launch(r); toast(`Reclaimed: ${r.R.label}`); CLAIMS.push(r.claim); paintGround(greenR); }
-    if (!want && r.was) { const i = CLAIMS.indexOf(r.claim); if (i >= 0) CLAIMS.splice(i, 1); paintGround(greenR); }
+    if (want && !r.was) { launch(r); toast(`Reclaimed: ${r.R.label}`); CLAIMS.push(r.claim); paintGround(); }
+    if (!want && r.was) { const i = CLAIMS.indexOf(r.claim); if (i >= 0) CLAIMS.splice(i, 1); paintGround(); }
     r.was = !!want;
   });
   if (!reduce) {
@@ -70,13 +70,13 @@ export function frame(now: number) {
   if (!reduce) SMOKE.forEach((sm) => { const t = (clock * 0.35 + sm.phase) % 1; sm.puff.position.set(sm.x + t * 8, sm.y + t * 34, sm.z); sm.puff.scale.setScalar(0.6 + t * 1.2); });
   lanterns.forEach((x) => { x.life += dt; x.l.position.y += x.v * 60 * dt; x.l.rotation.y += dt * 2; x.l.scale.setScalar(Math.max(0.01, 1 - x.life / 5)); });
   for (let i = lanterns.length - 1; i >= 0; i--) if (lanterns[i].life > 5) { scene.remove(lanterns[i].l); lanterns.splice(i, 1); }
-  if (Math.abs(greenGoal - greenR) > 0.05) { setGreenR(greenR + (greenGoal - greenR) * Math.min(1, dt * 1.5)); paintGround(greenR); }
+  if (Math.abs(greenGoal - greenR) > 0.05) { setGreenR(greenR + (greenGoal - greenR) * Math.min(1, dt * 1.5)); paintGround(); }
   if ((setFolkCheck(folkCheck - dt)) <= 0) { setFolkCheck(2); folkTick(); }
   folk.forEach((f) => walkFolk(f, reduce ? 0 : Math.min(dt, 0.1)));
   const a = DATA.dee === "cleaning" && !reduce ? clock * 0.2 : 0;
   const dz = 160 + Math.sin(a) * 300, dx = riverX(dz) - riverW(dz) - 22; dee.position.set(dx, height(dx, dz) + 4, dz);
   waterMat.uniforms.time.value = reduce ? 0 : clock;
-  if (shift) { const left = Math.max(0, shift.end - now); const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000); const el = $("#shiftT"); if (el) el.textContent = `Shift ${m}:${String(s).padStart(2, "0")}`; if (!left) stopShift(); }
+  if (shift && now >= shift.end) stopShift();
   placeClinicNote();
   if (EDIT.always) EDIT.always();
   if (EDIT.on) EDIT.tick(dt);

@@ -2,6 +2,7 @@
    For: where you've moved, swapped and added buildings, and saving that.
    Remember: LAY is the one copy. */
 import * as THREE from "three";
+import { changed } from "../../world/changes";
 import { height } from "../../world/hills";
 import { getStore, LIVE } from "../../world/live";
 import { PICK_ONLY, places } from "../../world/places";
@@ -14,7 +15,6 @@ import { BUILD } from "../../organisms/homes/kinds";
 import { drawCity } from "../build/draw";
 import { fillCatalogue } from "./models";
 import { editStore, setEditStore } from "./notes";
-import { drawOutliner } from "./outliner";
 import { setNear } from "./tick";
 
 /* the layout: buildings moved, turned, replaced or added in the editor. Saved here and in the artifact
@@ -52,7 +52,7 @@ export function placeBuilding(bkey: string) {
 }
 export function applyAll() {
   LAY.added.forEach((en) => { if (!ADDED.has(en.id)) makeAdded(en); nextAdd = Math.max(nextAdd, en.id + 1); });
-  fillCatalogue(); ORIG.forEach((B, k) => placeBuilding(k)); drawCity();
+  fillCatalogue(); ORIG.forEach((_, k) => placeBuilding(k)); drawCity();
 }
 export function saveLayout() {
   LAY.savedAt = Date.now();
@@ -66,6 +66,6 @@ EDIT.always = () => {
 export function loadLayout() {
   (async () => { try { const db = await getStore(); if (!db) return; setEditStore(db);
     const snap = await db.doc("layout/valley").get();
-    if (snap.exists) { const r = snap.data(); if ((r.savedAt || 0) > LAY.savedAt) { LAY = { moves: {}, swaps: {}, added: [], ...r }; try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(LAY)); } catch (e) {} applyAll(); if (EDIT.on) drawOutliner(); } else if (LAY.savedAt > (r.savedAt || 0)) saveLayout(); }
+    if (snap.exists) { const r = snap.data(); if ((r.savedAt || 0) > LAY.savedAt) { LAY = { moves: {}, swaps: {}, added: [], ...r }; try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(LAY)); } catch (e) {} applyAll(); changed(); } else if (LAY.savedAt > (r.savedAt || 0)) saveLayout(); }
     else if (LAY.savedAt) saveLayout(); } catch (e) {} })();
 }

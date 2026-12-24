@@ -21,7 +21,7 @@ import { flowers } from "../molecules/flowers";
 const GAZEBO_AT = [0, 10, 40]; // meetings held for tier 1, 2 and 3
 const gazeboState: { preview?: number; [more: string]: any } = { preview: undefined };
 const gazeboTier = () => gazeboState.preview ?? (DATA.meetingsHeld >= GAZEBO_AT[2] ? 3 : DATA.meetingsHeld >= GAZEBO_AT[1] ? 2 : 1);
-export let rebuildGazebo = null;
+export let rebuildGazebo: () => void = () => {};
 export function buildGazebo() {
   const g = new THREE.Group(), cx = 620, cz = 800;
   const LOG = [PAL.rawSienna, PAL.muddyBrown, PAL.leather, PAL.rawUmber], SHINGLE = [PAL.mediumGrey, PAL.oliveBrown, PAL.purpleGrey], MOSS = PAL.khakiGreen, BARK = PAL.darkOliveGreen;

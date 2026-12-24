@@ -13,11 +13,10 @@ function applyHouseLayout(o: any) { if (!o) return; const devs = o.v === 2 ? o.d
   const plant = devs["light.plant_light_2"] || devs["light.plant_light_1"]; if (plant && !devs["light.plant_lights"]) devs["light.plant_lights"] = plant; // the three plant lights are one group now
   DEVICES.forEach((d) => { const v = devs[d.id]; if (!v || !v.at) return; d.at[0] = v.at[0]; d.at[1] = v.at[1]; if (v.room) d.room = v.room; d.removed = !!v.removed; d.rot = v.rot || 0; d.sx = v.sx || 1; d.sz = v.sz || 1; d.guess = false; });
   furnitureMoves = o.v === 2 ? { ...(o.furniture || {}) } : {}; }
-let houseTimer = 0, houseStore: any = null;
 export function loadFurniture() {
   try { applyHouseLayout(JSON.parse(localStorage.getItem(HOUSE_KEY) || "null")); } catch (e) {}
   // the artifact's storage: newer wins; your earlier moves are uploaded the first time
-  (async () => { try { const db = await getStore(); if (!db) return; houseStore = db;
+  (async () => { try { const db = await getStore(); if (!db) return;
     const snap = await db.doc("layout/house").get(), local = (() => { try { return JSON.parse(localStorage.getItem(HOUSE_KEY) || "null"); } catch (e: any) { return null; } })();
     if (snap.exists) { const remote = snap.data(); if (!local || (remote.savedAt || 0) > (local.savedAt || 0)) { applyHouseLayout(JSON.parse(JSON.stringify(remote))); try { localStorage.setItem(HOUSE_KEY, JSON.stringify(remote)); } catch (e) {} } else if ((local.savedAt || 1) !== (remote.savedAt || 0)) db.doc("layout/house").set(local.v === 2 ? local : houseLayout()).catch(() => {}); }
     else if (!(snap.metadata && snap.metadata.fromCache) && local) db.doc("layout/house").set(local.v === 2 ? local : houseLayout()).catch(() => {}); } catch (e) {} })();

@@ -1,0 +1,10 @@
+.tools { position: fixed; left: 12px; bottom: 12px; display: flex; gap: 6px; padding: 4px; }
+.tools button { min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 14px; background: transparent; font-family: var(--v-name); font-size: 20px; font-weight: 700; cursor: pointer; }
+.tools button:hover { background: var(--v-ink-8); }
+.building { top: 12px; right: 12px; bottom: auto; left: auto; }
+@media (max-width: 899px) {
+  .tools { right: 12px; bottom: 12px; left: auto; }
+  .editing { top: 84px; bottom: auto; }
+  .building { top: 192px; bottom: auto; }
+  .behind { display: none; }
+}

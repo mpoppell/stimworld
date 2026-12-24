@@ -1,33 +1,30 @@
 /* live (tool)
    For: keeping the valley in step with Stimworld while it's open.
    Remember: it changes the data, then only what the change touches. */
+import { changed } from "../world/changes";
 import { selected } from "../world/chosen";
 import { applyWell, DATA } from "../world/day";
-import { keepLive, LIVE, liveApi, liveSig, mcpBridge, SERVED, setRefreshLiveNow, SW } from "../world/live";
+import { keepLive, LIVE, liveApi, liveSig, mcpBridge, SERVED, setLink, setRefreshLiveNow, SW } from "../world/live";
+import { toast } from "../world/toast";
 import { EDIT } from "../world/view";
 import { batteryBar } from "../organisms/battery";
 import { rebuildClinic } from "../organisms/clinic";
 import { rebuildGazebo } from "../organisms/gazebo";
-import { drawHud } from "../panels/hud";
-import { drawList } from "../panels/list";
-import { setLink } from "../panels/settings";
-import { toast } from "../panels/toast";
 
 export function startLive() {
   if (LIVE) {
-    document.body.classList.add("live");
     let liveT: any = null, offered = false;
     const refreshLive = async (first?: boolean) => {
       let d;
       try { d = await liveApi("api/game"); } catch (e: any) { if (!SERVED) setLink(e.code === "offline" ? "offline" : "offline", e.code); return; }
       keepLive(d); setLink(SERVED ? "served" : "live");
-      const changed = liveSig(d.tasks) !== liveSig(DATA.tasks);
-      if (changed && first && !selected && !EDIT.on) { try { sessionStorage.setItem("landfall-reloaded", "1"); } catch (e) {} location.reload(); return; } // the copy this opened with was out of date
+      const newTasks = liveSig(d.tasks) !== liveSig(DATA.tasks);
+      if (newTasks && first && !selected && !EDIT.on) { try { sessionStorage.setItem("landfall-reloaded", "1"); } catch (e) {} location.reload(); return; } // the copy this opened with was out of date
       Object.assign(LIVE, d); applyWell(d); rebuildClinic(); rebuildGazebo(); DATA.points = d.points; DATA.day = d.day; DATA.finished = d.finished; DATA.streamDone = d.streamDone; DATA.meetings = d.meetings; DATA.upcoming = d.upcoming || [];
       DATA.power = { battery: d.power.battery, solar: d.power.solar, grid: null }; DATA.weather = d.weather || null; DATA.dee = d.dee || null;
       if (batteryBar) batteryBar.scale.y = Math.max(0.02, (DATA.power.battery || 0) / 100);
-      if (EDIT.refreshSupplies) EDIT.refreshSupplies(); drawHud(); drawList();
-      if (changed && !offered) { offered = true; toast("Your tasks have changed in Stimworld", () => location.reload(), "Show them"); setTimeout(() => (offered = false), 60000); }
+      if (EDIT.refreshSupplies) EDIT.refreshSupplies(); changed();
+      if (newTasks && !offered) { offered = true; toast("Your tasks have changed in Stimworld", () => location.reload(), "Show them"); setTimeout(() => (offered = false), 60000); }
     };
     setRefreshLiveNow(() => refreshLive());
     if (SERVED) {

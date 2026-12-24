@@ -23,10 +23,10 @@ export function ruin(R: RuinSpot, k: number) {
   if (R.farm) return farmstead(R, k);
   const root = new THREE.Group(), wild = new THREE.Group(), kept = new THREE.Group();
   const F = 46, H = R.floors * F, c0 = CONCRETE[k % 4];
-  const collapsed = hash(k, 7) > 0.6, lush = 0.35 + hash(k, 15) * 0.65; // how far nature has got
+  const lush = 0.35 + hash(k, 15) * 0.65; // how far nature has got
   // the shell: weathered grey concrete, darker where the rain has run off the roof
   const CHIP = col(PAL.grey78), DAMP = col(PAL.darkTeal);
-  root.add(box(R.w, H, R.d, c0, 0, H / 2, 0, { seed: 200 + k, jitter: 0.04, paint: (x: number, y: number, z: number, nx: number, ny: number, nz: number, base: THREE.Color) => { // weathered concrete: damp at the foot, chipped pale at the corners
+  root.add(box(R.w, H, R.d, c0, 0, H / 2, 0, { seed: 200 + k, jitter: 0.04, paint: (x: number, y: number, z: number, nx: number, ny: number, _nz: number, base: THREE.Color) => { // weathered concrete: damp at the foot, chipped pale at the corners
     if (ny > 0.5) return null; const yw = y + H / 2, side = Math.abs(nx) > 0.5 ? R.d / 2 - Math.abs(z) : R.w / 2 - Math.abs(x);
     if (yw < 10 + vnoise(x * 0.05 + z * 0.05, k) * 12) return base.clone().lerp(DAMP, 0.45); // damp creeping up from the ground
     if (side < 7 && vnoise(yw * 0.08, k + x * 0.01) > 0.45) return base.clone().lerp(CHIP, 0.4); // chipped corner edges
@@ -38,7 +38,7 @@ export function ruin(R: RuinSpot, k: number) {
   const shell = (g: THREE.Group, fw: number, off: number, s: number) => {
     const n = Math.max(2, Math.round(fw / 30)), z = off + 1;
     for (let f = 0; f < R.floors; f++) for (let i = 0; i < n; i++) {
-      const wx = -fw / 2 + ((i + 0.5) * fw) / n, wy = f * F + F * 0.55, h = hash(k * 13 + f * 5 + s, i);
+      const wx = -fw / 2 + ((i + 0.5) * fw) / n, wy = f * F + F * 0.55;
       if (s === 0 && f === 0 && Math.abs(wx) < Math.min(26, R.w * 0.22) / 2 + fw / n * 0.3 + 4) continue; // the front door goes here
       g.add(box(fw / n * 0.5, F * 0.42, 3, PAL.charcoal, wx, wy, z)); // empty window
       g.add(box(fw / n * 0.6, 3, 5, PAL.battleshipGrey, wx, wy - F * 0.23, z + 1.5)); // sill
@@ -85,7 +85,7 @@ export function ruin(R: RuinSpot, k: number) {
         const y = f * F + 3;
         for (let i = 0; i < n; i++) {
           const x = -fw / 2 + 14 + i * step, h = hash(k * 17 + f * 3 + s, i), z = z0 + 15;
-          framedWindow(g, x, y + F * 0.48, z0, 20, 28, h > 0.8);
+          framedWindow(g, x, y + F * 0.48, z0, 20, 28);
           if ((i + f + s) % 2) continue; // balconies on alternate windows, staggered floor to floor
           g.add(box(bw, 6, 30, PAL.dullOrange, x, y, z, { seed: 500 + i, jitter: 0.05, wood: true })); // a timber deck, cantilevered well out
           [6, 12].forEach((ry) => { g.add(box(bw, 3, 2, PAL.sepia, x, y + ry, z + 14, { wood: true, detail: ry === 6 })); [-1, 1].forEach((sd) => g.add(box(2, 3, 28, PAL.sepia, x + sd * (bw / 2 - 1), y + ry, z, { wood: true, detail: true }))); });
@@ -117,7 +117,7 @@ export function ruin(R: RuinSpot, k: number) {
     const boards = (g: Model, fw: number, off: number) => { for (let y = 3; y < H; y += 6) g.add(box(fw + 14, 5.4, 2, WOOD[(k + Math.round(y / 6)) % 3], 0, y, off + 6 + ((y / 6) % 2) * 0.6, { seed: 310 + y, jitter: 0.08, wood: true }));
       [-1, 1].forEach((sd) => g.add(box(4, H, 4, PAL.milkChocolate, sd * (fw / 2 + 6), H / 2, off + 7, { wood: true }))); }; // long boards, lapped, with corner boards
     boards.into = kept; walls(boards);
-    [-1, 1].forEach((sd) => framedWindow(kept, sd * R.w * 0.3, F * 0.55, R.d / 2 + 7.6, 18, 22, false)); // a window either side of the door
+    [-1, 1].forEach((sd) => framedWindow(kept, sd * R.w * 0.3, F * 0.55, R.d / 2 + 7.6, 18, 22)); // a window either side of the door
     greenRoof(kept, R.w + 12, R.d + 12, H + 1, WOOD[k % 3], k);
     for (let i = 0; i < 4; i++) addAt(kept, mesh(new THREE.IcosahedronGeometry(10, 1), i % 2 ? PAL.leaf : PAL.plum, { seed: 330 + i }), -R.w / 2 + 14 + (i * (R.w - 28)) / 3, 10, R.d / 2 + 16);
     // homely touches: a painted door, flower boxes under the windows, string lights along the roof

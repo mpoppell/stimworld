@@ -2,16 +2,14 @@
    For: showing one model on its own, or in its place, and framing it.
    Remember: what's hidden is remembered, so it can come back. */
 import * as THREE from "three";
-import { $ } from "../../world/page";
+import { changed } from "../../world/changes";
 import { camera, renderer, scene } from "../../world/renderer";
 import type { Asset, Choice, Model } from "../../world/types";
 import { EDIT, fly, HOME } from "../../world/view";
 import { looks } from "../../atoms/looks";
 import { PAL } from "../../atoms/palette";
-import { closeEditor } from "./editor";
-import { drawInspector } from "./inspector";
+import { closeEditor } from "./openClose";
 import { ASSETS, byId } from "./models";
-import { drawOutliner } from "./outliner";
 import { ALWAYS_SHOWN, plinth } from "./state";
 import { syncTools } from "./tools";
 
@@ -53,12 +51,11 @@ export function chooseModel(sel: Choice | null, doFrame = true) {
   if (sel && sel.item && byId[sel.item] && byId[sel.item].group) EDIT.open.add(byId[sel.item].type + "|" + byId[sel.item].group);
   if (sel && sel.item && byId[sel.item]) EDIT.open.add(byId[sel.item].type);
   EDIT.cur.forEach((a: any) => a.enter && a.enter());
-  showChosen(); if (doFrame) frameChosen(); drawOutliner();
-  if (matchMedia("(max-width:899px)").matches) $("#editor").scrollTop = 0; // on phones the sheet scrolls as one: show what was picked
+  showChosen(); if (doFrame) frameChosen(); changed();
   try { localStorage.setItem("landfall-edit-sel", JSON.stringify(sel)); } catch (e) {}
   try { history.replaceState(null, "", "#edit" + (sel ? "/" + (sel.item || "type:" + sel.type + (sel.group ? "|" + sel.group : "")) : "")); } catch (e) {}
 }
-export function setViewMode(m: string) { EDIT.mode = m; document.querySelectorAll<HTMLElement>("#edBar [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m))); showChosen(); frameChosen(); drawInspector(); }
+export function setViewMode(m: string) { EDIT.mode = m; showChosen(); frameChosen(); changed(); }
 EDIT.frame = frameChosen;
 EDIT.escape = () => { if (EDIT.mode === "alone") setViewMode("valley"); else closeEditor(); };
 

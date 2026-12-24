@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { hash } from "../world/random";
 import { scene } from "../world/renderer";
-import { clear, greenR, PLOTS } from "../world/streets";
+import { clear, PLOTS } from "../world/streets";
 import { LIT } from "../atoms/materials";
 import { bake, CARS, concat, decor, DECOR_SETS, WHITE_C } from "../atoms/merge";
 import { facet } from "../atoms/mesh";
@@ -24,7 +24,7 @@ export function addDecor() {
       [bodies, cabs].forEach((m) => { m.castShadow = m.receiveShadow = true; m.userData.asset = "props:cars"; m.instanceMatrix.needsUpdate = true; scene.add(m); });
       bodies.instanceColor!.needsUpdate = true; cabs.instanceColor!.needsUpdate = true; }
     Object.entries(DECOR_SETS).forEach(([name, list]) => { if (!list.length) return; const m = new THREE.Mesh(concat(list), LIT); m.castShadow = m.receiveShadow = true; m.userData.asset = name === "kerbs" ? "roads" : "props:" + name; scene.add(m); }); }
-  paintGround(greenR);
+  paintGround();
 }
 export function addWoods() {
   /* Tasks don't raise buildings: finishing one earns supplies, which you spend in Build. (buildFor stays for the editor.) */

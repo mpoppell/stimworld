@@ -11,7 +11,7 @@ import { PAL } from "../atoms/palette";
 import { PWR } from "./sites";
 
 // the solar farm and battery: home side, just up from the settlement
-export let batteryBar, BATT: any = null;
+export let batteryBar: THREE.Object3D, BATT: any = null;
 export function aimBattery() { // keep the gauge facing the main view, however the power plant has been moved or turned
   if (!BATT) return; const o = BATT.obj; o.parent.updateMatrixWorld(true);
   const wp = new THREE.Vector3(); o.getWorldPosition(wp); const pq = new THREE.Quaternion(); o.parent.getWorldQuaternion(pq);

@@ -1,0 +1,9 @@
+.line { display: flex; flex: 1; gap: 10px; align-items: center; width: 100%; min-height: 40px; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; line-height: 1.2; text-align: left; cursor: pointer; }
+.line:hover, .line[aria-current="true"] { background: var(--v-accent-13); }
+.line small { display: block; color: var(--v-soft); font: 600 12.5px var(--v-read); }
+.opens { display: flex; align-items: center; margin-top: 4px; }
+.opens .line { font-family: var(--v-name); font-size: 16px; font-weight: 600; }
+.group { margin-left: -30px; }
+.group .line { font-size: 15px; }
+.open { flex: none; width: 36px; min-height: 40px; border: 0; background: transparent; color: var(--v-soft); font-size: 11px; cursor: pointer; transition: transform 0.15s; }
+.open[aria-expanded="true"] { transform: rotate(90deg); }

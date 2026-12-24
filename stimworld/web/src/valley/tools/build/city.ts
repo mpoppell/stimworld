@@ -46,7 +46,7 @@ export function plotsFor(r: CityRoad) {
 }
 export function homesGrown() { // which zoned plots have grown a home: one per day's work earned since they were zoned, oldest first
   const P = earned(), grown = new Set(); let t = 0;
-  city().zones.forEach((z) => z.plots.forEach((p, i) => { t = Math.max(t, z.at) + DAY_OF_WORK; if (P >= t) grown.add(z.id + ":" + i); }));
+  city().zones.forEach((z) => z.plots.forEach((_, i) => { t = Math.max(t, z.at) + DAY_OF_WORK; if (P >= t) grown.add(z.id + ":" + i); }));
   return { grown, next: t };
 }
 export function countCity() {

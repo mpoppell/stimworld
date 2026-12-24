@@ -1,0 +1,5 @@
+.tree { flex: 1 1 50%; padding: 0 6px 8px; border-top: 1px solid var(--v-line); overflow: auto; }
+.tree ul { margin: 0; padding: 0 0 0 30px; list-style: none; }
+@media (max-width: 899px) {
+  .tree { flex: 1 0 auto; overflow: visible; }
+}

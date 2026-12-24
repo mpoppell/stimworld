@@ -11,7 +11,7 @@ import { GRASS } from "../../land/grass";
 import { ground } from "../../land/ground";
 import { sky, sunDisc } from "../../land/sky";
 import { byId, owner } from "./models";
-import { dropNew } from "./placeBlock";
+import { dropNew } from "./placing";
 import { chooseModel, hideOthers, looksMats } from "./show";
 import { plinth } from "./state";
 import { mouse, ray, visibleChain } from "../pick";

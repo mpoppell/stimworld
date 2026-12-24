@@ -2,6 +2,7 @@
    For: the last touches once everything's up: sharper textures and the page's welcome going away.
    Remember: run it last. */
 import * as THREE from "three";
+import { changed } from "../world/changes";
 import { $ } from "../world/page";
 import { renderer, scene } from "../world/renderer";
 import { RIPPLE } from "../atoms/glass";
@@ -10,7 +11,7 @@ import { PAINT } from "../atoms/painting";
 import { REFL } from "../land/river";
 
 export function hideLoading() {
-  $("#loading").remove();
+  $("#loading").remove(); changed();
 }
 export function sharpen() {
  const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()), seen = new Set<any>(); // full filtering on every painted texture, so far-off surfaces don't crawl

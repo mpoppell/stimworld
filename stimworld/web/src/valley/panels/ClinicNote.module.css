@@ -1,0 +1,8 @@
+.note { position: fixed; left: 0; top: 0; z-index: 4; width: max-content; max-width: 300px; padding: 10px 12px 12px; border-radius: 16px; transform: translate(-50%, calc(-100% - 14px)); animation: ping 1.6s ease-out 2; }
+.note::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 16px; border-radius: 0 0 4px 0; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.note b { display: block; font-size: 15px; }
+.note small { display: block; margin-bottom: 8px; color: var(--v-soft); font-size: 13px; }
+@keyframes ping {
+  0% { box-shadow: 0 0 0 0 var(--v-dose-70); }
+  100% { box-shadow: 0 0 0 18px var(--v-dose-0); }
+}

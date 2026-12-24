@@ -2,7 +2,8 @@
    For: the light for any time of day: the sun, the sky's light and the aurora.
    Remember: everything that changes after dark is told from here. */
 import * as THREE from "three";
-import { $, d } from "../world/page";
+import { timeOfDay } from "../world/chosen";
+import { d } from "../world/page";
 import { smooth } from "../world/random";
 import { HOOKS, renderer, scene, SMALL } from "../world/renderer";
 import { WINM } from "../atoms/glass";
@@ -58,9 +59,12 @@ export function lightFor(hour: number) {
   setDUSK(dusk);
   { const on = Math.min(1, Math.max(U.night.value, dusk * 0.9)); WINM.emissive.copy(col(PAL.charcoal).lerp(col(PAL.butterscotch), on)); WINM.color.copy(col(PAL.water).lerp(col(PAL.darkTeal), on * 0.7)); WINM.reflectivity = 0.55 * (1 - on * 0.7); }
   const nt = U.night.value; hemi.color.copy(col(PAL.water2).lerp(col(PAL.seafoamBlue), nt * 0.85)); hemi.groundColor.copy(col(PAL.emerald).lerp(col(PAL.deepTeal), nt * 0.6)); hemi.intensity += Math.PI * nt * 0.22; // aurora light over the town
-  if (true) { waterMat.uniforms.sunDir.value.copy(U.sunDir.value); waterMat.uniforms.sunCol.value.copy(U.sunCol.value); waterMat.uniforms.light.value = 0.55 + 0.5 * day; }
+  waterMat.uniforms.sunDir.value.copy(U.sunDir.value); waterMat.uniforms.sunCol.value.copy(U.sunCol.value); waterMat.uniforms.light.value = 0.55 + 0.5 * day;
 }
 export function lightNow() {
   lightFor(d.getHours() + d.getMinutes() / 60);
-  $("#timeSel").addEventListener("change", (e: any) => { const v = e.target.value, n = new Date(); lightFor(v === "now" ? n.getHours() + n.getMinutes() / 60 : +v); renderer.shadowMap.needsUpdate = true; });
+}
+/** Lights the valley for the time picked in the settings. */
+export function lightChosenTime() {
+  const n = new Date(); lightFor(timeOfDay === "now" ? n.getHours() + n.getMinutes() / 60 : +timeOfDay); renderer.shadowMap.needsUpdate = true;
 }

@@ -2,7 +2,7 @@
    For: changing the look, and how sharp the picture is.
    Remember: the sharpness drops by itself when the device is slow. */
 import * as THREE from "three";
-import { $ } from "../world/page";
+import { changed } from "../world/changes";
 import { camera, host, renderer, scene, SMALL } from "../world/renderer";
 import { goal, HOME, view } from "../world/view";
 import { LOOK, looks, setLOOK } from "../atoms/looks";
@@ -26,12 +26,10 @@ export function setLook(name: string) {
   setLOOK(name); const L = looks[name];
   scene.traverse((o) => { if (!o.isMesh) return; for (const [soft, band] of SWAP) { if (L.toon && o.material === soft) { o.material = band; break; } if (!L.toon && o.material === band) { o.material = soft; break; } } });
   PAINT.quad.material = L.mat;
-  $("#look").value = name;
   try { localStorage.setItem("landfall-look", name); } catch (e) {}
-  if (typeof sizePaint === "function") sizePaint();
+  sizePaint(); changed();
 }
 export function startLook() {
-  $("#look").addEventListener("change", (e: any) => setLook(e.target.value));
   const ro = new ResizeObserver(() => { resize(); sizePaint(); });  ro.observe(host);  resize();  sizePaint();
   setLook(LOOK);
 }

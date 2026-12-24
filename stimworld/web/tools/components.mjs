@@ -16,7 +16,7 @@ const FOLDERS = {
   pages: ["page", 4], tools: ["tool", 4],
 };
 const ONLY_IN = { state: "app", pages: "app", world: "valley", land: "valley", panels: "valley", tools: "valley" };
-const NOT_COMPONENTS = ["gallery", "styles", "main.tsx", "for-tests.ts"]; // the gallery page, the shared styles, the start, and what the browser tests call
+const NOT_COMPONENTS = ["gallery", "styles", "main.tsx", "landfall.tsx", "for-tests.ts"]; // the gallery page, the shared styles, the start of the app and of the valley, and what the browser tests call
 const PALETTE = "valley/atoms/palette.ts"; // the one place for the valley's colours
 
 const COLOUR_CODE = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i;

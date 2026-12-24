@@ -243,7 +243,7 @@ PANELS = {
     "valley-build-road": ("", _click("#buildBtn", '#bbTools [data-tool="road"]')),
     "valley-build-deco": ("", _click("#buildBtn", '#bbTools [data-tool="deco"]', '#bbPal [data-kind="lamp"]')),
     "valley-edit-type": ("#edit/type:homes", None),
-    "valley-edit-item": ("#edit/clinic", _click("details.look summary")),
+    "valley-edit-item": ("#edit/clinic", _click("#edInsp details summary")),
     "valley-edit-notes": ("#edit/ship", None),
     "valley-edit-swap": ("#edit/walls:0", _click('#edTools [data-tool="move"]')),
     "valley-edit-add": ("#edit/ship", _click('#edTools [data-tool="add"]', '#edInsp [data-add="tiny"]')),

@@ -1,10 +1,10 @@
 /* notes (tool)
    For: your notes on each model, and saving them.
    Remember: they're kept in Stimworld, so Claude can read them later. */
+import { changed } from "../../world/changes";
 import { getStore, LIVE } from "../../world/live";
 import { EDIT } from "../../world/view";
 import { ASSETS, MODEL_TYPES } from "./models";
-import { drawOutliner } from "./outliner";
 
   
   const NOTES_KEY = "landfall-notes" + (LIVE ? "-live" : "");
@@ -27,7 +27,7 @@ export function saveNotes() {
 export function loadNotes() {
   (async () => { try { const db = await getStore(); if (!db) return; editStore = db;
     const snap = await db.doc("review/notes").get();
-    if (snap.exists) { const r = snap.data(); if ((r.savedAt || 0) > notesSavedAt) { NOTES = r.notes || {}; notesSavedAt = r.savedAt; try { localStorage.setItem(NOTES_KEY, JSON.stringify(r)); } catch (e) {} if (EDIT.on) drawOutliner(); } else if (notesSavedAt > (r.savedAt || 0)) saveNotes(); }
+    if (snap.exists) { const r = snap.data(); if ((r.savedAt || 0) > notesSavedAt) { NOTES = r.notes || {}; notesSavedAt = r.savedAt; try { localStorage.setItem(NOTES_KEY, JSON.stringify(r)); } catch (e) {} if (EDIT.on) changed(); } else if (notesSavedAt > (r.savedAt || 0)) saveNotes(); }
     else if (Object.keys(NOTES).length) saveNotes(); } catch (e) {} })();
 }
 export const VERDICT = { ok: "Looks right", fix: "Needs work", unsure: "Not sure" }, STATUS: Record<string, string> = { ...VERDICT, actioned: "Actioned, for review" }; // Claude marks a note "actioned" once it's done

@@ -55,7 +55,7 @@ export const STAGE = { planned: "Planned", started: "Under way", built: "Done to
 if (!LIVE) DATA.streamDone = { "Development": 1, "Admin and meetings": 1, "Chores": 1 }; // the starting point: only today's finished work
 /* Ruins stay abandoned until the colony reclaims them. Finishing tasks no longer does it (tasks earn supplies now),
    so for now every ruin starts abandoned; the editor can still preview one reclaimed. */
-export const isReclaimed = (R: unknown) => false;
+export const isReclaimed = (_ruin: unknown) => false;
 // clinic: Wellbeing, on the home bank. It grows with how steadily doses are taken: a field tent, then a timber clinic,
 // then a small hospital with a ward wing and a glass atrium. Supply crates stand outside at every tier.
 if (!LIVE) DATA.wellDays = 0; // days with every dose taken (live: from the Wellbeing Tracker): the clinic starts as the field tent

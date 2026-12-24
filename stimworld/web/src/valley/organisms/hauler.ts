@@ -16,7 +16,7 @@ function hauler() {
   // An old deep-space hauler: a rounded, riveted metal fuselage, a bulbous glazed nose, round engine pods on stub wings.
   const g = new THREE.Group(), METAL = PAL.reclaim2, DARK = PAL.slate, SEAM = PAL.charcoal; // metal M1-M3
   const prof = [[0, -230], [34, -226], [62, -210], [80, -182], [86, -140], [80, -100], [76, -60], [84, -10], [92, 50], [92, 110], [84, 160], [68, 196], [40, 214], [0, 220]].map(([r, y]) => new THREE.Vector2(r, y));
-  const hull = mesh(new THREE.LatheGeometry(prof, 40), METAL, { seed: 20, jitter: 0.05, paint: (x, y, z, nx, ny, nz, base) => { const a = Math.atan2(z, x), n = vnoise(y * 0.03, a * 2 + 3); return n > 0.74 ? base.clone().lerp(col(PAL.warmBrown), 0.5) : n > 0.58 || (ny < -0.2 && vnoise(y * 0.1, a) > 0.45) ? base.clone().multiplyScalar(0.82) : null; } }); // rust patches and grime, painted
+  const hull = mesh(new THREE.LatheGeometry(prof, 40), METAL, { seed: 20, jitter: 0.05, paint: (x, y, z, _nx, ny, _nz, base) => { const a = Math.atan2(z, x), n = vnoise(y * 0.03, a * 2 + 3); return n > 0.74 ? base.clone().lerp(col(PAL.warmBrown), 0.5) : n > 0.58 || (ny < -0.2 && vnoise(y * 0.1, a) > 0.45) ? base.clone().multiplyScalar(0.82) : null; } }); // rust patches and grime, painted
   hull.rotation.z = -Math.PI / 2; hull.scale.set(1, 1, 0.86); g.add(hull); // nose towards −x
   // panel seams and rivet bands round the hull
   [-150, -70, 20, 100, 170].forEach((x, i) => { const r = prof.reduce((best, v) => (Math.abs(v.y - x) < Math.abs(best.y - x) ? v : best)).x; const seam = mesh(new THREE.TorusGeometry(r + 0.5, 2, 5, 28), SEAM, { seed: 21 + i, jitter: 0 }); seam.rotation.y = Math.PI / 2; seam.scale.set(1, 1, 0.86); seam.position.x = x; g.add(seam); });
