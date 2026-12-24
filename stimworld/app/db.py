@@ -221,6 +221,26 @@ MIGRATIONS: list[str | Callable[[sqlite3.Connection], None]] = [
     # remembered once something connects to them. Task links, Blueprint ties and each task's place
     # move in; leads-to calendar events become meetings. The old tables stay, unused, for now.
     lambda conn: _move_to_connections(conn),
+    # 11: access rules. Each Home Assistant account has a level (everything, assigned or nothing);
+    # tasks, places and things can be assigned to accounts and marked Health.
+    """
+    CREATE TABLE accounts (
+        user_id     TEXT PRIMARY KEY,
+        name        TEXT NOT NULL DEFAULT '',
+        level       TEXT NOT NULL DEFAULT 'nothing' CHECK (level IN ('everything', 'assigned', 'nothing')),
+        first_seen  TEXT NOT NULL,
+        last_seen   TEXT NOT NULL
+    );
+    CREATE TABLE assigned (
+        end_kind    TEXT NOT NULL CHECK (end_kind IN ('task', 'thing')),
+        end_id      INTEGER NOT NULL,
+        user_id     TEXT NOT NULL REFERENCES accounts(user_id) ON DELETE CASCADE,
+        PRIMARY KEY (end_kind, end_id, user_id)
+    );
+    CREATE INDEX assigned_by_user ON assigned (user_id);
+    ALTER TABLE items ADD COLUMN health INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE things ADD COLUMN health INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 _CONNECTIONS_SCHEMA = """
