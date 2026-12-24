@@ -8,7 +8,7 @@ import { undo, undoable } from "../app/state/undo";
 import { render } from "./pages/render.js";
 import { $ } from "./atoms/dom.js";
 import { closePanel, dirty, flushSave, pendingSyncApps, syncPanel } from "./organisms/task-sheet.js";
-import { openPalette } from "./organisms/palette.js";
+import { openDialog } from "../app/state/dialogs";
 import { sheetGestures } from "./organisms/sheet-gestures.js";
 
 
@@ -22,9 +22,9 @@ document.addEventListener("keydown", (e) => {
     flushSave(ui.openId);
     return;
   }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !document.querySelector("dialog[open]:not(#palette)")) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && (!document.querySelector("dialog[open]") || ui.dialog?.name === "palette")) {
     e.preventDefault();
-    openPalette();
+    openDialog("palette", {});
     return;
   }
   if (document.querySelector("dialog[open]")) return;  // the dialog handles its own keys; Escape closes it

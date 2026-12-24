@@ -2,7 +2,7 @@
    For: picking a task up with a mouse, a pen or a finger, and putting it down in another place or list.
    Remember: lists mark where tasks can go with data-zone, and state/drop.ts says what each one does.
    Drawing waits while a task is held (see changed), and the row is put back where React left it before the next draw. */
-import { openConnectChoice } from "../../old/doors.js";
+import { openDialog } from "./dialogs";
 import { act } from "./api";
 import { dropInto } from "./drop";
 import { beforeNextDraw, changed, S, ui } from "./store";
@@ -197,7 +197,7 @@ function end(e: PointerEvent): void {
   if (held.target) {
     const other = S.items.find((i) => i.id === idOf(held.target!));
     finish(d, false);
-    if (other) openConnectChoice(d.item, other); else catchUp();
+    if (other) openDialog("pair", { item: d.item, other }); else catchUp();
     return;
   }
   const { gap, zone, home } = held;

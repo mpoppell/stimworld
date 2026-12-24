@@ -6,8 +6,7 @@ import { changed as render, ui } from "../../app/state/store";
 import { $, button, chip, el, icon, iconButton, outlined, seg, smallChip } from "../atoms/dom.js";
 import { row } from "../molecules/task-row.js";
 import { openThingPanel } from "../organisms/task-sheet.js";
-import { openConnectEnd } from "../organisms/connect-dialog.js";
-import { openOutline } from "../organisms/outline.js";
+import { openDialog } from "../../app/state/dialogs";
 import { DETAIL_LABELS, THING_KINDS, THING_STATUS, TIE_KINDS, tasksAt, thingKids } from "../state/things.js";
 import { openThing } from "../organisms/thing-editor.js";
 import { filesStrip } from "../molecules/files.js";
@@ -102,8 +101,8 @@ function thingCard(t, depth, mine) {
     d.notes ? el("p", { class: "bp-notes" }, d.notes) : null,
     ties.length ? el("div", { class: "chips" }, ties) : null,
     el("div", { class: "bp-conns" },
-      button("text", "Connections", () => openOutline("thing", t.id), { icon: "account_tree" }),
-      button("text", "Connect", () => openConnectEnd({ kind: "thing", id: t.id, title: t.name }), { icon: "add_link" })),
+      button("text", "Connections", () => openDialog("outline", { from: { kind: "thing", id: t.id } }), { icon: "account_tree" }),
+      button("text", "Connect", () => openDialog("connect", { from: { kind: "thing", id: t.id, title: t.name } }), { icon: "add_link" })),
     mine.length || done.length ? el("ul", { class: "list", "data-tasks": true }, mine.map((i) => row(i)), done.map((i) => row(i))) : null,
     add, filesStrip(`thing:${t.id}`, t.name));
 }

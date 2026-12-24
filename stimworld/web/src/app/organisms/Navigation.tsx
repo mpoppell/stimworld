@@ -2,7 +2,7 @@
    For: moving between pages: a side bar, or on a phone a bar along the bottom and a floating +.
    Remember: the phone's bar has Plan instead of Wall, because a phone doesn't hang on a wall. */
 import type { MouseEvent } from "react";
-import { openPlanner } from "../../old/doors.js";
+import { openPlanner } from "../state/dialogs";
 import { AddButton } from "../atoms/AddButton";
 import { PageLink } from "../molecules/PageLink";
 import { focusQuick } from "../state/quick";

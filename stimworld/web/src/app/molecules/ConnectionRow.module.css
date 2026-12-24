@@ -1,0 +1,12 @@
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 44px; border-radius: var(--md-shape-sm); }
+.icon { display: flex; margin: 0 10px; color: var(--md-sys-color-on-surface-variant); }
+.name { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 4px 0; border: 0; background: none;
+  color: inherit; font: 400 14px/20px var(--md-ref-typeface); text-align: left; overflow-wrap: anywhere; }
+button.name { cursor: pointer; }
+button.name:hover { text-decoration: underline; }
+.name > small { color: var(--md-sys-color-on-surface-variant); font-size: 12px; line-height: 16px; }
+.done > .name { color: var(--md-sys-color-on-surface-variant); text-decoration: line-through; }
+.tag { padding: 2px 8px; margin-right: 8px; border-radius: var(--md-shape-full); background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant); font: 500 11px/16px var(--md-ref-typeface); }
+.remove { opacity: 0.6; }
+.row:hover > .remove, .remove:focus-within { opacity: 1; }

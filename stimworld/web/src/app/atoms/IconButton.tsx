@@ -15,7 +15,7 @@ export type IconButtonProps = Omit<ComponentProps<"button">, "className" | "chil
    *  and "onColour" takes the colour of the words around it. */
   kind?: "plain" | "accent" | "tonal" | "on" | "onColour";
   /** Its width and height. */
-  size?: 28 | 36 | 40;
+  size?: 28 | 32 | 36 | 40;
   iconSize?: IconSize;
   /** Stay out of sight until whatever holds it says so, by setting --shy to "visible". */
   shy?: boolean;

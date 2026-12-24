@@ -97,7 +97,7 @@ def test_hold_a_task_over_another_to_connect_them(server, page_at):
     page.mouse.move(b["x"] + 200, b["y"] + b["height"] / 2, steps=8)
     page.wait_for_timeout(900)
     page.mouse.up()
-    expect(page.locator("#connect[open]")).to_contain_text("Connect one")
+    expect(page.locator("dialog[open]")).to_contain_text("Connect one")
     assert page.errors == []
 
 
@@ -119,7 +119,7 @@ def test_swipe_on_a_phone(server, page_at, dx, answer):
     if answer == "done":
         eventually(lambda: item_now(server, task["id"])["status"] == "done", what="the swiped task to be done")
     else:
-        expect(page.locator("#connect[open].plan-menu")).to_be_visible()
+        expect(page.locator("dialog[open]")).to_contain_text("When?")
     assert page.errors == []
 
 

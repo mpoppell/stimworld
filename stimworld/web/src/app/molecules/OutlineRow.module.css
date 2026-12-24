@@ -1,0 +1,7 @@
+.line { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.arrow { flex: 0 0 40px; display: flex; }
+.name { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.name > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.name small { color: var(--md-sys-color-on-surface-variant); }
+.under { margin-left: 19px; padding-left: 20px; border-left: 2px solid var(--md-sys-color-outline-variant); }

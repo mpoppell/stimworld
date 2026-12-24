@@ -1,7 +1,7 @@
 /* row-swipe (state)
    For: a finger on a task: swipe right to finish it (or bring it back), left to plan it, or hold still to pick it up.
    Remember: a short swipe springs back. Up and down still scrolls the page. The coloured strip's looks are in styles/drag.css. */
-import { openPlanMenu } from "../../old/doors.js";
+import { openDialog } from "./dialogs";
 import { isHeld, pickUp } from "./drag";
 import { completeTask, restoreTask } from "./tasks";
 import type { Item } from "./types";
@@ -70,7 +70,7 @@ export function touchRow(e: PointerEvent, row: HTMLElement, item: Item): void {
     row.dataset.dragged = "1";  // so the click that follows doesn't open it
     setTimeout(() => { delete row.dataset.dragged; }, 60);
     if (ev.type !== "pointerup" || Math.abs(across) <= width * FAR_ENOUGH) settle(0);
-    else if (across < 0) settle(0, () => openPlanMenu(item));
+    else if (across < 0) settle(0, () => openDialog("when", { item }));
     else settle(width, () => { (done ? restoreTask(item) : completeTask(item)).finally(() => { row.style.transform = ""; }); });
   };
   window.addEventListener("pointermove", move);

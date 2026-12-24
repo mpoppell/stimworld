@@ -44,12 +44,22 @@ def _panel(page, seeds):
 def _connect(page, seeds):
     _panel(page, seeds)
     page.locator("#panel").get_by_role("button", name=re.compile("Connect")).first.click()
-    page.wait_for_selector("#connect[open]")
+    page.wait_for_selector("dialog[open]")
 
 
 def _planner(page, _):
     page.evaluate("document.querySelector('[data-plan]').click()")
-    page.wait_for_selector("#connect[open] .pl-timeline")
+    page.wait_for_selector("dialog[open] >> text=To fit in")
+
+
+def _outline(page, seeds):
+    page.evaluate(f"openOutline('task', {seeds['fence']['id']})")
+    page.locator("dialog[open]").wait_for()
+
+
+def _event(page, _):
+    page.evaluate("openEventMeeting(S.agenda.events.find((e) => !e.all_day))")
+    page.locator("dialog[open]").wait_for()
 
 
 def _next_week(page, _):
@@ -99,6 +109,8 @@ VIEWS = {
     "task-panel": ("today", {}, "both", _panel),
     "connect": ("today", {}, "both", _connect),
     "planner": ("today", {}, "both", _planner),
+    "outline": ("today", {}, "both", _outline),
+    "event": ("today", {}, "both", _event),
     "search": ("today", {}, "both", _search),
     "filters": ("today", {}, "both", _filters),
     "context": ("today", {}, "both", _context),

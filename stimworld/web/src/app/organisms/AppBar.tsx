@@ -2,8 +2,8 @@
    For: the bar along the top: the page's name, Home or Work, the timer, undo, and light or dark.
    Remember: on a phone it slips away as you scroll down and comes back as you scroll up. */
 import { useEffect, useState } from "react";
-import { openPalette } from "../../old/doors.js";
 import { IconButton } from "../atoms/IconButton";
+import { openDialog } from "../state/dialogs";
 import { TITLES } from "../state/names";
 import { isPhone } from "../state/screen";
 import { useStore } from "../state/store";
@@ -54,7 +54,7 @@ export function AppBar() {
       <div className={styles.switch}><ContextSwitch /></div>
       <div className={styles.end}>
         <ContextChip />
-        <span className={styles.onPhone}><IconButton icon="search" label="Find a task or do something" onClick={openPalette} /></span>
+        <span className={styles.onPhone}><IconButton icon="search" label="Find a task or do something" onClick={() => openDialog("palette", {})} /></span>
         <TimerControls />
         <Undo />
         <span className={styles.notOnPhone}>

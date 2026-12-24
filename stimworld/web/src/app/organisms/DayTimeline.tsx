@@ -1,0 +1,91 @@
+/* DayTimeline (organism)
+   For: a day drawn to scale in the planner: meetings on the left, tasks with a time on the right, and the free gaps.
+   Remember: `at` turns a place on the screen into a time. Times are minutes since midnight. */
+import type { PointerEvent, Ref } from "react";
+import { useImperativeHandle, useRef } from "react";
+import { IconButton } from "../atoms/IconButton";
+import { minutes } from "../state/dates";
+import { estimateOf, timeLabel } from "../state/estimates";
+import { type DayPlan, SNAP } from "../state/plan";
+import { useIsPhone } from "../state/screen";
+import type { Item } from "../state/types";
+import styles from "./DayTimeline.module.css";
+
+const TOO_SHORT_PX = 34;  // for two lines, so the name and time share one
+
+export type TimelineHandle = {
+  /** The time under a point, or null when it isn't over the day. */
+  at: (x: number, y: number) => number | null;
+  /** The day's left edge. A task dragged past it loses its time. */
+  left: () => number;
+};
+export type DayTimelineProps = {
+  plan: DayPlan;
+  /** A task being dragged in, and the time it would get. */
+  preview?: { item: Item; minute: number } | null;
+  picked?: number | null;
+  /** The time tapped, or the start of the gap that was. */
+  onTime: (minute: number) => void;
+  /** Move a task to another time, or take its time off with null. */
+  onPlace: (item: Item, minute: number | null) => void;
+  onGrab?: (e: PointerEvent, item: Item) => void;
+  ref?: Ref<TimelineHandle>;
+};
+
+export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab, ref }: DayTimelineProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const scale = useIsPhone() ? 1.1 : 1.3;  // pixels a minute
+  const first = Math.floor(p.from / 60) * 60, last = Math.ceil(p.to / 60) * 60;
+  const place = (start: number, length: number, least = 0) => ({ top: `${(start - first) * scale}px`, height: `${Math.max(length * scale, least)}px` });
+  const minuteAt = (y: number) => first + Math.round((y - box.current!.getBoundingClientRect().top) / scale / SNAP) * SNAP;
+  useImperativeHandle(ref, () => ({
+    at: (x, y) => {
+      const r = box.current!.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? minuteAt(y) : null;
+    },
+    left: () => box.current!.getBoundingClientRect().left,
+  }));
+  const hours = Array.from({ length: (last - first) / 60 + 1 }, (_, n) => first + n * 60);
+  const line = (length: number) => (length * scale < TOO_SHORT_PX ? styles.short : "");
+  return (
+    <div ref={box} className={styles.day} aria-label="Your day" style={{ height: `${(last - first) * scale}px` }}
+      onClick={(e) => { if (!(e.target as Element).closest("button, [data-block]")) onTime(minuteAt(e.clientY)); }}>
+      {hours.map((m) => <div key={m} className={styles.hour} style={{ top: place(m, 0).top }}><span>{timeLabel(m)}</span></div>)}
+      <div className={styles.hours} data-hours style={place(p.from, p.to - p.from)} />
+      <div className={styles.lanes} aria-hidden="true"><span>Meetings</span><span>Your tasks</span></div>
+      {p.gaps.map(([from, to]) => (
+        <button key={from} type="button" className={styles.gap} style={place(from, to - from)} aria-label={`${minutes(to - from)} free from ${timeLabel(from)}`} onClick={() => onTime(from)}>
+          <span>{minutes(to - from)} free</span>
+        </button>
+      ))}
+      {p.meetings.map((e, n) => (
+        <div key={n} data-block className={`${styles.block} ${styles.meeting} ${styles[e.context] ?? ""} ${line(e.end - e.start)}`} style={place(e.start, e.end - e.start, 18)}
+          title={`${e.title}, ${timeLabel(e.start)} to ${timeLabel(e.end)}`}>
+          <b>{e.title}</b><small>{line(e.end - e.start) ? timeLabel(e.start) : `${timeLabel(e.start)} to ${timeLabel(e.end)}`}</small>
+        </div>
+      ))}
+      {p.tasks.map(({ item, est, start, end }) => {
+        const clash = p.meetings.some((e) => e.start < end && e.end > start);
+        return (
+          <div key={item.id} data-block data-id={item.id} tabIndex={0} style={place(start, est.m, 22)}
+            className={`${styles.block} ${styles.task} ${clash ? styles.clash : ""} ${line(est.m)} ${picked === item.id ? styles.picked : ""}`}
+            title={clash ? "Overlaps a meeting" : `${item.title}, ${minutes(est.m)}`} onPointerDown={onGrab && ((e) => onGrab(e, item))}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); onPlace(item, Math.max(0, start + (e.key === "ArrowUp" ? -SNAP : SNAP))); }
+              if (e.key === "Delete" || e.key === "Backspace") onPlace(item, null);
+            }}>
+            <b>{item.title}</b>
+            <small>{timeLabel(start)}, {minutes(est.m)}{est.guess ? " (a guess)" : ""}{clash ? ". Overlaps a meeting" : ""}</small>
+            <span className={styles.off}><IconButton icon="close" size={32} label={`Take the time off ${item.title}`} onClick={() => onPlace(item, null)} /></span>
+          </div>
+        );
+      })}
+      {preview && (
+        <div data-preview className={`${styles.block} ${styles.preview}`} style={place(preview.minute, estimateOf(preview.item).m)}>
+          {timeLabel(preview.minute)}, {minutes(estimateOf(preview.item).m)}
+        </div>
+      )}
+      {p.isToday && p.nowM >= first && p.nowM <= last && <div className={styles.now} style={{ top: place(p.nowM, 0).top }}><span>{timeLabel(p.nowM)}</span></div>}
+    </div>
+  );
+}

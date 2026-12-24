@@ -3,6 +3,7 @@
    Remember: the wall shows only its page. Anything on every page belongs here, and nothing else does. */
 import { useLayoutEffect } from "react";
 import { AppBar } from "../organisms/AppBar";
+import { Dialogs } from "../organisms/Dialogs";
 import { Navigation } from "../organisms/Navigation";
 import { Toolbar } from "../organisms/Toolbar";
 import { useStore } from "../state/store";
@@ -27,6 +28,7 @@ export function App() {
         <main id="view" className={styles.view} tabIndex={-1}><CurrentPage /></main>
         <div id="fm-host" className="fm-host" hidden />
       </div>
+      <Dialogs />
     </div>
   );
 }

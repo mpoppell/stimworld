@@ -10,7 +10,7 @@ import { toast } from "../../app/state/toast";
 import { $, button, chip, el, icon, iconButton, isPhone, outlined, seg, smallChip } from "../atoms/dom.js";
 import { settingsBusy } from "../pages/settings.js";
 import { asanaNote, connectionsSection } from "./connections.js";
-import { openPlanMenu } from "./plan-menu.js";
+import { openDialog } from "../../app/state/dialogs";
 import { filesFor, filesStrip } from "../molecules/files.js";
 import { renderThingPanel } from "./thing-sheet.js";
 import { pointMapAt } from "./floor-map.js";
@@ -127,7 +127,7 @@ function renderPanel() {
     open ? button("filled", "Complete", () => completeItem(item), { icon: "check" })
       : button("filled", "Restore", () => act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`), { icon: "undo" }),
     open && !timing ? button("tonal", "Pomodoro", () => startTimer("pomodoro", item.id), { icon: "play_arrow" }) : null,
-    open && phone ? button("outlined", "Plan", () => openPlanMenu(item), { icon: "schedule" }) : null,
+    open && phone ? button("outlined", "Plan", () => openDialog("when", { item }), { icon: "schedule" }) : null,
     open && !timing && !phone ? button("outlined", "Timer", () => startTimer("timer", item.id), { icon: "timer" }) : null,
     timing ? button("tonal", "Stop timer", () => act("POST", "api/timer/stop", undefined, "Timer stopped"), { icon: "stop" }) : null);
   const markers = el("div", { class: `chips markers${phone ? " scroll-row" : ""}` }, MARKERS.map(([m, text, ic]) => chip(text, {

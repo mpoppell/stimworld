@@ -1,7 +1,7 @@
 /* Schedule (organism)
    For: a day's events and the tasks with a time, in order, with a line at now.
    Remember: it draws itself again every half a minute, so the line and "in 5 min" stay right. */
-import { openEventMeeting, openPlanner, openTask } from "../../old/doors.js";
+import { openTask } from "../../old/doors.js";
 import { Button } from "../atoms/Button";
 import { Hint } from "../atoms/Hint";
 import { Icon } from "../atoms/Icon";
@@ -11,6 +11,7 @@ import { Tag } from "../atoms/Tag";
 import { ScheduleRow } from "../molecules/ScheduleRow";
 import { calendarCovers, dayAgenda, type DayEvent, type Entry } from "../state/agenda";
 import { minutes, now, shortDate, timeOfDay, todayIso } from "../state/dates";
+import { openDialog, openPlanner } from "../state/dialogs";
 import { windowFor } from "../state/links";
 import { label } from "../state/names";
 import { dayPlan, planSummary } from "../state/plan";
@@ -46,7 +47,7 @@ function Line({ entry: e, at }: { entry: Entry; at: Date }) {
   const inGoogle = e.link_app === "Google Calendar" ? "Open in Google Calendar, to change it" : `Open in ${e.link_app}`;
   return (
     <ScheduleRow title={e.title} when={e.began ? "Before" : timeOfDay(start)} length={due ? "due" : length ? minutes(length) : ""} note={note}
-      context={e.context} task={Boolean(e.task)} past={past} current={current} onOpen={() => (e.task ? openTask(e.task.id) : openEventMeeting(e))}>
+      context={e.context} task={Boolean(e.task)} past={past} current={current} onOpen={() => (e.task ? openTask(e.task.id) : openDialog("event", { event: e }))}>
       {e.join && !past && <span className={styles.join}><Button kind="tonal" size="small" icon="videocam" href={e.join} target="_blank">Join</Button></span>}
       {e.planned && current && S.timer.status === "idle" && (
         <span className={styles.join}><Button kind="tonal" size="small" icon="play_arrow" onClick={() => startTimer("pomodoro", e.task.id)}>Start</Button></span>

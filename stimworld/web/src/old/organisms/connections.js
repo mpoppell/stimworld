@@ -6,8 +6,8 @@ import { ago, dayName, dueText, todayIso } from "../../app/state/dates";
 import { S, ui } from "../../app/state/store";
 import { button, el, icon, iconButton, outlined } from "../atoms/dom.js";
 import { openPanel, renderPanelForce, setSyncDraft, syncDrafts } from "./task-sheet.js";
-import { END_ICON, openConnect } from "./connect-dialog.js";
-import { openEnd, openOutline } from "./outline.js";
+import { END_ICON } from "../../app/state/connect";
+import { openDialog, openEnd } from "../../app/state/dialogs";
 import { thingConnRow } from "./thing-sheet.js";
 
 
@@ -103,9 +103,9 @@ function connectionsSection(item) {
   const cs = [...(item.connections || []), ...asanaOnly(item)];
   const wrap = el("div", { class: "group conns" },
     el("div", { class: "conns-head" }, el("span", { class: "label" }, "Connections"),
-      button("text", "Show all", () => openOutline("task", item.id), { icon: "account_tree" }),
+      button("text", "Show all", () => openDialog("outline", { from: { kind: "task", id: item.id } }), { icon: "account_tree" }),
       button("text", "Make a thing", () => act("POST", `api/things/from-task/${item.id}`, undefined, `Added ${item.title} to the Blueprint, on the wish list`), { icon: "inventory_2" }),
-      button("text", "Connect", () => openConnect(item), { icon: "add_link" })));
+      button("text", "Connect", () => openDialog("connect", { from: { kind: "task", id: item.id, title: item.title } }), { icon: "add_link" })));
   if ((item.to_get || []).length) wrap.append(toGetList(item));
   wrap.append(otherConnections(item));
   const at = item.thing_id ? thingById(item.thing_id) : null;

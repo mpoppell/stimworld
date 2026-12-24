@@ -2,7 +2,6 @@ import { ui } from "../../app/state/store";
 import { $ } from "../atoms/dom.js";
 import { renderPanel } from "../organisms/task-sheet.js";
 import { renderSettings, settingsBusy } from "./settings.js";
-import { drawPlanner } from "../organisms/planner.js";
 import { viewBlueprint } from "./blueprint.js";
 import { showFloorMap } from "../organisms/floor-map.js";
 
@@ -22,7 +21,6 @@ function render() {
   drawOldPage();
   renderPanel();
   showFloorMap(ui.view === "blueprint" && ui.bpMode === "map");
-  if (ui.planDay && !document.querySelector(".pl-ghost")) drawPlanner();
 }
 
 export { drawOldPage, render };

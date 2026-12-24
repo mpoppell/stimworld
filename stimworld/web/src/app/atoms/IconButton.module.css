@@ -9,6 +9,7 @@
 .on { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
 .onColour { color: inherit; }
 .s28 { width: 28px; height: 28px; }
+.s32 { width: 32px; height: 32px; }
 .s36 { width: 36px; height: 36px; }
 .onColour.s36 { padding: 6px; }
 .shy { visibility: var(--shy, visible); }
