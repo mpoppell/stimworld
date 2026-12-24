@@ -1,0 +1,32 @@
+import { expect, test } from "vitest";
+import { average, dayLetter, duration, lastNight, supplyTone, weekShort } from "./health";
+import type { Night } from "./types";
+
+const night = (n: string, asleep: number): Night => ({ night: n, start: `${n}T00:00:00`, end: `${n}T07:00:00`, asleep_min: asleep, in_bed_min: asleep + 10, source: "you" });
+
+test("a length of time is said in hours and minutes", () => {
+  expect(duration(449)).toBe("7 h 29 min");
+  expect(duration(480)).toBe("8 h");
+  expect(duration(45)).toBe("45 min");
+});
+
+test("last night is the newest night", () => {
+  expect(lastNight([night("2026-12-23", 400), night("2026-12-25", 500), night("2026-12-24", 450)])?.night).toBe("2026-12-25");
+  expect(lastNight([])).toBeNull();
+});
+
+test("the average and how far short of the goal this week is", () => {
+  const nights = [night("2026-12-24", 420), night("2026-12-25", 480)];
+  expect(average(nights)).toBe(450);
+  expect(weekShort(nights, 480)).toBe(60);
+  expect(weekShort([night("2026-12-25", 500)], 480)).toBe(0);
+});
+
+test("supply is calm, low or urgent by days left", () => {
+  expect(supplyTone(null)).toBe("calm");
+  expect(supplyTone(30)).toBe("calm");
+  expect(supplyTone(9)).toBe("low");
+  expect(supplyTone(3)).toBe("urgent");
+});
+
+test("a night's day letter is the morning you woke", () => expect(dayLetter("2026-12-25")).toBe("F"));

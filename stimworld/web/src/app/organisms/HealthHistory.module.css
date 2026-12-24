@@ -1,0 +1,10 @@
+.days { display: grid; gap: 16px; }
+.day { display: grid; gap: 4px; padding: 16px 24px; border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container-low); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.head > h3 { font: 500 16px/24px var(--md-ref-typeface); }
+.head > span { font: 400 14px/20px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.day ul { display: grid; list-style: none; margin: 0; padding: 0; }
+.day li { display: flex; gap: 12px; align-items: baseline; min-height: 36px; padding: 6px 0; border-top: 1px solid var(--md-sys-color-outline-variant); font: 400 14px/20px var(--md-ref-typeface); }
+.day li > span:last-child { color: var(--md-sys-color-on-surface-variant); }
+.time { width: 64px; flex: none; color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; }
+h3 { margin: 0; }

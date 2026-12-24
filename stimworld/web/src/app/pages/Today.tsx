@@ -2,6 +2,7 @@
    For: the day: focus tasks, the schedule, what's planned, what's done and what's coming.
    Remember: every section is a place to drop a task. Focus comes first, because it's what the day is for. */
 import { Button } from "../atoms/Button";
+import { Segments } from "../atoms/Segments";
 import { WaterMeter } from "../molecules/WaterMeter";
 import { Schedule } from "../organisms/Schedule";
 import { SetupCard } from "../organisms/SetupCard";
@@ -11,6 +12,7 @@ import { nextUp } from "../state/agenda";
 import { addDays, dueDay, todayIso } from "../state/dates";
 import { visibleItems } from "../state/filters";
 import { label } from "../state/names";
+import { useIsPhone } from "../state/screen";
 import { changed, useStore } from "../state/store";
 import { useEvery } from "../state/ticks";
 import type { Item } from "../state/types";
@@ -45,6 +47,7 @@ function Unplanned({ tasks }: { tasks: Item[] }) {
 export function Today() {
   const { S, ui } = useStore();
   const water = useWater();
+  const phone = useIsPhone();
   const iso = todayIso(), items = visibleItems();
   const open = items.filter((i) => i.status === "open"), done = items.filter((i) => i.status === "done");
   const today = open.filter((i) => i.today), carried = today.filter((i) => i.carried), planned = today.filter((i) => !i.carried);
@@ -59,6 +62,7 @@ export function Today() {
 
   return (
     <div>
+      {phone && <div className={styles.dayWeek}><Segments label="Show" size="small" value={"today"} onPick={(v) => { location.hash = `#/${v}`; }} choices={[{ value: "today", text: "Day" }, { value: "week", text: "Week" }]} /></div>}
       <div className={styles.head}>
         <h2>{new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</h2>
         <span>{`${label(S.context.context)}: ${counts.join(", ")}`}</span>

@@ -1,0 +1,3 @@
+.when { display: grid; gap: 16px; }
+.times { display: grid; gap: 8px; justify-items: start; }
+.time { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; }

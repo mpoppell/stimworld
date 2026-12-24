@@ -16,10 +16,12 @@ export type TagProps = {
   title?: string;
   href?: string;
   target?: "_top" | "_blank";
+  /** "low" or "urgent" fills it with a warning, such as a medicine running low. */
+  tone?: "low" | "urgent";
 };
 
-export function Tag({ children, note, colour, context, title, href, target }: TagProps) {
+export function Tag({ children, note, colour, context, title, href, target, tone }: TagProps) {
   const inside = <>{(colour || context) && <Dot colour={colour} context={context} />}{children}{note && <small className={styles.note}> {note}</small>}</>;
-  if (!href) return <span className={styles.tag} title={title}>{inside}</span>;
+  if (!href) return <span className={`${styles.tag} ${tone ? styles[tone] : ""}`} title={title}>{inside}</span>;
   return <a className={`${styles.tag} ${styles.link}`} title={title} href={safeHref(href) ?? undefined} target={target} rel="noopener">{inside}</a>;
 }

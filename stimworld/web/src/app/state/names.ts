@@ -17,7 +17,7 @@ export const FILTERS: Choice[] = [
 export const IMPORTANCE: Choice[] = [["critical", "Critical"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]];
 export const SORTS: Choice[] = [["mine", "My order"], ["score", "Priority"], ["updated", "Updated"], ["due", "Due"]];
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-export const TITLES: Dict<string> = { today: "Today", week: "Week", streams: "Streams", blueprint: "Blueprint", settings: "Settings", display: "Wall" };
+export const TITLES: Dict<string> = { today: "Today", week: "Week", streams: "Streams", blueprint: "Blueprint", health: "Health", settings: "Settings", display: "Wall" };
 export const SOURCE_NAMES: Dict<string> = { gmail: "Gmail", outlook: "Outlook", asana: "Asana" };
 /** How many tasks a stream shows before "Show all". */
 export const STREAM_LIMIT = 12;

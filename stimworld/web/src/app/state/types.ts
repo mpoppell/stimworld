@@ -62,8 +62,48 @@ export type State = {
   register: { things: Thing[]; ties: Dict<any>[]; fields: Dict<any>[]; labels: Dict<any>; views: Dict<any>[]; files: Dict<any>[]; files_ready: boolean };
   rules: Dict<any>[];
   viewer?: Viewer; accounts?: Account[];  // who's looking, and (for Everything accounts) every account
+  health?: Health | null;  // only for Everything accounts, once copied from Wellbeing
 };
 
 export type Level = "everything" | "assigned" | "nothing";
 export type Viewer = { level: Level; user_id: string | null; name: string };
 export type Account = { user_id: string; name: string; level: Level; first_seen?: string; last_seen?: string };
+
+/** Health, from Wellbeing: what the Health pages show. Everything in it is marked Health. */
+export type Night = { night: string; start: string; end: string; asleep_min: number; in_bed_min: number; source: "you" | "home_assistant" };
+export type DoseToday = { id: number; medicine_id: number; time: string; amount: string; status: "taken" | "due" | "later" | "skipped" | "missed"; taken_at: string | null };
+export type Medicine = {
+  id: number; name: string; strength: string; schedule: string; left: number; counted_as: string;
+  runs_out: string | null; script_by: string | null; doctor_by: string | null; days_left: number | null;
+  details: MedicineDetails;
+};
+/** Everything Wellbeing keeps about a medicine: what it is, when you take it, how it reminds you, and its supply and script. */
+export type MedicineDetails = {
+  dose: number | null; unit: string; counted_as: string; quantity: number; group: string;
+  schedule: {
+    enabled: boolean; mode: "times" | "after" | "wake"; times: string[]; amounts: Dict<number>;
+    days: { mode: "daily" | "weekdays" | "every"; weekdays: number[]; every: number };
+    after: { tracker_id: number; minutes: number }[]; max_per_day: number | null; wake_after: number;
+    latest_time: string | null; early_window: number; only_when: { entity_id: string; at_least: number | string } | null;
+    nag: "once" | "gently" | "firmly" | "custom"; nag_every: number; nag_repeats: number | null;
+    hard_to_miss: boolean; hard_after: number; alarm_sound: boolean; announce: boolean;
+    linked_entity: string | null; linked_time_entity: string | null;
+  };
+  supply: {
+    enabled: boolean; count: number | null; count_at: string | null; per_day: number | null; pack: number | null;
+    last_refill: string | null; supplied: number | null; history: { day: string; quantity: number }[]; refill_gap: number | null;
+    repeats: number | null; prescribed: string | null; script_repeats: number | null; expires: string | null;
+    warn_low: number; warn_script: number;
+  };
+};
+export type MedicalRecord = {
+  id: number; kind: "issue" | "ask" | "visit" | "vaccination" | "allergy" | "procedure" | "test" | "record";
+  title: string; status: string | null; start_day: string | null; end_day: string | null; due_day: string | null;
+  who: string | null; region: string | null; notes: string;
+};
+export type HealthDay = { day: string; mood: string | null; entries: { time: string; name: string; value: string }[] };
+export type Health = {
+  sleep: { goal_min: number; nights: Night[]; usual_bed: string | null; usual_up: string | null };
+  doses: DoseToday[]; medicines: Medicine[]; history: HealthDay[]; records: MedicalRecord[];
+  checkin: { mood: number | null; questions: { key: string; name: string; choices: string[]; value: string | null }[] };
+};

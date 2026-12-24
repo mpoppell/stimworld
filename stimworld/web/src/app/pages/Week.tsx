@@ -55,6 +55,7 @@ function Board() {
   const anyCalendar = Object.values(S.settings.calendars || {}).some((v) => v !== "off");
   return (
     <div className={styles.week}>
+      {phone && <div className={styles.dayWeek}><Segments label="Show" size="small" value={"week"} onPick={(v) => { location.hash = `#/${v}`; }} choices={[{ value: "today", text: "Day" }, { value: "week", text: "Week" }]} /></div>}
       <PageHead title={name || range} note={name && range}>
         <Segments label="Days to show" size="small" value={workOnly ? "work" : "all"} onPick={showDays}
           choices={[{ value: "work", text: "Work days" }, { value: "all", text: "All week" }]} />

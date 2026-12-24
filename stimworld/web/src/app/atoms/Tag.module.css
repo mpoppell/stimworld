@@ -6,3 +6,5 @@
 }
 .link { composes: state from "../../styles/state.module.css"; text-decoration: none; color: inherit; }
 .note { color: var(--md-sys-color-on-surface-variant); }
+.low { border-color: transparent; background: var(--sw-waiting-container); color: var(--sw-on-waiting-container); }
+.urgent { border-color: transparent; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }

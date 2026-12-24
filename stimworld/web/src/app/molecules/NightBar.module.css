@@ -1,0 +1,8 @@
+.night { display: grid; gap: 6px; }
+.track { position: relative; height: 32px; border-radius: var(--md-shape-sm); background: var(--md-sys-color-surface-container-high); overflow: hidden; }
+.bed { position: absolute; top: 0; bottom: 0; background: var(--md-sys-color-secondary-container); }
+.asleep { position: absolute; top: 6px; bottom: 6px; border-radius: 4px; background: var(--md-sys-color-primary); }
+.hours { position: relative; height: 16px; font: 400 12px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.hours > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.hours > span:first-child { transform: none; }
+.hours > span:last-child { transform: translateX(-100%); }
