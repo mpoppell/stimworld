@@ -21,7 +21,7 @@ class RowsPart:
     def _out(r: dict) -> dict:
         return {"id": r["id"], "kind": r["kind"], "name": r["name"], "parent_id": r["parent_id"],
                 "sort_order": r["sort_order"], "status": r["status"], "details": json.loads(r["details"] or "{}"),
-                "airtable_id": r["airtable_id"], "updated_at": r["updated_at"]}
+                "airtable_id": r["airtable_id"], "updated_at": r["updated_at"], "health": bool(r.get("health"))}
 
     @staticmethod
     def _tie_out(r: dict) -> dict:
