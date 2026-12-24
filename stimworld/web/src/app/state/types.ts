@@ -75,6 +75,26 @@ export type DoseToday = { id: number; medicine_id: number; time: string; amount:
 export type Medicine = {
   id: number; name: string; strength: string; schedule: string; left: number; counted_as: string;
   runs_out: string | null; script_by: string | null; doctor_by: string | null; days_left: number | null;
+  details: MedicineDetails;
+};
+/** Everything Wellbeing keeps about a medicine: what it is, when you take it, how it reminds you, and its supply and script. */
+export type MedicineDetails = {
+  dose: number | null; unit: string; counted_as: string; quantity: number; group: string;
+  schedule: {
+    enabled: boolean; mode: "times" | "after" | "wake"; times: string[]; amounts: Dict<number>;
+    days: { mode: "daily" | "weekdays" | "every"; weekdays: number[]; every: number };
+    after: { tracker_id: number; minutes: number }[]; max_per_day: number | null; wake_after: number;
+    latest_time: string | null; early_window: number; only_when: { entity_id: string; at_least: number | string } | null;
+    nag: "once" | "gently" | "firmly" | "custom"; nag_every: number; nag_repeats: number | null;
+    hard_to_miss: boolean; hard_after: number; alarm_sound: boolean; announce: boolean;
+    linked_entity: string | null; linked_time_entity: string | null;
+  };
+  supply: {
+    enabled: boolean; count: number | null; count_at: string | null; per_day: number | null; pack: number | null;
+    last_refill: string | null; supplied: number | null; history: { day: string; quantity: number }[]; refill_gap: number | null;
+    repeats: number | null; prescribed: string | null; script_repeats: number | null; expires: string | null;
+    warn_low: number; warn_script: number;
+  };
 };
 export type HealthDay = { day: string; mood: string | null; entries: { time: string; name: string; value: string }[] };
 export type Health = {
