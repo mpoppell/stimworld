@@ -47,7 +47,7 @@ export function ThingCard({ thing: t }: { thing: Thing }) {
         <Button kind="text" icon="add_link" onClick={() => openDialog("connect", { from: { kind: "thing", id: t.id, title: t.name } })}>Connect</Button>
       </div>
       {listed.length > 0 && <TaskList tasks={listed} />}
-      <AddField label={`Add a task for ${t.name}`} onAdd={(title) => { addTaskAt(t, title); }} />
+      <AddField label={`Add a task for ${t.name}`} onAdd={(title) => addTaskAt(t, title)} />
       <Files owner={`thing:${t.id}`} title={t.name} />
     </div>
   );

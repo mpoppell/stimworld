@@ -1,6 +1,6 @@
 /* TaskSection (organism)
    For: a titled list of tasks on a page, such as Focus or Coming up this week.
-   Remember: with a `zone`, tasks can be dropped here, and what that does is in state/drag.js. */
+   Remember: with a `zone`, tasks can be dropped here, and what that does is in state/drag and state/drop. */
 import type { ReactNode } from "react";
 import { Button } from "../atoms/Button";
 import { Hint } from "../atoms/Hint";

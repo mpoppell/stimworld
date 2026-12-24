@@ -12,11 +12,11 @@ export async function addField(label: string, type: string, choices: string): Pr
 }
 export const changeField = (column: Column, change: { type?: string; choices?: string }, said?: string) => act("PATCH", `api/register/fields/${column.key}`, change, said);
 /** Give a column another name. An empty one puts a built-in column's first name back. */
-export function renameColumn(column: Column, name: string): void {
+export function renameColumn(column: Column, name: string): Promise<unknown> | undefined {
   const label = name.trim();
-  if (label === column.label || (column.own && !label)) return;
-  if (column.own) act("PATCH", `api/register/fields/${column.key}`, { label }, `Renamed to ${label}`);
-  else act("PATCH", `api/register/columns/${column.key}`, { label }, label ? `Renamed to ${label}` : `Back to ${column.builtIn}`);
+  if (label === column.label || (column.own && !label)) return undefined;
+  if (column.own) return act("PATCH", `api/register/fields/${column.key}`, { label }, `Renamed to ${label}`);
+  return act("PATCH", `api/register/columns/${column.key}`, { label }, label ? `Renamed to ${label}` : `Back to ${column.builtIn}`);
 }
 export function removeField(column: Column): void {
   if (confirm(`Delete the ${column.label} field? Values typed in it are kept, hidden.`)) act("DELETE", `api/register/fields/${column.key}`, undefined, `Deleted ${column.label}`);

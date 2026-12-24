@@ -16,14 +16,14 @@ import type { Thing } from "../state/types";
 import styles from "./ThingFields.module.css";
 
 /** One detail to fill in. An empty one is null. */
-export function ThingField({ field: f, value, onChange }: { field: FieldDef; value: unknown; onChange: (value: string | null) => void }) {
+export function ThingField({ field: f, value, onChange }: { field: FieldDef; value: unknown; onChange: (value: string | null) => unknown }) {
   const text = String(value ?? "");
   if (f.type === "select") return <SelectField label={f.name} value={text} options={f.choices ?? []} onPick={(v) => onChange(v || null)} />;
   if (f.type === "longtext") return <TextField label={f.name} rows={f.rows} value={text} onDone={(v) => onChange(v || null)} />;
   return <TextField label={f.name} type={f.type ?? "text"} step={f.type === "number" ? "any" : undefined} value={text} onDone={(v) => onChange(v || null)} />;
 }
 
-const save = (thing: Thing, key: string) => (value: string | null) => { act("PATCH", `api/things/${thing.id}`, { details: { [key]: value } }); };
+const save = (thing: Thing, key: string) => (value: string | null) => act("PATCH", `api/things/${thing.id}`, { details: { [key]: value } });
 const button = (icon: string, label: string, onClick: () => void) => <span className={styles.button}><IconButton icon={icon} label={label} size={28} iconSize={16} onClick={onClick} /></span>;
 
 export function PinnedFields({ thing }: { thing: Thing }) {

@@ -1,7 +1,7 @@
 /* thing-connect (state)
    For: the ways to connect a place or thing to a task or another thing, what can be picked for each, and doing it.
    Remember: a connection between two things is a "tie". Being inside something isn't one: that's the thing's parent. */
-import { act, api } from "./api";
+import { act, api, ask } from "./api";
 import { S } from "./store";
 import { kindOf, register, thingBelow, thingById, thingPath } from "./things";
 import { toast } from "./toast";
@@ -51,7 +51,7 @@ function taskPicks(thing: Thing, typed: string, q: string): ThingPick[] {
   return picks;
 }
 export async function addTaskAt(thing: Pick<Thing, "id" | "name">, title: string): Promise<void> {
-  const made = await api("POST", "api/items", { title, context: "home" });
+  const made = await ask("POST", "api/items", { title, context: "home" });
   await act("POST", `api/items/${made.item.id}/where`, { thing_id: thing.id }, `Added ${title} at ${thing.name}`);
 }
 

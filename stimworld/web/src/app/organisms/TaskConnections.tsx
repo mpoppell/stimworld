@@ -26,7 +26,7 @@ import { ToGet } from "./ToGet";
 
 export function TaskConnections({ item }: { item: Item }) {
   const { S } = useStore();
-  const [answers] = useAnswers<OutlineAnswer>([`api/outline/task/${item.id}`], S.change);
+  const [answers] = useAnswers<OutlineAnswer>([`api/outline/task/${item.id}`], S.change, { quiet: true });
   const others = (answers?.[0].groups ?? []).filter((g) => g.kind !== "get").map((g) => ({ ...g, rows: g.rows.filter((r) => r.end.kind !== "task") })).filter((g) => g.rows.length);
   const at = thingById(item.thing_id), groups = linkGroups(item), progress = item.subtask_progress;
   const from = { kind: "task", id: item.id, title: item.title } as const;
@@ -56,7 +56,7 @@ export function TaskConnections({ item }: { item: Item }) {
       {!groups.length && !at && <Help small>Put it at a place or thing, add subtasks, a dependency or what it leads to, or link it to another task. You can also drag one task onto another and hold.</Help>}
       {groups.map((g) => (
         <ConnectionGroup key={g.kind} title={g.kind === "subtask" && progress ? `${g.name}, ${progress.done} of ${progress.total} done` : g.name}
-          after={g.kind === "subtask" && <AddField label="Add a subtask" onAdd={(title) => { addSubtask(item, title); }} />}>
+          after={g.kind === "subtask" && <AddField label="Add a subtask" onAdd={(title) => addSubtask(item, title)} />}>
           {g.links.map((link) => <LinkRow key={link.link} link={link} />)}
           {g.theirs.map((task) => <AsanaTaskRow key={task.gid} task={task} icon={g.icon} />)}
         </ConnectionGroup>

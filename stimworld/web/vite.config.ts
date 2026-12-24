@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   base: "./",
   plugins: [react()],
-  // the parts the old screens still share: icons, colours and fonts
+  // the parts the valley shares too: icons, colours and fonts
   resolve: { alias: { "@static": fileURLToPath(new URL("../app/static", import.meta.url)) } },
   build: {
     outDir: "../app/static/dist",

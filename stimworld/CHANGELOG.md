@@ -11,6 +11,8 @@ Every screen except Landfall valley is now made of small, documented React compo
 - **Adding a thing** offers the same fields as the thing's own sheet, and comes up from the bottom on a phone.
 - **Dark mode.** The headings and grey text in the outline and To get lists are readable.
 - **Subtasks** show as soon as you add them. A task that couldn't be added to a day stays in the box, so you can try again.
+- **Nothing typed is lost when saving fails.** Notes, names and new tasks stay in their box, with a message saying why.
+- **Keyboard.** Arrow keys move between side-by-side choices such as Home, Work and Both.
 - **Week on a phone** shows a past day even if nothing was planned.
 - **Settings** explanations are quieter and closer to what they explain. The list of keys includes 5 for Blueprint.
 

@@ -1,7 +1,7 @@
 /* task-links (state)
    For: a task's connections to other tasks, in the groups its sheet shows, with other people's Asana tasks among them.
    Remember: connections to things and meetings come from the outline, not from here. */
-import { act, api } from "./api";
+import { act, ask } from "./api";
 import { dueText } from "./dates";
 import type { Item, Link } from "./types";
 
@@ -42,6 +42,6 @@ export function removeLink(link: Link): void {
 }
 
 export async function addSubtask(item: Item, title: string): Promise<void> {
-  const made = await api("POST", "api/items", { title, streams: item.streams, primary_stream_id: item.primary_stream_id });
+  const made = await ask("POST", "api/items", { title, streams: item.streams, primary_stream_id: item.primary_stream_id });
   await act("POST", "api/links", { kind: "subtask", item: made.item.id, target: item.id }, `Added ${title} as a subtask`);
 }

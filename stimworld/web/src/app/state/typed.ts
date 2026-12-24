@@ -1,12 +1,23 @@
 /* typed (state)
    For: a box being typed in: it keeps what's typed while they're in it, and says so once when they leave it or press Enter.
-   Remember: when onDone returns a promise, what was typed shows until that's done. */
-import { useState } from "react";
-import { useSoon } from "./soon";
+   Remember: make onDone return the promise of the change. What's typed shows until that's done, and stays if it failed, so leaving the box again tries again. */
+import { useRef, useState } from "react";
 
-export function useTyped(value: string, onDone?: (text: string) => unknown): { shown: string; type: (text: string) => void; done: () => void } {
+type Typed = { shown: string; type: (text: string) => void; /** Type and say so at once, such as for a date that was picked. */ pick: (text: string) => void; done: () => void };
+
+export function useTyped(value: string, onDone?: (text: string) => unknown): Typed {
   const [typed, setTyped] = useState<string | null>(null);
-  const [saved, soon] = useSoon(value);
-  const done = () => { if (typed !== null && typed !== saved) soon(typed, onDone?.(typed)); setTyped(null); };
-  return { shown: typed ?? saved, type: setTyped, done };
+  const sending = useRef<string | null>(null);
+  const send = (text: string | null) => {
+    if (text === null || (text !== value && text === sending.current)) return;  // nothing typed, or already on its way
+    const change = text === value ? null : onDone?.(text);
+    if (!(change instanceof Promise)) { setTyped(null); return; }
+    sending.current = text;
+    const settled = () => { if (sending.current === text) sending.current = null; };
+    change.then(() => { settled(); setTyped((now) => (now === text ? null : now)); }, settled);
+  };
+  return { shown: typed ?? value, type: setTyped, pick: (text) => { setTyped(text); send(text); }, done: () => send(typed) };
 }
+
+/** Whether a date box holds a whole date, not one still being typed ("0002" on the way to 2026). */
+export const isWholeDate = (text: string) => text === "" || text >= "1000";

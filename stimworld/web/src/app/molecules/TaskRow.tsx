@@ -1,7 +1,7 @@
 /* TaskRow (molecule)
    For: one task in a list: its tick, title, facts and buttons.
    Remember: it only shows what it's given. TaskList reads the task and says what each press does.
-   Dragging finds rows by data-id, data-done and data-handle (see state/drag.js), so keep those. */
+   Dragging finds rows by data-id, data-done and data-handle (see state/drag), so keep those. */
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { Dot } from "../atoms/Dot";
 import { Icon } from "../atoms/Icon";

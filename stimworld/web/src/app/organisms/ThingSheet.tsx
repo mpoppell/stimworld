@@ -46,7 +46,7 @@ export function ThingSheet({ thing: t }: { thing: Thing }) {
       {!phone && buttons}
       <div key={t.id} className={styles.body}>
         <div className={styles.title}>
-          <TextField label="Name" size="big" maxLength={200} value={t.name} onDone={(name) => { if (name.trim()) save({ name }); }} />
+          <TextField label="Name" size="big" maxLength={200} value={t.name} onDone={(name) => (name.trim() ? save({ name }) : undefined)} />
           <Help small>{[t.parent_id ? `In ${thingPath(t.parent_id).slice(-3).join(" › ")}` : "Top level", all > 0 && `${all} open task${all === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</Help>
         </div>
         {phone && buttons}
@@ -58,7 +58,7 @@ export function ThingSheet({ thing: t }: { thing: Thing }) {
         <div className={styles.group}>
           <Label>{open.length ? `Tasks, ${open.length} open` : "Tasks"}</Label>
           {here.length > 0 && <TaskList tasks={[...open, ...done]} />}
-          <AddField label={`Add a task for ${t.name}`} onAdd={(title) => { addTaskAt(t, title); }} />
+          <AddField label={`Add a task for ${t.name}`} onAdd={(title) => addTaskAt(t, title)} />
           {deeper > 0 && <Help small>{deeper} more open inside it. Open the places and things below to see them.</Help>}
         </div>
         <ThingConnections thing={t} />

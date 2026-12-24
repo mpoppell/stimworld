@@ -9,6 +9,13 @@ const reply = (body: unknown, status = 200) => vi.stubGlobal("fetch", vi.fn(asyn
 
 beforeEach(() => { ui.dragging = false; setState(state()); });
 
+test("moved rows are put back last one first, because each was noted beside what was there then", () => {
+  const order: number[] = [];
+  for (const n of [1, 2, 3]) beforeNextDraw(() => order.push(n));
+  changed();
+  expect(order).toEqual([3, 2, 1]);
+});
+
 test("everything on screen hears about new data, until it stops listening", () => {
   const draw = vi.fn();
   const stop = onChange(draw);

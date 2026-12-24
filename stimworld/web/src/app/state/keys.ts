@@ -2,7 +2,7 @@
    For: the keyboard shortcuts that work on every page. Settings lists them under More.
    Remember: while a window is open it handles its own keys, and while they're typing only Escape, Ctrl+K and Ctrl+S do anything. */
 import { act } from "./api";
-import { openDialog } from "./dialogs";
+import { closeDialog, openDialog } from "./dialogs";
 import { saveNow } from "./edits";
 import { focusQuick, focusSearch } from "./quick";
 import { closeSheet } from "./sheet";
@@ -24,7 +24,7 @@ export function pressed(e: KeyboardEvent): void {
     saveNow(ui.openId);
   } else if (withCtrl && key === "k" && (!windowOpen || ui.dialog?.name === "palette")) {
     e.preventDefault();
-    openDialog("palette", {});
+    if (windowOpen) closeDialog(); else openDialog("palette", {});
   } else if (windowOpen) return;
   else if (e.key === "Escape") {
     if (typing) target!.blur();

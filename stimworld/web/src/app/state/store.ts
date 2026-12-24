@@ -11,7 +11,7 @@ export let S = null as unknown as State;
 /** How far the server's clock is ahead of this device's, in milliseconds. */
 export let skew = 0;
 
-/** What's chosen, open or half-typed on this screen. The parts not named here are still used only by the old screens. */
+/** What's chosen, open or half-typed on this screen. The parts not named here belong to one page or window each. */
 export const ui: {
   view: string;
   filter: string; search: string; sort: string; theme: string; quickCtx: string;
@@ -51,7 +51,7 @@ export function changed(): void {
   if (!S) return;
   ui.renderPending = Boolean(ui.dragging);
   if (ui.renderPending) return;
-  for (const run of putBack.splice(0)) run();
+  for (const run of putBack.splice(0).reverse()) run();  // last one first: each was noted beside what was there at the time
   version += 1;
   for (const draw of [...listeners]) draw();
 }

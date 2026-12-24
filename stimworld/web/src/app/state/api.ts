@@ -1,5 +1,5 @@
 /* api (state)
-   For: asking the server for something (api), or changing something and showing the result (act).
+   For: asking the server for something (api, or ask to also say if it failed), or changing something and showing the result (act).
    Remember: act already says why a change failed, so callers never need to. */
 import { setState } from "./store";
 import { toast } from "./toast";
@@ -19,22 +19,26 @@ export async function api(method: string, path: string, body?: unknown): Promise
   return data;
 }
 
-/** Make a change and take the fresh data it returns. `ok` is what to say when it worked. */
-export async function act(method: string, path: string, body?: unknown, ok?: string | ((data: any) => string)): Promise<any> {
-  try {
-    const data = await api(method, path, body);
-    if (data?.items) setState(data);
-    if (ok) {
-      const text = typeof ok === "function" ? ok(data) : ok;
-      toast(text, { undo: Boolean(data?.undo) && /^(Completed|Archived|Deleted)/.test(text) });
-    }
-    return data;
-  } catch (reason) {
+/** Ask, and say so on screen if it failed. For the first step of a change that act() finishes. */
+export async function ask(method: string, path: string, body?: unknown): Promise<any> {
+  try { return await api(method, path, body); }
+  catch (reason) {
     const err = reason as Failure;
     toast(err.message, { error: true });
     err.shown = true;
     throw err;
   }
+}
+
+/** Make a change and take the fresh data it returns. `ok` is what to say when it worked. */
+export async function act(method: string, path: string, body?: unknown, ok?: string | ((data: any) => string)): Promise<any> {
+  const data = await ask(method, path, body);
+  if (data?.items) setState(data);
+  if (ok) {
+    const text = typeof ok === "function" ? ok(data) : ok;
+    toast(text, { undo: Boolean(data?.undo) && /^(Completed|Archived|Deleted)/.test(text) });
+  }
+  return data;
 }
 
 // a change that failed has already said why, so it isn't also reported as a fault in the code
