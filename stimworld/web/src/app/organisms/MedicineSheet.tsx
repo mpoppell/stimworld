@@ -1,6 +1,6 @@
 /* MedicineSheet (organism)
    For: an open medicine, with everything about it to see and change: what it is, when you take it, how it reminds you, and its supply and script.
-   Remember: every change goes back through onChange with the part it belongs to, and the page saves it. The sections fold, and the most used are open. */
+   Remember: every change goes back through onChange with the part it belongs to, and the page saves it. Sections go in the order you edit them most: supply and script, when, reminders, then what it is. */
 import { useState } from "react";
 import { Button } from "../atoms/Button";
 import { TextField } from "../atoms/TextField";
@@ -43,13 +43,9 @@ export function MedicineSheet({ medicine: m, others, onChange, onClose, onLog, o
           ...(m.script_by ? [{ name: "New script by", value: dateText(m.script_by) }] : []),
           ...(m.doctor_by ? [{ name: "See your doctor by", value: dateText(m.doctor_by) }] : []),
         ]} />
-        <FormGrid title="What it is">
-          <TextField label="Strength" type="number" min="0" step="any" value={String(d.dose ?? "")} onDone={(v) => medicine({ dose: v === "" ? null : Number(v) })} />
-          <TextField label="Unit" placeholder="mg, mcg, mL" maxLength={12} value={d.unit} onDone={(unit) => medicine({ unit })} />
-          <TextField label="Counted as" placeholder="tablet, capsule, puff" maxLength={20} value={d.counted_as} onDone={(counted_as) => medicine({ counted_as })} />
-          <TextField label="Usual amount" type="number" min="0" step="0.25" value={String(d.quantity)} onDone={(v) => medicine({ quantity: Number(v) })} />
-          <TextField label="Group on Check-in" maxLength={40} value={d.group} onDone={(group) => medicine({ group })} />
-        </FormGrid>
+        <Fold title="Supply and script" hint={d.supply.enabled ? `${m.left} left` : "Not tracked"} {...fold("supply")}>
+          <MedicineSupply supply={d.supply} countedAs={d.counted_as} onChange={(changes) => onChange({ part: "supply", changes })} />
+        </Fold>
         <Fold title="When you take it" hint={d.schedule.enabled ? m.schedule : "No reminders"} {...fold("when")}>
           <MedicineWhen medicine={m} others={others} onChange={(changes) => onChange({ part: "schedule", changes })} />
         </Fold>
@@ -58,8 +54,14 @@ export function MedicineSheet({ medicine: m, others, onChange, onClose, onLog, o
             <MedicineReminders schedule={d.schedule} onChange={(changes) => onChange({ part: "schedule", changes })} />
           </Fold>
         )}
-        <Fold title="Supply and script" hint={d.supply.enabled ? `${m.left} left` : "Not tracked"} {...fold("supply")}>
-          <MedicineSupply supply={d.supply} countedAs={d.counted_as} onChange={(changes) => onChange({ part: "supply", changes })} />
+        <Fold title="What it is" hint={[d.dose != null ? `${d.dose} ${d.unit}`.trim() : "", d.counted_as].filter(Boolean).join(", ")} {...fold("what")}>
+          <FormGrid>
+          <TextField label="Strength" type="number" min="0" step="any" value={String(d.dose ?? "")} onDone={(v) => medicine({ dose: v === "" ? null : Number(v) })} />
+          <TextField label="Unit" placeholder="mg, mcg, mL" maxLength={12} value={d.unit} onDone={(unit) => medicine({ unit })} />
+          <TextField label="Counted as" placeholder="tablet, capsule, puff" maxLength={20} value={d.counted_as} onDone={(counted_as) => medicine({ counted_as })} />
+          <TextField label="Usual amount" type="number" min="0" step="0.25" value={String(d.quantity)} onDone={(v) => medicine({ quantity: Number(v) })} />
+          <TextField label="Group on Check-in" maxLength={40} value={d.group} onDone={(group) => medicine({ group })} />
+          </FormGrid>
         </Fold>
         {(onHide || onDelete) && (
           <div className={styles.foot}>
