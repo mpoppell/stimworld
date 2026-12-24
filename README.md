@@ -234,8 +234,8 @@ cd integration_tests && python -m pytest -q
 | Gmail (app password over IMAP, or the Apps Script bridge) and Outlook intake | `stimworld/app/gmail.py`, `gmail_bridge.py`, `email_sync.py` |
 | Asana (API, feed, slice, suggestions) | `stimworld/app/asana.py`, `asana_sync.py` |
 | Background loop, notifications, Home Assistant events, setup checklist | `stimworld/app/engine.py` |
-| Screens not moved to React yet, including guided setup | `stimworld/web/src/old/`, styled by `stimworld/app/static/app.css` (Material Design 3 tokens and components) |
-| React components, replacing the old screens and the valley a part at a time | `stimworld/web/src/` |
+| Screens: React components, their styles beside them (Material Design 3) | `stimworld/web/src/app/`, listed in [docs/COMPONENTS.md](docs/COMPONENTS.md) |
+| The Landfall valley, moving to React next | `stimworld/app/static/landfall/index.html` |
 | Colour schemes (generated: edit the seeds, then `cd scripts/theme && npm install && npm run build`) | `scripts/theme/make-theme.mjs` → `stimworld/app/static/theme.css` |
 | Icons (Material Symbols, only the ones used) | `stimworld/app/static/icons.js` |
 | Database tables (add migrations at the end, never edit one that has run) | `stimworld/app/db.py` |

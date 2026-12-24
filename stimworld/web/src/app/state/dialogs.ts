@@ -1,8 +1,8 @@
 /* dialogs (state)
    For: opening and closing the window over the page. Only one is open at a time, so opening another replaces it.
    Remember: to add one, name it here with what it needs, and say what draws it in organisms/Dialogs. */
-import { revealThing } from "../../old/doors.js";
 import type { DayEvent } from "./agenda";
+import { revealThing } from "./blueprint";
 import type { End } from "./connect";
 import { todayIso } from "./dates";
 import { changed, ui } from "./store";
@@ -26,6 +26,8 @@ export type DialogProps = {
   "gmail-setup": { at?: number };
   "asana-setup": { at?: number };
   "outlook-options": object;
+  "table-fields": object;
+  rules: object;
   outline: { from: Pick<End, "kind" | "id"> };
 };
 export type DialogName = keyof DialogProps;

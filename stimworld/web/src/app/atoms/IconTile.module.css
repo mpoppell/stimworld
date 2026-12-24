@@ -1,0 +1,6 @@
+.tile { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--md-shape-sm);
+  background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface-variant); }
+.small { width: 24px; height: 24px; }
+.primary { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.secondary { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.tertiary { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }

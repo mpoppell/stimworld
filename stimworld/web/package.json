@@ -8,7 +8,7 @@
     "build": "vite build",
     "types": "tsc --noEmit",
     "map": "node tools/components.mjs --write",
-    "check": "tsc --noEmit && node tools/old-names.mjs && node tools/components.mjs",
+    "check": "tsc --noEmit && node tools/components.mjs",
     "test": "vitest run && node --test tools/*.test.mjs"
   },
   "dependencies": {

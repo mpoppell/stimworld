@@ -1,0 +1,7 @@
+.head { padding: 0; }
+.head[draggable="true"] { cursor: grab; }
+.head > button { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit;
+  cursor: pointer; white-space: nowrap; }
+.sorted { color: var(--md-sys-color-primary); }
+.over { box-shadow: inset 3px 0 0 var(--md-sys-color-primary); }
+.more { display: flex; margin-left: auto; opacity: 0.6; }

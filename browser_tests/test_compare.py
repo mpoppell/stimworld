@@ -35,21 +35,21 @@ def test_same_code_matches(tmp_path):
 
 
 def test_changed_style_is_found(changed, tmp_path):
-    copy = changed(("app/static/app.css", ".btn.filled { background: var(--md-sys-color-primary)", ".btn.filled { background: var(--md-sys-color-tertiary)"))
+    copy = changed(("web/src/styles/base.css", "background: var(--md-sys-color-surface);", "background: var(--md-sys-color-tertiary);"))
     found = compare(ROOT, copy, tmp_path / "out", only={"wall"})
     assert len(found) == 2 and all(p.startswith("wall-") and "changed" in p for p in found), found
     assert (tmp_path / "out/wall-desktop-new.png").exists()
 
 
 def test_broken_page_is_found(changed, tmp_path):
-    copy = changed(("web/src/old/main.js", "function start() {", "function start() { throw new Error('broken on purpose');"))
+    copy = changed(("web/src/app/state/start.ts", "function start(): void {", "function start(): void { throw new Error('broken on purpose');"))
     found = compare(ROOT, copy, tmp_path / "out", only={"streams"})
     assert len(found) == 2, found
 
 
 def test_an_address_only_the_new_code_has_still_works(changed, tmp_path):
     copy = changed(("app/main.py", '    @app.get("/gallery"', '    @app.get("/api/hello")\n    def hello() -> dict:\n        return {}\n\n    @app.get("/gallery"'),
-                   ("web/src/old/main.js", "function start() {", "function start() { fetch('api/hello').then((r) => { if (!r.ok) throw new Error('no hello'); });"))
+                   ("web/src/app/state/start.ts", "function start(): void {", "function start(): void { fetch('api/hello').then((r) => { if (!r.ok) throw new Error('no hello'); });"))
     assert compare(ROOT, copy, tmp_path / "out", only={"wall"}) == []
 
 
@@ -65,7 +65,7 @@ def test_small_changes_in_the_valley_are_found(changed, tmp_path):
 
 
 def test_a_forgotten_build_is_an_error_not_a_match(changed, tmp_path):
-    copy = changed(("web/src/old/main.js", "function start() {", "function start() { document.body.remove();"), build=False)
+    copy = changed(("web/src/app/state/start.ts", "function start(): void {", "function start(): void { document.body.remove();"), build=False)
     with pytest.raises(RuntimeError, match="npm run build"):
         compare(ROOT, copy, tmp_path / "out", only={"wall"})
 

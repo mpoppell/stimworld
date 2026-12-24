@@ -144,6 +144,21 @@ def _adding(page, _):
     page.wait_for_timeout(300)
 
 
+def _opened(page, seeds):
+    page.evaluate(f"revealThing({seeds['drill']['id']})")
+    page.wait_for_timeout(300)
+
+
+def _column(page, _):
+    page.locator("thead").get_by_role("button", name="Kind").click()
+    page.wait_for_timeout(300)
+
+
+def _rules(page, _):
+    page.get_by_role("button", name="Rules", exact=True).click()
+    page.wait_for_timeout(300)
+
+
 # name: (address, saved browser settings, Home/Work/Both, what to do before the picture)
 VIEWS = {
     "today": ("today", {}, "both", None),
@@ -153,6 +168,9 @@ VIEWS = {
     "streams": ("streams", {}, "both", None),
     "blueprint-tree": ("blueprint", {"sw-bp-mode": "tree"}, "both", None),
     "blueprint-table": ("blueprint", {"sw-bp-mode": "table"}, "both", None),
+    "blueprint-opened": ("blueprint", {"sw-bp-mode": "tree"}, "both", _opened),
+    "blueprint-column": ("blueprint", {"sw-bp-mode": "table", "sw.theme": "dark"}, "both", _column),
+    "blueprint-rules": ("blueprint", {"sw-bp-mode": "tree"}, "both", _rules),
     "settings": ("settings", {}, "both", None),
     "settings-open": ("settings", {}, "both", _open_cards("home-work", "calendars", "pomodoro", "notifications")),
     "settings-more": ("settings", {}, "both", _open_cards("appearance", "email", "streams", "more")),

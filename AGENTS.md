@@ -6,23 +6,22 @@ Stimworld is a Home Assistant app: a Python server (`stimworld/app`), screens in
 
 ## Find your way
 
-`stimworld/web/src/old/` is the old code, cut into files as it was. It's being rewritten into `app/` a part at a time (`docs/superpowers/plans/2026-12-24-react-stage-2-screens.md`), so add nothing new to it.
-
 Read this file, then [docs/COMPONENTS.md](docs/COMPONENTS.md) (what each component is for, what it uses, what uses it), then only the files you need.
 
 | For | Look in |
 | --- | --- |
-| React components | `stimworld/web/src/app`, and later `stimworld/web/src/valley` |
-| Screens not moved to React yet | `stimworld/web/src/old`, with their styles in `stimworld/app/static/app.css` |
+| Every screen, as React components | `stimworld/web/src/app`, and later `stimworld/web/src/valley` for the valley |
 | The valley, not moved to React yet | `stimworld/app/static/landfall/index.html` |
 | The server | the table "Where things are" in [README.md](README.md) |
 | Approved designs and plans | `docs/superpowers/` |
 
-`app.css` and the valley's `index.html` are far too big to read whole. Search them for the function or heading you need, and read around it.
+The valley's `index.html` is far too big to read whole. Search it for the function or heading you need, and read around it.
 
 ## Rules for components
 
-The code is moving to React a stage at a time, so many of these folders don't exist yet. Make one when the first file for it arrives.
+The screens are all in React. The valley moves next, so its folders don't exist yet. Make one when the first file for it arrives.
+
+In `state`, `store.ts` holds the one copy of everything: `S` is the data from the server, and `ui` is what's chosen on this screen. A component reads both with `useStore()`. Change the server's data with `act()` from `api.ts`, and call `changed()` after changing `ui`.
 
 Folders go from small to large. A file may use its own size or smaller, never larger.
 

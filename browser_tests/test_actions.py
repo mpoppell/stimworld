@@ -96,7 +96,7 @@ def test_column_menu_filters_and_hides(server, page_at):
     expect(thing("Ladder")).to_be_visible()
     head = lambda name: table.locator("th").get_by_role("button", name=re.compile(name)).first
     head("Name").click()
-    menu = page.locator("#col-menu")
+    menu = page.get_by_role("dialog", name=re.compile("column$"))
     menu.get_by_label("Filter value").fill("dril")
     menu.get_by_role("button", name="Apply").click()
     expect(menu).to_have_count(0)
