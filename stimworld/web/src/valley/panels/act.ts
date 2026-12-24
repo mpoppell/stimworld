@@ -28,7 +28,7 @@ export function act(what: TaskAction, id: number) {
     if (shift && shift.id === id) stopShift();
     setGreenGoal(greenR + 4); supplyBurst(earn); supplies(earn);
     toast(`Finished: ${t.title}. +${earn} ${earn === 1 ? "supply" : "supplies"}`, () => {
-      if (LIVE) liveApi(`api/items/${id}/reopen`, { method: "POST" }).then(() => setTimeout(refreshLiveNow, 600)).catch(() => {});
+      if (LIVE) liveApi(`api/items/${id}/reopen`, { method: "POST" }).then(() => setTimeout(refreshLiveNow, 600)).catch(() => toast("Stimworld didn't undo that: reopen it in Stimworld"));
       t.stage = before; t.focus = focus; DATA.finished--; supplies(-earn); setGreenGoal(greenR - 4); changed();
     });
   } else if (what === "reopen") { t.stage = "planned"; DATA.finished--; supplies(-earns(t)); setGreenGoal(greenR - 4); }

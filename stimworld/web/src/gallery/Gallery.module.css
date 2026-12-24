@@ -1,7 +1,7 @@
 .page { max-width: 1000px; margin: 0 auto; padding: 24px 16px 64px; }
 .page h1 { font: 400 28px/36px var(--md-ref-typeface); }
 .switches { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
-.component { padding: 16px 0 24px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.component { overflow-x: auto; padding: 16px 0 24px; border-top: 1px solid var(--md-sys-color-outline-variant); }
 .component h2 { font: 500 16px/24px var(--md-ref-typeface); }
 .where { margin: 0 0 16px; color: var(--md-sys-color-on-surface-variant); }
 .examples { display: flex; flex-wrap: wrap; gap: 24px; }

@@ -93,6 +93,15 @@ def test_an_undo_waits_out_a_change_in_stimworld(valley):
     expect(toast.get_by_role("button", name="Show them")).to_be_visible()
 
 
+def test_an_undo_stimworld_refuses_says_so(valley):
+    v = valley()
+    page = v.open()
+    v.refuse.add("items/1/reopen")
+    page.get_by_role("button", name="Finish Write the test plan").click()
+    page.locator("#toast").get_by_role("button", name="Undo").click()
+    expect(page.locator("#toast")).to_contain_text("Stimworld didn't undo that")
+
+
 def test_two_quick_finishes_both_count(valley):
     v = valley()
     page = v.open()

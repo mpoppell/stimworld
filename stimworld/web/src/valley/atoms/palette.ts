@@ -10,9 +10,8 @@ export const PAL = {
   terra: "#bd605b", terra2: "#af7253", ochre: "#caa25a", sand: "#e9c892", plum: "#b06b80", plum2: "#b06b80", gold: "#e1b463",
   cyan: "#639a97", magenta: "#b06b80", amber: "#e1b463",
   white: "#d9ddc6", shade: "#d9ddc6", reclaim: "#a3b8a7", reclaim2: "#829695", // reclaimed paint: a pale glacial green, a shade darker for trim
-  // These five were lost behind a comment long ago, so everything that asks for them comes out as window glass. Kept
-  // that way until it's decided what they should be.
-  glass: "white", p1: "white", p2: "white", p3: "white", p4: "white",
+  p1: "#bd605b", p2: "#3e6e6e", p3: "#e1b463", p4: "#b06b80", // the shared paints
+  glass: "white", // not a colour to see: whatever asks for it is made of window glass instead (see glass.ts)
   // everything else that's used, named after what it looks like
   pureWhite: "#ffffff", grey78: "#c9cdc0", grey65: "#a6a8a0", grey64: "#9ea3a6", grey62: "#a5a196", grey60: "#9c9c96", grey58: "#9a978c",
   grey57: "#91968f", grey52: "#80868b", grey52c: "#8b887e", grey52b: "#7d8489", grey51b: "#82867f", grey51: "#84837f", grey50: "#7b8186",
