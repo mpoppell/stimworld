@@ -174,3 +174,16 @@ def test_the_new_end_can_be_on_either_side(client):
     assert out["created"]["title"] == "Trip to Mitre 10"
     trip = next(i for i in out["items"] if i["id"] == out["created"]["id"])
     assert [e["other"]["title"] for e in trip["to_get"]] == ["Primer"]
+
+
+def test_ticking_a_task_to_get_completes_it_the_usual_way(client, engine):
+    trip = new_task(client, "Trip to Bunnings")
+    out = connect(client, {"kind": "task", "id": trip["id"]}, {"new": "task", "title": "Buy screws"}, kind="get")
+    screws = out["created"]["id"]
+    client.post("/api/timer/start", json={"mode": "timer", "item_id": screws})
+    assert engine.timer.state and engine.timer.state.get("item_id") == screws
+    client.patch(f"/api/connections/{out['connection']['id']}", json={"ticked": True})
+    assert engine.work.item(screws)["status"] == "done"
+    assert not engine.timer.state  # its timer stops, as completing it anywhere else does
+    client.patch(f"/api/connections/{out['connection']['id']}", json={"ticked": False})
+    assert engine.work.item(screws)["status"] == "open"

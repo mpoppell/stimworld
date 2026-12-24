@@ -16,7 +16,7 @@ import { addDays, todayIso } from "../state/dates";
 import { openDialog } from "../state/dialogs";
 import { edit, forgetEdits, saveNote, saveNow, valueOf } from "../state/edits";
 import { filesFor } from "../state/files";
-import { windowFor } from "../state/links";
+import { safeHref, windowFor } from "../state/links";
 import { IMPORTANCE, MARKERS, SOURCE_NAMES } from "../state/names";
 import { useIsPhone } from "../state/screen";
 import { closeSheet, setSheetFull } from "../state/sheet";
@@ -36,8 +36,9 @@ export function TaskSheet({ item }: { item: Item }) {
   const { S, ui } = useStore();
   const phone = useIsPhone(), open = item.status === "open";
   const app = item.link_app ?? SOURCE_NAMES[item.source];
-  const original = item.link && (
-    <IconButton icon={item.kind === "email" ? "mail" : "open_in_new"} label={app ? `Open in ${app}` : "Open link"} href={item.link} target={windowFor(item.link)} />
+  const link = safeHref(item.link);  // an unsafe old link gets no button that does nothing
+  const original = link && (
+    <IconButton icon={item.kind === "email" ? "mail" : "open_in_new"} label={app ? `Open in ${app}` : "Open link"} href={link} target={windowFor(link)} />
   );
   const buttons = <TaskButtons item={item} phone={phone} />;
   return (

@@ -274,6 +274,8 @@ def test_adding_a_thing(server, page_at):
 def test_the_floor_map_opens_a_linked_place(server, page_at):
     room = api(server["base"], "POST", "things", {"kind": "room", "name": "Laundry", "details": {"map_room": "laundry"}})["thing"]
     page = page_at("desktop", {"sw-bp-mode": "map"})
+    # the Floor Map app is installed: its page is in /local/floor_map/ (dev mode has none)
+    page.route("**/local/floor_map/**", lambda r: r.fulfill(status=200, content_type="text/html", body="<!doctype html><title>Floor map</title>"))
     page.goto(f"{server['base']}#/blueprint")
     settle(page)
     expect(page.locator("iframe[title='Floor map']")).to_be_visible()
