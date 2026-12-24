@@ -1,0 +1,14 @@
+.card { display: grid; gap: 12px; padding: 20px 24px; border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container-low); }
+.head { display: flex; align-items: center; gap: 12px; color: var(--md-sys-color-primary); }
+.name { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; border: 0; padding: 0; background: none; color: var(--md-sys-color-on-surface); font: 400 22px/28px var(--md-ref-typeface); text-align: left; cursor: pointer; }
+.name > span { font-size: 14px; color: var(--md-sys-color-on-surface-variant); }
+.name:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
+.schedule { font: 400 14px/20px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.doses { display: flex; flex-wrap: wrap; gap: 8px; }
+.dose { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: var(--md-shape-sm); font: 500 14px/20px var(--md-ref-typeface); background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface-variant); }
+.taken { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.due { background: var(--sw-focus-container); color: var(--sw-on-focus-container); }
+.missed, .skipped { text-decoration: line-through; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.card p, .card h3 { margin: 0; }
+.name > span { white-space: nowrap; }

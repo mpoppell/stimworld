@@ -62,8 +62,23 @@ export type State = {
   register: { things: Thing[]; ties: Dict<any>[]; fields: Dict<any>[]; labels: Dict<any>; views: Dict<any>[]; files: Dict<any>[]; files_ready: boolean };
   rules: Dict<any>[];
   viewer?: Viewer; accounts?: Account[];  // who's looking, and (for Everything accounts) every account
+  health?: Health | null;  // only for Everything accounts, once copied from Wellbeing
 };
 
 export type Level = "everything" | "assigned" | "nothing";
 export type Viewer = { level: Level; user_id: string | null; name: string };
 export type Account = { user_id: string; name: string; level: Level; first_seen?: string; last_seen?: string };
+
+/** Health, from Wellbeing: what the Health pages show. Everything in it is marked Health. */
+export type Night = { night: string; start: string; end: string; asleep_min: number; in_bed_min: number; source: "you" | "home_assistant" };
+export type DoseToday = { id: number; medicine_id: number; time: string; amount: string; status: "taken" | "due" | "later" | "skipped" | "missed"; taken_at: string | null };
+export type Medicine = {
+  id: number; name: string; strength: string; schedule: string; left: number; counted_as: string;
+  runs_out: string | null; script_by: string | null; doctor_by: string | null; days_left: number | null;
+};
+export type HealthDay = { day: string; mood: string | null; entries: { time: string; name: string; value: string }[] };
+export type Health = {
+  sleep: { goal_min: number; nights: Night[]; usual_bed: string | null; usual_up: string | null };
+  doses: DoseToday[]; medicines: Medicine[]; history: HealthDay[];
+  checkin: { mood: number | null; questions: { key: string; name: string; choices: string[]; value: string | null }[] };
+};

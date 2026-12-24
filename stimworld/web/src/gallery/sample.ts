@@ -1,6 +1,6 @@
 /** Made-up data for the bigger components, which read the shared data themselves. Set before the gallery draws. */
 import { addDays } from "../app/state/dates";
-import type { AgendaEvent, Item, State, Stream, Thing } from "../app/state/types";
+import type { AgendaEvent, Health, Item, State, Stream, Thing } from "../app/state/types";
 
 const now = new Date();
 const two = (n: number) => String(n).padStart(2, "0");
@@ -72,3 +72,34 @@ export const sample: State = {
   register: { things, ties: [{ id: 1, kind: "lent_to", from_id: 2, to_id: 1 }], fields: [], labels: {}, views: [], files: [], files_ready: false },
   rules: [],
 };
+
+/** Made-up Health data: two weeks of nights (newest first), three medicines and today's doses. */
+const nightOf = (daysAgo: number, bed: number, asleep: number, wake: number) => {
+  const morning = addDays(today, -daysAgo), evening = addDays(today, -daysAgo - 1);
+  const start = new Date(`${evening}T00:00:00`); start.setMinutes(bed);
+  const end = new Date(`${morning}T00:00:00`); end.setMinutes(wake);
+  return { night: morning, start: start.toISOString(), end: end.toISOString(), asleep_min: asleep, in_bed_min: asleep + 14, source: "home_assistant" as const };
+};
+const SLEEP = [[1385, 449, 389], [1360, 501, 405], [1410, 432, 400], [1395, 468, 420], [1440, 380, 384], [1350, 487, 400],
+  [1375, 470, 410], [1420, 415, 400], [1390, 455, 405], [1365, 492, 420], [1400, 440, 400], [1380, 460, 405], [1430, 405, 400], [1370, 478, 410]];
+export const health: Health = {
+  sleep: { goal_min: 480, nights: SLEEP.map(([bed, asleep, wake], i) => nightOf(i, bed, asleep, wake)), usual_bed: "10:55pm", usual_up: "6:40am" },
+  medicines: [
+    { id: 1, name: "Morning tablet", strength: "50 mg", schedule: "8am every day", left: 8, counted_as: "tablet", runs_out: addDays(today, 8), script_by: addDays(today, 20), doctor_by: addDays(today, 55), days_left: 8 },
+    { id: 2, name: "Allergy pill", strength: "180 mg", schedule: "When you need it", left: 26, counted_as: "pill", runs_out: null, script_by: null, doctor_by: null, days_left: null },
+    { id: 3, name: "Evening tablet", strength: "100 mcg", schedule: "9pm every day", left: 3, counted_as: "tablet", runs_out: addDays(today, 3), script_by: addDays(today, 3), doctor_by: addDays(today, 30), days_left: 3 },
+  ],
+  doses: [
+    { id: 11, medicine_id: 1, time: "8:00am", amount: "1 tablet", status: "taken", taken_at: at(-120) },
+    { id: 12, medicine_id: 3, time: "9:00pm", amount: "1 tablet", status: "later", taken_at: null },
+  ],
+  checkin: { mood: 4, questions: [
+    { key: "headache", name: "Headache", choices: ["None", "Mild", "Moderate", "Severe"], value: "None" },
+    { key: "anxiety", name: "Anxiety", choices: ["None", "Mild", "Moderate", "Severe"], value: null },
+    { key: "energy", name: "Energy", choices: ["Low", "OK", "Good"], value: null },
+  ] },
+  history: [0, 1, 2].map((d) => ({ day: addDays(today, -d), mood: ["Good", "OK", "Good"][d], entries: [
+    { time: "8:02am", name: "Morning tablet", value: "1 tablet" }, { time: "9:00am", name: "Mood", value: ["Good", "OK", "Good"][d] },
+    { time: "9:00am", name: "Headache", value: ["None", "Mild", "None"][d] }] })),
+};
+sample.health = health;

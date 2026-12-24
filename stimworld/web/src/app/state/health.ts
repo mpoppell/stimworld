@@ -1,0 +1,49 @@
+/* health (state)
+   For: reading Health's data from Wellbeing: lengths of sleep, last night, the week's average, and how low a medicine's supply is.
+   Remember: a night is named by the morning you woke up. Health is only ever sent to Everything accounts. */
+import { S } from "./store";
+import type { Health, Night } from "./types";
+
+export function health(): Health | null {
+  return S?.health ?? null;
+}
+
+/** 449 → "7 h 29 min". */
+export function duration(minutes: number): string {
+  const h = Math.floor(minutes / 60), m = Math.round(minutes % 60);
+  return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
+}
+
+export function lastNight(nights: Night[]): Night | null {
+  return nights.reduce<Night | null>((best, n) => (!best || n.night > best.night ? n : best), null);
+}
+
+export function average(nights: Night[]): number {
+  return nights.length ? Math.round(nights.reduce((a, n) => a + n.asleep_min, 0) / nights.length) : 0;
+}
+
+/** How many minutes short of the goal the last 7 nights are, together (0 when it's met). */
+export function weekShort(nights: Night[], goal: number): number {
+  const week = [...nights].sort((a, b) => b.night.localeCompare(a.night)).slice(0, 7);
+  return Math.max(0, week.reduce((a, n) => a + goal - n.asleep_min, 0));
+}
+
+export type SupplyTone = "calm" | "low" | "urgent";
+
+/** Calm with plenty left (or untracked), low under a fortnight, urgent under 5 days. */
+export function supplyTone(daysLeft: number | null): SupplyTone {
+  if (daysLeft == null || daysLeft >= 14) return "calm";
+  return daysLeft < 5 ? "urgent" : "low";
+}
+
+export function dayLetter(night: string): string {
+  return new Date(`${night}T12:00:00`).toLocaleDateString("en-AU", { weekday: "narrow" });
+}
+
+export function timeText(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(" ", "").toLowerCase() : "";
+}
+
+export function dateText(day: string | null): string {
+  return day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" }) : "";
+}
