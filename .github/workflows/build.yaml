@@ -46,8 +46,9 @@ jobs:
   screens:
     # Every view at phone and desktop width in a real browser: no script errors, no stray
     # "null" or "undefined" on screen, nothing wider than the screen, and add, edit and complete work.
-    # On a pull request, only the checks its changes reach (browser_tests/affected.py); the label "full"
-    # runs them all (full.yaml). A push to master always runs them all before the images are built.
+    # Only the checks a change reaches (browser_tests/affected.py): on a pull request against its base,
+    # on a push to master against the commit before it. Every check runs each day and on the label
+    # "full" (full.yaml).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,21 +70,20 @@ jobs:
         run: npm ci && npm run check && npm test && npm run build
       - name: Choose the checks this change needs
         id: pick
-        if: github.event_name == 'pull_request'
         working-directory: browser_tests
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
         run: |
-          tests=$(python affected.py "origin/$BASE_REF" | tr '\n' ' ')
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then tests=all
+          else tests=$(python affected.py "$BASE" | tr '\n' ' '); fi
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
           { echo "## Browser checks chosen"; echo "${tests:-none: no screen can have changed}"; } >> "$GITHUB_STEP_SUMMARY"
       - name: Check every view the change reaches
         working-directory: browser_tests
         env:
-          EVENT: ${{ github.event_name }}
           TESTS: ${{ steps.pick.outputs.tests }}
         run: |
-          if [ "$EVENT" != pull_request ] || [ "$TESTS" = "all " ] || [ "$TESTS" = all ]; then python -m pytest -q
+          if [ "$TESTS" = "all " ] || [ "$TESTS" = all ]; then python -m pytest -q
           elif [ -z "${TESTS// /}" ]; then echo "No screen can have changed."
           else python -m pytest -q $TESTS; fi
       - name: Keep the screenshots

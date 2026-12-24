@@ -13,6 +13,7 @@ Read this file, then [docs/COMPONENTS.md](docs/COMPONENTS.md) (what each compone
 | Every screen, as React components | `stimworld/web/src/app` |
 | The valley: its 3D models and its panels | `stimworld/web/src/valley`, built in order by `tools/Valley.tsx` |
 | The server | the table "Where things are" in [README.md](README.md) |
+| Approved designs and plans | `docs/superpowers/` |
 
 Server files follow rule 2 below too (under 20 KB, aim for 12), checked by `stimworld/tests/test_server_files.py`. The large parts of the server are folders of small files, one job each: `work`, `asana_sync`, `engine`, `register` and `api`. Each folder's `__init__.py` puts the class together from its parts, so a new method goes in the part for its job. Every file in those folders starts with its note:
 
@@ -21,7 +22,6 @@ Server files follow rule 2 below too (under 20 KB, aim for 12), checked by `stim
 For: making, changing and ordering streams, and which streams a task is in.
 Remember: a stream's key is made from its first name and never changes."""
 ```
-| Approved designs and plans | `docs/superpowers/` |
 
 ## Rules for components
 
@@ -83,7 +83,7 @@ The local coder runs the comparison on its own machine, for any change that touc
 
 On GitHub the comparison runs only when asked, to save build minutes: add the label `compare` to the pull request. To compare a newer push, remove the label and add it again. Use it when the local coder's machine is off, or for changes made elsewhere.
 
-The browser checks take a while, so a pull request runs only the ones its changes reach: `python affected.py BASE` in `browser_tests` names them, following the component map from what changed up to everything that uses it. Each test file says what it checks in `COVERS` (component names, or folders such as `"valley/"`); give a new test file its `COVERS`, or it runs on every change. Run the same choice while working: `python -m pytest -q $(python affected.py master)`. The label `full` runs every check on a pull request, and a push to master always runs them all.
+The browser checks take a while, so a pull request runs only the ones its changes reach: `python affected.py BASE` in `browser_tests` names them, following the component map from what changed up to everything that uses it. Each test file says what it checks in `COVERS` (component names, or folders such as `"valley/"`); give a new test file its `COVERS`, or it runs on every change. Run the same choice while working: `python -m pytest -q $(python affected.py master)`. A push to master runs the same choice, against the commit before it. Every check runs each day at 13:00 Melbourne time, and on a pull request with the label `full`.
 
 Write the test first, and see it fail. Never change a test only to make it pass.
 

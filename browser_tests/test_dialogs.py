@@ -1,10 +1,12 @@
 """The windows over a page: search (Ctrl+K), when to do a task, planning the day, and connecting two tasks."""
-from datetime import date, timedelta
+import re
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from playwright.sync_api import expect
 
-from conftest import APP_DIR, api, eventually, seed, settle, start_server
+from conftest import APP_DIR, HA_TZ, api, eventually, seed, settle, start_server
 from test_actions import add, item_now, today
 from test_lists import task_row
 
@@ -105,6 +107,9 @@ def test_at_a_time_today_opens_the_planner_with_the_task_picked(server, page_at)
     dlg.get_by_role("button", name="At a time today").click()
     expect(dlg).to_contain_text("Plan today")
     expect(dlg).to_contain_text("Now tap a time on the day.")
+    late = datetime.now(ZoneInfo(HA_TZ)).hour >= 20  # the screens use the server's real clock, so late at night today is full
+    if late and dlg.get_by_text(re.compile("No free time in your hours|Your hours are over for today")).count():
+        pytest.skip("late in the evening there's no free time left today to tap")
     dlg.get_by_role("button", name="free from").last.click()
     eventually(lambda: item_now(server, task["id"])["planned_time"], what="a time for it")
     api(server["base"], "PATCH", f"items/{task['id']}", {"planned_day": None})
