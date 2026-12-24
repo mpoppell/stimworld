@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.0
+
+**The server's large files are split into small ones.** Nothing you see or do changes.
+
+- `work`, `asana_sync`, `engine`, `register` and `api` are now folders of small files, one job each, every one under 20 KB with a note saying what it's for. This makes the server easier for the local coder to read and change, and comes before access rules, which change these same files.
+- A new check fails if a server file goes over 20 KB.
+
 ## 0.33.2
 
 **Small fixes left over from connections, and quicker checks.**

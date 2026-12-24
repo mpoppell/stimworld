@@ -13,6 +13,14 @@ Read this file, then [docs/COMPONENTS.md](docs/COMPONENTS.md) (what each compone
 | Every screen, as React components | `stimworld/web/src/app` |
 | The valley: its 3D models and its panels | `stimworld/web/src/valley`, built in order by `tools/Valley.tsx` |
 | The server | the table "Where things are" in [README.md](README.md) |
+
+Server files follow rule 2 below too (under 20 KB, aim for 12), checked by `stimworld/tests/test_server_files.py`. The large parts of the server are folders of small files, one job each: `work`, `asana_sync`, `engine`, `register` and `api`. Each folder's `__init__.py` puts the class together from its parts, so a new method goes in the part for its job. Every file in those folders starts with its note:
+
+```python
+"""Streams (work)
+For: making, changing and ordering streams, and which streams a task is in.
+Remember: a stream's key is made from its first name and never changes."""
+```
 | Approved designs and plans | `docs/superpowers/` |
 
 ## Rules for components
