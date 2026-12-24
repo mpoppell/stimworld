@@ -10,18 +10,16 @@ Read this file, then [docs/COMPONENTS.md](docs/COMPONENTS.md) (what each compone
 
 | For | Look in |
 | --- | --- |
-| Every screen, as React components | `stimworld/web/src/app`, and later `stimworld/web/src/valley` for the valley |
-| The valley, not moved to React yet | `stimworld/app/static/landfall/index.html` |
+| Every screen, as React components | `stimworld/web/src/app` |
+| The valley: its 3D models and its panels | `stimworld/web/src/valley`, built in order by `tools/Valley.tsx` |
 | The server | the table "Where things are" in [README.md](README.md) |
 | Approved designs and plans | `docs/superpowers/` |
 
-The valley's `index.html` is far too big to read whole. Search it for the function or heading you need, and read around it.
-
 ## Rules for components
 
-The screens are all in React. The valley moves next, so its folders don't exist yet. Make one when the first file for it arrives.
-
 In `state`, `store.ts` holds the one copy of everything: `S` is the data from the server, and `ui` is what's chosen on this screen. A component reads both with `useStore()`. Change the server's data with `act()` from `api.ts`, and call `changed()` after changing `ui`.
+
+In `world`, small files each hold one kind of data: `day.ts` is your day (`DATA`), `chosen.ts` what's picked, `view.ts` the camera. A panel reads them with `useValley()`. Call `changed()` from `world/changes.ts` after changing any. A new 3D model is a function that returns a three.js group, and `<Piece make={…} position={[x, y, z]} />` puts it in the valley, as `<Home kind="cabin" />` does. The ground, streets and trees are merged into a few big objects to stay quick, so they're drawn by plain functions in `land`.
 
 Folders go from small to large. A file may use its own size or smaller, never larger.
 
@@ -35,7 +33,7 @@ Folders go from small to large. A file may use its own size or smaller, never la
 
 1. When a small part needs something bigger to happen, it's given that action as an option, such as `onOpen`.
 2. Aim for under 12 KB a file. Over 20 KB fails the check.
-3. A component is three files with one name: `Name.tsx`, `Name.module.css` for its styles, and `Name.gallery.tsx` with examples using made-up data (`src/gallery/sample.ts` has some for parts that read the shared data). A page needs no gallery file, because it's seen in the app. A test must cover anything it does beyond showing what it's given.
+3. A component is three files with one name: `Name.tsx`, `Name.module.css` for its styles, and `Name.gallery.tsx` with examples using made-up data (`src/gallery/sample.ts` has some for parts that read the shared data). A page or a tool needs no gallery file, because it's seen in the app or the valley. A 3D model goes on a `<Stand>`, and a valley panel in a `<Screen>`, both from `src/gallery`. A test must cover anything it does beyond showing what it's given.
 4. Every `.ts` and `.tsx` file in these folders, except the `.gallery.tsx` ones, starts with its note, in this exact shape:
 
    ```tsx

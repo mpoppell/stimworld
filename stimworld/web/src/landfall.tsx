@@ -13,7 +13,7 @@ import { ValleySettings } from "./valley/panels/ValleySettings";
 import { ValleyToast } from "./valley/panels/ValleyToast";
 import { enterBuild } from "./valley/tools/build/build";
 import { BuildBar } from "./valley/tools/build/BuildBar";
-import { buildValley } from "./valley/tools/buildValley";
+import { startValley } from "./valley/tools/startValley";
 import { Editor } from "./valley/tools/edit/Editor";
 import { openEditor } from "./valley/tools/edit/openClose";
 import { frame } from "./valley/tools/frame";
@@ -32,6 +32,6 @@ const panels = (
   </>
 );
 flushSync(() => createRoot(document.getElementById("panels")!).render(panels));
-buildValley();
+startValley();
 // for the checks in browser_tests, which draw frames of their own
 window.valleyForTests = { THREE, scene, renderer, setLook, frame };

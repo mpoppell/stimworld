@@ -217,3 +217,181 @@ Written by `npm run map` in `stimworld/web`. Don't edit it by hand. Paths start 
 - **Wall** `app/pages/Wall.tsx`: today's tasks and the timer in big letters, for a screen on the wall. Uses Button, Hint, TaskList, api, dates, filters, names, store, ticks, timer. Used by CurrentPage.
 - **Week** `app/pages/Week.tsx`: planning a week: its days side by side, with their events and tasks. Tasks are dragged between days to plan them. Uses Button, IconButton, InlineButton, Segments, Tag, DayPill, PageHead, AnyDay, DayColumn, Unplanned, agenda, dates, names, plan, screen, store, week, WeekDay. Used by CurrentPage.
 - **WeekDay** `app/pages/WeekDay.tsx`: one day: its whole schedule beside its tasks, with the week's other tasks to drag in. Uses Button, IconButton, Tag, PageHead, AddOnDay, AnyDay, Schedule, TaskSection, Unplanned, dates, store, week. Used by Week.
+
+## The Landfall valley: world
+
+- **changes** `valley/world/changes.ts`: telling the panels that something they show has changed. Used by act, CameraTools, ClinicNote, Colony, Hud, PlaceCard, RuinCard, SampleNote, SidePanel, StructControls, TaskCard, TaskSections, Today, ValleySettings, ValleyToast, wellbeing, build, BuildBar, click, draw, hover, marks, Town, AddBlock, Editor, hour, Inspector, layout, move, notes, openClose, Outliner, pictures, PlaceBlock, placing, show, tools, finish, live, setLook, select, toast.
+- **chosen** `valley/world/chosen.ts`: what's chosen on this screen: the open place, the tab, the filter, the running shift and the time of day. Used by light, act, CameraTools, Hud, SampleNote, SidePanel, TaskCard, TaskSections, Today, ValleySettings, frame, live, select.
+- **clock** `valley/world/clock.ts`: the time since the valley opened, in seconds, and a count of the frames. Used by folk, frame.
+- **day** `valley/world/day.ts`: your day as the valley knows it: tasks, doses, meetings, supplies, and what they're worth. Uses live, types. Used by TaskLine, battery, clinic, dee, gazebo, hauler, farmstead, ruin, spring, stores, act, ClinicNote, Colony, Hud, PlaceCard, RuinCard, TaskCard, TaskSections, Today, wellbeing, build, city, draw, frame, live, places, streets.
+- **focus** `valley/world/focus.ts`: flying to a place so all of it fits on the screen. Uses places, renderer, types, view. Used by select.
+- **hills** `valley/world/hills.ts`: the shape of the land: the river's path, the spring, and how high the ground is anywhere. Uses random. Used by ground, network, oldTown, plots, river, street, wasteland, woods, tree, battery, bridges, clinic, folk, gazebo, hauler, home, farmstead, rebuild, sites, spring, station, stores, yard, noteSpot, city, hover, marks, place, propKinds, roads, Town, layout, frame, streets, view.
+- **live** `valley/world/live.ts`: the live link to Stimworld: the first data, asking for more, and where your layout and notes are kept. Uses changes, types. Used by clinic, furniture, stores, act, Hud, SampleNote, Today, ValleySettings, wellbeing, BuildBar, layout, notes, pictures, live, day.
+- **page** `valley/world/page.ts`: small helpers for words and addresses on the page. Used by light, Hud, PlaceCard, tick, finish, frame, renderer.
+- **places** `valley/world/places.ts`: everything you can pick in the valley, by its key, such as "home" or "task:12". Uses day, renderer, types. Used by battery, bridges, clinic, dee, folk, gazebo, hauler, home, farmstead, rebuild, ruin, spring, station, stores, act, noteSpot, SidePanel, layout, models, tick, pick, focus, select.
+- **random** `valley/world/random.ts`: numbers that look random but are the same on every visit. Used by glass, materials, mesh, overgrow, painting, paints, stone, air, backdrop, ground, light, merged, network, oldTown, river, street, wasteland, woods, fittings, flowers, roofs, tree, folk, gazebo, hauler, farmstead, ruin, yard, propKinds, Town, hills, streets.
+- **renderer** `valley/world/renderer.ts`: the picture itself: the renderer, the scene and the camera. Uses page. Used by looks, painting, air, backdrop, ground, light, merged, network, river, sky, wasteland, clinic, dee, folk, gazebo, home, lanterns, farmstead, rebuild, stores, yard, noteSpot, build, click, draw, hover, marks, place, hour, layout, models, move, placing, show, state, tick, tools, finish, frame, input, pick, setLook, startValley, Valley, focus, places, view.
+- **select** `valley/world/select.ts`: picking a place or a task, which opens its card and flies there. Uses changes, chosen, focus, places. Used by CameraTools, ClinicNote, Colony, SidePanel, TaskSections, build, Editor, openClose, pick.
+- **streets** `valley/world/streets.ts`: where the streets run, which spots are taken, and how to stand something on the ground. Uses day, hills, random, types. Used by ground, merged, network, oldTown, plots, street, wasteland, woods, battery, clinic, gazebo, hauler, home, farmstead, ruin, sites, spring, stores, act, city, draw, place, roads, frame.
+- **toast** `valley/world/toast.ts`: the short message at the bottom, with an undo. Uses changes. Used by act, StructControls, ValleySettings, ValleyToast, wellbeing, build, click, marks, Editor, move, pictures, placing, frame, live.
+- **types** `valley/world/types.ts`: the shapes of the valley's data, so every file can say what it takes and gives. Used by looks, merge, mesh, overgrow, paints, Piece, network, pavements, street, fittings, flowers, GlassMeter, roofs, TaskLine, windows, folk, gazebo, devices, furniture, glass, model, pieces, plan, shapes, lanterns, farmstead, kinds, list, rebuild, ruin, sites, stores, PlaceCard, RuinCard, StructControls, TaskCard, TaskSections, wellbeing, city, hover, marks, place, propKinds, roads, Inspector, layout, models, openClose, Outliner, PlaceBlock, placing, show, tick, pick, Valley, day, focus, live, places, streets, view.
+- **view** `valley/world/view.ts`: where the camera is and where it's heading, and moving it: fly, pan and zoom. Uses hills, renderer, types. Used by river, stores, act, CameraTools, Hud, noteSpot, SampleNote, SidePanel, Today, ValleySettings, ValleyToast, build, AddBlock, Editor, hour, Inspector, layout, models, move, notes, openClose, Outliner, PlaceBlock, placing, show, state, tick, tools, frame, input, live, pick, setLook, focus.
+
+## The Landfall valley: atoms
+
+- **BackLink** `valley/atoms/BackLink.tsx`: going back from one thing's details to the list it was in. Used by SidePanel, AddBlock, Inspector.
+- **glass** `valley/atoms/glass.ts`: window glass and water, with a sky to reflect and slow ripples. Uses random, palette. Used by mesh, light, glass, finish.
+- **HudChip** `valley/atoms/HudChip.tsx`: one short reading at the top of the screen, such as your supplies. Used by Hud.
+- **Kicker** `valley/atoms/Kicker.tsx`: the small line above a title that says what kind of thing it is. Used by CardHead, AddBlock, Inspector.
+- **looks** `valley/atoms/looks.ts`: the four looks, and which one is on: diorama, storybook, pixel and watercolour. Uses renderer, types, painting, palette. Used by network, clinic, gazebo, rebuild, ValleySettings, roads, show, frame, setLook.
+- **materials** `valley/atoms/materials.ts`: the surfaces everything is made of: soft light, banded light for the toy looks, and glowing. Uses random, palette. Used by merge, mesh, stone, ground, merged, network, clinic, gazebo, earthship, rebuild, yard, propKinds, roads, finish, setLook.
+- **merge** `valley/atoms/merge.ts`: joining many small parts into one, so a whole town stays quick to draw. Uses types, materials, mesh. Used by merged, street, wasteland, woods, tree, containerHome, farmstead, ruin, stores, yard, propKinds, roads, models.
+- **mesh** `valley/atoms/mesh.ts`: making a model's parts: mesh for any shape, box for the usual case, and addAt to place one. Uses random, types, glass, materials, palette. Used by merge, paints, air, merged, network, street, wasteland, fittings, flowers, person, roofs, windows, battery, bridges, clinic, dee, gazebo, hauler, aFrame, cabin, containerHome, earthship, siloHome, tinyHouse, tower, devices, model, pieces, shapes, lanterns, farmstead, ruin, spring, station, stores, city, propKinds, smithy.
+- **overgrow** `valley/atoms/overgrow.ts`: moss, ivy and stains painted onto old walls. Uses random, types, palette. Used by wasteland, farmstead, ruin.
+- **painting** `valley/atoms/painting.ts`: the finished picture's repaint: every frame is drawn, then painted again in the chosen look. Uses random, renderer, palette. Used by looks, finish, frame, setLook.
+- **paints** `valley/atoms/paints.ts`: the short lists of colours that suit walls, flowers, roofs, shirts and so on. Uses random, types, mesh, palette. Used by wasteland, woods, flowers, tree, bridges, folk, gazebo, tower, farmstead, ruin, yard, propKinds.
+- **palette** `valley/atoms/palette.ts`: every colour in the valley, by name. Used by glass, looks, materials, mesh, overgrow, painting, paints, stone, air, backdrop, ground, light, merged, network, river, sky, street, wasteland, fittings, flowers, person, roofs, tree, windows, battery, bridges, clinic, dee, gazebo, hauler, aFrame, cabin, containerHome, earthship, siloHome, tinyHouse, tower, devices, model, pieces, plan, lanterns, farmstead, ruin, spring, station, stores, city, marks, propKinds, smithy, pictures, show, state.
+- **Panel** `valley/atoms/Panel.tsx`: the cream sheet that anything floating over the valley sits on. Used by CameraTools, ClinicNote, Hud, SidePanel, ValleySettings, ValleyToast, BuildBar, Editor.
+- **PanelButton** `valley/atoms/PanelButton.tsx`: anything you press on a panel that has words on it. Used by GlassMeter, ClinicNote, PlaceCard, RuinCard, StructControls, TaskCard, ValleySettings, BuildBar, AddBlock, Editor, Inspector, PlaceBlock.
+- **PanelSelect** `valley/atoms/PanelSelect.tsx`: choosing one of a list on a panel. Used by StructControls, ValleySettings, PlaceBlock.
+- **PanelTab** `valley/atoms/PanelTab.tsx`: the big buttons that open something from the edge of the screen: Build, Settings and Today's tasks. Used by Hud, SidePanel, ValleySettings.
+- **Piece** `valley/atoms/Piece.tsx`: putting any model in the valley as a React component, from the function that builds it. Uses types. Used by Home, Prop, Town.
+- **stone** `valley/atoms/stone.ts`: the cobbles, flagstones and the drawn surface of the town's streets. Uses random, materials, palette. Used by network, draw, roads.
+- **VerdictDot** `valley/atoms/VerdictDot.tsx`: showing what you've said about a model: it looks right, it needs work, you're not sure, or Claude has dealt with it. Used by Inspector, OutlineLine.
+
+## The Landfall valley: molecules
+
+- **Actions** `valley/molecules/Actions.tsx`: the row of buttons under something. Used by ClinicNote, PlaceCard, RuinCard, StructControls, TaskCard, AddBlock, Inspector, PlaceBlock.
+- **Choices** `valley/molecules/Choices.tsx`: a few buttons side by side where one is on, such as Home, Work and Both. Used by Today, Editor.
+- **Facts** `valley/molecules/Facts.tsx`: the short list of names and values on a card, such as Stream: Projects. Used by PlaceCard, TaskCard.
+- **fittings** `valley/molecules/fittings.ts`: small things fixed to a building: string lights, a chimney with smoke, and solar panels. Uses random, types, mesh, palette. Used by tinyHouse, farmstead, ruin, smithy, frame.
+- **flowers** `valley/molecules/flowers.ts`: flowers, flower boxes and hanging ivy. Uses random, types, mesh, paints, palette. Used by clinic, gazebo, cabin, tinyHouse, farmstead, ruin.
+- **GlassMeter** `valley/molecules/GlassMeter.tsx`: the water you've drunk today towards your goal, with a button to add some. Uses types, PanelButton. Used by Hud.
+- **person** `valley/molecules/person.ts`: one colonist. Uses mesh, palette. Used by folk, yard.
+- **PlaceLine** `valley/molecules/PlaceLine.tsx`: one line of the side panel that opens something: its name, a few words about it, and an arrow or a star. Used by TaskLine, Colony.
+- **roofs** `valley/molecules/roofs.ts`: the garden roof and the plain gable. Uses random, types, mesh, palette. Used by clinic, farmstead, ruin.
+- **Tabs** `valley/molecules/Tabs.tsx`: switching between the pages of the side panel. Used by Today.
+- **TaskLine** `valley/molecules/TaskLine.tsx`: one task in today's list, with a round button to finish or reopen it. Uses types, day, PlaceLine. Used by TaskSections.
+- **tree** `valley/molecules/tree.ts`: trees and bushes. Uses hills, random, merge, paints, palette. Used by woods, yard, propKinds.
+- **windows** `valley/molecules/windows.ts`: windows: framed, round, and the ones that glow after dark. Uses types, mesh, palette. Used by clinic, aFrame, cabin, containerHome, earthship, siloHome, tinyHouse, ruin, station.
+
+## The Landfall valley: organisms
+
+- **battery** `valley/organisms/battery.ts`: the solar farm and the battery's gauge. Uses day, hills, places, streets, mesh, palette, sites. Used by layout, live, Valley.
+- **bridges** `valley/organisms/bridges.ts`: the kinds of bridge, and the two that cross the river. Uses hills, places, mesh, paints, palette. Used by rebuild, yard, StructControls, models, Valley.
+- **clinic** `valley/organisms/clinic.ts`: the clinic, which grows from a tent as you keep up with your doses. Uses day, hills, live, places, renderer, streets, looks, materials, mesh, palette, flowers, roofs, windows. Used by wellbeing, live, Valley.
+- **dee** `valley/organisms/dee.ts`: Dee the rover, your vacuum. Uses day, places, renderer, mesh, palette. Used by models, frame, Valley.
+- **folk** `valley/organisms/folk/folk.ts`: the colonists: how many are out, where they go, and walking them there. Uses clock, hills, places, random, renderer, types, paints, person, paths, list. Used by city, layout, models, frame, Valley.
+- **paths** `valley/organisms/folk/paths.ts`: the footpaths people use, and finding the way between two places. Uses pavements. Used by folk.
+- **gazebo** `valley/organisms/gazebo.ts`: the meeting place, which grows with the meetings you've held. Uses day, hills, places, random, renderer, streets, types, looks, materials, mesh, paints, palette, flowers. Used by live, Valley.
+- **hauler** `valley/organisms/hauler.ts`: the cargo hauler that brought everyone here, now the headquarters. Uses day, hills, places, random, streets, mesh, palette, sites. Used by Valley.
+- **Home** `valley/organisms/Home.tsx`: any of the colony's homes, such as <Home kind="cabin" position={[620, 0, 800]} />. Uses Piece, kinds. Used by Town.
+- **aFrame** `valley/organisms/homes/aFrame.ts`: the A-frame home. Uses mesh, palette, windows. Used by kinds.
+- **cabin** `valley/organisms/homes/cabin.ts`: the log cabin. Uses mesh, palette, flowers, windows. Used by kinds.
+- **containerHome** `valley/organisms/homes/containerHome.ts`: the home made of shipping containers. Uses merge, mesh, palette, windows. Used by kinds.
+- **earthship** `valley/organisms/homes/earthship.ts`: the earthship, dug into a bank with glass along the front. Uses materials, mesh, palette, windows. Used by kinds.
+- **kinds** `valley/organisms/homes/kinds.ts`: the list of homes by kind, and which kind suits a task. Uses aFrame, cabin, containerHome, earthship, siloHome, tinyHouse, tower. Used by Home, rebuild, yard, StructControls, Town, AddBlock, layout, models, PlaceBlock, placing.
+- **siloHome** `valley/organisms/homes/siloHome.ts`: the grain silo turned into a home. Uses mesh, palette, windows. Used by kinds.
+- **tinyHouse** `valley/organisms/homes/tinyHouse.ts`: the tiny house on wheels. Uses mesh, palette, fittings, flowers, windows. Used by kinds.
+- **tower** `valley/organisms/homes/tower.ts`: the timber tower. Uses mesh, paints, palette. Used by kinds.
+- **devices** `valley/organisms/house/devices.ts`: the models of the house's lights, screens and other devices. Uses types, mesh, palette, plan. Used by model.
+- **furniture** `valley/organisms/house/furniture.ts`: where you've moved the furniture and devices to, and saving that. Uses live, types, plan. Used by pieces, Valley.
+- **glass** `valley/organisms/house/glass.ts`: the house's windows, lit from inside when a room's lights are on. Uses types, glass, palette, plan. Used by home.
+- **home** `valley/organisms/house/home.ts`: your house in the valley, near the spring. Uses hills, places, renderer, streets, glass, model, plan. Used by Valley.
+- **model** `valley/organisms/house/model.ts`: the house's model, built from its plan. Uses types, mesh, palette, devices, pieces, plan, shapes. Used by home.
+- **pieces** `valley/organisms/house/pieces.ts`: the models of the house's furniture, from your photos. Uses types, mesh, palette, furniture, shapes. Used by model.
+- **plan** `valley/organisms/house/plan.ts`: your house's floor plan: rooms, walls and devices, in metres. Uses types, palette. Used by devices, furniture, glass, home, model.
+- **shapes** `valley/organisms/house/shapes.ts`: the blocks and rounds that the house, its furniture and its devices are made of. Uses types, mesh. Used by model, pieces.
+- **lanterns** `valley/organisms/lanterns.ts`: the lanterns that rise when a task is finished. Uses renderer, types, mesh, palette, stores. Used by act, models, frame.
+- **farmstead** `valley/organisms/ruins/farmstead.ts`: an abandoned farm with its fields, and how it looks once it's reclaimed. Uses day, hills, places, random, renderer, streets, types, merge, mesh, overgrow, paints, palette, fittings, flowers, roofs, list. Used by ruin.
+- **kinds** `valley/organisms/ruins/kinds.ts`: the kinds of ruin, and how each one is recognised. Uses types. Used by oldTown, yard, Inspector.
+- **list** `valley/organisms/ruins/list.ts`: the old town's buildings: where they stand and the ones that are up. Uses types. Used by oldTown, plots, wasteland, folk, farmstead, rebuild, ruin, station, yard, Colony, models, frame.
+- **rebuild** `valley/organisms/ruins/rebuild.ts`: clearing a ruin, a wall or a bridge, and building something else on its spot. Uses hills, places, renderer, types, looks, materials, bridges, kinds, list. Used by RuinCard, StructControls, models, Valley.
+- **ruin** `valley/organisms/ruins/ruin.ts`: one abandoned building, and how it looks once it's reclaimed. Uses day, places, random, streets, types, merge, mesh, overgrow, paints, palette, fittings, flowers, roofs, windows, farmstead, list. Used by plots, yard.
+- **sites** `valley/organisms/sites.ts`: where the headquarters and the power plant stand. Uses hills, streets, types. Used by plots, battery, hauler, stores, Valley.
+- **spring** `valley/organisms/spring.ts`: the healing spring at the head of the river. Uses day, hills, places, streets, mesh, palette. Used by Valley.
+- **station** `valley/organisms/station.ts`: the small timber station at the end of the line. Uses hills, places, mesh, palette, windows, list. Used by Valley.
+- **stores** `valley/organisms/stores.ts`: your supplies, piled up beside the hauler. Uses day, hills, live, places, renderer, streets, types, view, merge, mesh, palette, sites. Used by lanterns, draw, Valley.
+- **yard** `valley/organisms/yard.ts`: one of every kind of model, set out in rows away from the town. Uses hills, random, renderer, materials, merge, paints, person, tree, bridges, kinds, list, ruin. Used by models, openClose, Valley.
+
+## The Landfall valley: land
+
+- **air** `valley/land/air.ts`: clouds and birds. Uses random, renderer, mesh, palette. Used by light, models, frame, Valley.
+- **backdrop** `valley/land/backdrop.ts`: the far hills and mist, painted on rings around the valley. Uses random, renderer, palette. Used by light, models, tick, Valley.
+- **grass** `valley/land/grass.ts`: tufts of grass and wild flowers. Used by models, tick.
+- **ground** `valley/land/ground.ts`: the ground, and painting it: grass, worn paths, and green where the colony has spread. Uses hills, random, renderer, streets, materials, palette. Used by merged, draw, models, placing, tick, frame, Valley.
+- **light** `valley/land/light.ts`: the light for any time of day: the sun, the sky's light and the aurora. Uses chosen, page, random, renderer, glass, palette, air, backdrop, river, sky. Used by ValleySettings, hour, openClose, state, frame, Valley.
+- **merged** `valley/land/merged.ts`: adding everything that was gathered up while building, as a few big meshes. Uses random, renderer, streets, materials, merge, mesh, palette, ground, woods. Used by Valley.
+- **network** `valley/land/network.ts`: the town's streets as one joined surface. Uses hills, random, renderer, streets, types, looks, materials, mesh, palette, stone, pavements. Used by street, draw.
+- **oldTown** `valley/land/oldTown.ts`: choosing where the old town's buildings stand. Uses hills, random, streets, kinds, list. Used by plots, Valley.
+- **pavements** `valley/land/pavements.ts`: paths, and how pavements join at corners. Uses types. Used by network, street, paths.
+- **plots** `valley/land/plots.ts`: choosing a plot for each task: home on the left bank, work on the right. Uses hills, streets, oldTown, street, wasteland, list, ruin, sites. Used by Valley.
+- **river** `valley/land/river.ts`: the river, and the reflection in it. Uses hills, random, renderer, view, palette. Used by light, finish, frame, setLook, Valley.
+- **sky** `valley/land/sky.ts`: the sky, with the sun, its glow and the stars. Uses renderer, palette. Used by light, state, tick, frame, Valley.
+- **street** `valley/land/street.ts`: one cobbled street: its surface, kerbs, lamps and weeds. Uses hills, random, streets, types, merge, mesh, palette, network, pavements. Used by plots, roads.
+- **wasteland** `valley/land/wasteland.ts`: what's left lying about: wrecked cars, fallen poles, rubble, the railway and a broken overpass. Uses hills, random, renderer, streets, merge, mesh, overgrow, paints, palette, list. Used by plots.
+- **woods** `valley/land/woods.ts`: spreading the trees over the valley. Uses hills, random, streets, merge, paints, tree. Used by merged.
+
+## The Landfall valley: panels
+
+- **act** `valley/panels/act.ts`: what the buttons on a task do: finish, reopen, focus and shift. Uses changes, chosen, day, live, places, streets, toast, view, lanterns. Used by TaskCard, TaskSections, frame.
+- **CameraTools** `valley/panels/CameraTools.tsx`: the buttons that zoom, turn, and go back to the whole valley. Uses changes, chosen, select, view, Panel.
+- **CardHead** `valley/panels/CardHead.tsx`: the top of a card: what kind of thing it is, its name, and a line about it. Uses Kicker. Used by PlaceCard, RuinCard, TaskCard.
+- **ClinicNote** `valley/panels/ClinicNote.tsx`: the note above the clinic when a dose is due. Uses changes, day, select, Panel, PanelButton, Actions, noteSpot, wellbeing.
+- **Colony** `valley/panels/Colony.tsx`: how the colony's doing: your home's readings, then the places worth a look. Uses changes, day, select, PlaceLine, list. Used by Today.
+- **Hud** `valley/panels/Hud.tsx`: the top of the screen: the date, a few readings, the water meter, and the buttons for Build and the settings. Uses changes, chosen, day, live, page, view, HudChip, Panel, PanelTab, GlassMeter, wellbeing.
+- **noteSpot** `valley/panels/noteSpot.ts`: keeping the note about a dose above the clinic as the view moves. Uses hills, places, renderer, view. Used by ClinicNote, frame.
+- **PlaceCard** `valley/panels/PlaceCard.tsx`: the card for any place that isn't a task or a ruin, such as the clinic or the power plant. Uses changes, day, page, types, PanelButton, Actions, Facts, CardHead, StructControls, wellbeing. Used by SidePanel.
+- **RuinCard** `valley/panels/RuinCard.tsx`: the card for a ruin, or for what stands there since it was cleared. Uses changes, day, types, PanelButton, Actions, rebuild, CardHead, StructControls. Used by SidePanel.
+- **SampleNote** `valley/panels/SampleNote.tsx`: saying that the day on show is made up, when there's no Stimworld to ask. Uses changes, chosen, live, view.
+- **SidePanel** `valley/panels/SidePanel.tsx`: today's list or the colony, or the card of whatever you've picked. On a phone it's a sheet that a button opens. Uses changes, chosen, places, select, view, BackLink, Panel, PanelTab, PlaceCard, RuinCard, TaskCard, Today.
+- **StructControls** `valley/panels/StructControls.tsx`: clearing a spot, building something on it, and bringing back what was there. Uses changes, toast, types, PanelButton, PanelSelect, Actions, bridges, kinds, rebuild. Used by PlaceCard, RuinCard.
+- **TaskCard** `valley/panels/TaskCard.tsx`: everything about one task, and what you can do with it. Uses changes, chosen, day, types, PanelButton, Actions, Facts, act, CardHead. Used by SidePanel.
+- **TaskSections** `valley/panels/TaskSections.tsx`: today's tasks, in the same sections as Today in Stimworld: Focus, Schedule, Carried over, Also today, Done today and Coming up. Uses changes, chosen, day, select, types, TaskLine, act. Used by Today.
+- **Today** `valley/panels/Today.tsx`: the head of the side panel, with today's tasks or the colony's readings and places under it. Uses changes, chosen, day, live, view, Choices, Tabs, Colony, TaskSections. Used by SidePanel.
+- **ValleySettings** `valley/panels/ValleySettings.tsx`: the settings menu: the look, the time of day, the way into Edit, and where the data comes from. Uses changes, chosen, live, toast, view, looks, Panel, PanelButton, PanelSelect, PanelTab, light.
+- **ValleyToast** `valley/panels/ValleyToast.tsx`: showing the short message at the bottom, and its undo. Uses changes, toast, view, Panel.
+- **wellbeing** `valley/panels/wellbeing.ts`: logging a glass of water, taking a dose and putting its reminder back. Uses changes, day, live, toast, types, clinic. Used by ClinicNote, Hud, PlaceCard.
+
+## The Landfall valley: tools
+
+- **build** `valley/tools/build/build.ts`: opening and closing Build. Uses changes, day, renderer, view, select, toast, city, click, draw, hover, marks, openClose, layout. Used by BuildBar, openClose, Valley.
+- **BuildBar** `valley/tools/build/BuildBar.tsx`: the bar at the bottom while you build: the tools, what each has to offer and its price, and a hint. Uses changes, live, Panel, PanelButton, build, city, marks, place, propKinds.
+- **city** `valley/tools/build/city.ts`: the town you're building: its roads, plots and props, and what they cost. Uses day, hills, streets, types, mesh, palette, folk, propKinds, roads, layout. Used by build, BuildBar, click, draw, hover, marks, place, roads, Town, models, openClose, Valley.
+- **click** `valley/tools/build/click.ts`: what a click does while building. Uses changes, renderer, toast, city, draw, marks, place, roads, layout. Used by build.
+- **draw** `valley/tools/build/draw.ts`: the ground, streets and supplies under the town you've built. Uses changes, stores, day, renderer, streets, stone, ground, network, city, roads. Used by build, click, marks, layout.
+- **hover** `valley/tools/build/hover.ts`: what moving the pointer shows while building. Uses changes, hills, renderer, types, city, marks, place, propKinds, roads, layout. Used by build.
+- **marks** `valley/tools/build/marks.ts`: the rings and ghosts that show where something will go. Uses changes, hills, renderer, types, palette, toast, city, draw, place, propKinds, roads, layout, state, pick. Used by build, BuildBar, click, hover, place, Valley.
+- **place** `valley/tools/build/place.ts`: working out where a click lands, and whether something fits there. Uses hills, renderer, streets, types, city, marks, propKinds, roads, layout, move, pick. Used by BuildBar, click, hover, marks.
+- **Prop** `valley/tools/build/Prop.tsx`: anything you can place in Build, such as <Prop kind="bench" position={[0, 0, 0]} />. Uses Piece, propKinds. Used by Town.
+- **propKinds** `valley/tools/build/propKinds.ts`: the things you can place, such as a bench, a well or a market. Uses hills, random, types, materials, merge, mesh, paints, palette, tree, smithy. Used by BuildBar, city, hover, marks, place, Prop.
+- **roads** `valley/tools/build/roads.ts`: the roads you build: their shape, length and look. Uses hills, streets, types, looks, materials, merge, stone, street, city. Used by city, click, draw, hover, marks, place.
+- **smithy** `valley/tools/build/smithy.ts`: the smithy, the biggest of the things you can place. Uses mesh, palette, fittings. Used by propKinds.
+- **Town** `valley/tools/build/Town.tsx`: what you've built in Build: a home or its pegs on each zoned plot, and everything you've placed. Uses changes, hills, random, Piece, Home, kinds, city, Prop. Used by Valley.
+- **AddBlock** `valley/tools/edit/AddBlock.tsx`: adding a building: pick its kind here, then tap the map. Uses changes, view, BackLink, Kicker, PanelButton, Actions, kinds, tools. Used by Inspector.
+- **Editor** `valley/tools/edit/Editor.tsx`: Edit the valley: find any model, see it in any light, move it, and leave notes on it for Claude. Uses changes, select, toast, view, Panel, PanelButton, Choices, hour, Inspector, notes, openClose, Outliner, show, tools.
+- **hour** `valley/tools/edit/hour.ts`: the time of day while editing. Uses changes, renderer, view, light. Used by Editor, models, openClose.
+- **Inspector** `valley/tools/edit/Inspector.tsx`: whatever's picked in Edit: what to look for, its buttons, your verdict, and your note for Claude. Uses changes, types, view, BackLink, Kicker, PanelButton, VerdictDot, Actions, kinds, AddBlock, models, NotePictures, notes, pictures, PlaceBlock, show, tools. Used by Editor.
+- **layout** `valley/tools/edit/layout.ts`: where you've moved, swapped and added buildings, and saving that. Uses changes, hills, live, places, renderer, types, view, battery, folk, kinds, draw, models, notes, tick. Used by build, city, click, hover, marks, place, models, move, PlaceBlock, placing, Valley.
+- **models** `valley/tools/edit/models.ts`: the list of every model, in groups, as Edit shows it. Uses places, renderer, types, view, merge, air, backdrop, grass, ground, bridges, dee, folk, kinds, lanterns, list, rebuild, yard, city, hour, layout, state. Used by Inspector, layout, notes, openClose, Outliner, placing, show, tick.
+- **move** `valley/tools/edit/move.ts`: picking up a building, dragging it, turning it and raising it. Uses changes, renderer, view, toast, layout, show, pick. Used by place.
+- **NotePictures** `valley/tools/edit/NotePictures.tsx`: the pictures on a note: seeing one large, adding some and removing them. Uses pictures. Used by Inspector.
+- **notes** `valley/tools/edit/notes.ts`: your notes on each model, and saving them. Uses changes, live, view, models. Used by Editor, Inspector, layout, Outliner, pictures, Valley.
+- **openClose** `valley/tools/edit/openClose.ts`: opening and closing Edit. Uses changes, select, types, view, light, yard, build, city, hour, models, show, tools. Used by build, Editor, show, Valley.
+- **OutlineLine** `valley/tools/edit/OutlineLine.tsx`: one line of the editor's list: a type, a group of alike models, or one model. Uses VerdictDot. Used by Outliner.
+- **Outliner** `valley/tools/edit/Outliner.tsx`: the list of every model and area in the valley, by type, in Edit. Uses changes, types, view, models, notes, OutlineLine, show. Used by Editor.
+- **pictures** `valley/tools/edit/pictures.ts`: the pictures you add to a note. Uses changes, live, palette, toast, notes. Used by Inspector, NotePictures.
+- **PlaceBlock** `valley/tools/edit/PlaceBlock.tsx`: moving, turning, raising, swapping and removing the building that's picked. Uses changes, types, view, PanelButton, PanelSelect, Actions, kinds, layout, placing, tools. Used by Inspector.
+- **placing** `valley/tools/edit/placing.ts`: what the editor's buttons do to a building: put it back, swap it, remove it, or add a new one. Uses changes, renderer, toast, types, view, ground, kinds, layout, models, show, tools, pick. Used by PlaceBlock, tick.
+- **show** `valley/tools/edit/show.ts`: showing one model on its own, or in its place, and framing it. Uses changes, renderer, types, view, looks, palette, openClose, models, state, tools. Used by Editor, Inspector, move, openClose, Outliner, placing, tick, tools.
+- **state** `valley/tools/edit/state.ts`: what Edit is doing now: what's chosen, how it's shown, and what must be put back afterwards. Uses renderer, view, palette, light, sky. Used by marks, models, show, tick, Valley.
+- **tick** `valley/tools/edit/tick.ts`: what Edit does on each frame, and on a click. Uses page, places, renderer, types, view, backdrop, grass, ground, sky, models, placing, show, state, pick. Used by layout.
+- **tools** `valley/tools/edit/tools.ts`: the row of tools: look, move and add. Uses changes, renderer, view, show. Used by AddBlock, Editor, Inspector, openClose, PlaceBlock, placing, show, Valley.
+- **finish** `valley/tools/finish.ts`: the last touches once everything's up: sharper textures and the page's welcome going away. Uses changes, page, renderer, glass, materials, painting, river. Used by startValley.
+- **frame** `valley/tools/frame.ts`: what happens on every frame: moving things, then drawing the picture. Uses chosen, clock, day, hills, page, renderer, streets, toast, view, looks, painting, fittings, air, ground, light, river, sky, dee, folk, lanterns, list, act, noteSpot, setLook. Used by startValley, Valley.
+- **input** `valley/tools/input.ts`: moving about with a mouse, a finger or the keys. Uses renderer, view, pick. Used by Valley.
+- **live** `valley/tools/live.ts`: keeping the valley in step with Stimworld while it's open. Uses changes, chosen, day, live, toast, view, battery, clinic, gazebo. Used by startValley.
+- **pick** `valley/tools/pick.ts`: finding what's under the pointer. Uses select, places, renderer, types, view. Used by marks, place, move, placing, tick, input.
+- **setLook** `valley/tools/setLook.ts`: changing the look, and how sharp the picture is. Uses changes, renderer, view, looks, materials, painting, river. Used by frame, Valley.
+- **startValley** `valley/tools/startValley.tsx`: putting the valley on the page: its scene in React, then the last touches, the live data and the first frame. Uses renderer, finish, frame, live, Valley.
+- **Valley** `valley/tools/Valley.tsx`: everything in the valley, in the order it's built. Uses types, renderer, ground, river, backdrop, sky, air, light, oldTown, spring, bridges, sites, hauler, stores, battery, clinic, gazebo, furniture, home, plots, rebuild, yard, station, merged, folk, dee, input, setLook, frame, state, notes, openClose, layout, tools, city, marks, build, Town. Used by startValley.

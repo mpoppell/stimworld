@@ -9,7 +9,7 @@ import type { Model } from "../../world/types";
 import { city, PLAN, PLOT_COST, plotsFor, ROAD_COST, supplies } from "./city";
 import { buildMarks, buildRing, ghost, highlight, RING_NO, RING_OK, roadPreview, setBuildMarks, setRoadPreview } from "./marks";
 import { draftRoad, nameOf, pickBuilt, pointOnGround, propOk, refundOf, ruinAt, snapNode } from "./place";
-import { PROPS } from "./props";
+import { PROPS } from "./propKinds";
 import { distanceToRoad, lenOf, pathOf, ROAD_WIDTH, roadMesh, roadOk } from "./roads";
 import { LAY, ORIG } from "../edit/layout";
 

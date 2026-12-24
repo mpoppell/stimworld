@@ -10,7 +10,7 @@ import styles from "./BuildBar.module.css";
 import { city, nextGrowIn, PLAN, supplies } from "./city";
 import { ghostFor, highlight, removeKey } from "./marks";
 import { nameOf, recordOf, refundOf } from "./place";
-import { PROPS } from "./props";
+import { PROPS } from "./propKinds";
 
 const TOOLS = { road: "Road", zone: "Zone homes", deco: "Decorate", service: "Services", remove: "Remove" };
 const MODES = { straight: "Straight", curve: "Curved", free: "Freeform" };

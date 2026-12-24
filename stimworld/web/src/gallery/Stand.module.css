@@ -1,0 +1,2 @@
+.stand { display: block; width: 240px; height: 240px; border-radius: 16px; cursor: grab; touch-action: pan-y; }
+.stand:active { cursor: grabbing; }

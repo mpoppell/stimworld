@@ -41,7 +41,7 @@ export function Gallery() {
             {Object.entries(examples).map(([example, shown]) => (
               <div key={example}>
                 <p className={styles.name}>{example}</p>
-                <div className={styles.example} data-example={example}>{shown}</div>
+                <div className={`${styles.example} ${where.startsWith("src/valley/") ? "valley" : ""}`} data-example={example}>{shown}</div>
               </div>
             ))}
           </div>

@@ -11,7 +11,7 @@ import { toast } from "../../world/toast";
 import { city, CITY, PLAN } from "./city";
 import { drawCity } from "./draw";
 import { nameOf, recordOf, refundOf } from "./place";
-import { PROP_MODELS, PROPS } from "./props";
+import { PROP_MODELS, PROPS } from "./propKinds";
 import { lenOf, pathOf, ROAD_WIDTH, roadMesh, stepsAlong } from "./roads";
 import { LAY, saveLayout } from "../edit/layout";
 import { ALWAYS_SHOWN } from "../edit/state";

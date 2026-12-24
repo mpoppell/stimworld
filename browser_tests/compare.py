@@ -343,7 +343,7 @@ class Copy:
             raise RuntimeError("; ".join(page.errors))
         return shot
 
-    def valley(self, when: datetime, looks: list[str]) -> tuple[str, list[str], dict[str, bytes]]:
+    def valley(self, when: datetime, looks: list[str]) -> tuple[str, dict[bool, list[str]], dict[str, bytes]]:
         ctx, page = self._page("desktop", when, {}, "both")
 
         def serve(route):
@@ -363,13 +363,24 @@ class Copy:
             raise RuntimeError("; ".join(page.errors) or "The valley didn't finish loading") from e
         if not page.evaluate("!!window.__ready"):
             page.evaluate(f"const {{ THREE, scene, renderer, setLook, frame }} = window.valleyForTests;\n{HOOK}")
-        print_ = page.evaluate("__print()")
+        print_ = {across: page.evaluate("(across) => __print(across)", across) for across in (False, True)}
         pictures = {look: base64.b64decode(page.evaluate("(l) => __picture(l)", look).split(",")[1]) for look in looks}
         version = page.evaluate("__three")
         ctx.close()
         if page.errors:
             raise RuntimeError("; ".join(page.errors))
         return version, print_, pictures
+
+
+def nearly(a: str, b: str, slack: float = 0.05) -> bool:
+    """Whether two lines of the fingerprint say the same, with each number at most `slack` apart."""
+    def same(x: str, y: str) -> bool:
+        try:
+            return x == y or abs(float(x) - float(y)) <= slack
+        except ValueError:
+            return False
+    a, b = a.split(), b.split()
+    return len(a) == len(b) and all(map(same, a, b))
 
 
 def _check_one(job) -> list[str]:
@@ -395,13 +406,15 @@ def _check_one(job) -> list[str]:
             else:
                 (three_a, print_a, a), (three_b, print_b, b) = (c.valley(when, width) for c in copies)
                 label = name
-                changed = [(x, y) for x, y in zip(print_a, print_b) if x != y]
+                across = three_a != three_b  # another version of three.js builds the same shape with slightly different numbers
+                print_a, print_b = print_a[across], print_b[across]
+                changed = [(x, y) for x, y in zip(print_a, print_b) if not (nearly(x, y) if across else x == y)]
                 if len(print_a) != len(print_b):
                     problems.append(f"{name}: {len(print_a)} objects became {len(print_b)}")
                 if changed:
                     problems.append(f"{name}: {len(changed)} objects changed, first {changed[0][0]} became {changed[0][1]}")
                 for look in a:
-                    pictures(f"{name}-{look}", a[look], b[look], **({} if three_a == three_b else {"shades": 16, "share": 0.01}))
+                    pictures(f"{name}-{look}", a[look], b[look], **({"shades": 16, "share": 0.01} if across else {}))
         except Exception as e:  # a page that won't load must never count as the same
             problems.append(f"{label}: {str(e).splitlines()[0]}")
         finally:

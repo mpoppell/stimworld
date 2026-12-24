@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from compare import compare, differs
+from compare import compare, differs, nearly
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -54,11 +54,11 @@ def test_an_address_only_the_new_code_has_still_works(changed, tmp_path):
 
 
 def test_small_changes_in_the_valley_are_found(changed, tmp_path):
-    page = "app/static/landfall/index.html"
+    valley = "web/src/valley/"
     copy = changed(
-        (page, 'g.add(box(240, 2, 6, "#e1b463", 0, 12.5, -24))', 'g.add(box(240, 2, 6, "#e1b463", 0, 12.6, -24))'),  # one part, 0.1 higher
-        (page, "m.transparent = true; m.opacity = 0.8;", "m.transparent = true; m.opacity = 0.81;"),  # six panes of glass, slightly less clear
-        (page, "const v = 0.94 + hash(i, 33) * 0.14; s.makeScale(v, 1, 1);", "const v = 0.95 + hash(i, 33) * 0.14; s.makeScale(v, 1, 1);"),  # longer cars: all the bodies are one object, and so are the cabs
+        (valley + "organisms/station.ts", "box(240, 2, 6, PAL.gold, 0, 12.5, -24)", "box(240, 2, 6, PAL.gold, 0, 12.6, -24)"),  # one part, 0.1 higher
+        (valley + "organisms/house/glass.ts", "m.transparent = true; m.opacity = 0.8;", "m.transparent = true; m.opacity = 0.81;"),  # six panes of glass, slightly less clear
+        (valley + "land/merged.ts", "const v = 0.94 + hash(i, 33) * 0.14; s.makeScale(v, 1, 1);", "const v = 0.95 + hash(i, 33) * 0.14; s.makeScale(v, 1, 1);"),  # longer cars: all the bodies are one object, and so are the cabs
     )
     found = compare(ROOT, copy, tmp_path / "out", only={"valley"})
     assert any("9 objects changed" in p for p in found), found
@@ -74,6 +74,13 @@ def picture(colour) -> bytes:
     out = io.BytesIO()
     Image.new("RGB", (4, 4), colour).save(out, "PNG")
     return out.getvalue()
+
+
+def test_another_version_of_three_may_only_round_differently():
+    assert nearly("0.4 | Mesh | size 1.02 -3", "0.4 | Mesh | size 1.03 -3")
+    assert not nearly("0.4 | Mesh | size 1.02 -3", "0.4 | Mesh | size 1.12 -3")
+    assert not nearly("0.4 | Mesh | shown", "0.4 | Mesh | hidden")
+    assert not nearly("0.4 | Mesh", "0.4 | Mesh | copies 3")
 
 
 def test_drawing_noise_is_ignored_but_a_new_colour_is_not():

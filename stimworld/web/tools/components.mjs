@@ -17,6 +17,7 @@ const FOLDERS = {
 };
 const ONLY_IN = { state: "app", pages: "app", world: "valley", land: "valley", panels: "valley", tools: "valley" };
 const NOT_COMPONENTS = ["gallery", "styles", "main.tsx", "landfall.tsx", "for-tests.ts"]; // the gallery page, the shared styles, the start of the app and of the valley, and what the browser tests call
+const SEEN_WHOLE = ["page", "tool"]; // seen in the app or the valley itself, so they need no gallery file
 const PALETTE = "valley/atoms/palette.ts"; // the one place for the valley's colours
 
 const COLOUR_CODE = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i;
@@ -100,7 +101,7 @@ export function checkComponents(root) {
     const title = `${file.name} (${file.kind})`, note = readNote(file.text);
     if (note?.title !== title) problem(`needs a note at the very top: /* ${title}, then a "For:" line and a "Remember:" line.`);
     const example = file.path.replace(/\.tsx$/, ".gallery.tsx");
-    if (file.size > 0 && file.kind !== "page" && file.path.endsWith(".tsx") && !paths.has(example)) problem(`isn't in the gallery. Add ${basename(example)} beside it.`);
+    if (file.size > 0 && !SEEN_WHOLE.includes(file.kind) && file.path.endsWith(".tsx") && !paths.has(example)) problem(`isn't in the gallery. Add ${basename(example)} beside it.`);
   }
   return problems;
 }

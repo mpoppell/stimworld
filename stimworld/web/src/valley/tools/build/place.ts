@@ -8,7 +8,7 @@ import { roadDist } from "../../world/streets";
 import type { Spot } from "../../world/types";
 import { city, nearRuin, PLAN, PLOT_COST, ROAD_COST, supplies } from "./city";
 import { builtAt } from "./marks";
-import { PROPS } from "./props";
+import { PROPS } from "./propKinds";
 import { distanceToRoad, lenOf, pathOf, ROAD_WIDTH } from "./roads";
 import { LAY, ORIG } from "../edit/layout";
 import { flatPlane } from "../edit/move";

@@ -1,19 +1,15 @@
 /* draw (tool)
-   For: drawing the town you've built, and wearing the ground under it.
-   Remember: only what changed is built again. */
+   For: the ground, streets and supplies under the town you've built.
+   Remember: its homes and props are in Town, which redraws them whenever this runs. */
 import { changed } from "../../world/changes";
 import { STORES } from "../../organisms/stores";
 import { SUPPLY } from "../../world/day";
-import { height } from "../../world/hills";
-import { hash } from "../../world/random";
 import { renderer } from "../../world/renderer";
 import { CLAIMS } from "../../world/streets";
 import { NET } from "../../atoms/stone";
 import { FACES, paintGround } from "../../land/ground";
 import { buildNetwork } from "../../land/network";
-import { BUILD, SITE_KINDS } from "../../organisms/homes/kinds";
-import { city, CITY, homesGrown, pegs, PLAN, supplies } from "./city";
-import { PROP_MODELS } from "./props";
+import { city, supplies } from "./city";
 import { distanceToRoad, pathOf, stepsAlong } from "./roads";
 
 // painting the ground: like the town's streets, your roads colour the ground beneath them (tarmac, then a pavement
@@ -33,15 +29,10 @@ function paintCity() {
   c.zones.forEach((z) => z.plots.forEach((pl) => BUILT_CLAIMS.push([pl.x, pl.z, 170])));
   CLAIMS.push(...BUILT_CLAIMS); paintGround();
 }
-export function drawCity() { // bring the scene in line with the saved city, building only what changed
+/** Brings the ground, the streets and the supplies in line with the saved city. Town shows the rest. */
+export function drawCity() {
   paintCity();
-  const c = city(), want = new Map(), { grown } = homesGrown();
-  const sig = c.roads.map((r) => r.a + "" + r.b + r.c).join("|"); // your roads are part of the street network: any change redraws it
+  const c = city(), sig = c.roads.map((r) => r.a + "" + r.b + r.c).join("|"); // your roads are part of the street network: any change redraws it
   if (sig !== NET.sig) { NET.sig = sig; NET.player = c.roads.map((r) => pathOf(r)); buildNetwork(); }
-  c.zones.forEach((z) => z.plots.forEach((p, i) => { const g = grown.has(z.id + ":" + i);
-    want.set(`plot:${z.id}:${i}:${g}`, () => { const o = g ? BUILD[SITE_KINDS[Math.floor(hash(z.id * 13 + i, 5) * SITE_KINDS.length)]][1](1, z.id * 31 + i) : pegs(); o.position.set(p.x, height(p.x, p.z), p.z); o.rotation.y = p.a; return o; }); }));
-  c.props.forEach((p) => want.set(`prop:${p.id}:${p.kind}:${p.x},${p.z},${p.a}`, () => { const o = PROP_MODELS[p.kind](); o.position.set(p.x, height(p.x, p.z), p.z); o.rotation.y = p.a; return o; }));
-  PLAN.cache.forEach((o: any, k: any) => { if (!want.has(k)) { CITY.remove(o); PLAN.cache.delete(k); } });
-  want.forEach((mk, k) => { if (PLAN.cache.has(k)) return; const o = mk(); o.userData.cityKey = k; o.traverse((m: any) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); CITY.add(o); PLAN.cache.set(k, o); });
   SUPPLY.n = supplies(); STORES.update(SUPPLY.n); changed(); renderer.shadowMap.needsUpdate = true;
 }

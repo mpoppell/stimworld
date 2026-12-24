@@ -1,4 +1,4 @@
-/* props (tool)
+/* propKinds (tool)
    For: the things you can place, such as a bench, a well or a market.
    Remember: PROPS has each one's name, price and size. */
 import * as THREE from "three";

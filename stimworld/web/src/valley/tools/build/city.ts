@@ -4,13 +4,12 @@
 import * as THREE from "three";
 import { DATA } from "../../world/day";
 import { riverDist } from "../../world/hills";
-import { scene } from "../../world/renderer";
 import { roadDist } from "../../world/streets";
 import type { City, CityRoad } from "../../world/types";
 import { box } from "../../atoms/mesh";
 import { PAL } from "../../atoms/palette";
 import { COLONY } from "../../organisms/folk/folk";
-import { PROPS } from "./props";
+import { PROPS } from "./propKinds";
 import { distanceToRoad, lenOf, pathOf, stepsAlong } from "./roads";
 import { LAY, ORIG } from "../edit/layout";
 
@@ -20,10 +19,7 @@ import { LAY, ORIG } from "../edit/layout";
 export const DAY_OF_WORK = 40; // supplies for a typical day's work
 export const CITY = new THREE.Group();
  CITY.userData.asset = "city";
-export function addCity() {
-    scene.add(CITY);
-}
-export const PLAN: any = { on: false, tool: null, kind: null, a: 0, start: null, bend: null, tan: null, mode: "free", cache: new Map() };
+export const PLAN: any = { on: false, tool: null, kind: null, a: 0, start: null, bend: null, tan: null, mode: "free" };
 export const city = (): City => (LAY.city = LAY.city || { roads: [], zones: [], props: [], extra: 0, nid: 1 });
 export const ROAD_COST = (L: number) => Math.max(1, Math.round((L / 100) * 3)), PLOT_COST = 4;
 export const earned = () => (DATA.points || 0) + city().extra; // extra: sample days here; in Stimworld, the grant that paid for the layout you brought

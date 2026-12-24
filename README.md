@@ -235,7 +235,7 @@ cd integration_tests && python -m pytest -q
 | Asana (API, feed, slice, suggestions) | `stimworld/app/asana.py`, `asana_sync.py` |
 | Background loop, notifications, Home Assistant events, setup checklist | `stimworld/app/engine.py` |
 | Screens: React components, their styles beside them (Material Design 3) | `stimworld/web/src/app/`, listed in [docs/COMPONENTS.md](docs/COMPONENTS.md) |
-| The Landfall valley, moving to React next | `stimworld/app/static/landfall/index.html` |
+| The Landfall valley: 3D models and panels, as React components | `stimworld/web/src/valley/`, listed in [docs/COMPONENTS.md](docs/COMPONENTS.md). `npm run build:single` in `stimworld/web` makes it one file, `single/landfall.html`, for a Claude artifact |
 | Colour schemes (generated: edit the seeds, then `cd scripts/theme && npm install && npm run build`) | `scripts/theme/make-theme.mjs` → `stimworld/app/static/theme.css` |
 | Icons (Material Symbols, only the ones used) | `stimworld/app/static/icons.js` |
 | Database tables (add migrations at the end, never edit one that has run) | `stimworld/app/db.py` |
