@@ -2,12 +2,14 @@
    For: a list of tasks that can be opened, finished, timed, dragged and swiped.
    Remember: to let tasks be dropped here, put it straight inside an element with data-zone, which says where they land. */
 import type { PointerEvent } from "react";
-import { dragStart, nudge, openTask, touchRow } from "../../old/doors.js";
+import { openTask } from "../../old/doors.js";
 import { type RowLook, TaskRow } from "../molecules/TaskRow";
 import { act } from "../state/api";
+import { dragStart, nudge } from "../state/drag";
 import { type Hide, taskFacts } from "../state/facts";
 import { marker } from "../state/filters";
 import { safeHref } from "../state/links";
+import { touchRow } from "../state/row-swipe";
 import { useStore } from "../state/store";
 import { addToToday, closeTask, completeTask, originalLink, restoreTask } from "../state/tasks";
 import { isTiming, startTimer } from "../state/timer";

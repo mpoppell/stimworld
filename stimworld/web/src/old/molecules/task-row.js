@@ -9,7 +9,8 @@ import { safeHref } from "../../app/state/links";
 import { SOURCE_NAMES } from "../../app/state/names";
 import { S, ui } from "../../app/state/store";
 import { el, icon, iconButton } from "../atoms/dom.js";
-import { dragStart, nudge, touchRow } from "../state/drag.js";
+import { dragStart, nudge } from "../../app/state/drag";
+import { touchRow } from "../../app/state/row-swipe";
 import { openPanel } from "../organisms/task-sheet.js";
 import { connectionHint } from "../organisms/connections.js";
 

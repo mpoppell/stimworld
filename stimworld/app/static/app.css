@@ -422,15 +422,14 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
 
 /* ----- Schedule on Today ----- */
 .schedule { max-width: 880px; }
-.ev-home .dot, .ev-home .bar { background: var(--sw-home); }
-.ev-work .dot, .ev-work .bar { background: var(--sw-work); }
+.ev-home .dot { background: var(--sw-home); }
+.ev-work .dot { background: var(--sw-work); }
 .agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border-radius: var(--md-shape-lg); overflow: hidden; }
 .agenda .ev { display: grid; grid-template-columns: 76px 4px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 56px;
   padding: 6px 12px 6px 16px; background: var(--md-sys-color-surface-container-low); }
 .agenda .ev .when { display: grid; font-variant-numeric: tabular-nums; }
 .agenda .ev .when b { font: 500 14px/20px var(--md-ref-typeface); }
 .agenda .ev .when small, .agenda .ev .what small { color: var(--md-sys-color-on-surface-variant); font: 400 12px/16px var(--md-ref-typeface); }
-.agenda .ev .bar { align-self: stretch; border-radius: 2px; margin: 2px 0; }
 .agenda .ev .what { display: grid; min-width: 0; }
 .agenda .ev .title { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agenda .ev .title .ic { width: 18px; height: 18px; flex: none; color: var(--md-sys-color-primary); }
@@ -453,7 +452,6 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
 
 /* ----- Week board ----- */
 .week { display: grid; gap: 12px; }
-.unplanned { max-width: 880px; }
 /* one day */
 .agenda .earlier { background: transparent; }
 .agenda .earlier button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 8px 4px 12px; cursor: pointer;
@@ -647,13 +645,6 @@ details summary { cursor: pointer; color: var(--md-sys-color-primary); padding: 
 /* ---------- phones: the tasks get the screen ---------- */
 
 /* swiping a task: it slides over a coloured strip that says what letting go will do */
-.swipe-bg { position: fixed; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
-  border-radius: var(--md-shape-sm); background: var(--md-sys-color-surface-container-highest); pointer-events: none;
-  font: 500 14px/20px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
-.swipe-bg span { display: inline-flex; align-items: center; gap: 8px; opacity: 0; transition: opacity 0.12s; }
-.swipe-bg.right .l, .swipe-bg.left .r { opacity: 1; }
-.swipe-bg.right.armed { background: var(--sw-done, #2e7d4f); color: #fff; }
-.swipe-bg.left.armed { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
 @media (max-width: 599px) {
   .item { touch-action: pan-y; }
   .item .acts .go, .item .handle { display: none; }  /* hold to drag; the pomodoro is in the open task */
@@ -705,9 +696,6 @@ a.chip.state { text-decoration: none; color: inherit; }
 @media (max-width: 599px) { .item .acts .close-app { display: grid; } }
 
 /* Unplanned tasks, folded under Today */
-.unplanned { margin-top: 4px; }
-.unplanned > .list { margin-top: 4px; }
-.unplanned .item { background: transparent; }
 .item .add-today { color: var(--md-sys-color-primary); }
 
 /* Water on Today, from the Wellbeing Tracker */

@@ -10,7 +10,7 @@ import { toast } from "../../app/state/toast";
 import { $, button, chip, el, icon, iconButton, isPhone, outlined, seg, smallChip } from "../atoms/dom.js";
 import { settingsBusy } from "../pages/settings.js";
 import { asanaNote, connectionsSection } from "./connections.js";
-import { openPlanMenu } from "../state/drag.js";
+import { openPlanMenu } from "./plan-menu.js";
 import { filesFor, filesStrip } from "../molecules/files.js";
 import { renderThingPanel } from "./thing-sheet.js";
 import { pointMapAt } from "./floor-map.js";

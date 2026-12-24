@@ -19,6 +19,9 @@
   --md-elev-4: 0 4px 16px rgb(0 0 0 / 0.22);
   /* water, the same in every theme */
   --sw-water: #2c5d86;
+  /* finishing a task, when a swipe says so */
+  --sw-done: #2e7d4f;
+  --sw-on-done: #fff;
   /* motion */
   --md-ease: cubic-bezier(0.2, 0, 0, 1);
   --md-ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);

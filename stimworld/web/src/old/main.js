@@ -9,7 +9,7 @@ import { render } from "./pages/render.js";
 import { $ } from "./atoms/dom.js";
 import { closePanel, dirty, flushSave, pendingSyncApps, syncPanel } from "./organisms/task-sheet.js";
 import { openPalette } from "./organisms/palette.js";
-import { sheetGestures } from "./state/drag.js";
+import { sheetGestures } from "./organisms/sheet-gestures.js";
 
 
 /* ================= routing, keys, start ================= */
