@@ -1,6 +1,6 @@
 /* Navigation (organism)
    For: moving between pages: a side bar, or on a phone a bar along the bottom and a floating +.
-   Remember: the phone's bar has Plan instead of Wall, because a phone doesn't hang on a wall. An Assigned account gets only its pages, and no +. Health shows once its data is there (Everything accounts only). */
+   Remember: the phone's bar has Plan instead of Wall, because a phone doesn't hang on a wall. An Assigned account gets only its pages, and no +. Health shows once its data is there (Everything accounts only). On a phone one Today item stands for Today and Week, which switch at the top of each. */
 import type { MouseEvent } from "react";
 import { openPlanner } from "../state/dialogs";
 import { AddButton } from "../atoms/AddButton";
@@ -32,7 +32,8 @@ export function Navigation() {
         {links([...MAIN, ...(S?.health ? [HEALTH] : []), WALL, VALLEY, SETTINGS])}
       </nav>
       <nav className={styles.bottom} aria-label="Views">
-        {links(MAIN)}
+        <PageLink icon={MAIN[0].icon} name={MAIN[0].name} href={MAIN[0].href} current={ui.view === "today" || ui.view === "week"} />
+        {links([...MAIN.slice(2), ...(S?.health ? [HEALTH] : [])])}
         <PageLink name="Plan" icon="schedule" href="#/today" plan onClick={plan} />
         {links([VALLEY, SETTINGS])}
       </nav>

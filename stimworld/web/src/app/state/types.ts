@@ -96,9 +96,14 @@ export type MedicineDetails = {
     warn_low: number; warn_script: number;
   };
 };
+export type MedicalRecord = {
+  id: number; kind: "issue" | "ask" | "visit" | "vaccination" | "allergy" | "procedure" | "test" | "record";
+  title: string; status: string | null; start_day: string | null; end_day: string | null; due_day: string | null;
+  who: string | null; region: string | null; notes: string;
+};
 export type HealthDay = { day: string; mood: string | null; entries: { time: string; name: string; value: string }[] };
 export type Health = {
   sleep: { goal_min: number; nights: Night[]; usual_bed: string | null; usual_up: string | null };
-  doses: DoseToday[]; medicines: Medicine[]; history: HealthDay[];
+  doses: DoseToday[]; medicines: Medicine[]; history: HealthDay[]; records: MedicalRecord[];
   checkin: { mood: number | null; questions: { key: string; name: string; choices: string[]; value: string | null }[] };
 };

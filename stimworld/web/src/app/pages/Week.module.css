@@ -10,3 +10,4 @@
   .board { gap: 16px; }
   .help { font-size: 13px; line-height: 18px; }
 }
+.dayWeek { display: flex; margin: 4px 0 8px; }

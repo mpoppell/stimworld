@@ -1,5 +1,5 @@
 /* Health (page)
-   For: your health, from Wellbeing, in four tabs: Today (doses, check-in, last night, what's running out), Sleep, Medicines and History.
+   For: your health, from Wellbeing, in four tabs: Today (doses, check-in, last night, what's running out, medical records), Sleep, Medicines and History.
    Remember: only Everything accounts get Health. A medicine's name, card or Running out row opens its sheet. Until Health takes over from Wellbeing, its buttons say so instead of changing anything. */
 import { useState } from "react";
 import { Help } from "../atoms/Help";
@@ -8,6 +8,7 @@ import { PageHead } from "../molecules/PageHead";
 import { CheckinCard } from "../organisms/CheckinCard";
 import { DoseList } from "../organisms/DoseList";
 import { HealthHistory } from "../organisms/HealthHistory";
+import { MedicalRecords } from "../organisms/MedicalRecords";
 import { MedicineCard } from "../organisms/MedicineCard";
 import { MedicineSheet } from "../organisms/MedicineSheet";
 import { Resupply } from "../organisms/Resupply";
@@ -48,6 +49,7 @@ export function Health() {
           <div className={styles.column}>
             <SleepCard night={last} goal={h.sleep.goal_min} look="compact" onOpen={open("sleep")} />
             <Resupply medicines={h.medicines} onOpen={(m) => { setTab("medicines"); setMedicineId(m.id); }} />
+            <MedicalRecords records={h.records} onOpen={SOON} onAdd={SOON} />
           </div>
         </div>
       )}

@@ -109,6 +109,15 @@ export const health: Health = {
     { id: 11, medicine_id: 1, time: "8:00am", amount: "1 tablet", status: "taken", taken_at: at(-120) },
     { id: 12, medicine_id: 3, time: "9:00pm", amount: "1 tablet", status: "later", taken_at: null },
   ],
+  records: [
+    { id: 21, kind: "visit", title: "Check-up and new script", status: null, start_day: null, end_day: null, due_day: addDays(today, 12), who: "GP", region: null, notes: "" },
+    { id: 22, kind: "ask", title: "Ask about the afternoon slump", status: "open", start_day: null, end_day: null, due_day: null, who: "GP", region: null, notes: "" },
+    { id: 23, kind: "issue", title: "Hay fever", status: "managed", start_day: "2019-09-01", end_day: null, due_day: null, who: null, region: "Whole body", notes: "Worse in spring." },
+    { id: 24, kind: "issue", title: "Sore knee", status: "active", start_day: addDays(today, -40), end_day: null, due_day: null, who: "Physio", region: "Left knee", notes: "" },
+    { id: 25, kind: "allergy", title: "Penicillin", status: "active", start_day: null, end_day: null, due_day: null, who: null, region: null, notes: "Rash" },
+    { id: 26, kind: "vaccination", title: "Flu", status: null, start_day: addDays(today, -70), end_day: null, due_day: addDays(today, 295), who: "Pharmacist", region: null, notes: "" },
+    { id: 27, kind: "test", title: "Vitamin D", status: null, start_day: addDays(today, -30), end_day: null, due_day: null, who: "GP", region: null, notes: "62 nmol/L" },
+  ],
   checkin: { mood: 4, questions: [
     { key: "headache", name: "Headache", choices: ["None", "Mild", "Moderate", "Severe"], value: "None" },
     { key: "anxiety", name: "Anxiety", choices: ["None", "Mild", "Moderate", "Severe"], value: null },
