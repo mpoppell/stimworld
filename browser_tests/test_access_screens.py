@@ -1,4 +1,5 @@
 """What each Home Assistant account sees on screen: nothing yet, only what's assigned to it, or everything."""
+import pytest
 from playwright.sync_api import expect
 
 from conftest import api, eventually, open_panel, settle
@@ -17,9 +18,19 @@ def accounts(server):
     api(server["base"], "PATCH", "accounts/u-em", {"level": "assigned"}, headers=POPS)
 
 
-def task(server, title):
-    state = api(server["base"], "GET", "state")
-    return api(server["base"], "POST", "items", {"title": title, "planned_day": state["today"], "context": "home"})["item"]
+@pytest.fixture
+def task(server):
+    """Tasks planned for today, deleted afterwards so they don't crowd the other checks' days (the server is shared)."""
+    made = []
+
+    def make(title):
+        state = api(server["base"], "GET", "state")
+        made.append(api(server["base"], "POST", "items", {"title": title, "planned_day": state["today"], "context": "home"})["item"])
+        return made[-1]
+
+    yield make
+    for t in made:
+        api(server["base"], "POST", f"items/{t['id']}/delete")
 
 
 def test_an_account_without_access_is_told_so(server, page_at):
@@ -31,9 +42,9 @@ def test_an_account_without_access_is_told_so(server, page_at):
     assert page.errors == []
 
 
-def test_an_assigned_account_sees_and_finishes_only_its_task(server, page_at):
+def test_an_assigned_account_sees_and_finishes_only_its_task(server, page_at, task):
     accounts(server)
-    mine, other = task(server, "Water the ferns"), task(server, "Pops's plan")
+    mine, other = task("Water the ferns"), task("Pops's plan")
     api(server["base"], "POST", "assign", {"kind": "task", "id": mine["id"], "accounts": ["u-em"]}, headers=POPS)
     page = page_at("desktop", headers=EM)
     page.goto(f"{server['base']}#/today")
@@ -56,9 +67,9 @@ def test_an_assigned_account_sees_and_finishes_only_its_task(server, page_at):
     assert page.errors == []
 
 
-def test_everything_assigns_a_task_and_sets_levels(server, page_at):
+def test_everything_assigns_a_task_and_sets_levels(server, page_at, task):
     accounts(server)
-    job = task(server, "Sweep the deck")
+    job = task("Sweep the deck")
     page = page_at("desktop", headers=POPS)
     page.goto(f"{server['base']}#/today")
     settle(page)

@@ -114,7 +114,9 @@ jobs:
     # On a pull request the images are only built, to show that they can be. On master a version that's
     # already out is left alone, so nothing reaches Home Assistant until the version number goes up.
     # To replace a version on purpose, run this workflow by hand.
-    needs: [test, integration, screens]
+    # The images build alongside the browser checks rather than after them, to save time; a release is
+    # installed in Home Assistant only once the browser checks have passed too.
+    needs: [test, integration]
     permissions:
       contents: read
       packages: write
