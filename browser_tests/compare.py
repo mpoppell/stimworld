@@ -259,7 +259,7 @@ class Copy:
                                       "ends_at": (when + timedelta(seconds=754)).isoformat() if name == "timing" else None}
         ctx, page = self._page(width, when, settings, context, timer or {})
         page.goto(f"{self.base}#/{address(when) if callable(address) else address}")
-        page.wait_for_function("document.querySelector('#view').childElementCount > 0")
+        page.locator("#view > *").first.wait_for(state="attached")  # wait_for_function needs eval, which the app's own rules refuse
         page.evaluate("document.fonts.ready")
         if before:
             before(page, seeds)

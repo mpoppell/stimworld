@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.32.0
+
+**The same Stimworld, rebuilt in small parts.**
+
+Every screen except Landfall valley is now made of small, documented React components, so a change touches a few short files instead of one very long one. It should look and work as it did, apart from these:
+
+- **Blueprint table.** Things with nothing in a column go last whichever way you sort. Press a count to open that thing in the tree (this did nothing before). **Room on map** shows the room's name. The column menu no longer brings up your phone's keyboard by itself.
+- **Blueprint tree.** Each thing's icon keeps its own colour, instead of picking up the colour of the room it's in. Opening Blueprint in Map shows the map straight away.
+- **Adding a thing** offers the same fields as the thing's own sheet, and comes up from the bottom on a phone.
+- **Dark mode.** The headings and grey text in the outline and To get lists are readable.
+- **Subtasks** show as soon as you add them. A task that couldn't be added to a day stays in the box, so you can try again.
+- **Week on a phone** shows a past day even if nothing was planned.
+- **Settings** explanations are quieter and closer to what they explain. The list of keys includes 5 for Blueprint.
+
 ## 0.31.0
 
 **Connections for everything.**
