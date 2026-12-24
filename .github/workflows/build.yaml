@@ -46,10 +46,12 @@ jobs:
   screens:
     # Every view at phone and desktop width in a real browser: no script errors, no stray
     # "null" or "undefined" on screen, nothing wider than the screen, and add, edit and complete work.
+    # On a pull request, only the checks its changes reach (browser_tests/affected.py); the label "full"
+    # runs them all (full.yaml). A push to master always runs them all before the images are built.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -65,9 +67,25 @@ jobs:
       - name: Check the React components and build them
         working-directory: stimworld/web
         run: npm ci && npm run check && npm test && npm run build
-      - name: Check every view
+      - name: Choose the checks this change needs
+        id: pick
+        if: github.event_name == 'pull_request'
         working-directory: browser_tests
-        run: python -m pytest -q
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          tests=$(python affected.py "origin/$BASE_REF" | tr '\n' ' ')
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          { echo "## Browser checks chosen"; echo "${tests:-none: no screen can have changed}"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check every view the change reaches
+        working-directory: browser_tests
+        env:
+          EVENT: ${{ github.event_name }}
+          TESTS: ${{ steps.pick.outputs.tests }}
+        run: |
+          if [ "$EVENT" != pull_request ] || [ "$TESTS" = "all " ] || [ "$TESTS" = all ]; then python -m pytest -q
+          elif [ -z "${TESTS// /}" ]; then echo "No screen can have changed."
+          else python -m pytest -q $TESTS; fi
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4

@@ -9,6 +9,8 @@ from PIL import Image
 
 from compare import compare, differs, nearly
 
+COVERS = {"browser_tests/compare.py", "browser_tests/valley.py"}  # what this file checks, for affected.py
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -60,8 +62,10 @@ def test_small_changes_in_the_valley_are_found(changed, tmp_path):
         (valley + "organisms/house/glass.ts", "m.transparent = true; m.opacity = 0.8;", "m.transparent = true; m.opacity = 0.81;"),  # six panes of glass, slightly less clear
         (valley + "land/merged.ts", "const v = 0.94 + hash(i, 33) * 0.14; s.makeScale(v, 1, 1);", "const v = 0.95 + hash(i, 33) * 0.14; s.makeScale(v, 1, 1);"),  # longer cars: all the bodies are one object, and so are the cabs
     )
-    found = compare(ROOT, copy, tmp_path / "out", only={"valley"})
+    # every object's shape is compared whatever is drawn, so one look and no panels prove it, and quickly
+    found = compare(ROOT, copy, tmp_path / "out", only={"valley"}, looks=[("diorama", 13)], panels=False)
     assert any("9 objects changed" in p for p in found), found
+    assert not [p for p in found if "panel" in p or "storybook" in p or "22h" in p], found
 
 
 def test_a_forgotten_build_is_an_error_not_a_match(changed, tmp_path):

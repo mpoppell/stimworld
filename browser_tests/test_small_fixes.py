@@ -6,6 +6,8 @@ from playwright.sync_api import expect
 
 from conftest import api, open_panel, settle
 
+COVERS = {"TaskConnections", "TaskSheet", "FloorMap"}  # what this file checks, for affected.py
+
 
 def test_a_tasks_place_shows_once(server, page_at):
     shed = api(server["base"], "POST", "things", {"kind": "room", "name": "Potting shed"})["thing"]

@@ -6,6 +6,8 @@ from playwright.sync_api import expect
 
 from conftest import api, open_panel, settle
 
+COVERS = {"TaskSheet", "TaskList", "Schedule", "Event", "ThingCard", "ThingSheet", "ThingFields"}  # what this file checks, for affected.py
+
 
 @pytest.fixture
 def bad_thing(server):

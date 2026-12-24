@@ -73,6 +73,8 @@ Then run what your change touches, from the folder named. Everything must pass b
 
 On GitHub the comparison runs only when asked, to save build minutes: add the label `compare` to the pull request. To compare a newer push, remove the label and add it again.
 
+The browser checks take a while, so a pull request runs only the ones its changes reach: `python affected.py BASE` in `browser_tests` names them, following the component map from what changed up to everything that uses it. Each test file says what it checks in `COVERS` (component names, or folders such as `"valley/"`); give a new test file its `COVERS`, or it runs on every change. Run the same choice while working: `python -m pytest -q $(python affected.py master)`. The label `full` runs every check on a pull request, and a push to master always runs them all.
+
 Write the test first, and see it fail. Never change a test only to make it pass.
 
 ## Leave alone

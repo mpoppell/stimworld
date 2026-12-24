@@ -8,6 +8,8 @@ from playwright.sync_api import expect
 
 from valley import LAYOUT, Valley
 
+COVERS = {"valley/", "browser_tests/valley.py"}  # what this file checks, for affected.py
+
 DOT = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
 
 

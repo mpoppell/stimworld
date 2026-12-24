@@ -7,6 +7,8 @@ import re
 from conftest import api, eventually, settle
 from playwright.sync_api import Page, expect
 
+COVERS = {"Settings", "SettingsCard", "AsanaCard", "AsanaSetup", "AsanaChoices", "GmailSetup", "CalendarsCard", "EmailCard", "HomeWorkCard", "NotificationsCard", "PomodoroCard", "StreamsCard", "AppearanceCard", "ConnectionsCard", "SetupCard", "MoreCard", "OutlookOptions", "FieldRules", "RuleValues"}  # what this file checks, for affected.py
+
 PHONE = "notify.mobile_app_pixel"
 OPTIONS = {
     "todo": [{"entity_id": "todo.shopping", "name": "Shopping"}], "notify": [PHONE], "zones": ["Office"],
