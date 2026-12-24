@@ -486,6 +486,13 @@ class Engine:
             raise NotFound("That connection isn't there any more")
         out: dict = {}
         if "ticked" in data:
+            if row["kind"] == "get" and row["b_kind"] == "task":
+                # a task on the list is completed (or reopened) the usual way: synced, its reminder and timer cleared
+                status = (self.work.item(row["b_id"]) or {}).get("status")
+                if data["ticked"] and status == "open":
+                    await self.item_action(row["b_id"], "complete")
+                elif not data["ticked"] and status == "done":
+                    await self.item_action(row["b_id"], "reopen")
             out = c.tick(row["id"], bool(data["ticked"]))
         if data.get("main") and row["kind"] == "where":
             self.register.set_main_where(row["a_id"], row["b_id"])

@@ -27,7 +27,7 @@ import { ToGet } from "./ToGet";
 export function TaskConnections({ item }: { item: Item }) {
   const { S } = useStore();
   const [answers] = useAnswers<OutlineAnswer>([`api/outline/task/${item.id}`], S.change, { quiet: true });
-  const others = (answers?.[0].groups ?? []).filter((g) => g.kind !== "get").map((g) => ({ ...g, rows: g.rows.filter((r) => r.end.kind !== "task") })).filter((g) => g.rows.length);
+  const others = (answers?.[0].groups ?? []).filter((g) => g.kind !== "get").map((g) => ({ ...g, rows: g.rows.filter((r) => r.end.kind !== "task" && !(g.kind === "where" && r.end.id === item.thing_id)) })).filter((g) => g.rows.length);
   const at = thingById(item.thing_id), groups = linkGroups(item), progress = item.subtask_progress;
   const from = { kind: "task", id: item.id, title: item.title } as const;
   return (

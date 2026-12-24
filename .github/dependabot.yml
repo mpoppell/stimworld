@@ -25,3 +25,5 @@ updates:
     directory: /stimworld
     schedule: {interval: weekly}
     groups: {base-image: {patterns: ["*"]}}
+    ignore:  # keep Python 3.13 and Node 22, the versions the checks run on; move them by hand, with the checks
+      - {dependency-name: "*", update-types: ["version-update:semver-major", "version-update:semver-minor"]}
