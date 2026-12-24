@@ -24,12 +24,12 @@ export function act(what: TaskAction, id: number) {
   }
   const supplies = (more: number) => { DATA.points = Math.max(0, (DATA.points || 0) + more); if (EDIT.refreshSupplies) EDIT.refreshSupplies(); };
   if (what === "done") {
-    const before = t.stage, earn = earns(t); t.stage = "built"; t.focus = false; DATA.finished++;
+    const before = t.stage, focus = t.focus, earn = earns(t); t.stage = "built"; t.focus = false; DATA.finished++;
     if (shift && shift.id === id) stopShift();
     setGreenGoal(greenR + 4); supplyBurst(earn); supplies(earn);
     toast(`Finished: ${t.title}. +${earn} ${earn === 1 ? "supply" : "supplies"}`, () => {
       if (LIVE) liveApi(`api/items/${id}/reopen`, { method: "POST" }).then(() => setTimeout(refreshLiveNow, 600)).catch(() => {});
-      t.stage = before; DATA.finished--; supplies(-earn); setGreenGoal(greenR - 4); changed();
+      t.stage = before; t.focus = focus; DATA.finished--; supplies(-earn); setGreenGoal(greenR - 4); changed();
     });
   } else if (what === "reopen") { t.stage = "planned"; DATA.finished--; supplies(-earns(t)); setGreenGoal(greenR - 4); }
   else if (what === "focus") t.focus = !t.focus;

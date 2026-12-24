@@ -44,6 +44,7 @@ class Valley:
     def __init__(self, page: Page, base: str, docs: dict | None = None):
         self.page, self.base, self.live, self.sent = page, base, copy.deepcopy(DAY), []
         self.docs = {"layout/valley": copy.deepcopy(LAYOUT), **(docs or {})}
+        self._focus: dict[int, bool] = {}
         self.refuse: set[str] = set()  # paths that answer with an error
         page.add_init_script(NO_DRAWING)
         page.route(re.compile(re.escape(base) + r"landfall$"), self._serve)
@@ -79,8 +80,12 @@ class Valley:
             task = next(t for t in self.live["tasks"] if t["id"] == int(done[1]))
             if done[2] == "markers":
                 task.update(body)
-            else:
-                task.update({"stage": "built", "focus": False} if done[2] == "complete" else {"stage": "planned"})
+            else:  # finishing takes a task out of Focus, and reopening puts it back, as Stimworld does
+                if done[2] == "complete":
+                    self._focus[task["id"]] = task.get("focus")
+                    task.update({"stage": "built", "focus": False})
+                else:
+                    task.update({"stage": "planned", "focus": bool(self._focus.pop(task["id"], False))})
                 self.live["points"] += task["supplies"] * (1 if done[2] == "complete" else -1)
         return route.fulfill(json=self.live)
 

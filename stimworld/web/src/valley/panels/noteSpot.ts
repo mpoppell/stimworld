@@ -7,8 +7,8 @@ import { places } from "../world/places";
 import { camera, canvas } from "../world/renderer";
 import { EDIT } from "../world/view";
 
-let note: HTMLElement | null = null;
-export const setNote = (el: HTMLElement | null) => { note = el; };
+let note: HTMLElement | null = null, half = 0;
+export const setNote = (el: HTMLElement | null) => { note = el; half = el ? el.offsetWidth / 2 : 0; };
 const spot = new THREE.Vector3();
 export function placeClinicNote() {
   if (!note) return;
@@ -16,5 +16,7 @@ export function placeClinicNote() {
   spot.set(-640, height(-640, 700) + 175, 700); P.group.localToWorld(spot); spot.project(camera);
   const r = canvas.getBoundingClientRect(), x = r.left + ((spot.x + 1) / 2) * r.width, y = r.top + ((1 - spot.y) / 2) * r.height;
   const off = spot.z > 1 || x < 0 || x > innerWidth || y < 120 || y > innerHeight - 20;
-  note.style.visibility = off ? "hidden" : "visible"; note.style.left = Math.round(x) + "px"; note.style.top = Math.round(y) + "px";
+  note.style.visibility = off ? "hidden" : "visible"; 
+  const inside = Math.max(half + 8, Math.min(innerWidth - half - 8, x)), tail = Math.max(24 - half, Math.min(half - 24, x - inside)); // by the edge the note stops, and its tail keeps pointing
+  note.style.left = Math.round(inside) + "px"; note.style.setProperty("--tail", Math.round(tail) + "px"); note.style.top = Math.round(y) + "px";
 }

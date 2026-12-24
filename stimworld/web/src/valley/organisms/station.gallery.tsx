@@ -4,5 +4,5 @@ import { Piece } from "../atoms/Piece";
 import { stationModel } from "./station";
 
 export default {
-  Station: <Stand><Piece make={() => stationModel()} /></Stand>,
+  Station: <Stand><Piece make={() => stationModel()} turn={Math.PI} /></Stand>,
 } satisfies Examples;

@@ -3,10 +3,11 @@
 .list { flex: 0 1 auto; padding: 14px 10px 10px; overflow: auto; }
 .card { padding: 12px 16px 16px; }
 .back { margin: 0 0 6px -8px; }
+.shut { position: sticky; top: 0; z-index: 1; display: none; float: right; border-radius: 14px; background: var(--v-panel); }
 .phone { position: fixed; left: 12px; bottom: 12px; display: none; align-items: center; }
 @media (max-width: 899px) {
-  .side { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 58dvh; }
+  .side { z-index: 5; top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 58dvh; }
   .list { display: none; }
   .open { display: block; max-height: 46dvh; }
-  .phone { display: flex; }
+  .shut, .phone { display: flex; }
 }

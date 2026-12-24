@@ -1,15 +1,16 @@
 /* SidePanel (panel)
    For: today's list or the colony, or the card of whatever you've picked. On a phone it's a sheet that a button opens.
    Remember: what shows depends only on `selected`, `sideTab` and `ctx` in world/chosen. */
-import { useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { changed, useValley } from "../world/changes";
 import { selected, setSheet, sheet } from "../world/chosen";
 import { places, taskOf } from "../world/places";
-import { select } from "../world/select";
+import { narrow, select } from "../world/select";
 import { EDIT } from "../world/view";
 import { BackLink } from "../atoms/BackLink";
 import { Panel } from "../atoms/Panel";
+import { PanelButton } from "../atoms/PanelButton";
 import { PanelTab } from "../atoms/PanelTab";
 import { PlaceCard } from "./PlaceCard";
 import { RuinCard } from "./RuinCard";
@@ -27,7 +28,7 @@ function Card({ placeKey }: { placeKey: string }) {
 
 export function SidePanel() {
   useValley();
-  const list = useRef<HTMLElement>(null), back = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLElement>(null), back = useRef<HTMLButtonElement>(null), shut = useRef<HTMLButtonElement>(null), opener = useRef<HTMLButtonElement>(null);
   const key = selected && (places[selected] || (selected.startsWith("task:") && taskOf(+selected.slice(5)))) ? selected : null; // a task can go while its card is open
   useLayoutEffect(() => {
     if (key) { list.current!.scrollTop = 0; back.current!.focus({ preventScroll: true }); }
@@ -38,14 +39,18 @@ export function SidePanel() {
     flushSync(() => select(null));
     list.current!.querySelector<HTMLElement>(`button[data-key="${key}"]`)?.focus();
   };
+  const openSheet = () => { flushSync(() => { setSheet(true); changed(); }); shut.current!.focus(); };
+  const closeSheet = () => { flushSync(() => { setSheet(false); select(null); }); opener.current?.focus(); };
   return (
     <>
       <aside id="side" className={styles.side} hidden={away}>
-        <Panel as="nav" ref={list} id="list" className={`${styles.list} ${key ? styles.card : ""} ${sheet ? styles.open : ""}`} aria-label="Today's tasks">
+        <Panel as="nav" ref={list} id="list" className={`${styles.list} ${key ? styles.card : ""} ${sheet ? styles.open : ""}`} aria-label="Today's tasks"
+          onKeyDown={(e: KeyboardEvent) => { if (e.key === "Escape" && sheet && narrow()) closeSheet(); }}>
+          {sheet && <div className={styles.shut}><PanelButton ref={shut} size="compact" onClick={closeSheet}>Close</PanelButton></div>}
           {key ? <><BackLink ref={back} id="close" className={styles.back} onClick={close}>Today in the colony</BackLink><Card placeKey={key} /></> : <Today />}
         </Panel>
       </aside>
-      {!away && !sheet && !key && <PanelTab id="phoneList" size="low" className={styles.phone} aria-expanded={false} onClick={() => { setSheet(true); changed(); }}>Today's tasks</PanelTab>}
+      {!away && !sheet && !key && <PanelTab ref={opener} id="phoneList" size="low" className={styles.phone} aria-expanded={false} onClick={openSheet}>Today's tasks</PanelTab>}
     </>
   );
 }

@@ -66,6 +66,33 @@ def test_finish_reopen_and_undo(valley):
     expect(page.locator("details[data-fold=done]")).to_have_count(0)
 
 
+def test_undo_puts_a_task_back_in_focus(valley):
+    v = valley()
+    page = v.open()
+    page.locator('#list [data-key="task:1"]').click()
+    expect(page.locator("#list").get_by_role("button", name="Take out of focus")).to_be_visible()
+    page.locator("#list").get_by_role("button", name="Finish").click()
+    page.locator("#toast").get_by_role("button", name="Undo").click()
+    expect(page.locator("#list").get_by_role("button", name="Take out of focus")).to_be_visible()
+
+
+def test_an_undo_waits_out_a_change_in_stimworld(valley):
+    """The valley looks again just after you finish something. What it finds is offered after the undo, not over it."""
+    v = valley()
+    page = v.open()
+    before = v.supplies
+    v.live["tasks"].append({**v.live["tasks"][2], "id": 5, "title": "Wash the car"})
+    with page.expect_response(re.compile("api/game$")):
+        page.get_by_role("button", name="Finish Write the test plan").click()
+    page.wait_for_timeout(300)
+    toast = page.locator("#toast")
+    expect(toast).to_contain_text("Finished: Write the test plan")
+    toast.get_by_role("button", name="Undo").click()
+    v.until(lambda: v.supplies == before, what="the supplies to go back")
+    expect(toast).to_contain_text("Your tasks have changed in Stimworld")
+    expect(toast.get_by_role("button", name="Show them")).to_be_visible()
+
+
 def test_two_quick_finishes_both_count(valley):
     v = valley()
     page = v.open()
@@ -205,6 +232,38 @@ def test_the_list_on_a_phone(valley):
     page.locator('#list [data-key="task:3"]').click()
     expect(page.locator("#list h2")).to_have_text("Clean the green bin")
     expect(page.locator("#phoneList")).to_be_hidden()
+
+
+def test_closing_the_list_on_a_phone(valley):
+    page = valley("phone").open()
+    opens, closes = page.locator("#phoneList"), page.get_by_role("button", name="Close", exact=True)
+    opens.click()
+    closes.click()
+    expect(page.locator("#list")).to_be_hidden()
+    expect(opens).to_be_focused()
+    opens.click()
+    page.keyboard.press("Escape")
+    expect(page.locator("#list")).to_be_hidden()
+
+    opens.click()
+    page.locator('#list [data-key="task:3"]').click()  # from a task's card, it closes that too
+    closes.click()
+    expect(page.locator("#list")).to_be_hidden()
+    expect(opens).to_be_visible()
+
+
+def test_the_dose_note_fits_on_a_phone(valley):
+    page = valley("phone").open()
+    note = page.locator("#clinicNote")
+    expect(note).to_be_visible()
+    box = note.bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= page.viewport_size["width"]
+
+
+def test_a_wide_screen_has_no_close_button(valley):
+    page = valley().open()
+    expect(page.locator("#list")).to_be_visible()
+    expect(page.get_by_role("button", name="Close", exact=True)).to_be_hidden()
 
 
 def test_changed_tasks_are_offered_not_forced(valley):

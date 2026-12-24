@@ -63,8 +63,10 @@ EDIT.always = () => {
   const n = Math.max(2, Math.min(40, view.dist * 0.02)); // the near plane follows the zoom, so close-ups don't clip
   if (Math.abs(camera.near - n) > 0.5) { camera.near = n; camera.updateProjectionMatrix(); setNear(n); }
   ORIG.forEach((B) => { if (B.swapped) B.movers.forEach((o: any) => { if (o.visible) o.visible = false; }); }); };
+/** Done once your saved layout has been asked for, whether or not there was one. */
+export let layoutReady: Promise<void> = Promise.resolve();
 export function loadLayout() {
-  (async () => { try { const db = await getStore(); if (!db) return; setEditStore(db);
+  layoutReady = (async () => { try { const db = await getStore(); if (!db) return; setEditStore(db);
     const snap = await db.doc("layout/valley").get();
     if (snap.exists) { const r = snap.data(); if ((r.savedAt || 0) > LAY.savedAt) { LAY = { moves: {}, swaps: {}, added: [], ...r }; try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(LAY)); } catch (e) {} applyAll(); changed(); } else if (LAY.savedAt > (r.savedAt || 0)) saveLayout(); }
     else if (LAY.savedAt) saveLayout(); } catch (e) {} })();

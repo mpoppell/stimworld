@@ -203,6 +203,31 @@ def test_a_saved_layout_opens_the_same(valley):
     assert v.docs["layout/valley"] == SAVED  # only opening it changes nothing
 
 
+def test_a_link_to_a_building_you_added(valley):
+    """On a device that hasn't seen your layout yet, the link waits for it."""
+    v = valley(docs={"layout/valley": json.loads(json.dumps(SAVED))})
+    page = v.open("#edit/add:4")
+    expect(page.locator("#edSwap")).to_have_value("earthship")
+
+
+def test_a_link_to_a_building_thats_gone(valley):
+    page = valley().open("#edit/add:9")
+    expect(page.locator("#edInsp h3")).to_have_text("Sky and land")
+
+
+def test_a_moved_device_keeps_its_place_under_its_new_name(valley):
+    """The projector's name used to hold its network address, and a saved house may still have it."""
+    old = "media_player.fire_tv_10_0_0_9"
+    v = valley()
+    v.open().evaluate("(saved) => localStorage.setItem('landfall-house-pos-live', saved)", json.dumps({old: {"at": [2.5, 3.5], "room": "cosy"}}))
+    v.docs.pop("layout/house", None)
+    v.open()
+    v.until(lambda: "layout/house" in v.docs, what="the house to be saved")
+    devices = v.docs["layout/house"]["devices"]
+    assert old not in devices
+    assert devices["media_player.study_fire_tv"]["at"] == [2.5, 3.5]
+
+
 def test_your_roads_are_drawn_once_when_you_come_back(valley):
     saved = {**LAYOUT, "savedAt": 5, "city": {**LAYOUT["city"], "roads": [{"id": 1, "a": [-900, 900], "b": [-900, 1200]}], "nid": 2}}
     v = valley(docs={"layout/valley": saved})
