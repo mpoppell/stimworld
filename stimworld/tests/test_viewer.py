@@ -49,18 +49,18 @@ def test_everything_sees_everything_with_who_its_assigned_to(engine, home):
 
 def test_assigned_sees_its_task_and_what_it_touches_but_no_health_through_a_connection(engine, home):
     s = Viewer("assigned", "u-em", "Em").filter_state(engine, engine.state())
-    assert titles(s) == ["Buy cat food", "Feed the cat"]  # not the Health task, not Pops's secret
+    assert titles(s) == ["Feed the cat"]  # its lists hold only its own tasks
     assert names(s) == ["Cat bowl"]  # not the Health thing, not the diary
     feed = next(i for i in s["items"] if i["title"] == "Feed the cat")
     assert {c["other"] for c in feed["connections"]} == {home["tasks"]["Buy cat food"]["id"]}
+    tasks, things, near = Viewer("assigned", "u-em", "Em").visible(engine)
+    assert home["tasks"]["Buy cat food"]["id"] in tasks and near == {home["tasks"]["Buy cat food"]["id"]}
+    assert home["tasks"]["Book the vet"]["id"] not in tasks
 
 
-def test_a_task_one_connection_away_shows_without_its_notes(engine, home):
+def test_a_task_one_connection_away_stays_out_of_its_lists(engine, home):
     s = Viewer("assigned", "u-em", "Em").filter_state(engine, engine.state())
-    near = next(i for i in s["items"] if i["title"] == "Buy cat food")
-    assert near["description"] == "" and near["near"] is True
-    mine = next(i for i in s["items"] if i["title"] == "Feed the cat")
-    assert mine["description"] == "notes for Feed the cat" and mine["near"] is False
+    assert "Buy cat food" not in titles(s)
 
 
 def test_a_health_item_shows_when_its_assigned(engine, home):

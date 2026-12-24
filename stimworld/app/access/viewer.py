@@ -12,7 +12,6 @@ from .accounts import Accounts
 
 SHOWN_SETTINGS = ("working_days", "work_start", "work_end", "wfh_context", "pomodoro", "undo_minutes", "focus_cap",
                   "default_stream", "timer_limit_hours")  # what the screens need to draw a day; nothing private
-NEAR_HIDDEN = ("description", "source_notes", "link", "email_from", "source_fields")
 
 
 @dataclass(frozen=True)
@@ -86,14 +85,12 @@ class Viewer:
         mine = self.user_id
 
         def task(i: dict) -> dict:
-            out = {**i, "assigned": [u for u in assigned.get(("task", i["id"]), []) if u == mine],
-                   "near": i["id"] in near,
-                   "connections": [c for c in i.get("connections", []) if c.get("other") in tasks]}
-            if i["id"] in near:
-                out.update({k: ([] if isinstance(i.get(k), list) else {} if isinstance(i.get(k), dict) else "") for k in NEAR_HIDDEN})
-            return out
+            return {**i, "assigned": [u for u in assigned.get(("task", i["id"]), []) if u == mine],
+                    "connections": [c for c in i.get("connections", []) if c.get("other") in tasks]}
 
-        s["items"] = [task(i) for i in state["items"] if i["id"] in tasks]
+        # its lists hold only its own tasks; one connection away shows only in the connections (title and status)
+        own = tasks - near if self.level == "assigned" else tasks
+        s["items"] = [task(i) for i in state["items"] if i["id"] in own]
         reg = state["register"]
         s["register"] = {**reg, "things": [{**t, "assigned": [u for u in assigned.get(("thing", t["id"]), []) if u == mine]}
                                            for t in reg["things"] if t["id"] in things],

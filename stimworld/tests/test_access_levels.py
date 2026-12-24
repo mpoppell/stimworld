@@ -69,7 +69,7 @@ def test_account_headers_from_outside_ingress_arent_believed(house):
 
 def test_assigned_sees_its_tasks_and_one_connection_away_but_no_health(house):
     s = house["em"].get("/api/state").json()
-    assert titles(s) == ["Buy cat food", "Feed the cat"]
+    assert titles(s) == ["Feed the cat"]  # the task one connection away shows only in its connections
     assert sorted(t["name"] for t in s["register"]["things"]) == ["Cat bowl"]
     assert s["accounts"] == [] and s["settings"]["notify_targets"] == []
 
