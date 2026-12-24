@@ -1,0 +1,118 @@
+"""Focus timer and reminders (engine)
+For: the pomodoro timer's actions and events, the timer's tick, and task reminders.
+Remember: the timer itself lives in app/timer.py; this part only drives it."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from ..timer import PHASE_NAMES
+from ..timer import TimerError
+from .basics import ACTION_PREFIX, TIMER_EVENT, _iso
+
+
+class FocusPart:
+    async def _timer_events(self, events: list[dict]) -> None:
+        view = self.timer.view()
+        item = None
+        if view.get("item_id"):
+            try:
+                item = self.work.item(view["item_id"])
+            except LookupError:
+                item = None
+        for ev in events:
+            await self.ha.fire_event(TIMER_EVENT, {**ev, "item_title": item["title"] if item else None})
+            if ev["type"] == "phase_end":
+                if ev["ended"] == "focus":
+                    title = "Focus round done"
+                    nxt = PHASE_NAMES[ev["next"]].lower()
+                    if ev["started"]:
+                        mins = self.timer.pomodoro_settings()[ev["next"]]
+                        message = f"Time for a {nxt}: {mins} minutes."
+                        actions = [{"action": f"{ACTION_PREFIX}SKIP", "title": "Skip break"},
+                                   {"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}]
+                    else:
+                        message = f"Start your {nxt} when you're ready."
+                        actions = [{"action": f"{ACTION_PREFIX}START_NEXT", "title": "Start break"},
+                                   {"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}]
+                else:
+                    title = "Break's over"
+                    message = (f"Back to {item['title']}." if item else "Back to it.") if ev["started"] \
+                        else "Start the next focus round when you're ready."
+                    actions = ([{"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}] if ev["started"] else
+                               [{"action": f"{ACTION_PREFIX}START_FOCUS", "title": "Start focus"},
+                                {"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}])
+                if not ev.get("skipped"):
+                    await self.notify(title, message, actions, "stimworld_timer", "pomodoro")
+            elif ev["type"] == "long_running":
+                await self.notify("Timer still running",
+                                  f"It's been going {ev['hours']:g} hours. Still on it?",
+                                  [{"action": f"{ACTION_PREFIX}STOP", "title": "Stop it"}],
+                                  "stimworld_timer", "pomodoro")
+
+    async def check_reminders(self) -> bool:
+        now = _iso(self.clock())
+        due = self.db.all("SELECT id, title FROM items WHERE status = 'open' AND remind_at IS NOT NULL "
+                          "AND remind_at <= ? AND reminded_at IS NULL", (now,))
+        for row in due:
+            self.db.run("UPDATE items SET reminded_at = ? WHERE id = ?", (now, row["id"]))
+            self.work.log("reminded", row["id"])
+            await self.notify("Reminder", row["title"],
+                              [{"action": f"{ACTION_PREFIX}DONE_{row['id']}", "title": "Done"},
+                               {"action": f"{ACTION_PREFIX}SNOOZE_{row['id']}", "title": "In an hour"}],
+                              f"stimworld_item_{row['id']}", "reminders")
+        return bool(due)
+
+    async def timer_action(self, action: str, data: dict | None = None) -> dict:
+        data = data or {}
+        if action == "start":
+            item_id = data.get("item_id")
+            if item_id is not None:
+                self.work.item(int(item_id))  # must exist
+            ctx = self.context_info()["context"]
+            events = self.timer.start(data.get("mode") or "pomodoro", int(item_id) if item_id is not None else None,
+                                      data.get("intent"), ctx)
+        elif action == "pause":
+            events = self.timer.pause()
+        elif action == "resume":
+            events = self.timer.resume()
+        elif action == "stop":
+            events = self.timer.stop()
+        elif action == "skip":
+            events = self.timer.skip()
+        elif action == "next":
+            events = self.timer.start_next()
+        elif action == "toggle":
+            state = self.timer.state
+            if not state:
+                events = self.timer.start("pomodoro", None, None, self.context_info()["context"])
+            elif state["status"] == "running":
+                events = self.timer.pause()
+            elif state["status"] == "paused":
+                events = self.timer.resume()
+            else:
+                events = self.timer.start_next()
+        else:
+            raise TimerError("Unknown timer action")
+        await self._timer_events(events)
+        await self.changed("timer")
+        return self.timer.view()
+
+    async def tick(self) -> None:
+        events = self.timer.tick()
+        changed = bool(events)
+        if events:
+            await self._timer_events(events)
+        changed = await self.check_reminders() or changed
+        if changed:
+            await self.changed("tick")
+        else:
+            await self._check_context()
+
+    def remind_time(self, minutes: float) -> str:
+        """In this many minutes, but never overnight: a reminder due 10 pm to 7 am waits until 7:30 am."""
+        at = self.clock().astimezone(self.tz) + timedelta(minutes=max(float(minutes), 0))
+        if at.hour >= 22:
+            at = (at + timedelta(days=1)).replace(hour=7, minute=30, second=0, microsecond=0)
+        elif at.hour < 7:
+            at = at.replace(hour=7, minute=30, second=0, microsecond=0)
+        return _iso(at)
