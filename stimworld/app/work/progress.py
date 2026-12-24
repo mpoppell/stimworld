@@ -1,6 +1,6 @@
 """Progress (work)
 For: completing, reopening, archiving, deleting, planning and moving tasks.
-Remember: each saves its undo before it changes anything."""
+Remember: complete, archive and delete save an undo first; the others don't."""
 
 from __future__ import annotations
 

@@ -34,7 +34,7 @@ Five server files are too big for a small model to hold and work on: `asana_sync
   ```python
   """Streams (work)
   For: making, changing and ordering streams, and which streams a task is in.
-  Remember: a stream's id is its slug and never changes."""
+  Remember: a stream's key is made from its first name and never changes."""
   ```
 
 ## Proof

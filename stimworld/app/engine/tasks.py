@@ -1,6 +1,6 @@
 """Task actions (engine)
 For: the actions the screens and Home Assistant take on tasks, each followed by the syncs they need.
-Remember: every action ends in after_item, which syncs and tells the screens."""
+Remember: most actions end in after_item, which syncs and tells the screens."""
 
 from __future__ import annotations
 

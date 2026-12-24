@@ -1,6 +1,6 @@
 """Asana settings (asana_sync)
 For: the Asana settings' defaults, and cleaning and merging the rules you set for which tasks come in.
-Remember: clean_config is the only way settings are saved; it drops anything it doesn't know."""
+Remember: clean_config checks and tidies a change to the Asana rules before it's used."""
 
 from __future__ import annotations
 

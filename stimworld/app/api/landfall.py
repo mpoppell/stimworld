@@ -1,6 +1,6 @@
 """Landfall and setup routes (api)
-For: the API for the Landfall valley, and the choices Settings offers from Home Assistant.
-Remember: Landfall's saved layout is the valley's own; Stimworld only stores it."""
+For: the API for the Landfall valley, its water meter, and the choices Settings offers from Home Assistant.
+Remember: the valley's own code is in stimworld/web/src/valley; these routes only pass data."""
 
 from __future__ import annotations
 

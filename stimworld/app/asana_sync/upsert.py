@@ -1,6 +1,6 @@
 """One Asana task (asana_sync)
 For: making or updating the Stimworld task for one Asana task.
-Remember: titles and notes edited in Stimworld wait for Sync to Asana; an incoming copy never overwrites them."""
+Remember: this is the one place an Asana task's fields are copied into its Stimworld task."""
 
 from __future__ import annotations
 

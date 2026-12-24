@@ -1,6 +1,6 @@
 """Basics (work)
 For: the settings' defaults, the default streams, and small helpers for dates, slugs and links that every part uses.
-Remember: a task's key never changes once made; safe_link is the only way a link gets in."""
+Remember: a task's key never changes once made; links go through safe_link before they're saved."""
 
 from __future__ import annotations
 

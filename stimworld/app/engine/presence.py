@@ -1,6 +1,6 @@
 """Home, work or both (engine)
 For: which context you're in: presence, public holidays, and a context you set by hand.
-Remember: a context set by hand lasts until the next working-hours change."""
+Remember: a context set by hand lasts until the automatic one changes."""
 
 from __future__ import annotations
 

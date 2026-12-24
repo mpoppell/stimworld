@@ -1,6 +1,6 @@
 """Reading from Asana (asana_sync)
 For: fetching your tasks and the tasks they refer to, and keeping the copy Stimworld chooses from.
-Remember: refresh reads everything only every so often; in between it reads what changed."""
+Remember: refresh reads everything again after FULL_EVERY, or when the workspace changes."""
 
 from __future__ import annotations
 

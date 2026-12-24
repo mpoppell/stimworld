@@ -228,12 +228,14 @@ cd integration_tests && python -m pytest -q
 | Change | File |
 | --- | --- |
 | Home / Work rules | `stimworld/app/context.py` |
-| Tasks, streams, order, undo, quick add | `stimworld/app/work.py` |
+| Tasks, streams, order, undo, quick add | `stimworld/app/work/`: `streams.py`, `items.py`, `progress.py`, `history.py` (log and undo), `quick.py`, `views.py` (what screens get), `settings.py`, `basics.py` |
 | Pomodoro and timer | `stimworld/app/timer.py` |
 | To-do list sync | `stimworld/app/todo_sync.py` |
 | Gmail (app password over IMAP, or the Apps Script bridge) and Outlook intake | `stimworld/app/gmail.py`, `gmail_bridge.py`, `email_sync.py` |
-| Asana (API, feed, slice, suggestions) | `stimworld/app/asana.py`, `asana_sync.py` |
-| Background loop, notifications, Home Assistant events, setup checklist | `stimworld/app/engine.py` |
+| Asana (API, feed, slice, suggestions) | `stimworld/app/asana.py` (the API), and `stimworld/app/asana_sync/`: `reading.py`, `choosing.py`, `applying.py`, `upsert.py`, `writing.py` (back to Asana), `config.py` (rules), `fields.py`, `status.py` |
+| Background loop, notifications, Home Assistant events, setup checklist | `stimworld/app/engine/`: `running.py`, `events.py`, `presence.py` (Home or Work), `focus.py` (timer and reminders), `syncing.py`, `tasks.py`, `linking.py` (connections) |
+| Places and things (the Blueprint) | `stimworld/app/register/`: `things.py`, `ties.py`, `fields.py`, `views.py`, `rows.py`, `importing.py`, `basics.py` |
+| The screens' API, one file per area | `stimworld/app/api/`: `tasks.py`, `blueprint.py`, `settings.py`, `asana.py`, `landfall.py` |
 | Screens: React components, their styles beside them (Material Design 3) | `stimworld/web/src/app/`, listed in [docs/COMPONENTS.md](docs/COMPONENTS.md) |
 | The Landfall valley: 3D models and panels, as React components | `stimworld/web/src/valley/`, listed in [docs/COMPONENTS.md](docs/COMPONENTS.md). `npm run build:single` in `stimworld/web` makes it one file, `single/landfall.html`, for a Claude artifact |
 | Colour schemes (generated: edit the seeds, then `cd scripts/theme && npm install && npm run build`) | `scripts/theme/make-theme.mjs` → `stimworld/app/static/theme.css` |

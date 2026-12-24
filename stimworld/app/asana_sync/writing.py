@@ -1,6 +1,6 @@
 """Writing to Asana (asana_sync)
 For: sending titles, notes, subtasks and links back to Asana.
-Remember: nothing goes to Asana until Sync to Asana; these are what it calls."""
+Remember: titles and notes go to Asana only on Sync to Asana; completions and connections go soon after the change."""
 
 from __future__ import annotations
 

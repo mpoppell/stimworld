@@ -1,6 +1,6 @@
 """Streams (work)
 For: making, changing and ordering streams, and which streams a task is in.
-Remember: a stream's id is its slug and never changes."""
+Remember: a stream's key is made from its first name and never changes."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 """Bringing tasks in (asana_sync)
 For: bringing the chosen Asana tasks into Stimworld, with their streams, importance and links.
-Remember: a task finished in Asana is completed here only through the usual complete, so undo and the log still work."""
+Remember: a task finished in Asana is marked done here directly, with its own activity row, and its connections follow."""
 
 from __future__ import annotations
 

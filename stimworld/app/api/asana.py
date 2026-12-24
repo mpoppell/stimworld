@@ -1,6 +1,6 @@
 """Asana routes (api)
 For: the API for Asana: connecting, rules, previews and Sync to Asana.
-Remember: nothing goes to Asana except through Sync to Asana."""
+Remember: titles and notes go to Asana only on Sync to Asana."""
 
 from __future__ import annotations
 
