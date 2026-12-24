@@ -161,3 +161,31 @@ async def test_import_email(hass: HomeAssistant, aioclient_mock):
                                    blocking=True)
     assert aioclient_mock.mock_calls[-1][2] == {"source": "outlook", "emails": [
         {"id": "AAMk1", "subject": "Sprint review deck", "sender": "Priya", "flagged": True}]}
+
+
+CARD = {"allowed": True, "next_dose": {"name": "Evening tablet", "time": "9pm", "amount": "100 mcg"},
+        "running_out": [], "last_night": None, "doses": {"taken": 1, "total": 2}}
+
+
+async def test_the_health_card_asks_the_app_for_whoever_is_looking(hass: HomeAssistant, aioclient_mock, hass_client,
+                                                                  hass_admin_user):
+    await setup(hass, aioclient_mock)
+    aioclient_mock.get(f"{URL}/api/integration/health/card", json=CARD)
+    client = await hass_client()
+    r = await client.get("/api/stimworld/health_card")
+    assert r.status == 200 and await r.json() == CARD
+    method, url, _, headers = aioclient_mock.mock_calls[-1]
+    assert str(url).endswith(f"/api/integration/health/card?user_id={hass_admin_user.id}")
+    assert headers["Authorization"] == "Bearer secret"
+
+
+async def test_the_health_card_needs_a_signed_in_person(hass: HomeAssistant, aioclient_mock, hass_client_no_auth):
+    await setup(hass, aioclient_mock)
+    r = await (await hass_client_no_auth()).get("/api/stimworld/health_card")
+    assert r.status == 401
+
+
+async def test_the_health_card_script_is_served(hass: HomeAssistant, aioclient_mock, hass_client):
+    await setup(hass, aioclient_mock)
+    r = await (await hass_client()).get("/stimworld_static/stimworld-health-card.js")
+    assert r.status == 200 and "stimworld-health-card" in await r.text()

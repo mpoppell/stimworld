@@ -23,10 +23,12 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, companion
 from .airtable import Airtable, AirtableError
+from .access.accounts import Accounts
 from .access.current import VIEWER
 from .access.doors import who
 from .access.viewer import Viewer
 from .api import build_router
+from .health.card import card
 from .health.compare import Compare
 from .health.copy import HealthCopy
 from . import game
@@ -209,6 +211,13 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     @app.get("/api/integration/overview")
     def integration_overview() -> dict:
         return engine.overview()
+
+    @app.get("/api/integration/health/card")
+    def integration_health_card(user_id: str = "") -> dict:
+        """The Health card on a dashboard. Home Assistant names who's looking; only an Everything account gets anything."""
+        if not user_id or Accounts(engine.db, engine.clock).level(user_id) != "everything":
+            return {"allowed": False}
+        return {**card(engine.health()), "open": f"{engine.panel_path}#/health" if engine.panel_path else None}
 
     @app.post("/api/integration/context")
     async def integration_context(payload: dict = Body(...)) -> dict:

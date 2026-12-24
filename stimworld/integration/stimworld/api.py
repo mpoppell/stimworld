@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import aiohttp
+from urllib.parse import quote
 
 from .const import ADDON_FILE
 
@@ -66,3 +67,7 @@ class StimworldApi:
 
     async def timer(self, action: str, **fields: Any) -> dict:
         return await self._request("POST", "timer", {"action": action, **{k: v for k, v in fields.items() if v is not None}})
+
+    async def health_card(self, user_id: str) -> dict:
+        """What the Health card shows for this Home Assistant account; {"allowed": false} for anyone else."""
+        return await self._request("GET", f"health/card?user_id={quote(user_id)}")
