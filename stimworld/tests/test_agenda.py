@@ -99,7 +99,7 @@ def test_google_calendar_links():
 def test_app_links_from_todo_descriptions():
     from app.work import app_link
     r = {"source": "ha_todo", "link": None,
-         "description": "40 mg. From Wellbeing. Tick it off to log it as taken.\n\nOpen in Wellbeing: /hassio/ingress/882b0587_wellbeing_tracker"}
+         "description": "2 drops. From Wellbeing. Tick it off to log it as taken.\n\nOpen in Wellbeing: /hassio/ingress/882b0587_wellbeing_tracker"}
     assert app_link(r) == {"link": "/hassio/ingress/882b0587_wellbeing_tracker", "link_app": "Wellbeing"}
     assert app_link({"source": "ha_todo", "link": None, "description": "just notes"}) == {"link": None, "link_app": None}
     assert app_link({"source": "local", "link": "https://x", "description": ""})["link"] == "https://x"

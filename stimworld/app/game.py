@@ -126,7 +126,7 @@ def _due_label(due: str | None, today: date, tz) -> str | None:
 
 
 def _is_dose(item: dict, meds: set[str]) -> bool:
-    """A to-do like "Take Vyvanse (9:06am)" from the Wellbeing Tracker: the clinic shows those, not a building."""
+    """A to-do like "Take Brightleaf (8:00am)" from the Wellbeing Tracker: the clinic shows those, not a building."""
     t = (item.get("title") or "").strip().lower()
     return item.get("source") == "ha_todo" and t.startswith("take ") and any(t[5:].startswith(m) for m in meds)
 

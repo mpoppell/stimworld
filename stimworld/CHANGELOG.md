@@ -10,6 +10,7 @@
 - **When Stimworld refuses a change**, the valley goes back to how it was, so you can try again.
 - **Links to a building you added** open it on every device, not only the one you added it on.
 - **Four missing paint colours are back.** They showed as window glass on autumn maples, barn roofs, farmhouse doors and bunting.
+- **The valley's sample day** uses made-up medicine names.
 - **For whoever changes the code:** the ruins, meeting place and supply stores are split into smaller files, and the gallery shows every building, bridge and tree on its own.
 
 ## 0.33.0
@@ -185,7 +186,7 @@ Every screen except Landfall valley is now made of small, documented React compo
 
 **The valley's clinic runs on your Wellbeing Tracker, and Today in the colony matches Today.**
 
-- **Today in the colony lists what Stimworld's Today lists**: tasks planned or due today, carried over, or in focus, plus what you finished today. Tasks that are only "in progress" in Asana no longer appear. Dose to-dos ("Take Vyvanse") are left to the clinic. If a bank runs out of plots, the extra tasks are still listed, without a building.
+- **Today in the colony lists what Stimworld's Today lists**: tasks planned or due today, carried over, or in focus, plus what you finished today. Tasks that are only "in progress" in Asana no longer appear. Dose to-dos ("Take Brightleaf") are left to the clinic. If a bank runs out of plots, the extra tasks are still listed, without a building.
 - **Task details open in the sidebar**, with a back button at the top left to return to the list. They show where the task came from, its importance, time spent, and whether it's overdue or carried over.
 - **The clinic reads your Wellbeing Tracker**: today's doses (taken, due now or later), supplies running low, script alerts and when to see the doctor. It grows with the days you take every dose since the valley began: a timber clinic at 7, a small hospital at 30. A missed day doesn't count, and takes nothing away.
 - **A note pops up above the clinic when a dose is due.** Taken logs the dose in Wellbeing, which counts towards the reminder and takes it off the supply. Snooze puts the reminder back 15 minutes, the same as on your phone.
