@@ -72,6 +72,28 @@ def test_a_note_that_could_not_be_saved_stays(server, page_at):
     assert real_errors(page) == []
 
 
+def test_changing_a_box_back_before_the_first_save_returns(server, page_at):
+    drill = lambda: next(t for t in api(server["base"], "GET", "state")["register"]["things"] if t["id"] == server["seed"]["drill"]["id"])
+    api(server["base"], "PATCH", f"things/{drill()['id']}", {"details": {"supplier": None}})
+    page = page_at("desktop", {"sw-bp-mode": "table"})
+    page.goto(f"{server['base']}#/blueprint")
+    settle(page)
+    held = []
+    page.route("**/api/things/*", lambda route: held.append(route))
+    box = page.get_by_label("Supplier of Drill")
+    for text in ("Bunnings", ""):
+        box.fill(text)
+        box.press("Enter")
+        page.wait_for_timeout(100)
+    assert len(held) == 2, "the second change wasn't sent"
+    for route in held:
+        route.continue_()
+        page.wait_for_timeout(200)
+    expect(box).to_have_value("")
+    assert not drill()["details"].get("supplier")
+    assert page.errors == []
+
+
 def test_a_subtask_that_could_not_be_added_stays(server, page_at):
     parent, child = add(server, "Big job"), add(server, "First step")
     api(server["base"], "POST", "links", {"kind": "subtask", "item": child["id"], "target": parent["id"]})
