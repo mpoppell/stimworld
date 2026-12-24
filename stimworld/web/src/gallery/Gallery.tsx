@@ -9,8 +9,9 @@ const THEMES = ["light", "dark"];
 const CONTEXTS = ["home", "work", "both", "break"];
 const files = import.meta.glob<Examples>("../{app,valley}/**/*.gallery.tsx", { eager: true, import: "default" });
 const components = Object.entries(files).map(([path, examples]) => {
-  const where = path.replace("../", "src/").replace(".gallery.tsx", ".tsx");
-  return { where, name: where.slice(where.lastIndexOf("/") + 1, -".tsx".length), examples };
+  const where = path.replace("../", "src/").replace(".gallery.tsx", "");
+  const name = where.slice(where.lastIndexOf("/") + 1); // a component starts with a capital, and a plain function that builds a model doesn't
+  return { where: `${where}.${/^[A-Z]/.test(name) ? "tsx" : "ts"}`, name, examples };
 });
 
 export function Gallery() {

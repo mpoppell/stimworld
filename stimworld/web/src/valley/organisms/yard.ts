@@ -5,8 +5,7 @@ import * as THREE from "three";
 import { height } from "../world/hills";
 import { hash } from "../world/random";
 import { scene } from "../world/renderer";
-import { LIT } from "../atoms/materials";
-import { bake, concat } from "../atoms/merge";
+import { bakedModel } from "../atoms/merge";
 import { SHIRTS } from "../atoms/paints";
 import { person } from "../molecules/person";
 import { bush, deadTree, tree } from "../molecules/tree";
@@ -40,11 +39,11 @@ export function finishYard() {
     const kindOf = (k: number) => Math.floor(hash(k, 7) * 4);
     const row = [["Oak", firstK((k: any) => kindOf(k) === 0)], ["Birch", firstK((k: any) => kindOf(k) === 1)], ["Maple", firstK((k: any) => kindOf(k) === 2 && hash(k, 8) <= 0.72)], ["Maple, turning", firstK((k: any) => kindOf(k) === 2 && hash(k, 8) > 0.72)], ["Elm", firstK((k: any) => kindOf(k) === 3)]];
     const z = YARD.z + 640;
-    row.forEach(([name, k]: any[], i) => { const x = YARD.x + 380 + i * 140; YARD_ITEMS.trees.push({ name, obj: bakedModel(() => tree(x, z, 1.1, k)) }); });
-    { const x = YARD.x + 380 + 5 * 140; YARD_ITEMS.trees.push({ name: "Bush", obj: bakedModel(() => bush(x, z, 1.1, 3)) }); }
-    { const x = YARD.x + 380 + 6 * 140; YARD_ITEMS.trees.push({ name: "Dead tree", obj: bakedModel(() => deadTree(x, z, 1.1, 5)) }); }
+    row.forEach(([name, k]: any[], i) => { const x = YARD.x + 380 + i * 140; YARD_ITEMS.trees.push({ name, obj: inYard(() => tree(x, z, 1.1, k)) }); });
+    { const x = YARD.x + 380 + 5 * 140; YARD_ITEMS.trees.push({ name: "Bush", obj: inYard(() => bush(x, z, 1.1, 3)) }); }
+    { const x = YARD.x + 380 + 6 * 140; YARD_ITEMS.trees.push({ name: "Dead tree", obj: inYard(() => deadTree(x, z, 1.1, 5)) }); }
     for (let i = 0; i < 4; i++) { const p = person(SHIRTS[i], 700 + i), x = YARD.x + 420 + i * 40, z2 = YARD.z + 820; p.position.set(x, height(x, z2), z2); p.rotation.y = 0.4; yard.add(p); YARD_ITEMS.people.push(p); }
   }
 }
 // extra showcase models, in rows behind the homes and bridges: one of each tree, a bush, a dead tree, and colonists
-const bakedModel = (fn: () => void) => { const n0 = bake.length; fn(); const m = new THREE.Mesh(concat(bake.splice(n0)), LIT); m.castShadow = m.receiveShadow = true; yard.add(m); return m; };
+const inYard = (draw: () => void) => { const m = bakedModel(draw); m.castShadow = m.receiveShadow = true; yard.add(m); return m; };

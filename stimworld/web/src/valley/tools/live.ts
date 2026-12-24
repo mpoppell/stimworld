@@ -9,7 +9,7 @@ import { toast } from "../world/toast";
 import { EDIT } from "../world/view";
 import { batteryBar } from "../organisms/battery";
 import { rebuildClinic } from "../organisms/clinic";
-import { rebuildGazebo } from "../organisms/gazebo";
+import { rebuildGazebo } from "../organisms/gazebo/gazebo";
 
 export function startLive() {
   if (LIVE) {
