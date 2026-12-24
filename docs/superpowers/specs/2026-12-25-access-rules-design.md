@@ -40,7 +40,7 @@ Stimworld will hold more than one person's life (and, after the Wellbeing merge,
 
 | | Everything | Assigned | Nothing | Home Assistant (shared) |
 | --- | --- | --- | --- | --- |
-| Tasks | all | assigned, plus tasks one connection away | none | all but Health |
+| Tasks | all | assigned (its lists); tasks one connection away show only in its connections, by title and status | none | all but Health |
 | Places and things | all | assigned, plus those one connection away from an assigned task | none | all but Health |
 | Health items | all | only if assigned | none | none |
 | Settings, Accounts, Asana, email, activity, rules, files list | yes | no | no | no |
@@ -48,11 +48,11 @@ Stimworld will hold more than one person's life (and, after the Wellbeing merge,
 | Undo | its own actions | its own actions | no | no |
 | Landfall | all | only its tasks | no | no |
 
-A task one connection away is shown read-only: title and status, without its notes.
+A task one connection away isn't in its lists; it shows in the assigned task's connections by title and status. (Changed while building: in the lists it looked like her own task.)
 
 **Nothing** gets one screen: "You don't have access to Stimworld yet. Ask whoever runs it to give you access in Settings."
 
-**The screens.** The state carries `viewer` (`level`, `name`). Assigned accounts see Today, Week and the Blueprint, without Settings or the parts they can't use. New React components: an Accounts card in Settings, an Assigned to picker and a Health switch in the task and thing sheets, and the no-access page.
+**The screens.** The state carries `viewer` (`level`, `name`). Assigned accounts see Today, Week and the valley, without Settings or the parts they can't use. (The Blueprint waits for a read-only thing sheet.) New React components: an Accounts card in Settings, an Assigned to picker and a Health switch in the task and thing sheets, and the no-access page.
 
 **Tests.** `tests/test_access.py` gets a row for each level against each way in, reads and changes. A browser check opens Stimworld as an Assigned account.
 

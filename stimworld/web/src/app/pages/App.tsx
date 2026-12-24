@@ -8,6 +8,7 @@ import { FloorMap } from "../organisms/FloorMap";
 import { Navigation } from "../organisms/Navigation";
 import { Sheets } from "../organisms/Sheets";
 import { Toolbar } from "../organisms/Toolbar";
+import { full } from "../state/access";
 import { blueprintMode } from "../state/blueprint";
 import { useStore } from "../state/store";
 import { onBreak } from "../state/timer";
@@ -27,7 +28,7 @@ export function App() {
       {!wall && <Navigation />}
       <div className={styles.main}>
         {S && !wall && <AppBar />}
-        {S && WITH_TOOLS.includes(ui.view) && <Toolbar />}
+        {S && full() && WITH_TOOLS.includes(ui.view) && <Toolbar />}
         <main id="view" className={styles.view} tabIndex={-1}><CurrentPage /></main>
         <FloorMap shown={ui.view === "blueprint" && blueprintMode() === "map"} />
       </div>

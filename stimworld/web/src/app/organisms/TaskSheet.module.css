@@ -14,3 +14,4 @@
   .markers { flex-wrap: nowrap; margin: 0 -20px; padding: 0 20px 4px; border-bottom: 0; overflow-x: auto; scrollbar-width: none; }  /* one row to slide */
   .markers::-webkit-scrollbar { display: none; }
 }
+.plain { font: 400 24px/32px var(--md-ref-typeface); margin: 0; }

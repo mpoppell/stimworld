@@ -35,10 +35,11 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def api(base: str, method: str, path: str, body: dict | None = None) -> dict:
+def api(base: str, method: str, path: str, body: dict | None = None, headers: dict | None = None) -> dict:
+    """headers: a Home Assistant account's, as ingress sends them; without them it's the local Dev account (Everything)."""
     req = urllib.request.Request(base + "api/" + path, method=method,
                                  data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Content-Type": "application/json"})
+                                 headers={"Content-Type": "application/json", **(headers or {})})
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.loads(r.read() or b"{}")
 
@@ -156,8 +157,8 @@ def page_at(browser, request):
     """Opens pages. If the test fails, a picture of each and where things were go in screenshots/."""
     contexts = []
 
-    def make(width: str, local_storage: dict | None = None) -> Page:
-        ctx = browser.new_context(**WIDTHS[width])
+    def make(width: str, local_storage: dict | None = None, headers: dict | None = None) -> Page:
+        ctx = browser.new_context(**WIDTHS[width], extra_http_headers=headers or {})
         if local_storage:
             ctx.add_init_script("".join(f"localStorage.setItem({json.dumps(k)}, {json.dumps(v)});"
                                         for k, v in local_storage.items()))

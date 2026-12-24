@@ -11,6 +11,7 @@ import { setTheme, useIsDark } from "../state/theme";
 import { useEvery } from "../state/ticks";
 import { undo, undoable } from "../state/undo";
 import styles from "./AppBar.module.css";
+import { full } from "../state/access";
 import { ContextChip, ContextSwitch } from "./ContextSwitch";
 import { TimerControls } from "./TimerControls";
 
@@ -51,7 +52,7 @@ export function AppBar() {
         <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="13" ry="6.5" transform="rotate(-28 16 16)" /><circle cx="16" cy="16" r="5" /></svg>
         <h1>{TITLES[ui.view]}</h1>
       </div>
-      <div className={styles.switch}><ContextSwitch /></div>
+      {full() && <div className={styles.switch}><ContextSwitch /></div>}
       <div className={styles.end}>
         <ContextChip small={S.timer.status !== "idle"} />
         <span className={styles.onPhone}><IconButton icon="search" label="Find a task or do something" onClick={() => openDialog("palette", {})} /></span>

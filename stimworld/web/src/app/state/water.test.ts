@@ -26,3 +26,13 @@ test("it isn't asked for again within two minutes", async () => {
   await loadWater();
   expect(getWater()!.today).toBe(4);
 });
+
+test("an account that isn't Everything never asks for Wellbeing's water", async () => {
+  const { setState, S } = await import("./store");
+  const asked = vi.fn(async () => ({ ok: true, json: async () => ({ water: { today: 1 } }) }));
+  vi.stubGlobal("fetch", asked);
+  setState({ ...(S ?? {}), viewer: { level: "assigned", user_id: "u-em", name: "Em" } } as never);
+  await loadWater(true);
+  expect(asked).not.toHaveBeenCalled();
+  setState({ ...S, viewer: { level: "everything", user_id: "u-pops", name: "Pops" } } as never);
+});

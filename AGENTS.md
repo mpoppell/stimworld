@@ -87,6 +87,15 @@ The browser checks take a while, so a pull request runs only the ones its change
 
 Write the test first, and see it fail. Never change a test only to make it pass.
 
+## Privacy
+
+Each Home Assistant account has a level: Everything, Assigned (only what's assigned to it) or Nothing. `stimworld/app/access/` decides what each sees.
+
+- A new route is closed to Assigned and Nothing accounts until it's added to `ASSIGNED` in `access/doors.py` on purpose. Add a row for it to `stimworld/tests/test_access_levels.py` either way.
+- Anything that shows tasks, places or things goes through `Viewer.filter_state`, `filter_outline` or `filter_game`, never straight from the database.
+- Home Assistant's own entities (the overview, to-do lists, sensors) are seen by every account, so they never carry anything marked Health.
+- Hiding something on screen (`state/access.ts`) is only tidiness. The server must refuse it too.
+
 ## Leave alone
 
 - `theme.css` is made by `scripts/theme/make-theme.mjs`, and `docs/COMPONENTS.md` by `npm run map`.

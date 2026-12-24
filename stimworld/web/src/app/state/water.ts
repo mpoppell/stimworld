@@ -1,6 +1,7 @@
 /* water (state)
    For: today's water from the Wellbeing Tracker, and adding a glass.
    Remember: adding one answers a water reminder that's waiting, the same as its +1 button on your phone. */
+import { full } from "./access";
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "./api";
 import { toast } from "./toast";
@@ -20,6 +21,7 @@ function set(fresh: Partial<Water> | null): void {
 export function getWater(): Water | null { return water; }
 /** Ask how much there's been, unless that was asked in the last two minutes. */
 export async function loadWater(force = false): Promise<void> {
+  if (!full()) return;  // Wellbeing is health information: only for Everything accounts
   if (!force && Date.now() - asked < FRESH_FOR) return;
   asked = Date.now();
   try { set((await api("GET", "api/wellbeing/water")).water); } catch { /* the Wellbeing Tracker isn't there */ }

@@ -1,6 +1,6 @@
 /* TaskSheet (organism)
    For: the open task: everything about it, and changing it.
-   Remember: edits save by themselves (state/edits), except the ones for Asana, which wait for Sync (state/to-send). */
+   Remember: edits save by themselves (state/edits), except the ones for Asana, which wait for Sync (state/to-send). An Assigned account gets only what it may change: finishing, planning, markers and notes. */
 import { Button } from "../atoms/Button";
 import { Chip } from "../atoms/Chip";
 import { Help } from "../atoms/Help";
@@ -11,6 +11,7 @@ import { SyncLabel } from "../atoms/SyncLabel";
 import { TextField } from "../atoms/TextField";
 import { SideSheet } from "../molecules/SideSheet";
 import { SyncsLine } from "../molecules/SyncsLine";
+import { canChange, full } from "../state/access";
 import { act } from "../state/api";
 import { addDays, todayIso } from "../state/dates";
 import { openDialog } from "../state/dialogs";
@@ -25,6 +26,7 @@ import { completeTask, restoreTask } from "../state/tasks";
 import { isTiming, startTimer } from "../state/timer";
 import { holdEdit, sendEdits, sendsTo, timesSent, TITLE, waitingFor, waitingText } from "../state/to-send";
 import type { Item } from "../state/types";
+import { AccessFields } from "./AccessFields";
 import { AsanaNote } from "./AsanaNote";
 import { Files } from "./Files";
 import { StreamPicker } from "./StreamPicker";
@@ -40,14 +42,18 @@ export function TaskSheet({ item }: { item: Item }) {
   const original = link && (
     <IconButton icon={item.kind === "email" ? "mail" : "open_in_new"} label={app ? `Open in ${app}` : "Open link"} href={link} target={windowFor(link)} />
   );
-  const buttons = <TaskButtons item={item} phone={phone} />;
+  const all = full(), mine = canChange(item);
+  const buttons = <TaskButtons item={item} phone={phone} mine={mine} all={all} />;
   return (
     <SideSheet title={open ? "Task" : "Completed task"} of={`task:${item.id}`} actions={original} full={Boolean(ui.sheetFull)} onFull={setSheetFull} onClose={closeSheet}>
       {!phone && buttons}
       <div key={item.id} className={styles.body}>
-        <Title item={item} />
+        {all ? <Title item={item} /> : <h2 className={styles.plain}>{item.title}</h2>}
         {phone && buttons}
-        <Notes item={item} />
+        {mine && <Notes item={item} />}
+        {!all && <Planned item={item} />}
+        {!all && <TaskConnections item={item} readOnly />}
+        {all && <>
         {item.source_notes?.map((note) => <AsanaNote key={`${note.name} ${timesSent(item.id)}`} item={item} note={note} />)}
         <StreamPicker item={item} />
         <div className={styles.group}>
@@ -60,27 +66,30 @@ export function TaskSheet({ item }: { item: Item }) {
         <Planned item={item} />
         <TaskConnections item={item} />
         {(S.register.files_ready || filesFor(`task:${item.id}`).length > 0) && <div className={styles.group}><Label>Files</Label><Files owner={`task:${item.id}`} title={item.title} /></div>}
+        <AccessFields kind="task" id={item.id} title={item.title} assigned={item.assigned ?? []} health={Boolean(item.health)} />
         <TaskMore item={item} />
+        </>}
         <SaveLine item={item} />
-        <div className={styles.foot}>
+        {all && <div className={styles.foot}>
           {open ? <Button kind="text" icon="archive" onClick={() => act("POST", `api/items/${item.id}/archive`, undefined, `Archived ${item.title}`)}>Archive</Button> : <span />}
           <Button kind="danger" icon="delete" onClick={() => act("POST", `api/items/${item.id}/delete`, undefined, `Deleted ${item.title}`).then(() => { forgetEdits(item.id); closeSheet(); })}>Delete</Button>
-        </div>
+        </div>}
       </div>
     </SideSheet>
   );
 }
 
 /** What you'd do to it most: finish it, time it, plan it, mark it. */
-function TaskButtons({ item, phone }: { item: Item; phone: boolean }) {
-  const open = item.status === "open", timing = isTiming(item);
+function TaskButtons({ item, phone, mine, all }: { item: Item; phone: boolean; mine: boolean; all: boolean }) {
+  const open = item.status === "open", timing = isTiming(item) && all;
+  if (!mine) return null;
   return (
     <>
       <div className={styles.buttons}>
         {open ? <Button kind="filled" icon="check" onClick={() => completeTask(item)}>Complete</Button> : <Button kind="filled" icon="undo" onClick={() => restoreTask(item)}>Restore</Button>}
-        {open && !timing && <Button kind="tonal" icon="play_arrow" onClick={() => startTimer("pomodoro", item.id)}>Pomodoro</Button>}
+        {open && all && !timing && <Button kind="tonal" icon="play_arrow" onClick={() => startTimer("pomodoro", item.id)}>Pomodoro</Button>}
         {open && phone && <Button kind="outlined" icon="schedule" onClick={() => openDialog("when", { item })}>Plan</Button>}
-        {open && !timing && !phone && <Button kind="outlined" icon="timer" onClick={() => startTimer("timer", item.id)}>Timer</Button>}
+        {open && all && !timing && !phone && <Button kind="outlined" icon="timer" onClick={() => startTimer("timer", item.id)}>Timer</Button>}
         {timing && <Button kind="tonal" icon="stop" onClick={() => act("POST", "api/timer/stop", undefined, "Timer stopped")}>Stop timer</Button>}
       </div>
       <div className={styles.markers}>

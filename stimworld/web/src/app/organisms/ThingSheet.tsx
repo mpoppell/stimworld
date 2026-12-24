@@ -10,6 +10,7 @@ import { TextField } from "../atoms/TextField";
 import { AddField } from "../molecules/AddField";
 import { SideSheet } from "../molecules/SideSheet";
 import { act } from "../state/api";
+import { AccessFields } from "./AccessFields";
 import { openDialog, revealThing } from "../state/dialogs";
 import { useIsPhone } from "../state/screen";
 import { closeSheet, setSheetFull } from "../state/sheet";
@@ -63,6 +64,7 @@ export function ThingSheet({ thing: t }: { thing: Thing }) {
         </div>
         <ThingConnections thing={t} />
         <div className={styles.group}><Label>Files</Label><Files owner={`thing:${t.id}`} title={t.name} /></div>
+        <AccessFields kind="thing" id={t.id} title={t.name} assigned={t.assigned ?? []} health={Boolean(t.health)} />
         <ThingFields thing={t} />
         <div className={styles.foot}><Button kind="danger" icon="delete" onClick={remove}>Delete</Button></div>
       </div>
