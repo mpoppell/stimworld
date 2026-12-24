@@ -3,7 +3,7 @@
    Remember: merged parts can't move or be picked on their own. */
 import * as THREE from "three";
 import type { Model } from "../world/types";
-import { GLOW } from "./materials";
+import { GLOW, LIT } from "./materials";
 import { facet } from "./mesh";
 
 // Trees: compact and lush, with soft rounded crowns. All of them are baked into one mesh so hundreds stay cheap.
@@ -40,3 +40,5 @@ export function bakeInto(parent: Model, group: Model) {
   group.updateMatrix();
   group.children.forEach((ch: any) => { ch.updateMatrix(); const g = ch.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(group.matrix, ch.matrix)); const m = new THREE.Mesh(g, ch.material); m.userData.detail = !!ch.userData.detail; m.castShadow = !m.userData.detail; parent.add(m); });
 }
+/** Whatever `draw` adds to the bake, taken out again as a model of its own, for the yard and the gallery. */
+export function bakedModel(draw: () => void) { const n0 = bake.length; draw(); return new THREE.Mesh(concat(bake.splice(n0)), LIT); }

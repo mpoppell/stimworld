@@ -6,7 +6,7 @@ import { scene } from "../world/renderer";
 import type { Model } from "../world/types";
 import { mesh } from "../atoms/mesh";
 import { PAL } from "../atoms/palette";
-import { STORES } from "./stores";
+import { STORES } from "./stores/stores";
 
 /* lanterns rise from a finished task */
 export const lanterns: any[] = [];

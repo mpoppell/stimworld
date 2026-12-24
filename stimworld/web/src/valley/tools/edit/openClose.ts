@@ -10,6 +10,7 @@ import { yard } from "../../organisms/yard";
 import { exitBuild } from "../build/build";
 import { PLAN } from "../build/city";
 import { setHour } from "./hour";
+import { LAY, layoutReady } from "./layout";
 import { byId, fillCatalogue } from "./models";
 import { chooseModel } from "./show";
 import { syncTools } from "./tools";
@@ -27,6 +28,14 @@ export function closeEditor() {
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   changed();
 }
+/** A link such as #edit/clinic opens Edit on that model, and #edit/type:homes on a whole group. */
 export function openFromAddress() {
-  if (/^#edit/.test(location.hash)) { const rest = decodeURIComponent(location.hash.slice(6)); setTimeout(() => openEditor(rest ? (rest.startsWith("type:") ? (([t, g]) => (g ? { type: t, group: g } : { type: t }))(rest.slice(5).split("|")) : { item: rest }) : null), 0); }
+  const link = location.hash;
+  if (!/^#edit/.test(link)) return;
+  const rest = decodeURIComponent(link.slice(6)), [type, group] = rest.replace("type:", "").split("|");
+  const choice: Choice | null = !rest ? null : !rest.startsWith("type:") ? { item: rest } : group ? { type, group } : { type };
+  setTimeout(async () => {
+    if (rest.startsWith("add:") && !LAY.added.some((en) => "add:" + en.id === rest)) await layoutReady; // a building you added on another device
+    if (location.hash === link) openEditor(choice);
+  }, 0);
 }

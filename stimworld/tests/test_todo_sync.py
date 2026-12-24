@@ -124,14 +124,14 @@ def test_a_task_says_what_it_syncs_with(engine, ha):
     """Syncs: under the title. A to-do list item syncs with Home Assistant as you edit (title and
     notes marked); one an app put there (Wellbeing) names that app too; a task of your own doesn't."""
     ha.add_todo(SHOP, "Milk")
-    ha.add_todo(SHOP, "Take CBD (6am)", description="5 ml. From Wellbeing. Tick it off to log it as taken.")
+    ha.add_todo(SHOP, "Take Calmroot (6am)", description="3 drops. From Wellbeing. Tick it off to log it as taken.")
     ha.add_todo(SHOP, "New script", description="From Wellbeing.\n\nOpen in Wellbeing: /hassio/ingress/882b0587_wellbeing_tracker")
     run(engine.todo.sync_all())
     by = {i["title"]: i for i in items_in(engine, "shopping")}
     milk = by["Milk"]["syncs"]
     assert [(x["app"], x["how"]) for x in milk] == [("Home Assistant", "auto")]
     assert milk[0]["fields"] == ["title", "description"] and "Shopping list" in milk[0]["what"]
-    for title in ("Take CBD (6am)", "New script"):
+    for title in ("Take Calmroot (6am)", "New script"):
         assert [x["app"] for x in by[title]["syncs"]] == ["Home Assistant", "Wellbeing"]
     mine = engine.work.create_item({"title": "Sort the shed"})
     assert engine.work.item(mine["id"])["syncs"] == []

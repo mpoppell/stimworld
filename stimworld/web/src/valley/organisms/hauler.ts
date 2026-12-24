@@ -12,7 +12,7 @@ import { col, PAL } from "../atoms/palette";
 import { HQ } from "./sites";
 
 /* the cargo hauler that brought everyone here: now headquarters */
-function hauler() {
+export function hauler() {
   // An old deep-space hauler: a rounded, riveted metal fuselage, a bulbous glazed nose, round engine pods on stub wings.
   const g = new THREE.Group(), METAL = PAL.reclaim2, DARK = PAL.slate, SEAM = PAL.charcoal; // metal M1-M3
   const prof = [[0, -230], [34, -226], [62, -210], [80, -182], [86, -140], [80, -100], [76, -60], [84, -10], [92, 50], [92, 110], [84, 160], [68, 196], [40, 214], [0, 220]].map(([r, y]) => new THREE.Vector2(r, y));

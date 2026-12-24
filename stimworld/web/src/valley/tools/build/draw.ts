@@ -2,7 +2,7 @@
    For: the ground, streets and supplies under the town you've built.
    Remember: its homes and props are in Town, which redraws them whenever this runs. */
 import { changed } from "../../world/changes";
-import { STORES } from "../../organisms/stores";
+import { STORES } from "../../organisms/stores/stores";
 import { SUPPLY } from "../../world/day";
 import { renderer } from "../../world/renderer";
 import { CLAIMS } from "../../world/streets";

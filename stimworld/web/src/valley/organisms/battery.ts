@@ -16,7 +16,8 @@ export function aimBattery() { // keep the gauge facing the main view, however t
   if (!BATT) return; const o = BATT.obj; o.parent.updateMatrixWorld(true);
   const wp = new THREE.Vector3(); o.getWorldPosition(wp); const pq = new THREE.Quaternion(); o.parent.getWorldQuaternion(pq);
   o.rotation.y = Math.atan2(BATT.cam.x - wp.x, BATT.cam.z - wp.z) - new THREE.Euler().setFromQuaternion(pq, "YXZ").y; }
-export function buildPower() {
+/** The panels, the battery and the pylon, where they stand in the valley. */
+export function solarFarm(PWR = { dx: 0, dz: 0 }) {
   const g = new THREE.Group();
   // big panels in rows, every one facing north (ahead and to the left of the town's usual view) at about the latitude angle
   const NORTH = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2), tilt = THREE.MathUtils.degToRad(38), face = NORTH.clone().multiplyScalar(Math.sin(tilt)).setY(Math.cos(tilt)).normalize();
@@ -35,6 +36,10 @@ export function buildPower() {
   batteryBar = mesh(new THREE.BoxGeometry(52, 74, 4), PAL.lightSeaGreen, { glow: true, jitter: 0 }); batteryBar.geometry.translate(0, 37, 0);
   batteryBar.position.set(0, 11, 30.5); batteryBar.scale.y = Math.max(0.02, (DATA.power.battery || 0) / 100); batt.add(batteryBar);
   const pylon = mesh(new THREE.CylinderGeometry(2, 18, 200, 4), PAL.slate); at(pylon, -1700 + PWR.dx, -40 + PWR.dz, 100); g.add(pylon);
+  return g;
+}
+export function buildPower() {
+  const g = solarFarm(PWR);
   clear(-1640 + PWR.dx, 110 + PWR.dz, 250); clear(-1330 + PWR.dx, 140 + PWR.dz, 250);
   place("power", g, { kind: "Power plant", title: "Solar and battery", body: () => [["Battery", pct(DATA.power.battery)], ["Solar now", kw(DATA.power.solar)], ["From the grid", kw(DATA.power.grid)]], note: "The panels and the battery's glowing bar follow your home's own readings." });
 }

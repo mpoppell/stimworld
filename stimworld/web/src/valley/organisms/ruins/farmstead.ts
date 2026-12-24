@@ -19,8 +19,9 @@ import { flowerBox } from "../../molecules/flowers";
 import { gable } from "../../molecules/roofs";
 import { ruins } from "./list";
 
-export function farmstead(R: RuinSpot, k: number) {
-  const f = R.farm, root = new THREE.Group(), wild = new THREE.Group(), kept = new THREE.Group();
+/** The farmhouse, barn and silo, abandoned and reclaimed. */
+export function farmBuildings(k: number) {
+  const root = new THREE.Group(), wild = new THREE.Group(), kept = new THREE.Group();
   const OLD = [PAL.slate, PAL.slate, PAL.battleshipGrey];
   // farmhouse
   root.add(box(70, 40, 50, OLD[k % 3], 0, 20, 0, { seed: 600 + k, wood: true })); overgrow(wild, 70, 40, 50, 0.7, 600 + k);
@@ -50,6 +51,11 @@ export function farmstead(R: RuinSpot, k: number) {
   for (let i = 0; i < 4; i++) { const hb = mesh(new THREE.CylinderGeometry(9, 9, 16, 8), PAL.gold, { seed: 695 + i }); hb.rotation.z = Math.PI / 2; hb.position.set(60 + i * 20, 9, 40); kept.add(hb); }
   flatten(root); flatten(wild); flatten(kept);
   root.add(wild, kept);
+  return { root, wild, kept };
+}
+
+export function farmstead(R: RuinSpot, k: number) {
+  const f = R.farm, { root, wild, kept } = farmBuildings(k);
   at(root, R.x, R.z, -2);
   // the fields, in the world's own frame
   const fWild = new THREE.Group(), fKept = new THREE.Group();

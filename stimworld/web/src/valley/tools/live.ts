@@ -5,11 +5,11 @@ import { changed } from "../world/changes";
 import { selected } from "../world/chosen";
 import { applyWell, DATA } from "../world/day";
 import { keepLive, LIVE, liveApi, liveSig, mcpBridge, SERVED, setLink, setRefreshLiveNow, SW } from "../world/live";
-import { toast } from "../world/toast";
+import { toastLater } from "../world/toast";
 import { EDIT } from "../world/view";
 import { batteryBar } from "../organisms/battery";
 import { rebuildClinic } from "../organisms/clinic";
-import { rebuildGazebo } from "../organisms/gazebo";
+import { rebuildGazebo } from "../organisms/gazebo/gazebo";
 
 export function startLive() {
   if (LIVE) {
@@ -24,7 +24,7 @@ export function startLive() {
       DATA.power = { battery: d.power.battery, solar: d.power.solar, grid: null }; DATA.weather = d.weather || null; DATA.dee = d.dee || null;
       if (batteryBar) batteryBar.scale.y = Math.max(0.02, (DATA.power.battery || 0) / 100);
       if (EDIT.refreshSupplies) EDIT.refreshSupplies(); changed();
-      if (newTasks && !offered) { offered = true; toast("Your tasks have changed in Stimworld", () => location.reload(), "Show them"); setTimeout(() => (offered = false), 60000); }
+      if (newTasks && !offered) { offered = true; toastLater("Your tasks have changed in Stimworld", () => location.reload(), "Show them"); setTimeout(() => (offered = false), 60000); }
     };
     setRefreshLiveNow(() => refreshLive());
     if (SERVED) {

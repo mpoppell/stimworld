@@ -13,7 +13,7 @@ export function ValleyToast() {
   return ( // it's always there, so screen readers hear what changes in it
     <Panel id="toast" role="status" className={`${styles.toast} ${EDIT.cityOn ? styles.raised : ""}`} hidden={!on}>
       <span>{text}</span>
-      {undo && <button type="button" onClick={() => { undo(); hideToast(); }}>{label}</button>}
+      {undo && <button key={text} type="button" onClick={() => { undo(); hideToast(); }}>{label}</button>}
     </Panel>
   );
 }

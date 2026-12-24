@@ -64,7 +64,7 @@ export const DEVICES: Device[] = [
   { id: "media_player.google_mini_2", name: "Google Mini", kind: "speaker", room: "bedroom", at: [5.25, 4.85, 0.6], guess: true },
   { id: "light.study_light_colour", name: "Study light", kind: "light", room: "cosy", at: [1.8, 4.6, 2.4], on: true, tint: PAL.lavenderBlue },
   { id: "climate.cosy_air_con", also: "climate.study_air_con", name: "Cosy Air Con", kind: "ac", room: "cosy", at: [0.14, 5.4, 2.25], face: [1, 0], on: false },
-  { id: "media_player.fire_tv_192_168_68_109", name: "Study Fire TV (projector)", kind: "screen", room: "cosy", at: [0.45, 3.0, 1.15], face: [1, 0], on: false },
+  { id: "media_player.study_fire_tv", name: "Study Fire TV (projector)", kind: "screen", room: "cosy", at: [0.45, 3.0, 1.15], face: [1, 0], on: false },
   { id: "switch.spare_galaxy_projector_power", name: "Galaxy Projector", kind: "projector", room: "cosy", at: [0.45, 3.0, 1.35], on: false },
   { id: "switch.smart_plug_mini", name: "Study - Desk hub - Smart Power Monitor", kind: "plug", room: "cosy", at: [0.5, 4.9, 0.8], on: true },
   { id: "media_player.esp32_s3_box_3", name: "ESP32 S3 Box 3", kind: "screen", room: "cosy", at: [0.6, 6.0, 0.84], face: [1, 0], on: true, guess: true },

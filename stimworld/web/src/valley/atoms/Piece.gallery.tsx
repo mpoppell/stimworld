@@ -1,11 +1,10 @@
 import { Stand } from "../../gallery/Stand";
 import type { Examples } from "../../gallery/examples";
-import { person } from "../molecules/person";
-import { BRIDGE_KINDS } from "../organisms/bridges";
+import { box } from "./mesh";
 import { PAL } from "./palette";
 import { Piece } from "./Piece";
 
 export default {
-  Person: <Stand><Piece make={() => person(PAL.gold, 400)} /></Stand>,
-  ...Object.fromEntries(Object.entries(BRIDGE_KINDS).map(([kind, [name, make]]) => [name, <Stand key={kind}><Piece make={() => make(220, 84)} /></Stand>])),
+  Box: <Stand><Piece make={() => box(20, 20, 20, PAL.gold, 0, 10, 0)} /></Stand>,
+  "Turned a little": <Stand><Piece make={() => box(20, 20, 20, PAL.gold, 0, 10, 0, { wood: true })} turn={0.5} /></Stand>,
 } satisfies Examples;

@@ -11,6 +11,7 @@ let furnitureMoves: Record<string, any> = {}; // furniture edits by piece id: { 
 const houseLayout = () => { const devices: Record<string, unknown> = {}; DEVICES.forEach((d) => { devices[d.id] = { at: [d.at[0], d.at[1]], room: d.room, removed: !!d.removed, rot: d.rot || 0, sx: d.sx || 1, sz: d.sz || 1 }; }); return { v: 2, savedAt: Date.now(), devices, furniture: furnitureMoves }; };
 function applyHouseLayout(o: any) { if (!o) return; const devs = o.v === 2 ? o.devices || {} : o; // version 1 was just the devices
   const plant = devs["light.plant_light_2"] || devs["light.plant_light_1"]; if (plant && !devs["light.plant_lights"]) devs["light.plant_lights"] = plant; // the three plant lights are one group now
+  const tv = Object.keys(devs).find((id) => /^media_player\.fire_tv_\d/.test(id)); if (tv && !devs["media_player.study_fire_tv"]) devs["media_player.study_fire_tv"] = devs[tv]; // it was named after its network address
   DEVICES.forEach((d) => { const v = devs[d.id]; if (!v || !v.at) return; d.at[0] = v.at[0]; d.at[1] = v.at[1]; if (v.room) d.room = v.room; d.removed = !!v.removed; d.rot = v.rot || 0; d.sx = v.sx || 1; d.sz = v.sz || 1; d.guess = false; });
   furnitureMoves = o.v === 2 ? { ...(o.furniture || {}) } : {}; }
 export function loadFurniture() {

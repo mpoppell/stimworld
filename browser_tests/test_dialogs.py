@@ -14,6 +14,7 @@ def server(tmp_path_factory, stand_in_ha):
     server, proc = start_server(APP_DIR, tmp_path_factory.mktemp("dialogs"), stand_in_ha)
     server["seed"] = seed(server["base"], server["db"])
     api(server["base"], "PATCH", "settings", {"work_start": "00:00", "work_end": "23:45", "working_days": [0, 1, 2, 3, 4, 5, 6]})
+    api(server["base"], "POST", "context", {"context": "both"})  # seed() chose this, but in the evening the new hours drop that choice
     yield server
     proc.terminate()
     proc.wait(10)
