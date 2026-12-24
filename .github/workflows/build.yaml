@@ -43,57 +43,6 @@ jobs:
         working-directory: stimworld
         run: pip install pip-audit && pip-audit -r requirements.txt
 
-  screens:
-    # Every view at phone and desktop width in a real browser: no script errors, no stray
-    # "null" or "undefined" on screen, nothing wider than the screen, and add, edit and complete work.
-    # Only the checks a change reaches (browser_tests/affected.py): on a pull request against its base,
-    # on a push to master against the commit before it. Every check runs each day and on the label
-    # "full" (full.yaml).
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false, fetch-depth: 0}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install Stimworld and the browser
-        run: |
-          pip install -r stimworld/requirements.txt -r browser_tests/requirements.txt
-          python -m playwright install --with-deps chromium
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: stimworld/web/package-lock.json
-      - name: Check the React components and build them
-        working-directory: stimworld/web
-        run: npm ci && npm run check && npm test && npm run build
-      - name: Choose the checks this change needs
-        id: pick
-        working-directory: browser_tests
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-        run: |
-          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then tests=all
-          else tests=$(python affected.py "$BASE" | tr '\n' ' '); fi
-          echo "tests=$tests" >> "$GITHUB_OUTPUT"
-          { echo "## Browser checks chosen"; echo "${tests:-none: no screen can have changed}"; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Check every view the change reaches
-        working-directory: browser_tests
-        env:
-          TESTS: ${{ steps.pick.outputs.tests }}
-        run: |
-          if [ "$TESTS" = "all " ] || [ "$TESTS" = all ]; then python -m pytest -q
-          elif [ -z "${TESTS// /}" ]; then echo "No screen can have changed."
-          else python -m pytest -q $TESTS; fi
-      - name: Keep the screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: browser_tests/screenshots/
-          if-no-files-found: ignore
-
   integration:
     # The companion integration, run inside a real Home Assistant test instance
     runs-on: ubuntu-latest
@@ -114,7 +63,9 @@ jobs:
     # On a pull request the images are only built, to show that they can be. On master a version that's
     # already out is left alone, so nothing reaches Home Assistant until the version number goes up.
     # To replace a version on purpose, run this workflow by hand.
-    needs: [test, integration, screens]
+    # The browser checks don't run here: they run once a day (full.yaml), and on your own machine before
+    # a pull request.
+    needs: [test, integration]
     permissions:
       contents: read
       packages: write

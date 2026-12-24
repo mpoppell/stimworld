@@ -12,6 +12,7 @@ from app.main import create_app
 from app.settings import Settings
 
 TZ = ZoneInfo("Australia/Melbourne")
+POPS = {"X-Remote-User-Id": "u-pops", "X-Remote-User-Name": "pops", "X-Remote-User-Display-Name": "Pops"}
 
 
 class Clock:
@@ -148,8 +149,9 @@ def engine(app):
 
 @pytest.fixture
 def client(app):
-    """Requests that appear to come through Home Assistant ingress."""
-    return TestClient(app, client=("172.30.32.2", 50000))
+    """Requests that appear to come through Home Assistant ingress, from your account. Real ingress always
+    says which Home Assistant account is asking; the first to open Stimworld gets Everything."""
+    return TestClient(app, client=("172.30.32.2", 50000), headers=POPS)
 
 
 def run(coro):

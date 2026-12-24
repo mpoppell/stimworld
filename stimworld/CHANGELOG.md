@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.35.0
+
+**Access rules: each Home Assistant account sees only what it's meant to.**
+
+- **Accounts, in Settings.** Each Home Assistant account appears the first time it opens Stimworld. You choose what it sees: **Everything**, only what's **Assigned** to it, or **Nothing**. A new account starts at Nothing, and sees a page saying so. Your own account (the person in Settings → presence) gets Everything.
+- **Assigned to.** An open task, place or thing says who it's assigned to. An Assigned account sees its tasks in Today and Week, with what they're connected to, and can complete, reopen, plan, mark them and write notes. It gets no Settings, Asana, email, calendar or activity, and the valley shows only its tasks.
+- **Health.** A task, place or thing can be marked Health. It then shows only to Everything accounts and whoever it's assigned to, never through a connection, and never in Home Assistant.
+- **Home Assistant shows only what anyone may see.** Its Tasks list, sensors and the timer leave out anything marked Health, because every Home Assistant account can see them. A Health task isn't sent to a Home Assistant to-do list, and a task already in one can't be marked Health.
+- **Undo is your own.** Each account can undo only its own last action.
+- Privacy checks: every level against every way in, for reads and changes, run in CI.
+
 ## 0.34.0
 
 **The server's large files are split into small ones.** Nothing you see or do changes.

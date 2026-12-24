@@ -4,6 +4,8 @@ Remember: every change writes one activity row; undo restores the saved columns 
 
 from __future__ import annotations
 
+from ..access.current import user_id, viewer
+
 from datetime import datetime
 from datetime import timedelta
 import json
@@ -19,13 +21,17 @@ class HistoryPart:
         snap = {k: before[k] for k in UNDO_COLUMNS}
         self.db.run("UPDATE undo SET used = 1 WHERE used = 0")
         self.db.run("INSERT INTO undo (at, label, data) VALUES (?, ?, ?)",
-                    (_iso(self.clock()), label, json.dumps({"item_id": item_id, "before": snap, "streams": streams})))
+                    (_iso(self.clock()), label, json.dumps({"item_id": item_id, "before": snap, "streams": streams, "by": user_id()})))
 
     def pending_undo(self) -> dict | None:
         minutes = self.settings()["undo_minutes"]
         row = self.db.one("SELECT * FROM undo WHERE used = 0 ORDER BY id DESC LIMIT 1")
         if not row or not minutes:
             return None
+        by = json.loads(row["data"] or "{}").get("by")
+        v = viewer()
+        if v is not None and by != v.user_id and not (by is None and v.everything):
+            return None  # each account undoes only its own actions; Stimworld's own, only Everything accounts
         expires = datetime.fromisoformat(row["at"]) + timedelta(minutes=minutes)
         if expires <= self.clock():
             return None

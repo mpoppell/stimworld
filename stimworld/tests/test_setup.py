@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from app.asana import AsanaClient
 from app.main import create_app
 
-from .conftest import make_settings, run
+from .conftest import POPS, make_settings, run
 from .test_asana import FakeAsana
 
 
@@ -21,7 +21,7 @@ def setup_app(tmp_path, clock, ha):
 
 def test_paste_token_checks_it_first(setup_app):
     app, fake = setup_app
-    c = TestClient(app, client=("172.30.32.2", 1))
+    c = TestClient(app, client=("172.30.32.2", 1), headers=POPS)
     r = c.post("/api/asana/token", json={"token": "nope"})
     assert r.status_code == 422 and "doesn't look like" in r.json()["detail"]
     r = c.post("/api/asana/token", json={"token": "x" * 30})
@@ -41,7 +41,7 @@ def test_suggestions_come_from_your_fields(setup_app):
     app, fake = setup_app
     eng = app.state.engine
     eng.make_asana = lambda token: AsanaClient("good-token", transport=httpx.MockTransport(fake.handler))
-    c = TestClient(app, client=("172.30.32.2", 1))
+    c = TestClient(app, client=("172.30.32.2", 1), headers=POPS)
     c.post("/api/asana/token", json={"token": "1/12345:abcdefghijklmnopqrstuv"})
     sug = c.post("/api/asana/preview", json={}).json()["suggest"]
     prio, status = sug["rules"]
@@ -56,7 +56,7 @@ def test_disconnect_hides_tasks(setup_app):
     app, fake = setup_app
     eng = app.state.engine
     eng.make_asana = lambda token: AsanaClient("good-token", transport=httpx.MockTransport(fake.handler))
-    c = TestClient(app, client=("172.30.32.2", 1))
+    c = TestClient(app, client=("172.30.32.2", 1), headers=POPS)
     c.post("/api/asana/token", json={"token": "1/12345:abcdefghijklmnopqrstuv"})
     c.patch("/api/settings", json={"asana": {"rules": [{"field": "Status", "bring": ["In progress"]}], "enabled": True}})
     assert any(i["source"] == "asana" and i["status"] == "open" for i in c.get("/api/state").json()["items"])

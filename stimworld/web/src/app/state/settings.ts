@@ -43,7 +43,7 @@ export function streamOptions(context?: string): SelectOption[] {
   return S.streams.filter((s) => !s.archived && (!context || s.context === context)).map((s) => [s.key, context ? s.name : `${s.name} (${label(s.context)})`]);
 }
 
-export type CardName = "connections" | "appearance" | "home-work" | "calendars" | "pomodoro" | "notifications" | "email" | "asana" | "streams" | "more";
+export type CardName = "accounts" | "connections" | "appearance" | "home-work" | "calendars" | "pomodoro" | "notifications" | "email" | "asana" | "streams" | "more";
 export const cardId = (name: CardName) => `card-${name}`;
 export function toggleCard(name: CardName): void {
   if (!ui.openCards.delete(name)) ui.openCards.add(name);

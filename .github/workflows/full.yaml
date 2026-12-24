@@ -1,14 +1,14 @@
 name: Every browser check
 
-# Every browser check, not just the ones a change reaches: each day at 13:00 Melbourne summer time
-# (02:00 UTC), to catch what the quick choice missed, and when asked: add the label "full" to a pull
-# request (remove and add it again to run them on a newer push), or start it by hand on GitHub.
+# Every browser check, once a day at 5:00 Melbourne time in summer (18:00 UTC; 4:00 in winter), and
+# when asked: add the label "full" to a pull request (remove and add it again for a newer push), or
+# start it by hand on GitHub. They don't run on each change, to save time and build minutes.
 
 on:
   pull_request:
     types: [labeled]
   schedule:
-    - cron: "0 2 * * *"
+    - cron: "0 18 * * *"
   workflow_dispatch:
 
 permissions:

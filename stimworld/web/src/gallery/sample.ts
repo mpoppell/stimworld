@@ -50,6 +50,8 @@ export const sample: State = {
   version: "gallery", change: 1, now: now.toISOString(), today, connected: true,
   context: { context: "both", label: "Both", manual: false, reason: "", auto: "both", auto_reason: "" },
   streams, items: tasks, undo: null,
+  viewer: { level: "everything", user_id: "u-you", name: "You" },
+  accounts: [{ user_id: "u-you", name: "You", level: "everything" }, { user_id: "u-sam", name: "Sam", level: "assigned" }, { user_id: "u-new", name: "Guest", level: "nothing" }],
   timer: { status: "idle", phase: null, mode: null },
   settings: {
     calendars: { "calendar.home": "home" }, working_days: [0, 1, 2, 3, 4, 5, 6], work_start: "09:00", work_end: "17:00", wfh_context: "both",

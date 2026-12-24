@@ -8,6 +8,8 @@ from fastapi import Body
 from fastapi import HTTPException
 from fastapi import APIRouter
 from .. import game
+from ..access.current import viewer
+from ..access.doors import filter_game
 from ..engine import Engine
 
 
@@ -17,7 +19,7 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
     @r.get("/game")
     async def game_view() -> dict:
         """The valley's live data: today's tasks as buildings, stream progress, supplies earned and readings."""
-        return await game.game_view(engine)
+        return filter_game(engine, viewer(), await game.game_view(engine))
 
     @r.get("/wellbeing/water")
     async def water_get() -> dict:
@@ -45,13 +47,13 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
             ok = await game.log_dose(engine, int(body.get("tracker") or 0))
         if not ok:
             raise HTTPException(status_code=422, detail="Wellbeing didn't take that")
-        return await game.game_view(engine)
+        return filter_game(engine, viewer(), await game.game_view(engine))
 
     @r.post("/game/restart")
     async def game_restart() -> dict:
         game.restart(engine.db, engine.clock())
         await engine.changed("game")
-        return await game.game_view(engine)
+        return filter_game(engine, viewer(), await game.game_view(engine))
 
     @r.get("/game/doc/{path:path}")
     def game_doc(path: str) -> dict:

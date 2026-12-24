@@ -7,25 +7,31 @@ from __future__ import annotations
 import asyncio
 import json
 
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from ..access.current import viewer
+from ..access.doors import check
+from ..access.viewer import Viewer
 from ..engine import Engine
 from .. import game
 
 
-from . import asana, blueprint, landfall, settings, tasks
+from . import access, asana, blueprint, landfall, settings, tasks
 
 
 def build_router(engine: Engine) -> APIRouter:
-    r = APIRouter(prefix="/api")
+    async def door(request: Request) -> None:
+        await check(request, engine)
+
+    r = APIRouter(prefix="/api", dependencies=[Depends(door)])
 
     def fresh(**extra) -> dict:
-        return {**engine.state(), **extra}
+        return {**(viewer() or Viewer("everything")).filter_state(engine, engine.state()), **extra}
 
     @r.get("/state")
     def state() -> dict:
-        return engine.state()
+        return fresh()
 
     @r.get("/stream")
     async def stream(request: Request) -> StreamingResponse:
@@ -57,6 +63,7 @@ def build_router(engine: Engine) -> APIRouter:
         return fresh()
 
     tasks.add(r, engine, fresh)
+    access.add(r, engine, fresh)
     blueprint.add(r, engine, fresh)
     settings.add(r, engine, fresh)
     asana.add(r, engine, fresh)

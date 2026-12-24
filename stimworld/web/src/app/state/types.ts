@@ -31,6 +31,7 @@ export type Item = {
   source_fields: Dict<unknown>; source_projects: string[]; source_notes: { name: string; text: string }[];
   source_depends_on: { name: string; assignee?: string | null; here?: unknown; completed?: boolean; unavailable?: boolean }[]; source_needed_for: unknown[]; source_updated_at: string | null;
   thing_id: number | null; connections: Link[]; subtask_progress: { done: number; total: number } | null; to_get: unknown[]; all_got: boolean;
+  assigned?: string[]; health?: boolean;  // who it's assigned to, and the Health mark
 };
 
 export type AgendaEvent = {
@@ -43,6 +44,7 @@ export type AgendaEvent = {
 export type Thing = {
   id: number; kind: string; name: string; parent_id: number | null; sort_order: number; status: string; details: Dict<unknown>;
   airtable_id: string | null; updated_at: string;
+  assigned?: string[]; health?: boolean;  // who it's assigned to (only Everything accounts see others), and the Health mark
 };
 
 export type Timer = { status: string; phase: string | null; mode: string | null } & Dict<any>;
@@ -59,4 +61,9 @@ export type State = {
   setup: Dict<boolean>;
   register: { things: Thing[]; ties: Dict<any>[]; fields: Dict<any>[]; labels: Dict<any>; views: Dict<any>[]; files: Dict<any>[]; files_ready: boolean };
   rules: Dict<any>[];
+  viewer?: Viewer; accounts?: Account[];  // who's looking, and (for Everything accounts) every account
 };
+
+export type Level = "everything" | "assigned" | "nothing";
+export type Viewer = { level: Level; user_id: string | null; name: string };
+export type Account = { user_id: string; name: string; level: Level; first_seen?: string; last_seen?: string };
