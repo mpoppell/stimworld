@@ -83,7 +83,7 @@ The local coder runs the comparison on its own machine, for any change that touc
 
 On GitHub the comparison runs only when asked, to save build minutes: add the label `compare` to the pull request. To compare a newer push, remove the label and add it again. Use it when the local coder's machine is off, or for changes made elsewhere.
 
-The browser checks take a while, so a pull request runs only the ones its changes reach: `python affected.py BASE` in `browser_tests` names them, following the component map from what changed up to everything that uses it. Each test file says what it checks in `COVERS` (component names, or folders such as `"valley/"`); give a new test file its `COVERS`, or it runs on every change. Run the same choice while working: `python -m pytest -q $(python affected.py master)`. A push to master runs the same choice, against the commit before it. Every check runs each day at 13:00 Melbourne time, and on a pull request with the label `full`.
+The browser checks take a while, so you run only the ones your changes reach: `python affected.py BASE` in `browser_tests` names them, following the component map from what changed up to everything that uses it. Each test file says what it checks in `COVERS` (component names, or folders such as `"valley/"`); give a new test file its `COVERS`, or it runs on every change. Run that choice while working, before you open a pull request: `python -m pytest -q $(python affected.py master)`. GitHub doesn't run the browser checks on each change: it runs all of them once a day at 5:00 Melbourne time, and on a pull request with the label `full`. A morning failure is fixed first, before new work.
 
 Write the test first, and see it fail. Never change a test only to make it pass.
 
