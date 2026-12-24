@@ -67,11 +67,13 @@ Then run what your change touches, from the folder named. Everything must pass b
 | `stimworld/web` | `npm run build` | The build. Stimworld and the screen checks use its result, so run it after every change |
 | `stimworld` | `python -m pytest -q` | The server |
 | `browser_tests` | `python -m pytest -q` | Every screen on phone and desktop, in a real browser |
-| `browser_tests` | `python compare.py ../../before ..` | That the screens look the same as before. Pictures of anything that doesn't go in `differences/` |
+| `browser_tests` | `python compare.py ../../before ..` | That the screens look the same as before. Pictures of anything that doesn't go in `differences/`. The local coder only, see below |
 
-`compare.py` needs a copy of the code from before your change. Make it once, from the top folder, with `git worktree add ../before master`, then `npm ci && npm run build` in its `stimworld/web`. Add `--only today week` to check just those views. It only sees screens and the valley: changes in the server need the tests in `stimworld/tests`.
+`compare.py` needs a copy of the code from before your change. Make it once, from the top folder, with `git worktree add ../before master`, then `npm ci && npm run build` in its `stimworld/web`. Rebuild both copies before each comparison. Add `--only today week` to check just those views. It only sees screens and the valley: changes in the server need the tests in `stimworld/tests`.
 
-On GitHub the comparison runs only when asked, to save build minutes: add the label `compare` to the pull request. To compare a newer push, remove the label and add it again.
+The local coder runs the comparison on its own machine, for any change that touches screens or the valley, before opening the pull request. Draw the before and after on that one machine, never one against GitHub's pictures. Don't decide whether a difference is meant: put the pictures from `differences/` in the pull request, or write "No differences", and Pops decides. Other AIs don't run it for now.
+
+On GitHub the comparison runs only when asked, to save build minutes: add the label `compare` to the pull request. To compare a newer push, remove the label and add it again. Use it when the local coder's machine is off, or for changes made elsewhere.
 
 The browser checks take a while, so a pull request runs only the ones its changes reach: `python affected.py BASE` in `browser_tests` names them, following the component map from what changed up to everything that uses it. Each test file says what it checks in `COVERS` (component names, or folders such as `"valley/"`); give a new test file its `COVERS`, or it runs on every change. Run the same choice while working: `python -m pytest -q $(python affected.py master)`. The label `full` runs every check on a pull request, and a push to master always runs them all.
 
