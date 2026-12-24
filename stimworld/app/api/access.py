@@ -40,7 +40,10 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
     @r.post("/health")
     async def health(payload: dict = Body(...)) -> dict:
         """{"kind": "task", "id": 3, "health": true}: mark it Health, or not."""
-        _, table = ends(str(payload.get("kind") or ""), int(payload.get("id") or 0))
+        kind, table = ends(str(payload.get("kind") or ""), int(payload.get("id") or 0))
+        if kind == "task" and payload.get("health") and engine.work.item(int(payload["id"]))["source"] == "ha_todo":
+            raise ValidationError("This task lives in a Home Assistant to-do list, which every account can see. "
+                                  "Move it to a stream without a list first.")
         engine.db.run(f"UPDATE {table} SET health = ? WHERE id = ?", (1 if payload.get("health") else 0, int(payload["id"])))
         await engine.changed("item")
         return fresh()

@@ -228,6 +228,8 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     async def integration_item(payload: dict = Body(...)) -> dict:
         """Change an item from a to-do list entity: complete, reopen, rename, delete."""
         item_id = int(payload.get("id"))
+        if engine.work.item(item_id)["health"]:  # never shown in Home Assistant, so not changed from there either
+            raise NotFound("No such task")
         action = payload.get("action")
         if action in ("complete", "reopen", "delete"):
             await engine.item_action(item_id, action)

@@ -183,7 +183,8 @@ class TodoSync:
     # ----- writing -----
 
     def _waiting(self, entity: str | None = None) -> list[dict]:
-        rows = self.db.all("SELECT * FROM items WHERE source = 'ha_todo' AND json_extract(extra, '$.push') IS NOT NULL")
+        # Home Assistant's lists are seen by every account, so a Health task never goes to one
+        rows = self.db.all("SELECT * FROM items WHERE source = 'ha_todo' AND health = 0 AND json_extract(extra, '$.push') IS NOT NULL")
         if entity:
             rows = [r for r in rows if json.loads(r["extra"] or "{}").get("todo_entity") == entity]
         return rows

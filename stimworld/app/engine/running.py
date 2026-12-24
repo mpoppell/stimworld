@@ -90,9 +90,12 @@ class RunningPart:
         info = self.context_info()
         start_of_day = _iso(datetime.combine(now.date(), datetime.min.time(), self.tz))
         today_seconds = self.timer.seconds_for(since=start_of_day)
-        items = self.work.items_for_state({}, {})
+        # Home Assistant's entities are seen by every account: what anyone may see, so nothing marked Health
+        items = [i for i in self.work.items_for_state({}, {}) if not i["health"]]
         open_items = [i for i in items if i["status"] == "open"]
         timer = self.timer.view(now)
+        if timer.get("item_id") and not any(i["id"] == timer["item_id"] for i in items):
+            timer.update(item_id=None, intent=None)
         if timer.get("item_id"):
             match = next((i for i in items if i["id"] == timer["item_id"]), None)
             timer["item_title"] = match["title"] if match else None

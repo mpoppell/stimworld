@@ -153,3 +153,41 @@ def test_everything_sees_all_and_who_things_are_assigned_to(house):
 
 def test_the_last_everything_account_cant_lower_itself(house):
     assert house["pops"].patch("/api/accounts/u-pops", json={"level": "nothing"}).status_code == 422
+
+
+# ----- Home Assistant's own entities: what anyone may see -----
+
+def test_home_assistants_overview_leaves_out_health(house, app, tmp_path):
+    from app.companion import integration_token
+    ha = TestClient(app, client=("172.30.32.1", 1234),
+                    headers={"Authorization": f"Bearer {integration_token(tmp_path)}", **POPS})  # its account header is ignored
+    o = ha.get("/api/integration/overview").json()
+    listed = str(o["lists"]) + str(o["focus"])
+    assert "Feed the cat" in listed and "Book the vet" not in listed
+
+
+def test_the_timer_in_home_assistant_doesnt_name_a_health_task(house, app, tmp_path):
+    from app.companion import integration_token
+    house["pops"].post("/api/timer/start", json={"mode": "timer", "item_id": house["vet"]["id"]})
+    ha = TestClient(app, client=("172.30.32.1", 1234), headers={"Authorization": f"Bearer {integration_token(tmp_path)}"})
+    timer = ha.get("/api/integration/overview").json()["timer"]
+    assert timer.get("item_title") is None and timer.get("item_id") is None
+
+
+def test_a_task_in_a_home_assistant_list_cant_be_marked_health(house, engine):
+    engine.db.run("UPDATE items SET source = 'ha_todo' WHERE id = ?", (house["near"]["id"],))
+    r = house["pops"].post("/api/health", json={"kind": "task", "id": house["near"]["id"], "health": True})
+    assert r.status_code == 422 and "to-do list" in r.json()["detail"]
+
+
+def test_a_health_task_isnt_sent_to_a_home_assistant_list(house, engine):
+    engine.db.run("UPDATE items SET source = 'ha_todo', extra = ? WHERE id = ?",
+                  ('{"todo_entity": "todo.shopping_list", "push": "add"}', house["vet"]["id"]))
+    assert house["vet"]["id"] not in [r["id"] for r in engine.todo._waiting()]
+
+
+def test_home_assistant_cant_change_a_health_task(house, app, tmp_path):
+    from app.companion import integration_token
+    ha = TestClient(app, client=("172.30.32.1", 1234), headers={"Authorization": f"Bearer {integration_token(tmp_path)}"})
+    assert ha.post("/api/integration/item", json={"id": house["vet"]["id"], "action": "delete"}).status_code == 404
+    assert ha.post("/api/integration/item", json={"id": house["near"]["id"], "action": "complete"}).status_code == 200
