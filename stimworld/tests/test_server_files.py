@@ -8,7 +8,7 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent / "app"
 LIMIT = 20 * 1024
-SPLIT = ("work", "asana_sync", "engine", "register", "api", "access")
+SPLIT = ("work", "asana_sync", "engine", "register", "api", "access", "health")
 
 
 def test_every_server_file_is_under_20_kb():

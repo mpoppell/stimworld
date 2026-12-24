@@ -7,6 +7,7 @@ import { AsanaCard } from "../organisms/AsanaCard";
 import { CalendarsCard } from "../organisms/CalendarsCard";
 import { ConnectionsCard } from "../organisms/ConnectionsCard";
 import { EmailCard } from "../organisms/EmailCard";
+import { HealthCard } from "../organisms/HealthCard";
 import { HomeWorkCard } from "../organisms/HomeWorkCard";
 import { MoreCard } from "../organisms/MoreCard";
 import { NotificationsCard } from "../organisms/NotificationsCard";
@@ -17,7 +18,7 @@ import styles from "./Settings.module.css";
 export function Settings() {
   return (
     <div className={styles.page}>
-      <AccountsCard /><ConnectionsCard /><AppearanceCard /><HomeWorkCard /><CalendarsCard /><PomodoroCard /><NotificationsCard /><EmailCard /><AsanaCard /><StreamsCard /><MoreCard />
+      <AccountsCard /><ConnectionsCard /><AppearanceCard /><HomeWorkCard /><CalendarsCard /><PomodoroCard /><NotificationsCard /><HealthCard /><EmailCard /><AsanaCard /><StreamsCard /><MoreCard />
     </div>
   );
 }

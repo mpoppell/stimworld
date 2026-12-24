@@ -191,3 +191,17 @@ def test_home_assistant_cant_change_a_health_task(house, app, tmp_path):
     ha = TestClient(app, client=("172.30.32.1", 1234), headers={"Authorization": f"Bearer {integration_token(tmp_path)}"})
     assert ha.post("/api/integration/item", json={"id": house["vet"]["id"], "action": "delete"}).status_code == 404
     assert ha.post("/api/integration/item", json={"id": house["near"]["id"], "action": "complete"}).status_code == 200
+
+
+# ----- health -----
+
+@pytest.mark.parametrize("method, path", [("GET", "/api/health/copy"), ("POST", "/api/health/copy")])
+def test_only_everything_reaches_the_health_copy(house, method, path):
+    assert house["em"].request(method, path).status_code == 403
+    assert house["new"].request(method, path).status_code == 403
+
+
+def test_the_health_copy_says_when_wellbeing_isnt_there(house):
+    assert house["pops"].get("/api/health/copy").json() == {"status": None}
+    r = house["pops"].post("/api/health/copy")
+    assert r.status_code == 422 and "Wellbeing" in r.json()["detail"]

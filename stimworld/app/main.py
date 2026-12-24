@@ -27,6 +27,7 @@ from .access.current import VIEWER
 from .access.doors import who
 from .access.viewer import Viewer
 from .api import build_router
+from .health.copy import HealthCopy
 from . import game
 from .db import Conflict, Database, NotFound
 from .engine import Engine
@@ -137,6 +138,7 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
 
     app = FastAPI(title="Stimworld", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.db = db
+    engine.health_copy = HealthCopy(settings.data_dir, settings.ha_config_dir, engine.clock)
     app.state.engine = engine
 
     @app.middleware("http")
