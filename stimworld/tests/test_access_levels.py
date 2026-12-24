@@ -202,7 +202,7 @@ def test_only_everything_reaches_the_health_copy(house, method, path):
 
 
 def test_the_health_copy_says_when_wellbeing_isnt_there(house):
-    assert house["pops"].get("/api/health/copy").json() == {"status": None}
+    assert house["pops"].get("/api/health/copy").json() == {"status": None, "compare": None}
     r = house["pops"].post("/api/health/copy")
     assert r.status_code == 422 and "Wellbeing" in r.json()["detail"]
 

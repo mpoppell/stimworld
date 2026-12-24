@@ -8,6 +8,7 @@
 - The numbers come from Wellbeing's own logic, copied into Stimworld, so run-out dates and doses match Wellbeing's.
 - Only Everything accounts see Health. Nothing from it goes into Home Assistant.
 - On a phone, Today and Week share one item at the bottom, with a Day | Week switch, which makes room for Health.
+- **Side by side:** after each copy, Stimworld works out the doses it would plan from your schedules and checks them against Wellbeing's, without sending anything. Settings → Health shows each day of the week: matched, or what differed. This is the check before Stimworld takes over your reminders.
 
 ## 0.36.0
 

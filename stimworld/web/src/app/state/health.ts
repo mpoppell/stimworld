@@ -47,3 +47,16 @@ export function timeText(iso: string | null): string {
 export function dateText(day: string | null): string {
   return day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" }) : "";
 }
+
+/** One day's side-by-side check: Stimworld's planned doses against Wellbeing's. */
+export type CompareDay = { compared: number; differences: string[]; skipped: string[]; runs?: number; at?: string };
+
+/** The side-by-side week for Settings: how many days matched, and a line for each day, newest first. */
+export function sideBySide(days: Record<string, CompareDay>) {
+  const lines = Object.entries(days).sort(([a], [b]) => b.localeCompare(a)).map(([day, d]) => ({
+    day,
+    text: d.differences.length ? `${d.differences.length} difference${d.differences.length === 1 ? "" : "s"}` : `All ${d.compared} dose${d.compared === 1 ? "" : "s"} matched`,
+    details: [...d.differences, ...d.skipped.map((s) => `Not compared: ${s}`)],
+  }));
+  return { matched: lines.filter((l) => l.text.startsWith("All")).length, total: lines.length, lines };
+}
