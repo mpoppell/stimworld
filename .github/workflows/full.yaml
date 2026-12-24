@@ -1,0 +1,47 @@
+name: Every browser check
+
+# Only when asked: add the label "full" to a pull request to run every browser check, not just
+# the ones its changes reach. Remove and add the label again to run them on a newer push.
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    if: github.event.label.name == 'full'
+    # Every view at phone and desktop width in a real browser: no script errors, no stray
+    # "null" or "undefined" on screen, nothing wider than the screen, and add, edit and complete work.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Stimworld and the browser
+        run: |
+          pip install -r stimworld/requirements.txt -r browser_tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: stimworld/web/package-lock.json
+      - name: Check the React components and build them
+        working-directory: stimworld/web
+        run: npm ci && npm run check && npm test && npm run build
+      - name: Check every view
+        working-directory: browser_tests
+        run: python -m pytest -q
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: browser_tests/screenshots/
+          if-no-files-found: ignore
+

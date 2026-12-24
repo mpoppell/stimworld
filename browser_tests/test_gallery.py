@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+COVERS = {"app/atoms/", "app/molecules/"}  # what this file checks, for affected.py
+
 # how everything looked in 0.31, before any of it moved to React
 STYLES = (Path(__file__).parent / "before/app-0.31.css").read_text()
 

@@ -7,6 +7,8 @@ from playwright.sync_api import expect
 from conftest import api, eventually
 from valley import Valley
 
+COVERS = {"valley/", "browser_tests/valley.py"}  # what this file checks, for affected.py
+
 
 def open_valley(page, server) -> None:
     # these check what the tools do, not the picture (compare.py does that), and drawing is slow without a graphics card

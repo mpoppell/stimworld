@@ -6,6 +6,8 @@ from playwright.sync_api import expect
 
 from valley import Valley
 
+COVERS = {"valley/", "browser_tests/valley.py"}  # what this file checks, for affected.py
+
 
 @pytest.fixture
 def valley(server, page_at):

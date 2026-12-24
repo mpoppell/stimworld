@@ -9,6 +9,8 @@ from PIL import Image
 
 from compare import compare, differs, nearly
 
+COVERS = {"browser_tests/compare.py", "browser_tests/valley.py"}  # what this file checks, for affected.py
+
 ROOT = Path(__file__).resolve().parent.parent
 
 

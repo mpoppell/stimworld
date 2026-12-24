@@ -7,6 +7,8 @@ from playwright.sync_api import expect
 from conftest import APP_DIR, api, eventually, open_panel, seed, settle, start_server
 from test_actions import add, drag, item_now, today
 
+COVERS = {"TaskSheet", "ThingSheet", "Week", "BlueprintTable", "QuickAdd"}  # what this file checks, for affected.py
+
 NOT_NOW = {"status": 400, "json": {"detail": "Not right now"}}
 
 

@@ -6,6 +6,8 @@ from playwright.sync_api import expect
 
 from conftest import api, eventually, open_panel, settle
 
+COVERS = {"Today", "Week", "Planner", "ColumnMenu", "BlueprintTable", "TaskList"}  # what this file checks, for affected.py
+
 
 def add(server, title: str, **details) -> dict:
     return api(server["base"], "POST", "items", {"title": title, "context": "home", **details})["item"]

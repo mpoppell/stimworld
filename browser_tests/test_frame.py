@@ -7,6 +7,8 @@ from playwright.sync_api import expect
 from conftest import APP_DIR, api, eventually, seed, settle, start_server
 from test_actions import add, item_now, today
 
+COVERS = {"App", "AppBar", "ContextSwitch", "TimerControls", "QuickAdd", "Toolbar", "Navigation", "Wall"}  # what this file checks, for affected.py
+
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory, stand_in_ha):

@@ -4,6 +4,8 @@ from playwright.sync_api import expect
 
 from conftest import api, check_page, eventually, open_panel, settle
 
+COVERS = {"Connect", "ToGet", "Outline", "Meeting", "Event", "TaskConnections", "ThingConnect", "ThingConnections", "Ends"}  # what this file checks, for affected.py
+
 
 def task_named(server, title):
     return next((i for i in api(server["base"], "GET", "state")["items"] if i["title"] == title), None)
