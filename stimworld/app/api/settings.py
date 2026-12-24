@@ -1,0 +1,85 @@
+"""Timer and settings routes (api)
+For: the API for the focus timer, streams and settings.
+Remember: settings are checked by Work.update_settings; a wrong value answers 422."""
+
+from __future__ import annotations
+
+from fastapi import Body
+from fastapi import APIRouter
+from ..engine import Engine
+
+
+def add(r: APIRouter, engine: Engine, fresh) -> None:
+    # ----- timer -----
+
+    @r.post("/timer/{action}")
+    async def timer(action: str, payload: dict | None = Body(None)) -> dict:
+        await engine.timer_action(action, payload or {})
+        return fresh()
+
+    # ----- streams and settings -----
+
+    @r.post("/streams")
+    async def stream_create(payload: dict = Body(...)) -> dict:
+        engine.work.create_stream(payload)
+        await engine.changed("streams")
+        engine.sync_soon()
+        return fresh()
+
+    @r.patch("/streams/{stream_id}")
+    async def stream_update(stream_id: int, payload: dict = Body(...)) -> dict:
+        engine.work.update_stream(stream_id, payload)
+        await engine.changed("streams")
+        if "todo_entity" in payload:
+            engine.sync_soon()
+        return fresh()
+
+    @r.post("/streams/order")
+    async def stream_order(payload: dict = Body(...)) -> dict:
+        engine.work.order_streams([int(i) for i in payload.get("ids") or []])
+        await engine.changed("streams")
+        return fresh()
+
+    @r.patch("/settings")
+    async def settings(payload: dict = Body(...)) -> dict:
+        engine.work.update_settings(payload)
+        if "asana" in payload and engine.asana.client:
+            engine.asana.apply()
+        if "gmail_bridge_url" in payload:
+            engine.choose_gmail()
+            if engine.email.gmail:
+                await engine.sync_email()
+        if "calendars" in payload:
+            await engine.refresh_agenda()
+        engine.holidays = {}
+        await engine.refresh_presence()
+        await engine.refresh_holiday()
+        await engine.changed("settings")
+        return fresh()
+
+    @r.post("/notify-test")
+    async def notify_test() -> dict:
+        if not engine.work.settings().get("notify_targets"):
+            from ..work import ValidationError
+            raise ValidationError("Choose a phone to send to first")
+        await engine.notify("Stimworld", "Notifications are working. Pomodoro and reminder alerts will look like this.",
+                            [], "stimworld_test", "test")
+        return fresh()
+
+    @r.get("/email/bridge-script")
+    def bridge_script() -> dict:
+        """The Gmail script to paste into Google Apps Script, with this install's key in it."""
+        from ..gmail_bridge import script_for
+        return {"script": script_for(engine.db)}
+
+    @r.post("/email/sync")
+    async def email_sync() -> dict:
+        if not engine.email.gmail:
+            from ..work import ValidationError
+            raise ValidationError("Set up Gmail first: paste your script's web app address in Settings → Email")
+        await engine.sync_email()
+        st = engine.email.status()["gmail"]
+        if not st.get("ok"):
+            from ..work import ValidationError
+            raise ValidationError(st.get("error") or "Couldn't check Gmail")
+        return fresh(message=f"Checked Gmail: {st.get('starred', 0)} starred")
