@@ -25,7 +25,7 @@ def test_open_task_panel_is_clean(server, page_at, width):
     page.goto(f"{server['base']}#/today")
     settle(page)
     open_panel(page, server['seed']['asana']['id'])
-    page.wait_for_selector("#panel .src-notes")
+    page.locator("#panel").get_by_text("Notes / Next Steps").first.wait_for()
     page.wait_for_timeout(300)
     check_page(page, "task-panel")
 
@@ -49,7 +49,7 @@ def test_add_edit_complete(server, page_at):
     open_panel(page, item['id'])
     title = page.locator("#panel input[maxlength='300']").first
     title.fill("Buy LED bulbs")
-    expect(page.locator("#save-status")).to_contain_text("Saved", timeout=5000)
+    expect(page.locator("#panel").get_by_role("status")).to_contain_text("Saved", timeout=5000)
     titles = {i["id"]: i["title"] for i in api(server["base"], "GET", "state")["items"]}
     assert titles[item["id"]] == "Buy LED bulbs"
     page.get_by_role("button", name=re.compile(r"^Complete$")).first.click()

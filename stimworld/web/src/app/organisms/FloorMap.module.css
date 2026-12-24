@@ -1,0 +1,6 @@
+.map { display: grid; gap: 8px; padding: 0 24px 96px; }
+.map > iframe { display: block; width: 100%; height: calc(100vh - 210px); min-height: 420px; border: 0; border-radius: var(--md-shape-lg); background: var(--sw-map); }
+@media (max-width: 599px) {
+  .map { padding: 0 0 96px; }
+  .map > iframe { height: calc(100vh - 260px); border-radius: 0; }
+}

@@ -1,0 +1,8 @@
+.card { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: var(--md-shape-md); cursor: grab;
+  background: var(--md-sys-color-surface-container-high); touch-action: none; user-select: none; }
+.card:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
+.picked { outline: 2px solid var(--md-sys-color-primary); background: var(--md-sys-color-secondary-container); }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; font: 400 14px/20px var(--md-ref-typeface); }
+.text > small { color: var(--md-sys-color-on-surface-variant); font-size: 12px; }
+.card > select { border: 0; border-radius: var(--md-shape-sm); padding: 4px 6px; background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface); font: 500 12px/16px var(--md-ref-typeface); cursor: pointer; }

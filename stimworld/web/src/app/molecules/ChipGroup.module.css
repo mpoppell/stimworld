@@ -1,0 +1,2 @@
+.group { display: grid; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }

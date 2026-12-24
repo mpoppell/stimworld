@@ -56,6 +56,8 @@ broken("a note copied from another component is found", { "app/atoms/Dot.tsx": d
   "app/atoms/Dot.tsx", /Dot \(atom\)/);
 broken("every component is in the gallery", { "app/atoms/Dot.gallery.tsx": null },
   "app/atoms/Dot.tsx", /Dot\.gallery\.tsx/);
+test("but a whole page needn't be, because it's seen in the app", (t) =>
+  assert.deepEqual(checkComponents(project(t, { "app/pages/Day.tsx": note("Day", "page") })), []));
 broken("styles can't hold a colour code", { "app/atoms/Dot.module.css": ".dot { color: #fff; }" },
   "app/atoms/Dot.module.css", /#fff/);
 broken("or a colour written another way", { "app/atoms/Dot.module.css": ".dot { color: rgb(1 2 3 / 0.5); }" },

@@ -1,0 +1,12 @@
+.app { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); min-height: 100vh; }
+.main { min-width: 0; display: flex; flex-direction: column; }
+:global(body.sheet-open) .main { margin-right: var(--sheet-w); }
+.view { padding: 8px 24px 120px; flex: 1; }
+@media (max-width: 839px) { :global(body.sheet-open) .main { margin-right: 0; } }
+@media (max-width: 599px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .view { padding: 4px 16px 120px; }
+}
+.wall { grid-template-columns: 1fr; }
+.wall .view { padding: 32px 40px; }
+:global(body.fm-on) .view { flex: none; padding-bottom: 8px; }

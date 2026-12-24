@@ -1,7 +1,12 @@
 """The React building blocks must look exactly like the old ones they replace."""
+from pathlib import Path
+
 import pytest
 
-# every example in the gallery, and the old markup it stands in for
+# how everything looked in 0.31, before any of it moved to React
+STYLES = (Path(__file__).parent / "before/app-0.31.css").read_text()
+
+# examples in the gallery, and the old markup each stands in for. compare.py checks the rest, as whole screens
 OLD = {
     "Button": {
         "Filled": '<button type="button" class="btn filled state">Save</button>',
@@ -17,6 +22,12 @@ OLD = {
         "Plain": '<button type="button" class="icon-btn state" title="Edit" aria-label="Edit">{edit}</button>',
         "Tonal": '<button type="button" class="icon-btn state tonal" title="Edit" aria-label="Edit">{edit}</button>',
         "Disabled": '<button type="button" class="icon-btn state" title="Edit" aria-label="Edit" disabled>{edit}</button>',
+    },
+    "Toast": {
+        "Message": '<div class="stand"><div class="snackbar show" role="status"><span>Added to Home tasks</span></div></div>',
+        "With Undo": '<div class="stand"><div class="snackbar show" role="status"><span>Completed</span><button type="button" class="btn text state">Undo</button></div></div>',
+        "Error": '<div class="stand"><div class="snackbar show error" role="status"><span>That stream is archived</span><button type="button" class="btn text state">Try again</button></div></div>',
+        "Hidden": '<div class="stand"><div class="snackbar" role="status"><span>Completed</span></div></div>',
     },
     "Icon": {"Normal": "{edit}", "Small": '<svg viewBox="0 -960 960 960" aria-hidden="true" class="ic" style="width: 18px; height: 18px"><path d="{edit-shape}"></path></svg>'},
 }
@@ -59,14 +70,18 @@ def gallery(server, page_at):
 def test_react_blocks_match_the_old_ones(gallery, theme):
     page = gallery
     old = page.context.new_page()
-    old.goto(page.url.replace("/gallery", "/"))
-    old.wait_for_selector(".app")
+    old.goto(page.url)
+    old.wait_for_selector("[data-example]")
+    old.evaluate("document.querySelectorAll('link[rel=stylesheet], #root').forEach(e => e.remove())")
+    static = page.url.replace("/gallery", "/static/")
+    old.add_style_tag(url=static + "theme.css")
+    old.add_style_tag(content=STYLES.replace('url("fonts/', f'url("{static}fonts/'))
+    old.evaluate("Promise.all([...document.fonts].map(f => f.load())).then(() => {})")  # they load only once used
     for each in (page, old):
         each.evaluate("t => { document.documentElement.dataset.theme = t; document.documentElement.dataset.context = 'home'; }", theme)
-        each.add_style_tag(content="*, *::before { transition: none !important; }")
+        each.add_style_tag(content="*, *::before { transition: none !important; }"
+                                   ".stand { transform: scale(1); width: 420px; height: 90px; }")  # holds things that float
     for name, examples in OLD.items():
-        shown = page.locator(f'[data-component="{name}"] [data-example]')
-        assert shown.evaluate_all("els => els.map(e => e.dataset.example)") == list(examples), name
         for example, markup in examples.items():
             new_look = page.locator(f'[data-component="{name}"] [data-example="{example}"] > *').evaluate(LOOK)
             old_look = old.evaluate_handle("""(markup) => {
@@ -82,7 +97,7 @@ def test_react_blocks_match_the_old_ones(gallery, theme):
 
 def test_gallery_can_switch_between_light_and_dark(gallery):
     page = gallery
-    page.get_by_role("button", name="Dark").click()
+    page.get_by_role("button", name="Dark", exact=True).click()
     assert page.evaluate("document.documentElement.dataset.theme") == "dark"
-    page.get_by_role("button", name="Work").click()
+    page.get_by_role("button", name="Work", exact=True).click()
     assert page.evaluate("document.documentElement.dataset.context") == "work"

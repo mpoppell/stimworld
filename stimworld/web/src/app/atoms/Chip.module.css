@@ -1,0 +1,16 @@
+.chip {
+  composes: state from "../../styles/state.module.css";
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px;
+  border-radius: var(--md-shape-sm); border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent; color: var(--md-sys-color-on-surface-variant);
+  font: 500 14px/20px var(--md-ref-typeface); letter-spacing: 0.1px; white-space: nowrap; cursor: pointer; flex: none;
+}
+.chip > svg { margin-left: -8px; }
+.chip[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
+.chip:disabled { opacity: 0.38; cursor: default; }
+/* markers, coloured by meaning */
+.chip.focus[aria-pressed="true"] { background: var(--sw-focus-container); color: var(--sw-on-focus-container); }
+.chip.in_progress[aria-pressed="true"] { background: var(--sw-progress-container); color: var(--sw-on-progress-container); }
+.chip.waiting[aria-pressed="true"] { background: var(--sw-waiting-container); color: var(--sw-on-waiting-container); }
+.chip.watching[aria-pressed="true"] { background: var(--sw-watching-container); color: var(--sw-on-watching-container); }
+.chip.ongoing[aria-pressed="true"] { background: var(--sw-ongoing-container); color: var(--sw-on-ongoing-container); }

@@ -1,0 +1,12 @@
+.tick {
+  composes: state from "../../styles/state.module.css";
+  width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; justify-self: center;
+  display: grid; place-items: center; color: var(--md-sys-color-on-surface-variant); padding: 0;
+}
+.normal { width: 40px; }
+.narrow { width: 32px; }
+.large { width: 56px; height: 56px; }
+/* the empty ring first, then the filled one: only one shows, and hovering says what pressing would do */
+.tick > svg + svg { display: none; color: var(--md-sys-color-primary); }
+.tick:hover > svg, .done > svg { display: none; }
+.tick:hover > svg + svg, .done > svg + svg { display: block; }

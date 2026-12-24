@@ -1,0 +1,13 @@
+.link {
+  composes: state from "../../styles/state.module.css";
+  display: grid; justify-items: center; gap: 4px; text-decoration: none;
+  color: var(--md-sys-color-on-surface-variant); font: 500 12px/16px var(--md-ref-typeface); letter-spacing: 0.5px;
+}
+.icon {
+  width: 56px; height: 32px; border-radius: var(--md-shape-full); display: grid; place-items: center; position: relative; isolation: isolate;
+  transition: background-color 0.2s var(--md-ease);
+}
+.icon::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; z-index: -1; }
+.link:hover .icon::before { opacity: 0.08; }
+.link[aria-current="page"] { color: var(--md-sys-color-on-surface); font-weight: 700; }
+.link[aria-current="page"] .icon { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }

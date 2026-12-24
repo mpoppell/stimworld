@@ -1,0 +1,16 @@
+.body { display: grid; gap: 24px; padding: 24px; }
+.title { display: grid; gap: 6px; }
+.group { display: grid; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.importance { justify-self: start; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 24px 12px; }
+.markers { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 24px 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.save { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 40px; }
+.status { margin-left: auto; }
+.foot { display: flex; justify-content: space-between; gap: 8px; }
+@media (max-width: 599px) {
+  .body { gap: 20px; padding: 8px 20px 32px; }
+  .buttons { padding: 0; }
+  .markers { flex-wrap: nowrap; margin: 0 -20px; padding: 0 20px 4px; border-bottom: 0; overflow-x: auto; scrollbar-width: none; }  /* one row to slide */
+  .markers::-webkit-scrollbar { display: none; }
+}

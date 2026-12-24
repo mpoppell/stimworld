@@ -1,0 +1,60 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { dayAgenda, eventsOn, nextUp } from "./agenda";
+import { dayPlan, planSummary } from "./plan";
+import { setState } from "./store";
+import type { AgendaEvent, Item, State } from "./types";
+
+const event = (title: string, start: string, end: string, more: Partial<AgendaEvent> = {}) =>
+  ({ id: title, title, start: `2026-12-${start}`, end: `2026-12-${end}`, all_day: false, context: "work", ...more }) as AgendaEvent;
+const item = (id: number, more: Partial<Item>) => ({ id, title: `Task ${id}`, status: "open", contexts: ["work"], ...more }) as Item;
+
+function show(events: AgendaEvent[], items: Item[] = [], context = "work") {
+  setState({
+    now: new Date("2026-12-07T10:00:00").toISOString(), today: "2026-12-07", context: { context }, items,
+    settings: { work_start: "09:00", work_end: "17:00", working_days: [0, 1, 2, 3, 4] },
+    agenda: { first: "2026-12-07", last: "2026-12-20", events },
+  } as unknown as State);
+}
+beforeEach(() => { vi.useFakeTimers({ now: new Date("2026-12-07T10:00:00") }); });
+
+test("an event across midnight is cut to the day, and says which side it carries on", () => {
+  show([event("Night shift", "07T22:00:00", "08T06:00:00")]);
+  const [tonight] = eventsOn("2026-12-07"), [tomorrow] = eventsOn("2026-12-08");
+  expect([tonight.began, tonight.continues, tonight.end]).toEqual([false, true, new Date("2026-12-08T00:00:00").toISOString()]);
+  expect([tomorrow.began, tomorrow.continues]).toEqual([true, false]);
+  expect(eventsOn("2026-12-09")).toEqual([]);
+});
+
+test("tasks with a time sit among the day's events, in order", () => {
+  show([event("Stand-up", "07T11:00:00", "07T11:30:00")], [
+    item(1, { planned_day: "2026-12-07", planned_time: "13:00", estimate: 45 }),
+    item(2, { due: "2026-12-07T10:30:00" }),
+    item(3, { due: "2026-12-07" }),
+  ]);
+  const { list } = dayAgenda("2026-12-07");
+  expect(list.map((e) => e.title)).toEqual(["Task 2", "Stand-up", "Task 1"]);
+  expect(list[2].end).toBe(new Date("2026-12-07T13:45:00").toISOString());
+});
+
+test("at Home, work events with a time are hidden and all-day ones stay", () => {
+  show([event("Stand-up", "07T11:00:00", "07T11:30:00"), event("Leave", "07", "09", { all_day: true })], [], "home");
+  const { allDay, list } = dayAgenda("2026-12-07");
+  expect([allDay.length, list.length]).toEqual([1, 0]);
+});
+
+test("next up says what's on now, else what's coming and how soon", () => {
+  show([event("Stand-up", "07T11:00:00", "07T11:30:00")]);
+  expect(nextUp()).toMatch(/^Next: Stand-up at .+ \(in 1 h\)$/);
+  show([event("Planning", "07T09:30:00", "07T10:30:00")]);
+  expect(nextUp()).toMatch(/^Now: Planning, until /);
+  show([]);
+  expect(nextUp()).toBe("");
+});
+
+test("a day's plan counts the free time left, less meetings and planned tasks", () => {
+  show([event("Workshop", "07T12:00:00", "07T14:00:00")], [item(1, { planned_day: "2026-12-07", planned_time: "15:00", estimate: 60 })]);
+  const plan = dayPlan("2026-12-07");
+  expect([plan.free, plan.planned]).toEqual([300, 60]);
+  expect(plan.gaps).toEqual([[600, 720], [840, 900], [960, 1020]]);
+  expect(planSummary(plan)).toBe("5 h free, 1 h planned, 4 h to spare");
+});

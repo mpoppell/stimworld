@@ -1,3 +1,8 @@
 .icon { fill: currentColor; flex: none; display: block; }
-.normal { width: 24px; height: 24px; }
-.small { width: 18px; height: 18px; }
+.s14 { width: 14px; height: 14px; }
+.s16 { width: 16px; height: 16px; }
+.s18 { width: 18px; height: 18px; }
+.s20 { width: 20px; height: 20px; }
+.s24 { width: 24px; height: 24px; }
+.s32 { width: 32px; height: 32px; }
+.s36 { width: 36px; height: 36px; }

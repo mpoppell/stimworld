@@ -1,0 +1,18 @@
+.row { display: grid; grid-template-columns: 76px 4px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 56px;
+  padding: 6px 12px 6px 16px; background: var(--md-sys-color-surface-container-low); }
+.task { cursor: pointer; }
+.past { opacity: 0.55; }
+.current { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.task:hover { background: var(--md-sys-color-surface-container); }
+.when { display: grid; font-variant-numeric: tabular-nums; }
+.when b { font: 500 14px/20px var(--md-ref-typeface); }
+.when small, .what small { color: var(--md-sys-color-on-surface-variant); font: 400 12px/16px var(--md-ref-typeface); }
+.task .when small { color: var(--md-sys-color-primary); }
+.bar { align-self: stretch; border-radius: 2px; margin: 2px 0; }
+.home { background: var(--sw-home); }
+.work { background: var(--sw-work); }
+.what { display: grid; min-width: 0; }
+.title { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title > svg { color: var(--md-sys-color-primary); }
+.buttons { display: inline-flex; align-items: center; gap: 4px; justify-self: end; }
+@media (max-width: 599px) { .row { grid-template-columns: 58px 4px minmax(0, 1fr); padding-left: 12px; } }

@@ -57,7 +57,7 @@ def eventually(check, timeout: float = 8.0, what: str = "it"):
 
 def open_panel(page: Page, item_id: int) -> None:
     """Open a task's panel once the page itself has the task (the server can be a moment ahead)."""
-    eventually(lambda: page.evaluate(f"S.items.some(i => i.id === {int(item_id)})"), what="the page to have the task")
+    eventually(lambda: page.evaluate(f"!!S && S.items.some(i => i.id === {int(item_id)})"), what="the page to have the task")
     page.evaluate(f"openPanel({int(item_id)})")
 
 
@@ -92,8 +92,19 @@ def seed(base: str, db: Path) -> dict:
     return {"fence": a, "gate": b, "asana": asana, "drill": drill, "list_item": shopping, "dose": dose}
 
 
+def check_built(app_dir: Path) -> None:
+    """Stops when the screens in app/static/dist are older than their code, or these tests would check the old ones."""
+    web, built = app_dir / "web", app_dir / "app/static/dist/index.html"
+    if not (web / "index.html").exists():
+        return  # from before the screens had a build
+    code = [*web.glob("*.*"), *(web / "src").rglob("*.*"), *(app_dir / "app/static").glob("*.*")]
+    if not built.exists() or built.stat().st_mtime < max(f.stat().st_mtime for f in code):
+        raise RuntimeError(f"The screens in {app_dir} aren't built, or have changed since. Run npm run build in {web}.")
+
+
 def start_server(app_dir: Path, data: Path, ha_url: str) -> tuple[dict, subprocess.Popen]:
     """Start the Stimworld in app_dir with an empty database in data, and wait until it answers."""
+    check_built(app_dir)
     port = _free_port()
     env = {**os.environ, "STIMWORLD_DEV": "1", "STIMWORLD_DATA_DIR": str(data), "STIMWORLD_PORT": str(port),
            "STIMWORLD_HA_CONFIG": str(data / "ha"), "STIMWORLD_HA_API_URL": ha_url,
@@ -132,8 +143,17 @@ def browser():
         b.close()
 
 
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    report = yield
+    if report.when == "call" and report.failed:
+        item.failed = True
+    return report
+
+
 @pytest.fixture
-def page_at(browser):
+def page_at(browser, request):
+    """Opens pages. If the test fails, a picture of each and where things were go in screenshots/."""
     contexts = []
 
     def make(width: str, local_storage: dict | None = None) -> Page:
@@ -152,8 +172,20 @@ def page_at(browser):
         return page
 
     yield make
-    for ctx in contexts:
+    for n, ctx in enumerate(contexts):
+        if getattr(request.node, "failed", False) and ctx.pages:
+            _keep_evidence(ctx.pages[0], f"failed-{request.node.name}-{n}")
         ctx.close()
+
+
+def _keep_evidence(page: Page, name: str) -> None:
+    SHOTS.mkdir(exist_ok=True)
+    try:
+        page.screenshot(path=str(SHOTS / f"{name}.png"))
+        print(name, page.evaluate("""() => { const v = visualViewport, d = document.documentElement;
+            return { url: location.href, window: [innerWidth, innerHeight], page: [d.scrollWidth, d.scrollHeight], scrolled: [scrollX, scrollY], seen: [v.width, v.height, v.offsetLeft, v.offsetTop, v.scale] }; }"""))
+    except Exception as err:  # the page may be gone, and that mustn't hide why the test failed
+        print(name, "couldn't be kept:", err)
 
 
 def _ignored(message) -> bool:
@@ -232,5 +264,5 @@ def check_page(page: Page, name: str, text: bool = True, width: bool = True) -> 
         stray = [line for line in page.evaluate("document.body.innerText").splitlines() if NULLISH.search(line)]
         assert stray == [], f"Stray text on {name}: {stray}"
     if width:
-        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        over = page.evaluate("document.documentElement.scrollWidth") - page.viewport_size["width"]  # innerWidth grows with the page on a phone
         assert over <= 1, f"{name} is {over}px wider than the {page.width_name} screen"

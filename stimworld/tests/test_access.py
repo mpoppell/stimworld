@@ -34,7 +34,7 @@ def _csp(r) -> str:
     return r.headers.get("content-security-policy", "")
 
 
-@pytest.mark.parametrize("path", ["/", "/api/state", "/static/app.js", "/landfall"])
+@pytest.mark.parametrize("path", ["/", "/api/state", "/static/theme.css", "/landfall"])
 def test_headers_on_every_response(client, path):
     r = client.get(path)
     assert r.status_code == 200

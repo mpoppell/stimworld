@@ -1,0 +1,65 @@
+/* plan (state)
+   For: how full a day is: its working hours, meetings, tasks with a time, and what's still free.
+   Remember: everything here is in minutes since midnight. For today, time already gone isn't free. */
+import { dayAgenda } from "./agenda";
+import { minutes, now, todayIso } from "./dates";
+import { type Estimate, estimateOf, minuteOf } from "./estimates";
+import { inContext } from "./filters";
+import { S } from "./store";
+import type { Context, Item } from "./types";
+
+/** Times snap to a quarter of an hour, and a shorter gap isn't worth offering. */
+export const SNAP = 15;
+
+type Span = [from: number, to: number];
+type Block = { start: number; end: number };
+export type DayPlan = {
+  day: string; isToday: boolean; from: number; to: number; nowM: number; open: number;
+  meetings: (Block & { title: string; join: string | null; context: Context })[];
+  tasks: (Block & { item: Item; est: Estimate })[];
+  free: number; planned: number; gaps: Span[];
+};
+
+export function isWorkDay(day: string): boolean {
+  const weekday = (new Date(`${day}T12:00:00`).getDay() + 6) % 7;  // Monday is 0, as in Home Assistant's settings
+  return (S.settings.working_days || [0, 1, 2, 3, 4]).includes(weekday);
+}
+
+/** What's left of the spans once the blocks are taken out. */
+function without(spans: Span[], blocks: Block[]): Span[] {
+  return blocks.reduce((left, b) => left.flatMap(([a, z]): Span[] => {
+    if (b.end <= a || b.start >= z) return [[a, z]];
+    return ([[a, b.start], [b.end, z]] as Span[]).filter(([x, y]) => y > x);
+  }), spans);
+}
+
+export function dayPlan(day = todayIso()): DayPlan {
+  const { settings } = S;
+  const working = S.context.context !== "home" && isWorkDay(day);
+  let from = working ? minuteOf(settings.work_start || "09:00") : 8 * 60;
+  let to = working ? minuteOf(settings.work_end || "17:00") : 21 * 60;
+  const midnight = +new Date(`${day}T00:00:00`);
+  const minute = (when: string | Date) => Math.round((+new Date(when) - midnight) / 60_000);
+  const meetings = dayAgenda(day).list.filter((e) => !e.task)
+    .map((e) => ({ title: e.title, start: Math.max(0, minute(e.start)), end: Math.min(24 * 60, minute(e.end)), join: e.join ?? null, context: e.context }))
+    .filter((e) => e.end > e.start);
+  for (const e of meetings) { from = Math.min(from, e.start); to = Math.max(to, e.end); }
+  const isToday = day === todayIso();
+  const nowM = isToday ? minute(now()) : -1;
+  const tasks = S.items.filter((i) => i.status === "open" && inContext(i) && i.planned_day === day && i.planned_time)
+    .map((item) => { const est = estimateOf(item), start = minuteOf(item.planned_time!); return { item, start, end: start + est.m, est }; })
+    .sort((a, b) => a.start - b.start);
+  const open = Math.max(from, isToday ? Math.ceil(nowM / 5) * 5 : from);
+  const spans = without(open < to ? [[open, to]] : [], meetings);
+  const free = spans.reduce((sum, [a, z]) => sum + z - a, 0);
+  const planned = tasks.reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
+  const gaps = without(spans, tasks).filter(([a, z]) => z - a >= SNAP);
+  return { day, isToday, from, to, nowM, open, meetings, tasks, free, planned, gaps };
+}
+
+export function planSummary(p: DayPlan): string {
+  if (!p.free && !p.planned) return p.isToday && p.nowM >= p.to ? "Your hours are over for today." : "No free time in your hours.";
+  const spare = p.free - p.planned;
+  return [`${minutes(p.free)} free`, p.planned && `${minutes(p.planned)} planned`,
+    spare >= 0 ? `${minutes(spare)} to spare` : `${minutes(-spare)} more than fits`].filter(Boolean).join(", ");
+}

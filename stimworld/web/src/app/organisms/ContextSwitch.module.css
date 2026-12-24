@@ -1,0 +1,35 @@
+.switch { position: relative; display: flex; align-items: center; gap: 6px; }
+.dot { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.dot > span { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--md-sys-color-outline); }
+.manual > span { background: var(--md-sys-color-primary); border-color: var(--md-sys-color-primary); }
+.dot:hover { background: var(--md-sys-color-surface-container-high); }
+.dot:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
+.why {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; min-width: 240px; max-width: 320px; padding: 12px 16px 8px;
+  border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container-high); box-shadow: var(--md-elev-2);
+  display: grid; gap: 4px; justify-items: start;
+}
+.why > p { margin: 0; color: var(--md-sys-color-on-surface); }
+
+/* on a phone */
+.chip {
+  display: none; align-items: center; gap: 6px; height: 40px; padding: 0 8px 0 12px; border-radius: var(--md-shape-full);
+  border: 1px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface); font: 500 14px/20px var(--md-ref-typeface); cursor: pointer;
+}
+.byHand { width: 6px; height: 6px; border-radius: 50%; background: var(--md-sys-color-primary); }
+.menu {
+  position: fixed; top: 60px; right: 12px; z-index: 30; min-width: 240px; max-width: calc(100vw - 24px); padding: 8px 0;
+  border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container); box-shadow: var(--md-elev-4);
+}
+.menu > p { margin: 4px 16px 8px; color: var(--md-sys-color-on-surface-variant); font: 400 13px/18px var(--md-ref-typeface); }
+.menu > button {
+  width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border: 0;
+  background: none; color: var(--md-sys-color-on-surface); font: 400 16px/24px var(--md-ref-typeface); text-align: left; cursor: pointer;
+}
+.tick { margin-left: auto; color: var(--md-sys-color-primary); }
+.menu > button:hover, .menu > button:focus-visible { background: var(--md-sys-color-surface-container-highest); }
+@media (max-width: 599px) {
+  .switch { display: none; }
+  .chip { display: inline-flex; }
+}

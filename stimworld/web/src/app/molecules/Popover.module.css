@@ -1,0 +1,2 @@
+.popover { --field-bg: var(--md-sys-color-surface-container); position: fixed; z-index: 60; overflow-y: auto; padding: 4px 0; border-radius: var(--md-shape-md); outline: none;
+  background: var(--md-sys-color-surface-container); box-shadow: var(--md-elev-3); font: 400 14px/20px var(--md-ref-typeface); }

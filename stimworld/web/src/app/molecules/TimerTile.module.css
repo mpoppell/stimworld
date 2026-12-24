@@ -1,0 +1,16 @@
+.tile {
+  display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 6px 0 16px;
+  border-radius: var(--md-shape-full); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
+}
+.what { display: grid; line-height: 1.15; max-width: 200px; }
+.what > b { font: 500 12px/16px var(--md-ref-typeface); letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.what > small { font: 400 12px/16px var(--md-ref-typeface); opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clock { font: 500 22px/28px var(--md-ref-typeface); font-variant-numeric: tabular-nums; }
+.rounds { display: inline-flex; gap: 3px; }
+.rounds > i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.3; }
+.rounds > .on { opacity: 1; }
+@media (max-width: 839px) { .what { display: none; } }
+@media (max-width: 599px) {
+  .tile { padding: 0 4px 0 12px; gap: 6px; height: 40px; }
+  .clock { font-size: 18px; }
+}

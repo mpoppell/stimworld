@@ -10,17 +10,18 @@ Read this file, then [docs/COMPONENTS.md](docs/COMPONENTS.md) (what each compone
 
 | For | Look in |
 | --- | --- |
-| React components | `stimworld/web/src/app`, and later `stimworld/web/src/valley` |
-| Screens not moved to React yet | `stimworld/app/static/app.js`, `app.css` |
+| Every screen, as React components | `stimworld/web/src/app`, and later `stimworld/web/src/valley` for the valley |
 | The valley, not moved to React yet | `stimworld/app/static/landfall/index.html` |
 | The server | the table "Where things are" in [README.md](README.md) |
 | Approved designs and plans | `docs/superpowers/` |
 
-`app.js` and the valley's `index.html` are far too big to read whole. Search them for the function or heading you need, and read around it.
+The valley's `index.html` is far too big to read whole. Search it for the function or heading you need, and read around it.
 
 ## Rules for components
 
-The code is moving to React a stage at a time, so many of these folders don't exist yet. Make one when the first file for it arrives.
+The screens are all in React. The valley moves next, so its folders don't exist yet. Make one when the first file for it arrives.
+
+In `state`, `store.ts` holds the one copy of everything: `S` is the data from the server, and `ui` is what's chosen on this screen. A component reads both with `useStore()`. Change the server's data with `act()` from `api.ts`, and call `changed()` after changing `ui`.
 
 Folders go from small to large. A file may use its own size or smaller, never larger.
 
@@ -34,7 +35,7 @@ Folders go from small to large. A file may use its own size or smaller, never la
 
 1. When a small part needs something bigger to happen, it's given that action as an option, such as `onOpen`.
 2. Aim for under 12 KB a file. Over 20 KB fails the check.
-3. A component is three files with one name: `Name.tsx`, `Name.module.css` for its styles, and `Name.gallery.tsx` with examples using made-up data. A test must cover anything it does beyond showing what it's given.
+3. A component is three files with one name: `Name.tsx`, `Name.module.css` for its styles, and `Name.gallery.tsx` with examples using made-up data (`src/gallery/sample.ts` has some for parts that read the shared data). A page needs no gallery file, because it's seen in the app. A test must cover anything it does beyond showing what it's given.
 4. Every `.ts` and `.tsx` file in these folders, except the `.gallery.tsx` ones, starts with its note, in this exact shape:
 
    ```tsx
@@ -65,12 +66,12 @@ Then run what your change touches, from the folder named. Everything must pass b
 | `stimworld/web` | `npm run map` | Nothing: it rewrites the map. Run it after adding, renaming or re-describing a file |
 | `stimworld/web` | `npm run check` | Types, the rules above, and that the map is current |
 | `stimworld/web` | `npm test` | The rules check itself |
-| `stimworld/web` | `npm run build` | The build. The screen checks and `/gallery` use its result |
+| `stimworld/web` | `npm run build` | The build. Stimworld and the screen checks use its result, so run it after every change |
 | `stimworld` | `python -m pytest -q` | The server |
 | `browser_tests` | `python -m pytest -q` | Every screen on phone and desktop, in a real browser |
 | `browser_tests` | `python compare.py ../../before ..` | That the screens look the same as before. Pictures of anything that doesn't go in `differences/` |
 
-`compare.py` needs a copy of the code from before your change. Make it once, from the top folder, with `git worktree add ../before master`. It only sees screens and the valley: changes in the server need the tests in `stimworld/tests`.
+`compare.py` needs a copy of the code from before your change. Make it once, from the top folder, with `git worktree add ../before master`, then `npm ci && npm run build` in its `stimworld/web`. Add `--only today week` to check just those views. It only sees screens and the valley: changes in the server need the tests in `stimworld/tests`.
 
 Write the test first, and see it fail. Never change a test only to make it pass.
 

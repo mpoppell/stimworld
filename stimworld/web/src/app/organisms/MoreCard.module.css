@@ -1,0 +1,4 @@
+.list { display: grid; gap: 4px; }
+.list > li { display: flex; align-items: center; gap: 12px; }
+.list span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.list time { color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; }

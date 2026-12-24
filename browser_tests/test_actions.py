@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 from playwright.sync_api import expect
 
-from conftest import api, eventually, settle
+from conftest import api, eventually, open_panel, settle
 
 
 def add(server, title: str, **details) -> dict:
@@ -38,7 +38,7 @@ def test_drag_changes_the_order(server, page_at):
     rows = {i["id"]: page.locator(f'#view li[data-id="{i["id"]}"]').first for i in (first, second)}
     shown = lambda: [i for i in page.evaluate("[...document.querySelectorAll('#view li[data-id]')].map(l => +l.dataset.id)") if i in rows]
     before = shown()
-    drag(page, rows[before[0]].locator(".handle"), rows[before[1]], at=0.95)
+    drag(page, rows[before[0]].locator("[data-handle]"), rows[before[1]], at=0.95)
     eventually(lambda: shown() == before[::-1], what="the two tasks to swap")
     page.reload()
     settle(page)
@@ -53,8 +53,8 @@ def test_drag_to_another_day_in_week(server, page_at):
     page = page_at("desktop", {"sw.weekdays.both": "all"})
     page.goto(f"{server['base']}#/week")
     settle(page)
-    start = page.locator(f'.wk-day[data-zone="day:{here}"] li[data-id="{task["id"]}"]')
-    drag(page, start.locator(".headline"), page.locator(f'.wk-day[data-zone="day:{there}"]'), at=0.6)
+    start = page.locator(f'#view [data-zone="day:{here}"] li[data-id="{task["id"]}"]')
+    drag(page, start, page.locator(f'#view [data-zone="day:{there}"]'), at=0.6)
     eventually(lambda: item_now(server, task["id"])["planned_day"] == there.isoformat(), what="the task to move day")
     assert page.errors == []
 
@@ -64,20 +64,21 @@ def test_planner_gives_and_takes_a_time(server, page_at):
     page = page_at("desktop")
     page.goto(f"{server['base']}#/today")
     settle(page)
-    page.evaluate("document.querySelector('#nav-plan').click()")
-    card = page.locator(f'#connect .pl-card[data-id="{task["id"]}"]')
+    page.evaluate("document.querySelector('[data-plan]').click()")
+    dlg = page.locator("dialog[open]")
+    card = dlg.locator(f'li[data-id="{task["id"]}"]')
     expect(card).to_be_visible()
-    hours = page.locator("#connect .pl-hours")
+    hours = dlg.locator("[data-hours]")
     hours.scroll_into_view_if_needed()
     card.scroll_into_view_if_needed()
-    a, body = card.locator(".t").bounding_box(), page.locator("#connect .pl-day").bounding_box()
+    a, body = card.locator("span").first.bounding_box(), dlg.get_by_label("Your day").bounding_box()
     page.mouse.move(a["x"] + 10, a["y"] + a["height"] / 2)
     page.mouse.down()
     page.mouse.move(body["x"] + body["width"] * 0.8, body["y"] + min(body["height"], 400) / 2, steps=12)
-    expect(page.locator("#connect .pl-task.preview")).to_be_visible()
-    promised = page.locator("#connect .pl-task.preview").inner_text().split(",")[0]
+    expect(dlg.locator("[data-preview]")).to_be_visible()
+    promised = dlg.locator("[data-preview]").inner_text().split(",")[0]
     page.mouse.up()
-    placed = page.locator(f'#connect .pl-task[data-id="{task["id"]}"]')
+    placed = dlg.locator(f'[data-block][data-id="{task["id"]}"]')
     expect(placed).to_contain_text(promised)
     assert item_now(server, task["id"])["planned_time"]
     placed.get_by_role("button", name="Take the time off Time me").click(force=True)
@@ -95,7 +96,7 @@ def test_column_menu_filters_and_hides(server, page_at):
     expect(thing("Ladder")).to_be_visible()
     head = lambda name: table.locator("th").get_by_role("button", name=re.compile(name)).first
     head("Name").click()
-    menu = page.locator("#col-menu")
+    menu = page.get_by_role("dialog", name=re.compile("column$"))
     menu.get_by_label("Filter value").fill("dril")
     menu.get_by_role("button", name="Apply").click()
     expect(menu).to_have_count(0)
@@ -108,3 +109,33 @@ def test_column_menu_filters_and_hides(server, page_at):
     settle(page)
     expect(page.locator("#view table th").filter(has_text="Supplier")).to_have_count(0)
     assert page.errors == []
+
+
+def test_a_finished_task_can_be_undone_from_the_message(server, page_at):
+    task = api(server["base"], "POST", "items", {"title": "Undo me"})["item"]
+    page = page_at("desktop")
+    page.goto(server["base"])
+    open_panel(page, task["id"])
+    page.locator("#panel").get_by_role("button", name="Complete", exact=True).first.click()
+    page.get_by_role("status").get_by_role("button", name="Undo").click()
+    eventually(lambda: next(i for i in api(server["base"], "GET", "state")["items"] if i["id"] == task["id"])["status"] == "open",
+               what="the task to be open again")
+
+
+def test_a_change_that_fails_says_why(server, page_at):
+    page = page_at("phone")
+    page.goto(server["base"])
+    page.wait_for_selector("#view li")
+    page.route("**/api/context", lambda r: r.fulfill(status=400, json={"detail": "Not right now"}))
+    page.keyboard.press("h")
+    expect(page.get_by_role("status").filter(has_text="Not right now")).to_be_visible()
+    page.errors.clear()  # the browser notes the refused call
+
+
+def test_light_and_dark_are_remembered(server, page_at):
+    page = page_at("desktop")
+    page.goto(server["base"])
+    page.get_by_role("button", name="Use dark theme").click()
+    page.reload()
+    expect(page.get_by_role("button", name="Use light theme")).to_be_visible()
+    assert page.evaluate("document.documentElement.dataset.theme") == "dark"

@@ -1,6 +1,7 @@
 /** Every component on one page, with its examples, in each theme and context. Files join by being named Name.gallery.tsx. */
 import { useEffect, useState } from "react";
 import { Button } from "../app/atoms/Button";
+import { Dialogs } from "../app/organisms/Dialogs";
 import type { Examples } from "./examples";
 import styles from "./Gallery.module.css";
 
@@ -46,6 +47,7 @@ export function Gallery() {
           </div>
         </section>
       ))}
+      <Dialogs />
     </main>
   );
 }

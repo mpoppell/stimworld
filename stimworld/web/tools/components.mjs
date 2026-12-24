@@ -16,7 +16,7 @@ const FOLDERS = {
   pages: ["page", 4], tools: ["tool", 4],
 };
 const ONLY_IN = { state: "app", pages: "app", world: "valley", land: "valley", panels: "valley", tools: "valley" };
-const NOT_COMPONENTS = ["gallery", "styles"]; // the gallery page itself, and the shared styles
+const NOT_COMPONENTS = ["gallery", "styles", "main.tsx", "for-tests.ts"]; // the gallery page, the shared styles, the start, and what the browser tests call
 const PALETTE = "valley/atoms/palette.ts"; // the one place for the valley's colours
 
 const COLOUR_CODE = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i;
@@ -35,7 +35,7 @@ function place(path) {
 function readFiles(root) {
   const files = new Map();
   for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || !/\.([cm]?[jt]sx?|css)$/.test(entry.name) || entry.name.endsWith(".d.ts")) continue;
+    if (!entry.isFile() || !/\.([cm]?[jt]sx?|css)$/.test(entry.name) || /\.(d|test)\.tsx?$/.test(entry.name)) continue;
     const path = join(entry.parentPath, entry.name).slice(root.length + 1).replaceAll("\\", "/");
     if (NOT_COMPONENTS.includes(path.split("/")[0])) continue;
     files.set(path, {
@@ -100,7 +100,7 @@ export function checkComponents(root) {
     const title = `${file.name} (${file.kind})`, note = readNote(file.text);
     if (note?.title !== title) problem(`needs a note at the very top: /* ${title}, then a "For:" line and a "Remember:" line.`);
     const example = file.path.replace(/\.tsx$/, ".gallery.tsx");
-    if (file.size > 0 && file.path.endsWith(".tsx") && !paths.has(example)) problem(`isn't in the gallery. Add ${basename(example)} beside it.`);
+    if (file.size > 0 && file.kind !== "page" && file.path.endsWith(".tsx") && !paths.has(example)) problem(`isn't in the gallery. Add ${basename(example)} beside it.`);
   }
   return problems;
 }

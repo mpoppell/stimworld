@@ -1,0 +1,9 @@
+.line { display: grid; grid-template-columns: 40px minmax(120px, 1fr) 120px minmax(150px, 220px) auto; gap: 8px; align-items: center; padding: 12px 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.archived { opacity: 0.6; }
+.buttons { display: flex; }
+.add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 599px) {
+  .line { grid-template-columns: 40px minmax(0, 1fr); }
+  .line > :nth-child(n+3) { grid-column: 1 / -1; }
+}

@@ -1,0 +1,36 @@
+.day { position: relative; margin: 30px 0 8px 64px; touch-action: pan-y; }
+.hour { position: absolute; left: -64px; right: 0; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.hour > span { position: absolute; left: 0; top: -9px; width: 56px; padding-right: 6px; text-align: right; font: 400 11px/16px var(--md-ref-typeface);
+  color: var(--md-sys-color-on-surface-variant); background: var(--field-bg); }
+.hours { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--md-sys-color-primary) 4%, transparent); }
+.lanes { position: absolute; top: -26px; left: 0; right: 0; display: flex; font: 500 11px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.lanes > span { width: 50%; }
+.lanes > span + span { padding-left: 4px; }
+.gap { position: absolute; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: flex-end; padding: 2px 8px; cursor: pointer;
+  border: 1px dashed color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent); border-radius: var(--md-shape-sm); background: transparent; }
+.gap > span { font: 500 11px/16px var(--md-ref-typeface); color: var(--md-sys-color-primary); }
+.gap:hover, .gap:focus-visible { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
+
+.block { position: absolute; left: 0; right: 0; overflow: hidden; display: flex; flex-direction: column; padding: 2px 10px;
+  border-radius: var(--md-shape-sm); font: 400 12px/16px var(--md-ref-typeface); }
+.block > b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meeting { right: 52%; border-left: 4px solid var(--md-sys-color-outline); background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); }
+.work { border-left-color: var(--sw-work); }
+.home { border-left-color: var(--sw-home); }
+.task { left: 50%; padding-right: 40px; cursor: grab; touch-action: none; box-shadow: var(--md-elev-0);
+  background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.off { position: absolute; top: 0; right: 0; display: flex; align-items: center; }
+.clash { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.picked, .task:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
+.preview { left: 50%; padding-right: 40px; pointer-events: none; border: 2px dashed var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent); color: var(--md-sys-color-on-surface); font-weight: 500; }
+.short { flex-direction: row; align-items: center; gap: 8px; padding-top: 0; padding-bottom: 0; }
+.short > small { white-space: nowrap; flex: none; }
+.short > .off { height: 100%; }
+.now { position: absolute; left: -8px; right: 0; border-top: 2px solid var(--md-sys-color-error); pointer-events: none; }
+.now > span { position: absolute; left: -54px; top: -9px; font: 500 11px/16px var(--md-ref-typeface); color: var(--md-sys-color-error); }
+@media (max-width: 599px) {
+  .day { margin-left: 56px; }
+  .hour { left: -56px; }
+  .hour > span { width: 50px; white-space: nowrap; font-size: 10px; letter-spacing: -0.2px; }
+}

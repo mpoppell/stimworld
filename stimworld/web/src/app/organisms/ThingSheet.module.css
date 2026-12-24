@@ -1,0 +1,10 @@
+.body { display: grid; gap: 24px; padding: 24px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 24px 12px; }
+.title { display: grid; gap: 6px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.group { display: grid; gap: 8px; }
+.foot { display: flex; justify-content: flex-end; }
+@media (max-width: 599px) {
+  .body { gap: 20px; padding: 8px 20px 32px; }
+  .buttons { padding: 0; }
+}
