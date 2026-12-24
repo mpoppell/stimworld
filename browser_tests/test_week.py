@@ -83,6 +83,7 @@ def test_dragging_to_any_day_and_back_off_the_plan(server, page_at):
     drag(page, task_row(page, task), page.locator(f'#view [data-zone="week:{monday}"]'))
     eventually(lambda: item_now(server, task["id"])["planned_week"] == monday, what="the task to be for any day this week")
     eventually(lambda: task["id"] in ids_in(page, f"week:{monday}"), what="it to show there")
+    expect(page.get_by_role("status").filter(has_text="Planned Some day soon")).to_be_visible()  # saved and drawn again, so the row won't be swapped while it's being picked up
     drag(page, task_row(page, task), page.locator('#view [data-zone="unplanned"]'), at=0.8)
     eventually(lambda: not item_now(server, task["id"])["planned_week"], what="the task to leave the plan")
     eventually(lambda: task["id"] in ids_in(page, "unplanned"), what="it to show under Not planned yet")

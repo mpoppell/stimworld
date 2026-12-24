@@ -143,8 +143,17 @@ def browser():
         b.close()
 
 
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    report = yield
+    if report.when == "call" and report.failed:
+        item.failed = True
+    return report
+
+
 @pytest.fixture
-def page_at(browser):
+def page_at(browser, request):
+    """Opens pages. If the test fails, a picture of each and where things were go in screenshots/."""
     contexts = []
 
     def make(width: str, local_storage: dict | None = None) -> Page:
@@ -163,8 +172,20 @@ def page_at(browser):
         return page
 
     yield make
-    for ctx in contexts:
+    for n, ctx in enumerate(contexts):
+        if getattr(request.node, "failed", False) and ctx.pages:
+            _keep_evidence(ctx.pages[0], f"failed-{request.node.name}-{n}")
         ctx.close()
+
+
+def _keep_evidence(page: Page, name: str) -> None:
+    SHOTS.mkdir(exist_ok=True)
+    try:
+        page.screenshot(path=str(SHOTS / f"{name}.png"))
+        print(name, page.evaluate("""() => { const v = visualViewport, d = document.documentElement;
+            return { url: location.href, window: [innerWidth, innerHeight], page: [d.scrollWidth, d.scrollHeight], scrolled: [scrollX, scrollY], seen: [v.width, v.height, v.offsetLeft, v.offsetTop, v.scale] }; }"""))
+    except Exception as err:  # the page may be gone, and that mustn't hide why the test failed
+        print(name, "couldn't be kept:", err)
 
 
 def _ignored(message) -> bool:
