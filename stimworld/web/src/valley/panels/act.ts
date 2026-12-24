@@ -14,24 +14,25 @@ import { supplyBurst } from "../organisms/lanterns";
 export type TaskAction = "done" | "reopen" | "focus" | "shift";
 export function act(what: TaskAction, id: number) {
   const t = taskOf(id)!;
-  if (LIVE) { // tell Stimworld; the valley follows straight away, and Stimworld's change comes back on api/stream
-    const post = (p: string, body?: unknown) => liveApi(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined })
-      .then(() => setTimeout(refreshLiveNow, 600)).catch(() => toast("Stimworld didn't take that: try again"));
-    if (what === "done") post(`api/items/${id}/complete`);
-    else if (what === "reopen") post(`api/items/${id}/reopen`);
-    else if (what === "focus") post(`api/items/${id}/markers`, { focus: !t.focus });
-    else if (what === "shift") post(shift && shift.id === id ? "api/timer/stop" : "api/timer/start", shift && shift.id === id ? null : { item_id: id, mode: "pomodoro" });
-  }
+  const earn = earns(t), stage = t.stage, focus = t.focus;
   const supplies = (more: number) => { DATA.points = Math.max(0, (DATA.points || 0) + more); if (EDIT.refreshSupplies) EDIT.refreshSupplies(); };
+  const finish = () => { if (t.stage === "built") return; t.stage = "built"; t.focus = false; DATA.finished++; supplies(earn); setGreenGoal(greenR + 4); changed(); };
+  const unfinish = (back: typeof stage, inFocus: typeof focus) => { if (t.stage !== "built") return; t.stage = back; t.focus = inFocus; DATA.finished--; supplies(-earn); setGreenGoal(greenR - 4); changed(); };
+  /** Tells Stimworld. The valley follows straight away, and goes back to how it was if Stimworld refuses. */
+  const post = (p: string, body?: unknown, refused?: () => void, sorry = "Stimworld didn't take that: try again") => {
+    if (LIVE) liveApi(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined })
+      .then(() => setTimeout(refreshLiveNow, 600)).catch(() => { refused?.(); toast(sorry); });
+  };
+  if (what === "focus") post(`api/items/${id}/markers`, { focus: !t.focus }, () => { t.focus = focus; });
+  else if (what === "shift") post(shift && shift.id === id ? "api/timer/stop" : "api/timer/start", shift && shift.id === id ? null : { item_id: id, mode: "pomodoro" });
   if (what === "done") {
-    const before = t.stage, focus = t.focus, earn = earns(t); t.stage = "built"; t.focus = false; DATA.finished++;
+    post(`api/items/${id}/complete`, null, () => unfinish(stage, focus));
     if (shift && shift.id === id) stopShift();
-    setGreenGoal(greenR + 4); supplyBurst(earn); supplies(earn);
+    finish(); supplyBurst(earn);
     toast(`Finished: ${t.title}. +${earn} ${earn === 1 ? "supply" : "supplies"}`, () => {
-      if (LIVE) liveApi(`api/items/${id}/reopen`, { method: "POST" }).then(() => setTimeout(refreshLiveNow, 600)).catch(() => toast("Stimworld didn't undo that: reopen it in Stimworld"));
-      t.stage = before; t.focus = focus; DATA.finished--; supplies(-earn); setGreenGoal(greenR - 4); changed();
+      unfinish(stage, focus); post(`api/items/${id}/reopen`, null, finish, "Stimworld didn't undo that: try Reopen");
     });
-  } else if (what === "reopen") { t.stage = "planned"; DATA.finished--; supplies(-earns(t)); setGreenGoal(greenR - 4); }
+  } else if (what === "reopen") { unfinish("planned", focus); post(`api/items/${id}/reopen`, null, finish); }
   else if (what === "focus") t.focus = !t.focus;
   else if (what === "shift") { if (shift && shift.id === id) stopShift(); else startShift(id); }
   changed();

@@ -6,7 +6,8 @@
 
 - **Tasks on a phone.** The task list has a Close button. Before, it stayed open once you'd opened it.
 - **Dose reminder on a phone.** It stays inside the screen and no longer covers the task list.
-- **Undo** after finishing a task puts it back in Focus, and says so if Stimworld refuses. The Undo button no longer disappears when the valley refreshes.
+- **Undo** after finishing a task puts it back in Focus. The Undo button no longer disappears when the valley refreshes.
+- **When Stimworld refuses a change**, the valley goes back to how it was, so you can try again.
 - **Links to a building you added** open it on every device, not only the one you added it on.
 - **Four missing paint colours are back.** They showed as window glass on autumn maples, barn roofs, farmhouse doors and bunting.
 - **For whoever changes the code:** the ruins, meeting place and supply stores are split into smaller files, and the gallery shows every building, bridge and tree on its own.

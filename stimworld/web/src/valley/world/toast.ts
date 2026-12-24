@@ -4,7 +4,7 @@
 import { changed } from "./changes";
 
 export const TOAST: { on: boolean; text: string; label: string; undo: (() => void) | null } = { on: false, text: "", label: "Undo", undo: null };
-let waiting: (() => void) | null = null;
+let waiting: Parameters<typeof toast> | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 export function toast(text: string, undo?: (() => void) | null, label = "Undo") {
   Object.assign(TOAST, { on: true, text, label, undo: undo || null }); changed();
@@ -12,9 +12,9 @@ export function toast(text: string, undo?: (() => void) | null, label = "Undo") 
 }
 /** News that nobody asked for: it waits its turn while there's an undo to press. */
 export function toastLater(...message: Parameters<typeof toast>) {
-  if (TOAST.on && TOAST.undo) waiting = () => toast(...message); else toast(...message);
+  if (TOAST.on && TOAST.undo) waiting = message; else toast(...message);
 }
 export function hideToast() {
-  const next = waiting; waiting = null; TOAST.on = false;
-  if (next) next(); else changed();
+  const next = waiting; waiting = null; TOAST.on = false; changed();
+  if (next) setTimeout(() => toastLater(...next), 500); // a gap, so a second press meant for Undo doesn't land on it
 }

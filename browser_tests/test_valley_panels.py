@@ -16,7 +16,8 @@ def valley(server, page_at):
         return made[-1]
 
     yield make
-    assert [v.page.errors for v in made] == [[]] * len(made)
+    refused = "console: Failed to load resource: the server responded with a status of 422"  # what a test asked for with v.refuse
+    assert [[e for e in v.page.errors if not (v.refuse and e.startswith(refused))] for v in made] == [[]] * len(made)
 
 
 def posts(v: Valley) -> list:
@@ -96,10 +97,28 @@ def test_an_undo_waits_out_a_change_in_stimworld(valley):
 def test_an_undo_stimworld_refuses_says_so(valley):
     v = valley()
     page = v.open()
+    before = v.supplies
     v.refuse.add("items/1/reopen")
     page.get_by_role("button", name="Finish Write the test plan").click()
     page.locator("#toast").get_by_role("button", name="Undo").click()
     expect(page.locator("#toast")).to_contain_text("Stimworld didn't undo that")
+    expect(page.locator("#list [data-part=sum]")).to_contain_text("2 to do, 2 done")  # still finished, here and there
+    assert v.supplies == before + 5
+
+
+def test_a_finish_stimworld_refuses_can_be_tried_again(valley):
+    v = valley()
+    page = v.open()
+    before = v.supplies
+    v.refuse.add("items/1/complete")
+    page.get_by_role("button", name="Finish Write the test plan").click()
+    expect(page.locator("#toast")).to_contain_text("Stimworld didn't take that")
+    expect(page.locator("#list [data-part=sum]")).to_contain_text("3 to do")
+    assert v.supplies == before
+    v.refuse.clear()
+    page.get_by_role("button", name="Finish Write the test plan").click()
+    v.until(lambda: v.supplies == before + 5, what="the supplies")
+    v.refuse.add("nothing else")  # the first refusal is still in the page's log
 
 
 def test_two_quick_finishes_both_count(valley):
@@ -251,6 +270,7 @@ def test_closing_the_list_on_a_phone(valley):
     expect(page.locator("#list")).to_be_hidden()
     expect(opens).to_be_focused()
     opens.click()
+    page.locator("#list h2").click()  # somewhere that can't hold the focus
     page.keyboard.press("Escape")
     expect(page.locator("#list")).to_be_hidden()
 
@@ -270,7 +290,9 @@ def test_the_dose_note_fits_on_a_phone(valley):
 
 
 def test_a_wide_screen_has_no_close_button(valley):
-    page = valley().open()
+    page = valley("phone").open()
+    page.click("#phoneList")
+    page.set_viewport_size({"width": 1200, "height": 800})  # turned or widened with the list open
     expect(page.locator("#list")).to_be_visible()
     expect(page.get_by_role("button", name="Close", exact=True)).to_be_hidden()
 

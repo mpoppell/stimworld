@@ -1,7 +1,7 @@
 /* SidePanel (panel)
    For: today's list or the colony, or the card of whatever you've picked. On a phone it's a sheet that a button opens.
    Remember: what shows depends only on `selected`, `sideTab` and `ctx` in world/chosen. */
-import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { changed, useValley } from "../world/changes";
 import { selected, setSheet, sheet } from "../world/chosen";
@@ -41,11 +41,16 @@ export function SidePanel() {
   };
   const openSheet = () => { flushSync(() => { setSheet(true); changed(); }); shut.current!.focus(); };
   const closeSheet = () => { flushSync(() => { setSheet(false); select(null); }); opener.current?.focus(); };
+  useEffect(() => {
+    if (!sheet || away) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && narrow()) closeSheet(); };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [sheet, away]);
   return (
     <>
       <aside id="side" className={styles.side} hidden={away}>
-        <Panel as="nav" ref={list} id="list" className={`${styles.list} ${key ? styles.card : ""} ${sheet ? styles.open : ""}`} aria-label="Today's tasks"
-          onKeyDown={(e: KeyboardEvent) => { if (e.key === "Escape" && sheet && narrow()) closeSheet(); }}>
+        <Panel as="nav" ref={list} id="list" className={`${styles.list} ${key ? styles.card : ""} ${sheet ? styles.open : ""}`} aria-label="Today's tasks">
           {sheet && <div className={styles.shut}><PanelButton ref={shut} size="compact" onClick={closeSheet}>Close</PanelButton></div>}
           {key ? <><BackLink ref={back} id="close" className={styles.back} onClick={close}>Today in the colony</BackLink><Card placeKey={key} /></> : <Today />}
         </Panel>
