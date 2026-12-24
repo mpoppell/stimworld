@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.0
+
+**Wellbeing starts moving in.** Wellbeing keeps sending your reminders, as before.
+
+- **Settings → Health → Copy from Wellbeing** copies your Wellbeing log into Stimworld's own health database, in Wellbeing's layout. Until Wellbeing is switched off it's a copy: copying again replaces it, and the copy before is kept. A copy that fails changes nothing. Needs Wellbeing 0.37.0.
+- Only Everything accounts can copy, or see when it was copied, and it's always the log of the account asking.
+
 ## 0.35.0
 
 **Access rules: each Home Assistant account sees only what it's meant to.**

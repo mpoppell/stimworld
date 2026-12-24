@@ -95,6 +95,7 @@ Each Home Assistant account has a level: Everything, Assigned (only what's assig
 - Anything that shows tasks, places or things goes through `Viewer.filter_state`, `filter_outline` or `filter_game`, never straight from the database.
 - Home Assistant's own entities (the overview, to-do lists, sensors) are seen by every account, so they never carry anything marked Health.
 - Hiding something on screen (`state/access.ts`) is only tidiness. The server must refuse it too.
+- `health.db` (from Wellbeing) is all Health. Only `stimworld/app/health/` opens it, and its routes are for Everything accounts until the Health area brings its own rules.
 
 ## Leave alone
 
