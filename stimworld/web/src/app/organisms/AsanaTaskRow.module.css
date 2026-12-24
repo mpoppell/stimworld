@@ -1,0 +1,2 @@
+.details { flex-basis: 100%; display: grid; gap: 8px; margin: 0 8px 8px 44px; padding: 10px 14px; border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container); }
+.details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

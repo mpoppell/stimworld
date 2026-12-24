@@ -11,7 +11,7 @@ export type Stream = {
 /** One end of a connection between tasks, things and meetings. */
 export type Link = { link: number; origin: string | null; kind: string; other: number; title: string; status: string; planned_day: string | null; due: string | null;
   /** For a meeting, when it is. */
-  event?: { title: string; start: string; all_day: boolean };
+  event?: { title: string; start: string; all_day: boolean; lead_days?: number };
 };
 
 /** What another app keeps about a task, and which fields go back to it. */

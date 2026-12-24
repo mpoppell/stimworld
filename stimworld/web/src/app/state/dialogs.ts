@@ -1,12 +1,13 @@
 /* dialogs (state)
    For: opening and closing the window over the page. Only one is open at a time, so opening another replaces it.
    Remember: to add one, name it here with what it needs, and say what draws it in organisms/Dialogs. */
-import { openTask, revealThing } from "../../old/doors.js";
+import { revealThing } from "../../old/doors.js";
 import type { DayEvent } from "./agenda";
 import type { End } from "./connect";
 import { todayIso } from "./dates";
 import { changed, ui } from "./store";
-import type { Item } from "./types";
+import { openTask } from "./sheet";
+import type { Item, Thing } from "./types";
 
 export type DialogProps = {
   palette: object;
@@ -19,6 +20,8 @@ export type DialogProps = {
   planner: { day: string; pick?: number };
   meeting: { id: number };
   event: { event: DayEvent };
+  "thing-connect": { thing: Thing };
+  "add-thing": { inside?: number; kind?: string };
   outline: { from: Pick<End, "kind" | "id"> };
 };
 export type DialogName = keyof DialogProps;
@@ -46,3 +49,4 @@ export function openEnd(end: Pick<End, "kind" | "id">): void {
   closeDialog();
   if (end.kind === "task") openTask(end.id); else revealThing(end.id);
 }
+export { revealThing };

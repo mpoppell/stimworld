@@ -1,5 +1,4 @@
 // What the React parts still need from the old code. A door goes when the part behind it moves.
-export { openPanel as openTask } from "./organisms/task-sheet.js";
 export { gmailWizard } from "./organisms/gmail-setup.js";
 export { asanaWizard } from "./organisms/asana-setup.js";
 export { scrollToCard } from "./organisms/connections-card.js";

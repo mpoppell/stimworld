@@ -33,8 +33,8 @@ def test_trip_flow(server, page_at):
     expect(got).to_be_visible()
     got.check()
     eventually(lambda: (thing_named(server, "Primer") or {}).get("status") == "owned", what="Primer to be Owned")
-    expect(page.locator("#panel .all-got")).to_contain_text("All got. Complete the trip?")
-    page.locator("#panel .all-got").get_by_role("button", name="Complete the trip").click()
+    expect(page.locator("#panel")).to_contain_text("All got. Complete the trip?")
+    page.locator("#panel").get_by_role("button", name="Complete the trip").click()
     eventually(lambda: task_named(server, "Trip to Bunnings") is None
                or task_named(server, "Trip to Bunnings")["status"] == "done", what="the trip to be done")
     check_page(page, "trip-done", width=True)

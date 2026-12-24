@@ -3,7 +3,6 @@ import { act } from "../../app/state/api";
 import { S, changed as render, ui } from "../../app/state/store";
 import { toast } from "../../app/state/toast";
 import { $, button, chip, el, icon, iconButton, outlined, select, switchRow } from "../atoms/dom.js";
-import { renderPanelForce } from "./task-sheet.js";
 import { THING_STATUS, thingOptions } from "../state/things.js";
 import { bpPrefs, bpSave } from "../pages/blueprint-table.js";
 import { closeColumnMenu, columnMenuAway } from "./column-menu.js";
@@ -160,22 +159,4 @@ function openRulesDialog() {
   if (!dlg.open) dlg.showModal();
 }
 
-/* ----- pinned fields: per device, the details you check most sit at the top of a place or thing ----- */
-
-function fieldPrefs() {
-  if (!ui.fieldPrefs) {
-    try { ui.fieldPrefs = JSON.parse(localStorage.getItem("sw-thing-fields") || "null"); } catch { ui.fieldPrefs = null; }
-    ui.fieldPrefs = { pinned: [], hidden: [], ...(ui.fieldPrefs || {}) };
-  }
-  return ui.fieldPrefs;
-}
-function saveFieldPrefs() { try { localStorage.setItem("sw-thing-fields", JSON.stringify(ui.fieldPrefs)); } catch { /* fine */ } renderPanelForce(); }
-function pinField(k) { const p = fieldPrefs(); p.pinned = p.pinned.includes(k) ? p.pinned.filter((x) => x !== k) : [...p.pinned, k]; p.hidden = p.hidden.filter((x) => x !== k); saveFieldPrefs(); }
-function hideField(k) { const p = fieldPrefs(); p.hidden = p.hidden.includes(k) ? p.hidden.filter((x) => x !== k) : [...p.hidden, k]; p.pinned = p.pinned.filter((x) => x !== k); saveFieldPrefs(); }
-function moveField(k, dir) {
-  const p = fieldPrefs(); const i = p.pinned.indexOf(k); const j = i + dir;
-  if (i < 0 || j < 0 || j >= p.pinned.length) return;
-  [p.pinned[i], p.pinned[j]] = [p.pinned[j], p.pinned[i]]; saveFieldPrefs();
-}
-
-export { fieldPrefs, hideField, moveField, openRulesDialog, pinField, viewsButton };
+export { openRulesDialog, viewsButton };

@@ -1,0 +1,12 @@
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.field { position: relative; min-width: 0; }
+.buttons { position: absolute; top: -10px; right: 4px; display: flex; gap: 2px; }
+.button { display: flex; border-radius: 50%; background: var(--md-sys-color-surface-container-highest); }
+.shy { opacity: 0; transition: opacity 0.12s; }
+.field:hover > .shy, .shy:focus-within { opacity: 1; }
+@media (hover: none) { .shy { opacity: 1; } }
+.pinned { display: grid; gap: 16px; }
+.pinned > h3 { display: flex; align-items: center; gap: 4px; margin-bottom: -8px; font: 500 14px/20px var(--md-ref-typeface); letter-spacing: 0.1px;
+  color: var(--md-sys-color-on-surface-variant); }
+.hidden { display: grid; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }

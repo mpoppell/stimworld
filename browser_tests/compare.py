@@ -38,13 +38,52 @@ def _panel(page, seeds):
     page.keyboard.type(seeds["asana"]["title"])
     page.wait_for_timeout(200)
     page.keyboard.press("Enter")
-    page.wait_for_selector("#panel .src-notes")
+    page.locator("#panel").get_by_text("Notes / Next Steps").first.wait_for()
 
 
 def _connect(page, seeds):
     _panel(page, seeds)
     page.locator("#panel").get_by_role("button", name=re.compile("Connect")).first.click()
     page.wait_for_selector("dialog[open]")
+
+
+def _to_end(page):
+    """The rest of an open sheet, which is longer than the screen."""
+    page.wait_for_timeout(300)
+    page.evaluate("const p = document.querySelector('#panel'); p.scrollTop = p.scrollHeight")
+    page.wait_for_timeout(200)
+
+
+def _panel_more(page, seeds):
+    _panel(page, seeds)
+    page.locator("#panel summary", has_text="More details").click()
+    _to_end(page)
+
+
+def _links_panel(page, seeds):
+    page.evaluate(f"openPanel({seeds['fence']['id']})")
+    _to_end(page)
+
+
+def _thing(page, seeds):
+    page.evaluate(f"openThingPanel({seeds['drill']['id']})")
+    page.wait_for_timeout(300)
+
+
+def _thing_more(page, seeds):
+    _thing(page, seeds)
+    _to_end(page)
+
+
+def _thing_connect(page, seeds):
+    _thing(page, seeds)
+    page.locator("#panel").get_by_role("button", name="Connect", exact=True).first.click()
+    page.locator("dialog[open]").wait_for()
+
+
+def _add_thing(page, _):
+    page.get_by_role("button", name="Add", exact=True).click()
+    page.locator("dialog[open]").wait_for()
 
 
 def _planner(page, _):
@@ -107,6 +146,12 @@ VIEWS = {
     "home": ("today", {}, "home", None),
     "work-dark": ("today", {"sw.theme": "dark"}, "work", None),
     "task-panel": ("today", {}, "both", _panel),
+    "task-more": ("today", {}, "both", _panel_more),
+    "task-links": ("today", {}, "both", _links_panel),
+    "thing-panel": ("blueprint", {"sw-bp-mode": "tree"}, "both", _thing),
+    "thing-more": ("blueprint", {"sw-bp-mode": "tree"}, "both", _thing_more),
+    "thing-connect": ("blueprint", {"sw-bp-mode": "tree"}, "both", _thing_connect),
+    "add-thing": ("blueprint", {"sw-bp-mode": "tree"}, "both", _add_thing),
     "connect": ("today", {}, "both", _connect),
     "planner": ("today", {}, "both", _planner),
     "outline": ("today", {}, "both", _outline),

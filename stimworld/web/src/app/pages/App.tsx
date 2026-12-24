@@ -4,8 +4,11 @@
 import { useLayoutEffect } from "react";
 import { AppBar } from "../organisms/AppBar";
 import { Dialogs } from "../organisms/Dialogs";
+import { FloorMap } from "../organisms/FloorMap";
 import { Navigation } from "../organisms/Navigation";
+import { Sheets } from "../organisms/Sheets";
 import { Toolbar } from "../organisms/Toolbar";
+import { blueprintMode } from "../state/blueprint";
 import { useStore } from "../state/store";
 import { onBreak } from "../state/timer";
 import styles from "./App.module.css";
@@ -26,8 +29,9 @@ export function App() {
         {S && !wall && <AppBar />}
         {S && WITH_TOOLS.includes(ui.view) && <Toolbar />}
         <main id="view" className={styles.view} tabIndex={-1}><CurrentPage /></main>
-        <div id="fm-host" className="fm-host" hidden />
+        <FloorMap shown={ui.view === "blueprint" && blueprintMode() === "map"} />
       </div>
+      {S && <Sheets />}
       <Dialogs />
     </div>
   );

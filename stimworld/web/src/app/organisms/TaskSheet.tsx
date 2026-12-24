@@ -1,0 +1,138 @@
+/* TaskSheet (organism)
+   For: the open task: everything about it, and changing it.
+   Remember: edits save by themselves (state/edits), except the ones for Asana, which wait for Sync (state/to-send). */
+import { Button } from "../atoms/Button";
+import { Chip } from "../atoms/Chip";
+import { Help } from "../atoms/Help";
+import { IconButton } from "../atoms/IconButton";
+import { Label } from "../atoms/Label";
+import { Segments } from "../atoms/Segments";
+import { SyncLabel } from "../atoms/SyncLabel";
+import { TextField } from "../atoms/TextField";
+import { SideSheet } from "../molecules/SideSheet";
+import { SyncsLine } from "../molecules/SyncsLine";
+import { act } from "../state/api";
+import { addDays, todayIso } from "../state/dates";
+import { openDialog } from "../state/dialogs";
+import { edit, forgetEdits, saveNote, saveNow, valueOf } from "../state/edits";
+import { filesFor } from "../state/files";
+import { windowFor } from "../state/links";
+import { IMPORTANCE, MARKERS, SOURCE_NAMES } from "../state/names";
+import { useIsPhone } from "../state/screen";
+import { closeSheet, setSheetFull } from "../state/sheet";
+import { useStore } from "../state/store";
+import { completeTask, restoreTask } from "../state/tasks";
+import { isTiming, startTimer } from "../state/timer";
+import { holdEdit, sendEdits, sendsTo, timesSent, TITLE, waitingFor, waitingText } from "../state/to-send";
+import type { Item } from "../state/types";
+import { AsanaNote } from "./AsanaNote";
+import { Files } from "./Files";
+import { StreamPicker } from "./StreamPicker";
+import { TaskConnections } from "./TaskConnections";
+import { TaskMore } from "./TaskMore";
+import styles from "./TaskSheet.module.css";
+
+export function TaskSheet({ item }: { item: Item }) {
+  const { S, ui } = useStore();
+  const phone = useIsPhone(), open = item.status === "open";
+  const app = item.link_app ?? SOURCE_NAMES[item.source];
+  const original = item.link && (
+    <IconButton icon={item.kind === "email" ? "mail" : "open_in_new"} label={app ? `Open in ${app}` : "Open link"} href={item.link} target={windowFor(item.link)} />
+  );
+  const buttons = <TaskButtons item={item} phone={phone} />;
+  return (
+    <SideSheet title={open ? "Task" : "Completed task"} of={`task:${item.id}`} actions={original} full={Boolean(ui.sheetFull)} onFull={setSheetFull} onClose={closeSheet}>
+      {!phone && buttons}
+      <div key={item.id} className={styles.body}>
+        <Title item={item} />
+        {phone && buttons}
+        <Notes item={item} />
+        {item.source_notes?.map((note) => <AsanaNote key={`${note.name} ${timesSent(item.id)}`} item={item} note={note} />)}
+        <StreamPicker item={item} />
+        <div className={styles.group}>
+          <Label>Importance</Label>
+          <span className={styles.importance}>
+            <Segments label="Importance" choices={IMPORTANCE.map(([value, text]) => ({ value, text }))} value={valueOf(item, "importance")}
+              onPick={(value) => edit(item, { importance: value as Item["importance"] })} />
+          </span>
+        </div>
+        <Planned item={item} />
+        <TaskConnections item={item} />
+        {(S.register.files_ready || filesFor(`task:${item.id}`).length > 0) && <div className={styles.group}><Label>Files</Label><Files owner={`task:${item.id}`} title={item.title} /></div>}
+        <TaskMore item={item} />
+        <SaveLine item={item} />
+        <div className={styles.foot}>
+          {open ? <Button kind="text" icon="archive" onClick={() => act("POST", `api/items/${item.id}/archive`, undefined, `Archived ${item.title}`)}>Archive</Button> : <span />}
+          <Button kind="danger" icon="delete" onClick={() => act("POST", `api/items/${item.id}/delete`, undefined, `Deleted ${item.title}`).then(() => { forgetEdits(item.id); closeSheet(); })}>Delete</Button>
+        </div>
+      </div>
+    </SideSheet>
+  );
+}
+
+/** What you'd do to it most: finish it, time it, plan it, mark it. */
+function TaskButtons({ item, phone }: { item: Item; phone: boolean }) {
+  const open = item.status === "open", timing = isTiming(item);
+  return (
+    <>
+      <div className={styles.buttons}>
+        {open ? <Button kind="filled" icon="check" onClick={() => completeTask(item)}>Complete</Button> : <Button kind="filled" icon="undo" onClick={() => restoreTask(item)}>Restore</Button>}
+        {open && !timing && <Button kind="tonal" icon="play_arrow" onClick={() => startTimer("pomodoro", item.id)}>Pomodoro</Button>}
+        {open && phone && <Button kind="outlined" icon="schedule" onClick={() => openDialog("when", { item })}>Plan</Button>}
+        {open && !timing && !phone && <Button kind="outlined" icon="timer" onClick={() => startTimer("timer", item.id)}>Timer</Button>}
+        {timing && <Button kind="tonal" icon="stop" onClick={() => act("POST", "api/timer/stop", undefined, "Timer stopped")}>Stop timer</Button>}
+      </div>
+      <div className={styles.markers}>
+        {MARKERS.map(([name, text, icon]) => {
+          const on = Boolean(item[name as keyof Item]);
+          return <Chip key={name} marker={name} icon={icon} pressed={on} disabled={!open} onClick={() => act("POST", `api/items/${item.id}/markers`, { [name]: !on })}>{text}</Chip>;
+        })}
+      </div>
+    </>
+  );
+}
+
+/** Whether a field goes to Home Assistant as it's edited. */
+const goesAcross = (item: Item, field: string) => item.syncs?.some((s) => s.how === "auto" && s.fields.includes(field));
+
+function Title({ item }: { item: Item }) {
+  const app = item.syncs?.find((s) => s.how === "manual" && s.fields.includes("title"))?.app;
+  const waiting = app && waitingText(item.id, app, TITLE);
+  return (
+    <div className={styles.title}>
+      {app ? <TextField label={<SyncLabel text="Title" app={app} />} size="big" maxLength={300} value={waiting ?? item.title} pending={waiting !== undefined} onText={(text) => holdEdit(item, app, TITLE, text, item.title)} />
+        : <TextField label={goesAcross(item, "title") ? <SyncLabel text="Title" /> : "Title"} size="big" maxLength={300} value={valueOf(item, "title")} onText={(title) => edit(item, { title })} onBlur={() => saveNow(item.id)} />}
+      <SyncsLine syncs={item.syncs ?? []} />
+    </div>
+  );
+}
+
+function Notes({ item }: { item: Item }) {
+  return <TextField label={goesAcross(item, "description") ? <SyncLabel text="Notes" /> : "Notes"} rows={4} value={valueOf(item, "description") ?? ""} onText={(description) => edit(item, { description })} onBlur={() => saveNow(item.id)} />;
+}
+
+function Planned({ item }: { item: Item }) {
+  const day = valueOf(item, "planned_day"), today = todayIso(), tomorrow = addDays(today, 1);
+  const plan = (planned_day: string | null) => edit(item, { planned_day });
+  return (
+    <div className={styles.group}>
+      <TextField label="Planned for" type="date" value={day ?? ""} onText={(picked) => plan(picked || null)} />
+      <div className={styles.chips}>
+        <Chip pressed={day === today} onClick={() => plan(today)}>Today</Chip>
+        <Chip pressed={day === tomorrow} onClick={() => plan(tomorrow)}>Tomorrow</Chip>
+        {day && <Chip onClick={() => plan(null)}>Clear</Chip>}
+      </div>
+    </div>
+  );
+}
+
+function SaveLine({ item }: { item: Item }) {
+  const apps = sendsTo(item).join(" and "), waiting = waitingFor(item.id).length > 0;
+  return (
+    <div className={styles.save}>
+      {apps && <Button kind="filled" icon="sync" disabled={!waiting} title="Ctrl+S" onClick={() => sendEdits(item.id)}>Sync to {apps}</Button>}
+      {apps && <Help small>{waiting ? "Ctrl+S syncs" : `Nothing waiting for ${apps}`}</Help>}
+      <span className={styles.status} role="status"><Help small>{saveNote(item)}</Help></span>
+    </div>
+  );
+}

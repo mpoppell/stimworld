@@ -2,7 +2,7 @@
    For: one box for everything (Ctrl+K): find a task, go somewhere, do something, or add what you typed.
    Remember: the arrow keys move and Enter chooses. What it can do is in state/commands. */
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
-import { openTask } from "../../old/doors.js";
+import { openTask } from "../state/sheet";
 import { Icon } from "../atoms/Icon";
 import { act } from "../state/api";
 import { findCommands } from "../state/commands";

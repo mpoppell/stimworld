@@ -1,0 +1,5 @@
+.files { display: grid; gap: 8px; }
+.list { display: flex; flex-wrap: wrap; gap: 8px; }
+.add { display: flex; align-items: center; gap: 8px; }
+.add > select { height: 36px; padding: 0 8px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-shape-sm);
+  background: transparent; color: inherit; font: 400 14px/20px var(--md-ref-typeface); }

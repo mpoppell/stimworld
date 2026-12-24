@@ -6,7 +6,7 @@ import { toast } from "../../app/state/toast";
 import { $, button, chip, el, icon, iconButton, outlined, select } from "../atoms/dom.js";
 import { THING_KINDS, THING_STATUS, tasksAt, thingOptions } from "../state/things.js";
 import { revealThing } from "./blueprint.js";
-import { openThing } from "../organisms/thing-editor.js";
+import { openThing } from "../../app/state/sheet";
 import { filesFor } from "../molecules/files.js";
 import { bpMatch, filterText, openColumnMenu } from "../organisms/column-menu.js";
 

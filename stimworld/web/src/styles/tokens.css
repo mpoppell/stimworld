@@ -19,14 +19,21 @@
   --md-elev-3: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
   --md-elev-4: 0 4px 16px rgb(0 0 0 / 0.22);
   --md-elev-5: 0 8px 28px rgb(0 0 0 / 0.25);
+  --md-elev-up: 0 -4px 20px rgb(0 0 0 / 0.18);  /* for what rises from the bottom */
   /* water, the same in every theme */
   --sw-water: #2c5d86;
   /* finishing a task, when a swipe says so */
   --sw-done: #2e7d4f;
   --sw-on-done: #fff;
+  /* behind the floor map while it loads: the map is always dark */
+  --sw-map: #0b0f14;
+  /* words over a picture */
+  --sw-over-picture: rgb(0 0 0 / 0.55);
+  --sw-on-picture: #fff;
   /* motion */
   --md-ease: cubic-bezier(0.2, 0, 0, 1);
   --md-ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
   --rail-w: 88px;
   --sheet-w: 400px;
 }
+@media (max-width: 839px) { :root { --sheet-w: 100vw; } }

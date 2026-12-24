@@ -1,0 +1,4 @@
+.picker, .side { display: grid; gap: 8px; }
+.side { padding-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.main { display: flex; color: var(--md-sys-color-primary); }

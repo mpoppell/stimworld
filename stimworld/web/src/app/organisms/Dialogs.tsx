@@ -4,6 +4,7 @@
 import type { ComponentType } from "react";
 import type { DialogName, DialogProps } from "../state/dialogs";
 import { useStore } from "../state/store";
+import { AddThing } from "./AddThing";
 import { Connect } from "./Connect";
 import { Event } from "./Event";
 import { Meeting } from "./Meeting";
@@ -11,10 +12,12 @@ import { Outline } from "./Outline";
 import { Pair } from "./Pair";
 import { Palette } from "./Palette";
 import { Planner } from "./Planner";
+import { ThingConnect } from "./ThingConnect";
 import { When } from "./When";
 
 const WINDOWS: { [Name in DialogName]: ComponentType<DialogProps[Name]> } = {
   palette: Palette, connect: Connect, pair: Pair, when: When, planner: Planner, meeting: Meeting, event: Event, outline: Outline,
+  "thing-connect": ThingConnect, "add-thing": AddThing,
 };
 
 export function Dialogs() {

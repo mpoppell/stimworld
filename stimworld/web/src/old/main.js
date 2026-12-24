@@ -6,10 +6,10 @@ import { S, onChange, ui } from "../app/state/store";
 import { followTheme, isDark, setTheme } from "../app/state/theme";
 import { undo, undoable } from "../app/state/undo";
 import { render } from "./pages/render.js";
-import { $ } from "./atoms/dom.js";
-import { closePanel, dirty, flushSave, pendingSyncApps, syncPanel } from "./organisms/task-sheet.js";
+import { saveNow, unsaved } from "../app/state/edits";
+import { closeSheet } from "../app/state/sheet";
+import { sendEdits, waitingFor } from "../app/state/to-send";
 import { openDialog } from "../app/state/dialogs";
-import { sheetGestures } from "./organisms/sheet-gestures.js";
 
 
 /* ================= routing, keys, start ================= */
@@ -18,8 +18,8 @@ document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s" && ui.openId) {
     // in a task: send what waits for Sync to … (and save anything typed); never the browser's Save page
     e.preventDefault();
-    syncPanel(ui.openId);
-    flushSave(ui.openId);
+    sendEdits(ui.openId);
+    saveNow(ui.openId);
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && (!document.querySelector("dialog[open]") || ui.dialog?.name === "palette")) {
@@ -31,7 +31,7 @@ document.addEventListener("keydown", (e) => {
   const typing = e.target.matches && e.target.matches("input, textarea, select");
   if (e.key === "Escape") {
     if (typing) { e.target.blur(); return; }
-    if (ui.openId || ui.openThingId) { closePanel(); return; }
+    if (ui.openId || ui.openThingId) { closeSheet(); return; }
     if (ui.view === "display") location.hash = "#/today";
     if (ui.view === "week" && ui.weekDay) location.hash = "#/week";
     return;
@@ -51,14 +51,11 @@ document.addEventListener("keydown", (e) => {
 function start() {
   onChange(render);
   followTheme();
-  $("#scrim").addEventListener("click", closePanel);
-  sheetGestures($("#panel"));
   window.addEventListener("hashchange", route);
   window.addEventListener("beforeunload", (e) => {
-    if (ui.openId) flushSave(ui.openId);
-    if (ui.openId && (dirty(ui.openId) || pendingSyncApps(ui.openId).length)) e.preventDefault();
+    if (ui.openId) saveNow(ui.openId);
+    if (ui.openId && (unsaved(ui.openId) || waitingFor(ui.openId).length)) e.preventDefault();
   });
-  window.addEventListener("resize", () => { if (ui.openId) $("#scrim").hidden = window.innerWidth >= 840; });
   refresh().then(route);
   listen();
 }

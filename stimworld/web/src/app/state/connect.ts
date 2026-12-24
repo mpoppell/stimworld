@@ -10,7 +10,8 @@ export type End = { kind: EndKind; id: number; title: string; sub?: string };
 /** What the server sends about a meeting, and about one level of an outline. */
 export type Connection = { id: number; kind: string; label: string; other: End };
 export type MeetingAnswer = { meeting: { title: string; sub?: string; series_key: string | null }; suggestions: AgendaEvent[]; connections: Connection[] };
-export type OutlineAnswer = { top: End; groups: { label: string; count: number; rows: { end: End; inside: number; shown_above: boolean }[] }[] };
+export type OutlineAnswer = { top: End; groups: { kind: string; label: string; count: number; rows: { end: End; connection?: number | null; inside: number; shown_above: boolean }[] }[] };
+export type ToGetEntry = { connection: number; ticked: boolean; other: End };
 
 export const END_ICON = { task: "radio_button_unchecked", thing: "inventory_2", meeting: "event" };
 

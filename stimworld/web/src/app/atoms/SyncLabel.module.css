@@ -1,0 +1,4 @@
+.label { display: inline-flex; align-items: center; gap: 4px; }
+.label > svg { color: var(--md-sys-color-primary); }
+.app { padding: 0 6px; border-radius: var(--md-shape-sm); background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container); font: 500 11px/16px var(--md-ref-typeface); }

@@ -1,0 +1,2 @@
+.connections { display: grid; gap: 4px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }

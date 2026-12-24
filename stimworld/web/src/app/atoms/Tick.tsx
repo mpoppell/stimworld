@@ -7,13 +7,13 @@ import styles from "./Tick.module.css";
 export type TickProps = {
   done?: boolean;
   label: string;
-  /** "narrow" is for a day in Week, "large" for reading across a room. */
-  size?: "normal" | "narrow" | "large";
+  /** "small" is for a list in a sheet, "narrow" for a day in Week, "large" for reading across a room. */
+  size?: "normal" | "small" | "narrow" | "large";
   onClick?: () => void;
 };
 
 export function Tick({ done = false, label, size = "normal", onClick }: TickProps) {
-  const iconSize = size === "large" ? 36 : 24;
+  const iconSize = size === "large" ? 36 : size === "small" ? 20 : 24;
   return (
     <button type="button" aria-label={label} onClick={onClick} className={[styles.tick, styles[size], done && styles.done].filter(Boolean).join(" ")}>
       <Icon name="radio_button_unchecked" size={iconSize} />

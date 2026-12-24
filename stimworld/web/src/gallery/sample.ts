@@ -1,6 +1,6 @@
 /** Made-up data for the bigger components, which read the shared data themselves. Set before the gallery draws. */
 import { addDays } from "../app/state/dates";
-import type { AgendaEvent, Item, State, Stream } from "../app/state/types";
+import type { AgendaEvent, Item, State, Stream, Thing } from "../app/state/types";
 
 const now = new Date();
 const two = (n: number) => String(n).padStart(2, "0");
@@ -36,6 +36,16 @@ const event = (id: string, title: string, start: string, end: string, more: Part
   start, end, series: "", meeting: null, series_meeting: null, ...more,
 });
 
+const thing = (id: number, name: string, kind: string, more: Partial<Thing> = {}): Thing => ({
+  id, name, kind, status: "owned", parent_id: null, sort_order: id, details: {}, airtable_id: null, updated_at: at(-60), ...more,
+});
+
+export const things: Thing[] = [
+  thing(1, "Kitchen", "room"),
+  thing(2, "Drill", "thing", { parent_id: 1, details: { supplier: "Hardware shop", cost: "120" } }),
+  thing(3, "Fern", "plant", { parent_id: 1, status: "wishlist", details: { botanical_name: "Nephrolepis exaltata" } }),
+];
+
 export const sample: State = {
   version: "gallery", change: 1, now: now.toISOString(), today, connected: true,
   context: { context: "both", label: "Both", manual: false, reason: "", auto: "both", auto_reason: "" },
@@ -52,6 +62,6 @@ export const sample: State = {
     ],
   },
   setup: { phone: true, lists: false, gmail: false, asana: false, pomodoro: true, dismissed: false },
-  register: { things: [], ties: [], fields: [], labels: {}, views: [], files: [], files_ready: false },
+  register: { things, ties: [{ id: 1, kind: "lent_to", from_id: 2, to_id: 1 }], fields: [], labels: {}, views: [], files: [], files_ready: false },
   rules: [],
 };

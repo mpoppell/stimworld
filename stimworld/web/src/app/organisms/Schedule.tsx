@@ -1,7 +1,7 @@
 /* Schedule (organism)
    For: a day's events and the tasks with a time, in order, with a line at now.
    Remember: it draws itself again every half a minute, so the line and "in 5 min" stay right. */
-import { openTask } from "../../old/doors.js";
+import { openTask } from "../state/sheet";
 import { Button } from "../atoms/Button";
 import { Hint } from "../atoms/Hint";
 import { Icon } from "../atoms/Icon";

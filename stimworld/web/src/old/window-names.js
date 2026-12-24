@@ -3,8 +3,8 @@ import { safeHref } from "../app/state/links";
 import { S } from "../app/state/store";
 import { revealThing } from "./pages/blueprint.js";
 import { openDialog } from "../app/state/dialogs";
-import { openPanel } from "./organisms/task-sheet.js";
-Object.assign(window, { revealThing, safeHref, openPanel,
+import { openTask, openThing } from "../app/state/sheet";
+Object.assign(window, { revealThing, safeHref, openPanel: openTask, openThingPanel: openThing,
   openConnectEnd: (from, choice) => openDialog("connect", { from, choice }),
   openOutline: (kind, id) => openDialog("outline", { from: { kind, id } }),
   openEventMeeting: (event) => openDialog("event", { event }),

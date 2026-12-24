@@ -5,19 +5,18 @@ import { safeHref } from "../../app/state/links";
 import { changed as render, ui } from "../../app/state/store";
 import { $, button, chip, el, icon, iconButton, outlined, seg, smallChip } from "../atoms/dom.js";
 import { row } from "../molecules/task-row.js";
-import { openThingPanel } from "../organisms/task-sheet.js";
+import { openThing } from "../../app/state/sheet";
+import { blueprintMode, setBlueprintMode } from "../../app/state/blueprint";
 import { openDialog } from "../../app/state/dialogs";
 import { DETAIL_LABELS, THING_KINDS, THING_STATUS, TIE_KINDS, tasksAt, thingKids } from "../state/things.js";
-import { openThing } from "../organisms/thing-editor.js";
 import { filesStrip } from "../molecules/files.js";
 import { viewBlueprintTable } from "./blueprint-table.js";
-import { openThingConnect } from "../organisms/thing-sheet.js";
 import { openRulesDialog, viewsButton } from "../organisms/saved-views.js";
 
 
 function viewBlueprint() {
   ui.bpOpen = ui.bpOpen || {};
-  if (!ui.bpMode) { try { ui.bpMode = localStorage.getItem("sw-bp-mode") || "tree"; } catch { ui.bpMode = "tree"; } }
+  const mode = blueprintMode();
   const things = reg().things;
   const q = (ui.bpFilter || "").trim().toLowerCase();
   let shown = null;  // with a search: the matches and the places they're in
@@ -33,12 +32,12 @@ function viewBlueprint() {
   const head = el("div", { class: "bp-head" },
     outlined("Find a place or thing", el("input", { type: "search", placeholder: " ", value: ui.bpFilter || "",
       oninput: (e) => { ui.bpFilter = e.target.value; const pos = e.target.selectionStart; render(); const f = $(".bp-head input"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } } })),
-    seg([["tree", "Tree"], ["table", "Table"], ["map", "Map"]], ui.bpMode || "tree", (v) => { ui.bpMode = v; try { localStorage.setItem("sw-bp-mode", v); } catch { /* fine */ } render(); }, "bp-mode"),
+    seg([["tree", "Tree"], ["table", "Table"], ["map", "Map"]], mode, setBlueprintMode, "bp-mode"),
     chip("Wish list", { pressed: !!ui.bpWish, onclick: () => { ui.bpWish = !ui.bpWish; render(); }, title: "Show things on the wish list" }),
     viewsButton(), button("outlined", "Rules", () => openRulesDialog(), { icon: "bolt" }),
-    button("tonal", "Add", () => openThing(null, {}), { icon: "add" }));
-  if (things.length && ui.bpMode === "table") return el("div", { class: "bp wide" }, head, viewBlueprintTable());
-  if (ui.bpMode === "map") return el("div", { class: "bp wide" }, head);
+    button("tonal", "Add", () => openDialog("add-thing", {}), { icon: "add" }));
+  if (things.length && mode === "table") return el("div", { class: "bp wide" }, head, viewBlueprintTable());
+  if (mode === "map") return el("div", { class: "bp wide" }, head);
   if (!things.length) {
     return el("div", { class: "bp" }, head, el("p", { class: "empty" },
       "Nothing in the Blueprint yet. Add your home, then its floors, rooms and the things in them."));
@@ -60,12 +59,12 @@ function viewBlueprint() {
       el("div", { class: "bp-row state", style: { "--depth": depth }, tabindex: "0", onclick: (e) => { if (!e.target.closest("button")) toggle(); },
         onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); toggle(); } } },
       icon(open ? "expand_more" : "chevron_right", "chev"), el("span", { class: "bp-ic", title: kindName }, icon(ic)),
-      el("button", { type: "button", class: "bp-name", title: `Open ${t.name}`, onclick: (e) => { e.stopPropagation(); openThingPanel(t.id); } }, t.name, summary && !open ? el("small", {}, summary) : null),
+      el("button", { type: "button", class: "bp-name", title: `Open ${t.name}`, onclick: (e) => { e.stopPropagation(); openThing(t.id); } }, t.name, summary && !open ? el("small", {}, summary) : null),
       t.status !== "owned" ? smallChip(THING_STATUS[t.status]) : null,
       all.length ? el("span", { class: `bp-count${all.some((i) => i.overdue) ? " overdue" : ""}`,
         title: all.length === mine.length ? `${all.length} open` : `${all.length} open: ${mine.length} on ${t.name} itself, ${all.length - mine.length} inside it`,
         "aria-label": `${all.length} open tasks` }, `${all.length}`) : null,
-      iconButton("add_link", `Connect ${t.name}`, () => openThingConnect(t))));
+      iconButton("add_link", `Connect ${t.name}`, () => openDialog("thing-connect", { thing: t }))));
     if (open && !shown) li.append(thingCard(t, depth, mine));
     if (open && kids.length) li.append(el("ul", { role: "group" }, kids.map((k) => node(k, depth + 1))));
     return li;

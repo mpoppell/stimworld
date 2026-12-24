@@ -19,7 +19,7 @@ export async function completeTask(item: Pick<Item, "id" | "title"> & Partial<Pi
     toast(`That was the last subtask of ${parent.title}`, { action: ["Complete it", () => complete(parent)] });
   }
 }
-export function restoreTask(item: Item): Promise<void> { return act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`); }
+export function restoreTask(item: Pick<Item, "id" | "title">): Promise<void> { return act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`); }
 export function addToToday(item: Item): Promise<void> { return act("PATCH", `api/items/${item.id}`, { planned_day: todayIso() }, `Added ${item.title} to today`); }
 /** Close a task another Home Assistant app sent. */
 export function closeTask(item: Item): Promise<void> { return act("POST", `api/items/${item.id}/delete`, undefined, `Closed ${item.title}`); }

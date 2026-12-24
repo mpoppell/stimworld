@@ -11,11 +11,42 @@ import { S, ui } from "../../app/state/store";
 import { el, icon, iconButton } from "../atoms/dom.js";
 import { dragStart, nudge } from "../../app/state/drag";
 import { touchRow } from "../../app/state/row-swipe";
-import { openPanel } from "../organisms/task-sheet.js";
-import { connectionHint } from "../organisms/connections.js";
+import { openTask } from "../../app/state/sheet";
+import { eventWhen } from "../../app/state/agenda";
 
 
 /* ================= list items ================= */
+
+const CONN_VERB = { parent: "Subtask of", leads_to: "Leads to", led_by: "Comes after", blocks: "Needed before", depends_on: "Depended on", linked: "Linked to" };
+
+function upcomingEvent(c) { return c.kind === "leads_to" && c.event && c.event.start.slice(0, 10) >= todayIso(); }
+
+/* The one line a row shows: what's holding it up, then subtask progress, then the event it leads to. */
+function connectionHint(item) {
+  const cs = item.connections || [];
+  const theirs = (item.source_depends_on || []).filter((d) => !d.here && !d.completed && !d.unavailable);
+  if (!cs.length && !theirs.length) return null;
+  const blockers = cs.filter((c) => c.kind === "depends_on" && c.status === "open");
+  const p = item.subtask_progress;
+  const ev = cs.filter(upcomingEvent).sort((a, b) => (a.event.start < b.event.start ? -1 : 1))[0];
+  let text, ic, used = 1;
+  if (blockers.length && item.status === "open") { text = `Depends on ${blockers[0].title}`; ic = "hourglass_top"; }
+  else if (theirs.length && item.status === "open") {
+    text = `Depends on ${theirs[0].name}${theirs[0].assignee ? ` (${theirs[0].assignee})` : ""}`; ic = "hourglass_top";
+  }
+  else if (p) { text = `${p.done} of ${p.total} subtasks`; ic = "account_tree"; used = cs.filter((c) => c.kind === "subtask").length; }
+  else if (ev) { text = `Leads to ${ev.event.title}, ${eventWhen(ev.event)}`; ic = "event"; }
+  else if (item.status === "open" && cs.some((c) => c.kind === "depends_on")) {
+    text = "Ready to start"; ic = "task_alt"; used = cs.filter((c) => c.kind === "depends_on").length;
+  } else {
+    const c = ["leads_to", "parent", "blocks", "linked", "led_by", "depends_on"].map((k) => cs.find((x) => x.kind === k)).find(Boolean) || cs[0];
+    text = `${CONN_VERB[c.kind] || "Linked to"} ${c.event ? c.event.title : c.title}`;
+    ic = c.kind === "linked" ? "link" : c.kind === "parent" ? "account_tree" : c.kind.includes("lead") ? "arrow_forward" : "hourglass_top";
+  }
+  const more = cs.length + theirs.length - used;
+  return el("span", { class: "conn", title: "Connections: open the task to see them all" }, icon(ic), more > 0 ? `${text}, ${more} more` : text);
+}
+
 
 /* The local day something is due: a UTC time (Asana's due_at) can fall on tomorrow here. */
 /* "Today 8am" for a due time (a dose from Wellbeing), "Friday" for a due day. */
@@ -87,11 +118,11 @@ function row(item, opts = {}) {
     onclick: (e) => {
       if (e.target.closest("button, a, [data-handle]") || li.dataset.dragged) return;
       if ((e.ctrlKey || e.metaKey) && safeHref(item.link)) { window.open(safeHref(item.link), "_blank", "noopener"); return; }
-      openPanel(item.id);
+      openTask(item.id);
     },
     onkeydown: (e) => {
       if (e.target !== e.currentTarget) return;
-      if (e.key === "Enter") openPanel(item.id);
+      if (e.key === "Enter") openTask(item.id);
       if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); nudge(item, e.key === "ArrowUp" ? -1 : 1, e.currentTarget); }
     },
   },
