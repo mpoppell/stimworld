@@ -53,7 +53,7 @@ export function AppBar() {
       </div>
       <div className={styles.switch}><ContextSwitch /></div>
       <div className={styles.end}>
-        <ContextChip />
+        <ContextChip small={S.timer.status !== "idle"} />
         <span className={styles.onPhone}><IconButton icon="search" label="Find a task or do something" onClick={() => openDialog("palette", {})} /></span>
         <TimerControls />
         <Undo />

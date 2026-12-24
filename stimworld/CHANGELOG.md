@@ -13,6 +13,7 @@ Every screen except Landfall valley is now made of small, documented React compo
 - **Subtasks** show as soon as you add them. A task that couldn't be added to a day stays in the box, so you can try again.
 - **Nothing typed is lost when saving fails.** Notes, names and new tasks stay in their box, with a message saying why.
 - **Keyboard.** Arrow keys move between side-by-side choices such as Home, Work and Both.
+- **The top bar on a phone** fits when a timer is running or there's something to undo. It was too wide before, which pushed the page sideways.
 - **Week on a phone** shows a past day even if nothing was planned.
 - **Settings** explanations are quieter and closer to what they explain. The list of keys includes 5 for Blueprint.
 

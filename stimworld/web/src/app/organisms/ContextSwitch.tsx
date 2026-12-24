@@ -40,7 +40,8 @@ export function ContextSwitch() {
   );
 }
 
-export function ContextChip() {
+/** `small` leaves the word out, for a crowded bar. */
+export function ContextChip({ small }: { small?: boolean }) {
   const { S: { context } } = useStore();
   const [open, setOpen] = useState(false);
   const why = useWhy();
@@ -50,7 +51,7 @@ export function ContextChip() {
     <>
       <button type="button" className={styles.chip} data-part="context-menu" aria-haspopup="menu" aria-expanded={open}
         aria-label={`Showing ${label(context.context)}${context.manual ? ", chosen by hand" : ", automatically"}. Change`} onClick={() => setOpen(!open)}>
-        <Icon name={CHOICES.find((c) => c.value === context.context)!.icon} size={18} /><span>{label(context.context)}</span>
+        <Icon name={CHOICES.find((c) => c.value === context.context)!.icon} size={18} />{!small && <span>{label(context.context)}</span>}
         {context.manual && <span className={styles.byHand} />}<Icon name="expand_more" size={18} />
       </button>
       {open && createPortal(

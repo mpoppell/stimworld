@@ -59,7 +59,7 @@ def test_switch_on_a_phone(server, page_at):
 
 def test_timer_runs_pauses_and_stops(server, page_at):
     page = show(page_at("desktop"), server)
-    page.get_by_role("button", name="Pomodoro").click()
+    page.get_by_role("button", name=re.compile("pomodoro", re.I)).click()
     clock = page.get_by_role("banner").get_by_text(re.compile(r"^\d+:\d\d$"))
     first = clock.inner_text()
     eventually(lambda: clock.inner_text() != first, what="the clock to move")
@@ -174,3 +174,30 @@ def test_the_top_bar_slips_away_on_a_phone(server, page_at):
     page.evaluate("scrollTo(0, 300)")
     eventually(lambda: top() == 0, what="the bar to come back")
     assert page.errors == []
+
+
+@pytest.mark.parametrize("timer", ["idle", "running", "waiting"])
+def test_the_top_bar_fits_a_phone_with_something_to_undo(server, page_at, timer):
+    base = server["base"]
+    task = api(base, "POST", "items", {"title": f"Undo me {timer}", "context": "home"})["item"]
+    api(base, "POST", f"items/{task['id']}/complete", {})
+    api(base, "POST", "context", {"context": "home"})
+    if timer != "idle":
+        api(base, "POST", "timer/start", {"mode": "pomodoro"})
+    page = page_at("phone")
+    if timer == "waiting":  # a round only ends after minutes, so say it has
+        def ended(route):
+            state = route.fetch().json()
+            route.fulfill(json={**state, "timer": {**state["timer"], "status": "waiting", "next": "short_break"}})
+        page.route("**/api/state*", ended)
+    page.goto(base)
+    settle(page)
+    try:
+        expect(page.get_by_role("button", name=re.compile("^Undo: "))).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 390
+        if timer == "idle":
+            page.get_by_role("button", name=re.compile("pomodoro", re.I)).click()
+            eventually(lambda: api(base, "GET", "state")["timer"]["status"] == "running", what="the pomodoro to start")
+    finally:
+        api(base, "POST", "timer/stop", {})
+        api(base, "POST", "context", {"context": "both"})

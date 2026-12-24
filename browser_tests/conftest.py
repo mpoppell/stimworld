@@ -264,5 +264,5 @@ def check_page(page: Page, name: str, text: bool = True, width: bool = True) -> 
         stray = [line for line in page.evaluate("document.body.innerText").splitlines() if NULLISH.search(line)]
         assert stray == [], f"Stray text on {name}: {stray}"
     if width:
-        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        over = page.evaluate("document.documentElement.scrollWidth") - page.viewport_size["width"]  # innerWidth grows with the page on a phone
         assert over <= 1, f"{name} is {over}px wider than the {page.width_name} screen"

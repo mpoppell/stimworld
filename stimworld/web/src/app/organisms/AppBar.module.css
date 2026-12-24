@@ -24,6 +24,7 @@
   .switch, .notOnPhone { display: none; }
   .onPhone { display: contents; }
   .brand > h1 { font-size: 20px; }
-  .timing > .brand > h1 { display: none; }
+  .timing > .brand { display: none; }
+  .timing > .end { grid-column: 1 / -1; }
   .end { gap: 2px; }
 }
