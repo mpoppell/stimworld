@@ -5,11 +5,15 @@
     "@mpoppell"
   ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": [
+    "frontend",
+    "http",
+    "lovelace"
+  ],
   "documentation": "https://github.com/mpoppell/stimworld",
   "integration_type": "service",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/mpoppell/stimworld/issues",
   "requirements": [],
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

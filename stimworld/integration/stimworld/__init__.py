@@ -20,7 +20,10 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
+from homeassistant.loader import async_get_integration
+
 from .api import StimworldApi, StimworldError, read_connection
+from .card import setup_card
 from .const import CONTEXT_OPTIONS, DOMAIN, UPDATED_EVENT
 from .coordinator import StimworldCoordinator
 
@@ -62,7 +65,8 @@ TIMER_SCHEMA = vol.Schema({
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """The actions, set up once."""
+    """The actions and the Health card, set up once."""
+    await setup_card(hass, str((await async_get_integration(hass, DOMAIN)).version))
 
     def coordinator() -> StimworldCoordinator:
         entries = hass.config_entries.async_loaded_entries(DOMAIN)

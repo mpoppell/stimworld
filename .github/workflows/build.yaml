@@ -55,6 +55,7 @@ jobs:
       - name: Install Home Assistant test tools
         run: |
           pip install pytest-homeassistant-custom-component
+          pip install "$(python -c "import json,importlib.resources as r; print(json.loads((r.files('homeassistant.components.frontend')/'manifest.json').read_text())['requirements'][0])")"
       - name: Run tests
         working-directory: integration_tests
         run: python -m pytest -q -p no:cacheprovider

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.38.0
+
+**A Health card for your dashboards.** The Stimworld integration adds a **Stimworld Health** card: your next dose, how many of today's are taken, last night's sleep, and anything running out, with a link to the Health page.
+
+- Home Assistant says who's looking at the dashboard, and only Everything accounts see anything. For everyone else the card stays hidden. It uses no entities, so nothing about your medicines is in Home Assistant.
+- Restart Home Assistant after updating, so it loads the new integration (0.4.0). The card then appears in the card picker.
+- It only shows for now: you still log doses in Wellbeing.
+
 ## 0.37.0
 
 **Health, with your own data.** A new Health page shows your sleep, today's doses, your medicines and when they run out, the check-in, the last week and your medical records, from your Wellbeing log. Wellbeing keeps sending your reminders, and changes are still made in Wellbeing for now.
