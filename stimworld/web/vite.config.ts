@@ -12,7 +12,7 @@ export default defineConfig({
     outDir: "../app/static/dist",
     emptyOutDir: true,
     target: "es2022",
-    rollupOptions: { input: { index: "index.html", gallery: "gallery.html" } },
+    rollupOptions: { input: { index: "index.html", gallery: "gallery.html", landfall: "landfall.html" } },
   },
   // the code at the end keeps two files with the same name apart
   test: { include: ["src/**/*.test.{ts,tsx}"] },

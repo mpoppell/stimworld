@@ -252,13 +252,16 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         await engine.timer_action(str(data.pop("action", "toggle")), data)
         return engine.overview()
 
-    def built_page(request: Request, name: str) -> HTMLResponse:
-        """A page made by the React build (web/), with its files found from wherever Home Assistant serves it."""
+    def built_page(request: Request, name: str, before_scripts: str = "") -> HTMLResponse:
+        """A page made by the React build (web/), with its files found from wherever Home Assistant serves it.
+        `before_scripts` goes in just before the page's own scripts, so they can use what it sets."""
         built = STATIC_DIR / "dist" / name
         if not built.exists():
             return HTMLResponse("This page hasn't been built. Run npm ci && npm run build in stimworld/web.", status_code=503)
         # the build's own addresses are relative to dist/, and its pages are served from the top
         page = built.read_text().replace('"./assets/', '"static/dist/assets/')
+        if before_scripts:
+            page = page.replace('<script type="module"', before_scripts + '\n<script type="module"', 1)
         request.state.nonce = nonce = secrets.token_urlsafe(16)
         return HTMLResponse(with_nonce(page, nonce), headers={"Cache-Control": "no-cache"})
 
@@ -274,7 +277,7 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     @app.get("/landfall", include_in_schema=False)
     async def landfall(request: Request) -> HTMLResponse:
         """Landfall valley, the game view: the page with your live data written in, so it builds straight away.
-        three.js comes from this app, not the internet; your layout and notes are kept here (see game.py)."""
+        Your layout and notes are kept here (see game.py)."""
         live = await game.game_view(engine)
         seed = {}
         for path in ("layout/valley", "review/notes"):  # first visit: start from the layout made in the Claude artifact
@@ -284,12 +287,8 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         for path, data in seed.items():
             if not game.get_doc(engine.db, path)["exists"]:
                 game.set_doc(engine.db, path, data)
-        page = (STATIC_DIR / "landfall" / "index.html").read_text()
-        page = page.replace("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", f"static/landfall/three.min.js?v={__version__}")
         boot = "<script>window.STIMWORLD = " + json.dumps(live).replace("</", "<\\/") + ";</script>"
-        page = page.replace("<script src=", boot + "\n<script src=", 1)
-        request.state.nonce = nonce = secrets.token_urlsafe(16)
-        return HTMLResponse(with_nonce(page, nonce), headers={"Cache-Control": "no-cache"})
+        return built_page(request, "landfall.html", before_scripts=boot)
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app
