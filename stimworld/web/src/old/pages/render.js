@@ -1,6 +1,5 @@
 import { ui } from "../../app/state/store";
 import { $ } from "../atoms/dom.js";
-import { viewWeek } from "./week.js";
 import { renderPanel } from "../organisms/task-sheet.js";
 import { renderSettings, settingsBusy } from "./settings.js";
 import { drawPlanner } from "../organisms/planner.js";
@@ -16,7 +15,6 @@ function drawOldPage() {
   if (ui.view === "settings") {
     if (!settingsBusy()) renderSettings(page);
   } else if (ui.view === "blueprint") page.replaceChildren(viewBlueprint());
-  else if (ui.view === "week") page.replaceChildren(viewWeek());
 }
 
 function render() {

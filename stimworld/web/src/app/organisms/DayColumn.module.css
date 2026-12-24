@@ -1,0 +1,18 @@
+.day { min-width: 0; min-height: 220px; display: grid; gap: 6px; align-content: start; padding: 8px;
+  background: var(--md-sys-color-surface-container-low); border-radius: var(--md-shape-lg); }
+.off { background: var(--md-sys-color-surface-container-lowest, var(--md-sys-color-surface)); }
+.today { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.head { position: relative; display: flex; align-items: baseline; gap: 6px; padding: 4px; border: 0; border-radius: var(--md-shape-sm);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.head:hover { background: var(--md-sys-color-surface-container-high); }
+.head:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
+.head > svg { align-self: center; color: var(--md-sys-color-on-surface-variant); opacity: 0; transition: opacity 0.15s; }
+.head:hover > svg, .head:focus-visible > svg { opacity: 1; }
+.name { font: 500 14px/20px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.number { font: 400 22px/28px var(--md-ref-typeface); }
+.today .name, .today .number { color: var(--md-sys-color-primary); }
+.tag { margin-left: 2px; }
+.count { margin-left: auto; font: 400 12px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+@media (max-width: 839px) { .day { min-height: 0; } }
+@media (min-width: 600px) and (max-width: 839px) { .bare { display: none; } }  /* the days are stacked here, so skip empty ones gone by */
+@media (max-width: 599px) { .day { touch-action: pan-y; } }                   /* sideways is for swiping */

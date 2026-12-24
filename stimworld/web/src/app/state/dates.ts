@@ -92,3 +92,10 @@ export function minutes(n: number): string {
 }
 /** The Monday of the week a day is in. */
 export function mondayOf(iso: string): string { return addDays(iso, -((new Date(`${iso}T12:00:00`).getDay() + 6) % 7)); }
+/** A day written out, "Thursday 24 December", or only its short name, "Thu". */
+export function longDay(iso: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+}
+export function weekday(iso: string, length: "short" | "narrow" = "short"): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: length });
+}

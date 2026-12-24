@@ -148,7 +148,7 @@ function dragScroll() {
   if (d.lastY > window.innerHeight - edge) v = Math.ceil((d.lastY - (window.innerHeight - edge)) / 6);
   if (v) { window.scrollBy(0, v); dragLayout(); }
   // the week board scrolls sideways on narrower screens: follow the pointer to its edges
-  const board = document.querySelector(".week-board");
+  const board = document.querySelector("[data-board]");
   if (board && board.scrollWidth > board.clientWidth) {
     const b = board.getBoundingClientRect();
     let h = 0;
@@ -435,24 +435,4 @@ function sheetGestures(panel) {
 }
 
 
-/* Swipe across a day on a phone's Week for the day before or after. Tasks keep their own swipes. */
-function daySwipe(col, days, day) {
-  col.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch" || e.target.closest("li[data-id], button, a, input")) return;
-    const x0 = e.clientX;
-    const y0 = e.clientY;
-    const up = (ev) => {
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-      const dx = ev.clientX - x0;
-      if (ev.type !== "pointerup" || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(ev.clientY - y0) * 1.5) return;
-      const next = days[days.indexOf(day) + (dx < 0 ? 1 : -1)];
-      if (next) { ui.phoneDay = next; render(); }
-      else { ui.weekStart = addDays(ui.weekStart || mondayOf(todayIso()), dx < 0 ? 7 : -7); ui.phoneDay = null; render(); }
-    };
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-  });
-}
-
-export { daySwipe, dragStart, nudge, openPlanMenu, sheetGestures, touchRow };
+export { dragStart, nudge, openPlanMenu, sheetGestures, touchRow };

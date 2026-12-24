@@ -1,0 +1,16 @@
+.pill {
+  display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; min-height: 64px; cursor: pointer;
+  border-radius: var(--md-shape-lg); background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface);
+}
+.letter { font: 500 11px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.number { font: 500 18px/24px var(--md-ref-typeface); }
+.count { min-width: 18px; height: 16px; padding: 0 5px; border-radius: 8px; font: 500 11px/16px var(--md-ref-typeface); text-align: center;
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.count:empty { visibility: hidden; }
+.pill > ul { display: none; }  /* only so a dragged task has somewhere to go */
+.today .number { color: var(--md-sys-color-primary); }
+.past { opacity: 0.6; }
+.pill[aria-selected="true"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.pill[aria-selected="true"] > .letter, .pill[aria-selected="true"] > .number { color: inherit; }
+.pill:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.pill:has([data-gap]) { outline: 2px dashed var(--md-sys-color-primary); }

@@ -11,15 +11,13 @@ import { Tag } from "../atoms/Tag";
 import { ScheduleRow } from "../molecules/ScheduleRow";
 import { calendarCovers, dayAgenda, type DayEvent, type Entry } from "../state/agenda";
 import { minutes, now, shortDate, timeOfDay, todayIso } from "../state/dates";
+import { windowFor } from "../state/links";
 import { label } from "../state/names";
 import { dayPlan, planSummary } from "../state/plan";
 import { changed, useStore } from "../state/store";
 import { useEvery } from "../state/ticks";
 import { startTimer } from "../state/timer";
 import styles from "./Schedule.module.css";
-
-/** An event opens in Google Calendar, or in Home Assistant, which is the window around Stimworld. */
-const windowFor = (link: string) => (link.startsWith("/") ? "_top" : "_blank");
 
 function AllDay({ events }: { events: DayEvent[] }) {
   return (

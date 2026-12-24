@@ -17,18 +17,21 @@ export type TaskSectionProps = {
   zone?: string;
   /** Show this many, with a button for the rest. */
   limit?: number;
+  /** Say how many there are, even when they all show. */
+  counted?: boolean;
   hide?: Parameters<typeof TaskList>[0]["hide"];
+  look?: Parameters<typeof TaskList>[0]["look"];
   children?: ReactNode;
 };
 
-export function TaskSection({ title, tasks, empty = "Nothing here.", zone, limit = Infinity, hide, children }: TaskSectionProps) {
+export function TaskSection({ title, tasks, empty = "Nothing here.", zone, limit = Infinity, counted, hide, look, children }: TaskSectionProps) {
   const { ui } = useStore();
   const key = `section:${zone}`;
   const long = tasks.length > limit, all = !long || ui.showAll[key];
   return (
     <section data-zone={zone}>
-      <SectionTitle>{long ? `${title} (${tasks.length})` : title}</SectionTitle>
-      {(tasks.length > 0 || zone) && <TaskList tasks={all ? tasks : tasks.slice(0, limit)} hide={hide} />}
+      <SectionTitle>{long || (counted && tasks.length) ? `${title} (${tasks.length})` : title}</SectionTitle>
+      {(tasks.length > 0 || zone) && <TaskList tasks={all ? tasks : tasks.slice(0, limit)} hide={hide} look={look} />}
       {!tasks.length && <Hint kind={zone ? "drop" : "plain"}>{empty}</Hint>}
       {long && (
         <Button kind="text" onClick={() => { ui.showAll[key] = !all; changed(); }}>{all ? "Show fewer" : `Show ${tasks.length - limit} more`}</Button>

@@ -52,6 +52,11 @@ def _planner(page, _):
     page.wait_for_selector("#connect[open] .pl-timeline")
 
 
+def _next_week(page, _):
+    page.get_by_role("button", name="Next week").click()
+    page.wait_for_timeout(200)
+
+
 def _search(page, _):
     page.keyboard.press("Control+k")
     page.wait_for_timeout(200)
@@ -81,6 +86,8 @@ def _adding(page, _):
 VIEWS = {
     "today": ("today", {}, "both", None),
     "week": ("week", {}, "both", None),
+    "whole-week": ("week", {"sw.weekdays.both": "all", "sw.weekdays.work": "work"}, "both", _next_week),
+    "day": (lambda when: f"week/{when.date()}", {}, "both", None),
     "streams": ("streams", {}, "both", None),
     "blueprint-tree": ("blueprint", {"sw-bp-mode": "tree"}, "both", None),
     "blueprint-table": ("blueprint", {"sw-bp-mode": "table"}, "both", None),
@@ -160,7 +167,7 @@ class Copy:
         timer = TIMERS.get(name) and {**TIMERS[name], "mode": "pomodoro", "round": 2, "rounds": 4, "remaining": 754, "item_id": seeds["fence"]["id"],
                                       "ends_at": (when + timedelta(seconds=754)).isoformat() if name == "timing" else None}
         ctx, page = self._page(width, when, settings, context, timer or {})
-        page.goto(f"{self.base}#/{address}")
+        page.goto(f"{self.base}#/{address(when) if callable(address) else address}")
         page.wait_for_function("document.querySelector('#view').childElementCount > 0")
         page.evaluate("document.fonts.ready")
         if before:

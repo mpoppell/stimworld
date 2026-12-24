@@ -10,3 +10,6 @@ export function safeHref(href: unknown): string | null {
   if (/^\/(?!\/)/.test(text) || text.startsWith("#") || text.startsWith("./") || text.startsWith("api/")) return text;
   return null;
 }
+
+/** Which window an event opens in: Home Assistant is the window around Stimworld, and Google Calendar gets its own. */
+export function windowFor(link: string): "_top" | "_blank" { return link.startsWith("/") ? "_top" : "_blank"; }

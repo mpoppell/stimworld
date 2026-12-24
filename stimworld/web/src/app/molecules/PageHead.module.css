@@ -1,0 +1,8 @@
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+.title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.withBack { align-items: center; }
+.title h2 { font: 400 32px/40px var(--md-ref-typeface); }
+.note { color: var(--md-sys-color-on-surface-variant); }
+.buttons { display: flex; align-items: center; gap: 4px; }
+.buttons > [role="radiogroup"] { margin-right: 8px; }
+@media (max-width: 599px) { .title h2 { font-size: 22px; line-height: 28px; } }
