@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.2
+
+**Small fixes left over from connections, and quicker checks.**
+
+- **A task's place shows once** in its Connections, instead of under both At and Where.
+- **No button that does nothing.** A task whose old link isn't safe (one saved before 0.30.0) no longer shows an Open link button.
+- **The Blueprint map says when the Floor Map app isn't installed,** instead of showing an empty frame.
+- **Ticking a task on a To get list** completes it the usual way: it goes to Home Assistant or Asana straight away, and its reminder and timer stop.
+- **For whoever changes the code:** a pull request now runs only the browser checks its changes reach (the label `full` runs them all), the before-and-after comparison runs only when asked (the label `compare`), and the check of the comparison tool itself takes under a minute instead of ten. Dependabot keeps the image on Python 3.13 and Node 22, the versions the checks run on.
+
 ## 0.33.1
 
 **Older faults in Landfall valley, fixed.**
