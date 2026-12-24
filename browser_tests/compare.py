@@ -422,7 +422,10 @@ def _check_one(job) -> list[str]:
     return problems
 
 
-def compare(old_dir: Path, new_dir: Path, out: Path, only: set[str] | None = None, workers: int = 3) -> list[str]:
+def compare(old_dir: Path, new_dir: Path, out: Path, only: set[str] | None = None, workers: int = 3,
+            looks: list[tuple[str, int]] | None = None, panels: bool = True) -> list[str]:
+    """looks: which (look, hour) pictures of the valley to draw, all eight by default; every object's shape is
+    compared whatever is drawn. panels: whether asking for the valley also draws its panels."""
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp, run_stand_in_ha() as ha:
         servers = []
@@ -435,11 +438,13 @@ def compare(old_dir: Path, new_dir: Path, out: Path, only: set[str] | None = Non
             seeds = seed(old["base"], old["db"])
             when = datetime.fromisoformat(api(old["base"], "GET", "state")["now"])
             jobs = [("view", v, w, when, seeds) for v in VIEWS for w in WIDTHS if not only or v in only]
-            jobs += [("panel", v, w, when, seeds) for v in PANELS for w in WIDTHS if not only or v in only or "valley" in only]
+            jobs += [("panel", v, w, when, seeds) for v in PANELS for w in WIDTHS
+                     if not only or v in only or ("valley" in only and panels)]
             if not only or "valley" in only:
                 day = when.astimezone(ZoneInfo(HA_TZ))
-                for hour in sorted({h for _, h in VALLEY}):  # first, because they take longest
-                    jobs.insert(0, ("valley", f"valley-{hour}h", [k for k, h in VALLEY if h == hour],
+                drawn = looks or VALLEY
+                for hour in sorted({h for _, h in drawn}):  # first, because they take longest
+                    jobs.insert(0, ("valley", f"valley-{hour}h", [k for k, h in drawn if h == hour],
                                     day.replace(hour=hour, minute=0, second=0), seeds))
             with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
                 found = pool.map(_check_one, [(*j, old["base"], new["base"], str(out)) for j in jobs])
