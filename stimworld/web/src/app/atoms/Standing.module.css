@@ -1,0 +1,5 @@
+.standing { padding: 2px 8px; border-radius: var(--md-shape-sm); font: 500 11px/16px var(--md-ref-typeface); letter-spacing: 0.5px;
+  background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.ok { background: var(--sw-progress-container); color: var(--sw-on-progress-container); }
+.bad { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.half { background: var(--sw-focus-container); color: var(--sw-on-focus-container); }

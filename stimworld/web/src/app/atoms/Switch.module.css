@@ -1,0 +1,10 @@
+.line { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+.line > span:first-child { flex: 1; font: 400 16px/24px var(--md-ref-typeface); letter-spacing: 0.5px; }
+.switch { position: relative; flex: none; width: 52px; height: 32px; }
+.switch > input { position: absolute; inset: 0; z-index: 1; margin: 0; opacity: 0; cursor: pointer; }
+.track { position: absolute; inset: 0; border-radius: var(--md-shape-full); background: var(--md-sys-color-surface-container-highest);
+  border: 2px solid var(--md-sys-color-outline); transition: background-color 0.2s var(--md-ease); }
+.knob { position: absolute; top: 8px; left: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--md-sys-color-outline); transition: all 0.2s var(--md-ease); }
+.switch > input:checked ~ .track { background: var(--md-sys-color-primary); border-color: var(--md-sys-color-primary); }
+.switch > input:checked ~ .knob { left: 24px; top: 4px; width: 24px; height: 24px; background: var(--md-sys-color-on-primary); }
+.switch > input:focus-visible ~ .track { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }

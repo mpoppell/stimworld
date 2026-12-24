@@ -5,12 +5,13 @@ import { type ComponentType, useLayoutEffect } from "react";
 import { drawOldPage } from "../../old/doors.js";
 import { useStore } from "../state/store";
 import type { Dict } from "../state/types";
+import { Settings } from "./Settings";
 import { Streams } from "./Streams";
 import { Today } from "./Today";
 import { Wall } from "./Wall";
 import { Week } from "./Week";
 
-export const PAGES: Dict<ComponentType> = { today: Today, week: Week, streams: Streams, display: Wall };
+export const PAGES: Dict<ComponentType> = { today: Today, week: Week, streams: Streams, settings: Settings, display: Wall };
 
 /** A place for a page that hasn't moved to React yet. The old code draws in it, now and after every change. */
 function OldPage({ view }: { view: string }) {

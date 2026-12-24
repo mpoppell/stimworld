@@ -51,7 +51,12 @@ export const sample: State = {
   context: { context: "both", label: "Both", manual: false, reason: "", auto: "both", auto_reason: "" },
   streams, items: tasks, undo: null,
   timer: { status: "idle", phase: null, mode: null },
-  settings: { calendars: { "calendar.home": "home" }, working_days: [0, 1, 2, 3, 4, 5, 6] },
+  settings: {
+    calendars: { "calendar.home": "home" }, working_days: [0, 1, 2, 3, 4, 5, 6], work_start: "09:00", work_end: "17:00", wfh_context: "both",
+    presence_entity: "", work_zone_name: "Office", holiday_calendar: "", notify_targets: ["notify.mobile_app_phone"], notify_pomodoro: true, notify_reminders: false,
+    pomodoro: { focus: 25, short_break: 5, long_break: 15, rounds: 4, auto_start_breaks: true, auto_start_focus: false },
+    default_stream: { home: "home", work: "work" }, email_stream: { gmail: "home", outlook: "work" }, email_done_archive: true, gmail_bridge_url: "",
+  },
   todo_status: { "todo.house": { ok: true } }, email_status: {}, asana_status: {},
   agenda: {
     day: today, first: addDays(today, -7), last: addDays(today, 14), status: {},

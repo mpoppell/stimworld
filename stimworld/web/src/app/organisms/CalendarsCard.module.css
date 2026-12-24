@@ -1,0 +1,4 @@
+.line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.line > span { flex: 1; font: 400 16px/24px var(--md-ref-typeface); letter-spacing: 0.5px; }
+.line small { font: 400 14px/20px var(--md-ref-typeface); color: var(--md-sys-color-on-surface-variant); }
+.line .trouble { color: var(--md-sys-color-error); }

@@ -22,6 +22,10 @@ export type DialogProps = {
   event: { event: DayEvent };
   "thing-connect": { thing: Thing };
   "add-thing": { inside?: number; kind?: string };
+  /** `at` is the step to start at, from 0. */
+  "gmail-setup": { at?: number };
+  "asana-setup": { at?: number };
+  "outlook-options": object;
   outline: { from: Pick<End, "kind" | "id"> };
 };
 export type DialogName = keyof DialogProps;

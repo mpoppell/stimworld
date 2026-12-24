@@ -1,0 +1,4 @@
+.note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--md-shape-md);
+  background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface-variant); }
+.ok { background: var(--sw-progress-container); color: var(--sw-on-progress-container); }
+.error { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }

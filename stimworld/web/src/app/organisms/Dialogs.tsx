@@ -5,10 +5,13 @@ import type { ComponentType } from "react";
 import type { DialogName, DialogProps } from "../state/dialogs";
 import { useStore } from "../state/store";
 import { AddThing } from "./AddThing";
+import { AsanaSetup } from "./AsanaSetup";
 import { Connect } from "./Connect";
 import { Event } from "./Event";
+import { GmailSetup } from "./GmailSetup";
 import { Meeting } from "./Meeting";
 import { Outline } from "./Outline";
+import { OutlookOptions } from "./OutlookOptions";
 import { Pair } from "./Pair";
 import { Palette } from "./Palette";
 import { Planner } from "./Planner";
@@ -17,7 +20,7 @@ import { When } from "./When";
 
 const WINDOWS: { [Name in DialogName]: ComponentType<DialogProps[Name]> } = {
   palette: Palette, connect: Connect, pair: Pair, when: When, planner: Planner, meeting: Meeting, event: Event, outline: Outline,
-  "thing-connect": ThingConnect, "add-thing": AddThing,
+  "thing-connect": ThingConnect, "add-thing": AddThing, "gmail-setup": GmailSetup, "asana-setup": AsanaSetup, "outlook-options": OutlookOptions,
 };
 
 export function Dialogs() {

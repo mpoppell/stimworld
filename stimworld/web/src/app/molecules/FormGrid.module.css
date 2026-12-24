@@ -1,0 +1,2 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px 16px; padding-top: 8px; }
+.group { display: grid; gap: 8px; }

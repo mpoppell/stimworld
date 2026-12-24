@@ -1,0 +1,12 @@
+.card { --field-bg: var(--md-sys-color-surface-container-low); border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container-low); overflow: hidden; }
+.card h2 { font: 400 22px/28px var(--md-ref-typeface); }
+.plain { padding: 16px 24px; }
+.head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 24px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.head:hover { background: var(--md-sys-color-surface-container-high); }
+.head:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.head > svg { color: var(--md-sys-color-on-surface-variant); transition: transform 0.15s; }
+.head[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.title { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.title > small { color: var(--md-sys-color-on-surface-variant); font: 400 14px/20px var(--md-ref-typeface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.body { display: grid; gap: 16px; padding: 0 24px 24px; }
+.head + .body { padding-top: 8px; }

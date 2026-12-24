@@ -101,6 +101,19 @@ def _event(page, _):
     page.locator("dialog[open]").wait_for()
 
 
+def _open_cards(*names):
+    def go(page, _):
+        for name in names:
+            page.locator(f"#card-{name}").get_by_role("button").first.click()
+        page.wait_for_timeout(300)
+    return go
+
+
+def _gmail_setup(page, _):
+    page.locator("#card-connections li", has_text="Gmail").get_by_role("button", name="Set up").click()
+    page.wait_for_timeout(300)
+
+
 def _next_week(page, _):
     page.get_by_role("button", name="Next week").click()
     page.wait_for_timeout(200)
@@ -141,6 +154,9 @@ VIEWS = {
     "blueprint-tree": ("blueprint", {"sw-bp-mode": "tree"}, "both", None),
     "blueprint-table": ("blueprint", {"sw-bp-mode": "table"}, "both", None),
     "settings": ("settings", {}, "both", None),
+    "settings-open": ("settings", {}, "both", _open_cards("home-work", "calendars", "pomodoro", "notifications")),
+    "settings-more": ("settings", {}, "both", _open_cards("appearance", "email", "streams", "more")),
+    "gmail-setup": ("settings", {}, "both", _gmail_setup),
     "wall": ("display", {}, "both", None),
     "dark": ("today", {"sw.theme": "dark"}, "both", None),
     "home": ("today", {}, "home", None),

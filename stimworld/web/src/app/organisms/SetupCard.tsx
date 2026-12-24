@@ -1,10 +1,11 @@
 /* SetupCard (organism)
    For: the short list on Today of what's worth setting up first.
    Remember: it goes for good once everything is done or it's hidden. Settings → Connections has it all. */
-import { asanaWizard, gmailWizard, scrollToCard } from "../../old/doors.js";
 import { Button } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
 import { act } from "../state/api";
+import { openDialog } from "../state/dialogs";
+import { showCard } from "../state/settings";
 import { useStore } from "../state/store";
 import { startTimer } from "../state/timer";
 import styles from "./SetupCard.module.css";
@@ -13,10 +14,10 @@ export function SetupCard() {
   const { S } = useStore();
   const { setup } = S;
   const steps: [text: string, done: boolean, go: () => void, button?: string][] = [
-    ["Get notifications on your phone", setup.phone, () => scrollToCard("connections")],
-    ["Keep your Home Assistant to-do lists in step", setup.lists, () => scrollToCard("streams")],
-    ["Turn starred Gmail into tasks", setup.gmail, () => gmailWizard()],
-    ["Bring in your most important Asana tasks", setup.asana, () => asanaWizard(S.asana_status?.configured ? 2 : undefined)],
+    ["Get notifications on your phone", setup.phone, () => showCard("connections")],
+    ["Keep your Home Assistant to-do lists in step", setup.lists, () => showCard("streams")],
+    ["Turn starred Gmail into tasks", setup.gmail, () => openDialog("gmail-setup", {})],
+    ["Bring in your most important Asana tasks", setup.asana, () => openDialog("asana-setup", { at: S.asana_status?.configured ? 2 : 0 })],
     ["Try a pomodoro", setup.pomodoro, () => startTimer("pomodoro"), "Start one"],
   ];
   const done = steps.filter(([, ok]) => ok).length;
