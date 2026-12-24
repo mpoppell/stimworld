@@ -2,8 +2,8 @@
 
 Each folder is a whole copy of the project. Both copies are given the same recorded data, with the browser's
 clock stopped at the moment it was recorded, so any difference comes from the code. It compares pictures of
-every view at phone and desktop width, a fingerprint of everything in the valley's 3D scene, and pictures of
-the valley by day and night. Exits with 3 if anything differs, and saves both pictures to look at.
+every view and every panel of the valley at phone and desktop width, a fingerprint of everything in the valley's
+3D scene, and pictures of the valley in each look by day and night. Exits with 3 if anything differs, and saves both pictures to look at.
 
 It compares the screens only: both copies are answered by the old server, so a change in the server
 never shows here. The tests in stimworld/tests are for that.
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import copy
 import io
 import re
 import sys
@@ -27,10 +28,10 @@ from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 
 from conftest import HA_TZ, WIDTHS, _ignored, api, run_stand_in_ha, seed, start_server
+from valley import LIVE, Valley
 
 HOOK = (Path(__file__).parent / "valley_print.js").read_text()
-LIVE = re.compile(r"window\.STIMWORLD = .*?;</script>", re.S)
-FRAME = "requestAnimationFrame(frame);"
+FRAME = "requestAnimationFrame(frame);"  # 0.32 and before: the page's own script, which starts drawing with this line
 
 
 def _panel(page, seeds):
@@ -199,11 +200,63 @@ VIEWS = {
 }
 # views that need a timer running
 TIMERS = {"timing": {"status": "running", "phase": "focus", "phase_name": "Focus"}, "break": {"status": "paused", "phase": "short_break", "phase_name": "Short break"}}
-VALLEY = [("diorama", 13), ("diorama", 22), ("watercolour", 13), ("watercolour", 22)]  # look, hour
+LOOKS = ("diorama", "storybook", "pixel", "watercolour")
+VALLEY = [(look, hour) for hour in (13, 22) for look in LOOKS]
 
 
-def differs(a: bytes, b: bytes) -> str | None:
-    """What's different between two pictures, or None when they look the same."""
+def _click(*selectors):
+    def go(page):
+        for selector in selectors:
+            page.locator(selector).first.click()
+            page.wait_for_timeout(100)
+    return go
+
+
+def _side(*selectors):
+    """Something in the list, which a phone opens with a button first."""
+    return lambda page: _click(*(["#phoneList"] if page.viewport_size["width"] < 900 else []), *selectors)(page)
+
+
+def _toast(page):
+    _side('#list [data-done="3"]')(page)
+    page.locator("#toast button").wait_for()
+
+
+def _dragged_hour(page):
+    page.locator("#edHour").fill("6.5")
+
+
+# the valley's panels, over a blank background. name: (address, what to do before the picture)
+PANELS = {
+    "valley-list": ("", _side()),
+    "valley-list-open": ("", _side("details[data-fold=done] summary", "details[data-fold=soon] summary")),
+    "valley-colony": ("", _side('[data-tab="colony"]')),
+    "valley-task": ("", _side('#list [data-key="task:1"]')),
+    "valley-task-done": ("", _side("details[data-fold=done] summary", '#list [data-key="task:4"]')),
+    "valley-clinic": ("", _side('[data-tab="colony"]', '#list [data-key="clinic"]')),
+    "valley-stores": ("", _side('[data-tab="colony"]', '#list [data-key="stores"]')),
+    "valley-ruin": ("", _side('[data-tab="colony"]', '#list [data-key^="ruin:"]')),
+    "valley-cleared": ("", _side('[data-tab="colony"]', '#list [data-key^="ruin:"]', "#demolish")),
+    "valley-toast": ("", _toast),
+    "valley-settings": ("", _click("#setBtn")),
+    "valley-build": ("", _click("#buildBtn")),
+    "valley-build-road": ("", _click("#buildBtn", '#bbTools [data-tool="road"]')),
+    "valley-build-deco": ("", _click("#buildBtn", '#bbTools [data-tool="deco"]', '#bbPal [data-kind="lamp"]')),
+    "valley-edit-type": ("#edit/type:homes", None),
+    "valley-edit-item": ("#edit/clinic", _click("details.look summary")),
+    "valley-edit-notes": ("#edit/ship", None),
+    "valley-edit-swap": ("#edit/walls:0", _click('#edTools [data-tool="move"]')),
+    "valley-edit-add": ("#edit/ship", _click('#edTools [data-tool="add"]', '#edInsp [data-add="tiny"]')),
+    "valley-edit-tree": ("#edit/type:homes", _click("#edBack", '#edTree [data-exp="reclaimed"]', '#edTree [data-exp^="reclaimed|"]')),
+    "valley-edit-dawn": ("#edit/stores", _dragged_hour),
+}
+PANEL_DOCS = {"review/notes": {"savedAt": 1, "notes": {
+    "ship": {"v": "actioned", "n": "Wider door"}, "home:cabin": {"v": "fix", "n": "Steeper roof"}, "home:tower": {"v": "ok"}, "type:homes": {"v": "unsure"}}}}
+
+
+def differs(a: bytes, b: bytes, shades: int = 1, share: float = 0) -> str | None:
+    """What's different between two pictures, or None when they look the same.
+    Two versions of three.js never draw quite alike, so between them it takes more shades, over more of the picture."""
     if a == b:
         return None
     one, two = (Image.open(io.BytesIO(x)).convert("RGB") for x in (a, b))
@@ -211,11 +264,13 @@ def differs(a: bytes, b: bytes) -> str | None:
         return f"size {one.size} became {two.size}"
     diff = ImageChops.difference(one, two)
     # drawing the same page twice can round a pixel one shade up or down, so only two shades or more count
-    diff = diff.point(lambda shade: shade if shade > 1 else 0)
+    diff = diff.point(lambda shade: shade if shade > shades else 0)
     if not diff.getbbox():
         return None
     red, green, blue = diff.split()
     counts = ImageChops.lighter(ImageChops.lighter(red, green), blue).histogram()
+    if sum(counts[1:]) <= share * sum(counts):
+        return None
     return f"{sum(counts[1:])} pixels ({100 * sum(counts[1:]) / sum(counts):.2f}%) changed, inside {diff.getbbox()}"
 
 
@@ -270,7 +325,25 @@ class Copy:
             raise RuntimeError("; ".join(page.errors))
         return shot
 
-    def valley(self, when: datetime, looks: list[str]) -> tuple[list[str], dict[str, bytes]]:
+    def panel(self, name: str, width: str, when: datetime) -> bytes:
+        ctx, page = self._page(width, when, {}, "both")
+        address, before = PANELS[name]
+        valley = Valley(page, self.base, copy.deepcopy(PANEL_DOCS))
+        valley.open(address)
+        page.wait_for_timeout(300)
+        # the ground and the note that follows the clinic move with the clock, and are looked at elsewhere
+        page.add_style_tag(content="canvas, #clinicNote { visibility: hidden !important }")
+        if before:
+            before(page)
+        page.mouse.move(2, 2)
+        page.wait_for_timeout(400)
+        shot = page.screenshot(animations="disabled")
+        ctx.close()
+        if page.errors:
+            raise RuntimeError("; ".join(page.errors))
+        return shot
+
+    def valley(self, when: datetime, looks: list[str]) -> tuple[str, list[str], dict[str, bytes]]:
         ctx, page = self._page("desktop", when, {}, "both")
 
         def serve(route):
@@ -279,22 +352,24 @@ class Copy:
             live = self.recorded.setdefault("landfall", LIVE.search(html)[0])
             html = LIVE.sub(lambda _: live, html, count=1)
             head, found, tail = html.rpartition(FRAME)
-            if not found:
-                raise RuntimeError("The valley's page has no first frame to hook into")
-            route.fulfill(response=reply, body=head + HOOK + tail)
+            route.fulfill(response=reply, body=head + HOOK + tail if found else html)
 
+        page.add_init_script("window.holdFirstFrame = true;")  # since 0.33 the page leaves its frame loop off when asked
         ctx.route(self.base + "landfall", serve)
         page.goto(self.base + "landfall")
         try:
-            page.wait_for_function("window.__ready", timeout=60_000)
+            page.wait_for_function("window.__ready || window.valleyForTests", timeout=60_000)
         except Exception as e:
             raise RuntimeError("; ".join(page.errors) or "The valley didn't finish loading") from e
+        if not page.evaluate("!!window.__ready"):
+            page.evaluate(f"const {{ THREE, scene, renderer, setLook, frame }} = window.valleyForTests;\n{HOOK}")
         print_ = page.evaluate("__print()")
         pictures = {look: base64.b64decode(page.evaluate("(l) => __picture(l)", look).split(",")[1]) for look in looks}
+        version = page.evaluate("__three")
         ctx.close()
         if page.errors:
             raise RuntimeError("; ".join(page.errors))
-        return print_, pictures
+        return version, print_, pictures
 
 
 def _check_one(job) -> list[str]:
@@ -302,8 +377,8 @@ def _check_one(job) -> list[str]:
     kind, name, width, when, seeds, old, new, out = job
     out, problems, recorded = Path(out), [], {}
 
-    def pictures(label: str, a: bytes, b: bytes) -> None:
-        if found := differs(a, b):
+    def pictures(label: str, a: bytes, b: bytes, **allowed) -> None:
+        if found := differs(a, b, **allowed):
             (out / f"{label}-old.png").write_bytes(a)
             (out / f"{label}-new.png").write_bytes(b)
             problems.append(f"{label}: {found}")
@@ -315,8 +390,10 @@ def _check_one(job) -> list[str]:
             copies = [Copy(browser, base, recorded, old) for base in (old, new)]
             if kind == "view":
                 pictures(label, *(c.view(name, width, when, seeds) for c in copies))
+            elif kind == "panel":
+                pictures(label, *(c.panel(name, width, when) for c in copies))
             else:
-                (print_a, a), (print_b, b) = (c.valley(when, width) for c in copies)
+                (three_a, print_a, a), (three_b, print_b, b) = (c.valley(when, width) for c in copies)
                 label = name
                 changed = [(x, y) for x, y in zip(print_a, print_b) if x != y]
                 if len(print_a) != len(print_b):
@@ -324,7 +401,7 @@ def _check_one(job) -> list[str]:
                 if changed:
                     problems.append(f"{name}: {len(changed)} objects changed, first {changed[0][0]} became {changed[0][1]}")
                 for look in a:
-                    pictures(f"{name}-{look}", a[look], b[look])
+                    pictures(f"{name}-{look}", a[look], b[look], **({} if three_a == three_b else {"shades": 16, "share": 0.01}))
         except Exception as e:  # a page that won't load must never count as the same
             problems.append(f"{label}: {str(e).splitlines()[0]}")
         finally:
@@ -345,11 +422,12 @@ def compare(old_dir: Path, new_dir: Path, out: Path, only: set[str] | None = Non
             seeds = seed(old["base"], old["db"])
             when = datetime.fromisoformat(api(old["base"], "GET", "state")["now"])
             jobs = [("view", v, w, when, seeds) for v in VIEWS for w in WIDTHS if not only or v in only]
+            jobs += [("panel", v, w, when, seeds) for v in PANELS for w in WIDTHS if not only or v in only or "valley" in only]
             if not only or "valley" in only:
                 day = when.astimezone(ZoneInfo(HA_TZ))
-                for hour in sorted({h for _, h in VALLEY}):
-                    jobs.append(("valley", f"valley-{hour}h", [k for k, h in VALLEY if h == hour],
-                                 day.replace(hour=hour, minute=0, second=0), seeds))
+                for hour in sorted({h for _, h in VALLEY}):  # first, because they take longest
+                    jobs.insert(0, ("valley", f"valley-{hour}h", [k for k, h in VALLEY if h == hour],
+                                    day.replace(hour=hour, minute=0, second=0), seeds))
             with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
                 found = pool.map(_check_one, [(*j, old["base"], new["base"], str(out)) for j in jobs])
                 return [p for problems in found for p in problems]
@@ -364,7 +442,8 @@ def main() -> int:
     ap.add_argument("old", type=Path)
     ap.add_argument("new", type=Path)
     ap.add_argument("--out", type=Path, default=Path(__file__).parent / "differences")
-    ap.add_argument("--only", nargs="+", metavar="VIEW", choices=[*VIEWS, "valley"], help=f"just these: {', '.join(VIEWS)}, valley")
+    ap.add_argument("--only", nargs="+", metavar="VIEW", choices=[*VIEWS, *PANELS, "valley"],
+                    help=f"just these: {', '.join([*VIEWS, *PANELS])}, or valley for all of the valley")
     args = ap.parse_args()
     problems = compare(args.old, args.new, args.out, set(args.only or ()))
     print("\n".join(problems) or (f"These match: {', '.join(args.only)}." if args.only

@@ -37,4 +37,5 @@ window.__picture = (look) => {
   for (let i = 0; i < 6; i += 1) frame(1e6 + i * 33); // far past the real clock, so each step takes the same time every run
   return renderer.domElement.toDataURL("image/png");
 };
+window.__three = THREE.REVISION;
 window.__ready = true;
