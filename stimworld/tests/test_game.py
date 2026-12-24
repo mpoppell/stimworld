@@ -65,10 +65,9 @@ def test_page_is_served_with_live_data(client):
     page = client.get("/landfall")
     assert page.status_code == 200
     assert "window.STIMWORLD = " in page.text and '"live": true' in page.text
-    assert "cdnjs.cloudflare.com" not in page.text and "static/landfall/three.min.js" in page.text
+    assert "cdnjs.cloudflare.com" not in page.text and "static/dist/assets/landfall" in page.text
     # first visit starts from the layout made in the artifact
     assert client.get("/api/game/doc/layout/valley").json()["exists"] is True
-    assert client.get("/static/landfall/three.min.js").status_code == 200
     assert client.get("/api/game").json()["live"] is True
 
 

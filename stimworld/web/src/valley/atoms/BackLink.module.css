@@ -1,0 +1,2 @@
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 12px; background: transparent; font-weight: 800; font-size: 15px; cursor: pointer; }
+.back:hover { background: var(--v-accent-12); }

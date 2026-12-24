@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.0
+
+**Landfall valley, rebuilt in small parts too.**
+
+The valley was one 4,400-line page. It's now small, documented React components on a newer version of three.js, the library that draws it. Every building, tree and street is where it was, and it should look and work as it did, apart from these:
+
+- **A shift's countdown** stays on screen when the valley refreshes. It used to disappear.
+- **Build's hint** goes back to normal when you point somewhere else, instead of keeping an old message.
+- **Storybook at night** is very slightly different, because the newer three.js lights the aurora in its own way.
+
 ## 0.32.0
 
 **The same Stimworld, rebuilt in small parts.**

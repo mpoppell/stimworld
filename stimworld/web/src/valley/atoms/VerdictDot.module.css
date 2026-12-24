@@ -1,0 +1,5 @@
+.dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--v-unmarked); box-shadow: inset 0 0 0 1.5px var(--v-ink-25); }
+.ok { background: var(--v-right); box-shadow: none; }
+.fix { background: var(--v-fix); box-shadow: none; }
+.unsure { background: var(--v-unsure); box-shadow: none; }
+.actioned { background: var(--v-actioned); box-shadow: none; }

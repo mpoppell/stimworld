@@ -1,0 +1,82 @@
+/* The valley's own look, for its panels: a warm cream paper over the scene, Fredoka for names and Nunito for reading.
+   It applies inside class="valley", which is the whole page in the valley and each example in the gallery.
+   Nothing about one component belongs here. The colours of the 3D models are in valley/atoms/palette.ts. */
+.valley {
+  color-scheme: light;
+  --v-panel: rgba(255, 250, 242, 0.94);
+  --v-paper: #fffaf2;
+  --v-field: #fff;
+  --v-glass: rgba(255, 255, 255, 0.55);
+  --v-ink: #2b2230;
+  --v-on-ink: #fff;
+  --v-soft: #6a5d66;
+  --v-line: rgba(43, 34, 48, 0.14);
+  /* the ink, thinned: behind things, on the pointer, round things, in shadows */
+  --v-ink-6: rgba(43, 34, 48, 0.06);
+  --v-ink-7: rgba(43, 34, 48, 0.07);
+  --v-ink-8: rgba(43, 34, 48, 0.08);
+  --v-ink-18: rgba(43, 34, 48, 0.18);
+  --v-ink-25: rgba(43, 34, 48, 0.25);
+  --v-ink-78: rgba(43, 34, 48, 0.78);
+  --v-accent: #0b7a72;
+  --v-on-accent: #fff;
+  --v-accent-12: rgba(15, 143, 134, 0.12);
+  --v-accent-13: rgba(15, 143, 134, 0.13);
+  --v-done: #3c8231;
+  --v-pin: #b8521d;
+  --v-danger: #b23a32;
+  --v-danger-text: #9c2f28;
+  --v-water: #2c5d86;
+  --v-water-empty: rgba(44, 93, 134, 0.16);
+  --v-supplies: #c9a15a;
+  --v-dose: #82bf79;
+  --v-dose-70: rgba(130, 191, 121, 0.7);
+  --v-dose-0: rgba(130, 191, 121, 0);
+  --v-shift: #cf8a51;
+  /* what you've said about a model */
+  --v-unmarked: #d6d8d0;
+  --v-right: #538840;
+  --v-fix: #bd605b;
+  --v-unsure: #e1b463;
+  --v-actioned: #7b52b9;
+  --v-actioned-text: #5c3a92;
+  /* pictures added to a note */
+  --v-edge: #c9ccc4;
+  --v-dashes: #8f948a;
+  --v-frame: #eef0ea;
+  --v-frame-text: #2f3a35;
+  --v-cross: rgba(27, 32, 30, 0.78);
+  --v-dim: rgba(15, 18, 17, 0.82);
+  --v-deep-shadow: rgba(0, 0, 0, 0.5);
+  /* behind the valley until it's drawn */
+  --v-sky: #7ec8e3;
+  --v-haze: #f6d9a8;
+  --v-sky-text: #1d4b5c;
+
+  --v-name: Fredoka, sans-serif;
+  --v-read: Nunito, sans-serif;
+  color: var(--v-ink);
+  font: 16px/1.5 Nunito, system-ui, sans-serif;
+  letter-spacing: normal;
+}
+:where(.valley, .valley *, .valley *::before, .valley *::after) { box-sizing: border-box; }
+:where(.valley *) { min-width: 0; }
+:where(html.valley), :where(html.valley) body { height: 100%; }
+:where(html.valley) body { margin: 0; background: var(--v-sky); overflow: hidden; }
+:where(.valley) :is(h1, h2, h3) { margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 600; line-height: 1.1; }
+:where(.valley) button { font: inherit; letter-spacing: inherit; color: inherit; }
+:where(.valley) :is(select, option) { color-scheme: light; }
+:where(.valley) select option { background: var(--v-paper); color: var(--v-ink); }
+:where(.valley) :focus-visible { outline: 3px solid var(--v-accent); outline-offset: 2px; }
+.valley [hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .valley *, .valley *::before, .valley *::after { animation: none !important; transition: none !important; }
+}
+
+/* the picture itself, which three.js draws, and the words shown until it's there */
+.valley #stage { position: fixed; inset: 0; }
+.valley #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.valley #stage canvas.drag { cursor: grabbing; }
+.valley #stage canvas.hot { cursor: pointer; }
+.valley #stage canvas.moving { cursor: move; }
+.valley #loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--v-name); font-size: 22px; color: var(--v-sky-text); background: linear-gradient(var(--v-sky), var(--v-haze)); }

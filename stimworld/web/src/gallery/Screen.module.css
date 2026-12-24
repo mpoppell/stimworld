@@ -1,0 +1,2 @@
+/* being moved, even by nothing, is what keeps the floating parts inside */
+.screen { position: relative; max-width: 100%; overflow: hidden; border-radius: 16px; background: var(--v-sky); transform: translateZ(0); }

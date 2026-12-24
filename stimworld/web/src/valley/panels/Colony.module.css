@@ -1,0 +1,5 @@
+.readings { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 8px 6px; }
+.readings div { padding: 8px 10px; border-radius: 12px; background: var(--v-ink-6); }
+.readings dt { color: var(--v-soft); font-size: 12px; font-weight: 700; }
+.readings dd { margin: 0; font-size: 15px; font-weight: 800; }
+.places { margin: 0; padding: 0; list-style: none; }

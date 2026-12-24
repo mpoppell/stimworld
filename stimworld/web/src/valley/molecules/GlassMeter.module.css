@@ -1,0 +1,6 @@
+.water { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.words { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.words i { font-style: normal; }
+.glasses { display: flex; gap: 3px; }
+.glasses span { width: 12px; height: 16px; border-radius: 4px 4px 6px 6px; background: var(--v-water-empty); }
+.glasses .full { background: var(--v-water); }

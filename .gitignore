@@ -10,3 +10,4 @@ browser_tests/screenshots/
 browser_tests/differences/
 stimworld/web/node_modules/
 stimworld/app/static/dist/
+stimworld/web/single/

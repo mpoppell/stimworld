@@ -1,0 +1,12 @@
+.inspector { flex: 1 1 auto; padding: 12px 16px; border-top: 1px solid var(--v-line); background: var(--v-glass); overflow: auto; }
+.look summary { display: flex; align-items: center; min-height: 32px; color: var(--v-soft); font-size: 14px; font-weight: 700; cursor: pointer; }
+.look p { margin-top: 2px; }
+.preview { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; }
+.preview input { flex: 1; }
+.preview output { min-width: 62px; font-weight: 800; text-align: right; }
+.hint { margin: 0; }
+.actioned { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; color: var(--v-actioned-text); font-size: 14.5px; font-weight: 700; }
+.note { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--v-edge); border-radius: 12px; font: inherit; font-size: 15px; resize: vertical; }
+@media (max-width: 899px) {
+  .inspector { flex: 1 1 auto; }
+}

@@ -1,0 +1,17 @@
+.sections ul { margin: 0; padding: 0; list-style: none; }
+.sections h3 { padding: 10px 8px 4px; color: var(--v-soft); font-family: var(--v-read); font-size: 13px; font-weight: 700; }
+.sections p { margin: 12px 8px; color: var(--v-soft); font-size: 14px; line-height: 1.4; }
+.sections .meetings, .sections .soon { padding: 0 8px; }
+.meetings li { display: flex; gap: 10px; padding: 6px 0; font-size: 14px; line-height: 1.3; }
+.meetings b { flex: none; min-width: 62px; }
+.meetings small { display: block; color: var(--v-soft); font-size: 12.5px; }
+.meetings .past { color: var(--v-soft); }
+.meetings .now b { color: var(--v-accent); }
+.soon li { padding: 6px 0; }
+.soon span { display: flex; flex-direction: column; line-height: 1.25; }
+.soon small { color: var(--v-soft); font-size: 13px; }
+.fold { margin-top: 6px; }
+.fold summary { min-height: 32px; padding: 10px 8px 4px; color: var(--v-soft); font-size: 13px; font-weight: 700; list-style: none; cursor: pointer; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::before { content: "▸"; display: inline-block; margin-right: 6px; transition: transform 0.15s; }
+.fold[open] summary::before { transform: rotate(90deg); }

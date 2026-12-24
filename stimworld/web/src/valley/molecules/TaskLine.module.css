@@ -1,0 +1,6 @@
+.row { display: flex; align-items: center; }
+.tick { position: relative; display: grid; flex: none; place-items: center; width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.tick::before { content: ""; position: absolute; inset: 11px; border: 2.5px solid var(--v-soft); border-radius: 50%; }
+.tick:hover::before { border-color: var(--v-accent); background: var(--v-accent-12); }
+.on::before, .on:hover::before { border-color: var(--v-done); background: var(--v-done); }
+.tick span { position: relative; color: var(--v-on-accent); font-weight: 900; font-size: 13px; }
