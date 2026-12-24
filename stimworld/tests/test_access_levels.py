@@ -202,6 +202,19 @@ def test_only_everything_reaches_the_health_copy(house, method, path):
 
 
 def test_the_health_copy_says_when_wellbeing_isnt_there(house):
-    assert house["pops"].get("/api/health/copy").json() == {"status": None}
+    assert house["pops"].get("/api/health/copy").json() == {"status": None, "compare": None}
     r = house["pops"].post("/api/health/copy")
     assert r.status_code == 422 and "Wellbeing" in r.json()["detail"]
+
+
+def test_only_everything_gets_health_in_its_state(house, tmp_path):
+    from .test_health_view import wellbeing
+    wellbeing(tmp_path)  # health.db, where the app keeps it
+    health = house["pops"].get("/api/state").json()["health"]
+    assert health["medicines"][0]["name"] == "Morning tablet"
+    assert "health" not in house["em"].get("/api/state").json()
+    assert "health" not in house["new"].get("/api/state").json()
+
+
+def test_no_copy_means_health_is_empty_for_everything(house):
+    assert house["pops"].get("/api/state").json()["health"] is None

@@ -1,10 +1,11 @@
 """Copy from Wellbeing (health)
-For: copying your Wellbeing data into health.db, as often as you like, until Wellbeing is switched off.
+For: copying your Wellbeing data into health.db, and copying it again every few minutes to keep it fresh, until Wellbeing is switched off.
 Remember: the copy is made beside the old one and swapped in only once it's complete, so a failed copy changes nothing; the last copy is kept as health.db.before-copy."""
 
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import sqlite3
@@ -15,6 +16,8 @@ from typing import Awaitable, Callable
 import httpx
 
 from ..work import ValidationError
+
+log = logging.getLogger("stimworld.health")
 
 STATUS_FILE = "health-copy.json"
 NAME = re.compile(r"[a-z_][a-z0-9_]*")
@@ -60,6 +63,25 @@ class HealthCopy:
         status = {"at": self.clock().isoformat(timespec="seconds"), "counts": counts, "user_version": data.get("user_version")}
         (self.data_dir / STATUS_FILE).write_text(json.dumps(status))
         return status
+
+    async def refresh(self) -> bool:
+        """Copy again for whoever's data is in the copy. Does nothing before the first copy; a failure keeps the last one."""
+        try:
+            conn = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)
+            try:
+                row = conn.execute("SELECT id FROM users ORDER BY id LIMIT 1").fetchone()
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            return False
+        if not row:
+            return False
+        try:
+            await self.copy(row[0])
+        except Exception as err:  # Wellbeing restarting or off: try again next time
+            log.info("Couldn't refresh the Health copy: %s", err)
+            return False
+        return True
 
     def status(self) -> dict | None:
         try:

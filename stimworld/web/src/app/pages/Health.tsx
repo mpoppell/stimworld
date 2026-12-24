@@ -44,7 +44,7 @@ export function Health() {
         <div className={styles.columns}>
           <div className={styles.column}>
             <DoseList doses={h.doses} medicines={h.medicines} onTaken={SOON} />
-            <CheckinCard checkin={h.checkin} onMood={SOON} onAnswer={SOON} />
+            <CheckinCard checkin={h.checkin} onAnswer={SOON} />
           </div>
           <div className={styles.column}>
             <SleepCard night={last} goal={h.sleep.goal_min} look="compact" onOpen={open("sleep")} />

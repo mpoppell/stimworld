@@ -80,6 +80,7 @@ class Viewer:
             s["register"] = {**state["register"], "things": [{**t, "assigned": assigned.get(("thing", t["id"]), [])}
                                                              for t in state["register"]["things"]]}
             s["accounts"] = accounts.all()
+            s["health"] = engine.health()
             return s
         tasks, things, near = self.visible(engine)
         mine = self.user_id
