@@ -9,8 +9,8 @@ export function useTyped(value: string, onDone?: (text: string) => unknown): Typ
   const [typed, setTyped] = useState<string | null>(null);
   const sending = useRef<string | null>(null);
   const send = (text: string | null) => {
-    if (text === null || (text !== value && text === sending.current)) return;  // nothing typed, or already on its way
-    const change = text === value ? null : onDone?.(text);
+    if (text === null || text === sending.current) return;  // nothing typed, or already on its way
+    const change = text === (sending.current ?? value) ? null : onDone?.(text);  // until a save returns, `value` is still the old one
     if (!(change instanceof Promise)) { setTyped(null); return; }
     sending.current = text;
     const settled = () => { if (sending.current === text) sending.current = null; };
