@@ -1,18 +1,22 @@
 name: Every browser check
 
-# Only when asked: add the label "full" to a pull request to run every browser check, not just
-# the ones its changes reach. Remove and add the label again to run them on a newer push.
+# Every browser check, not just the ones a change reaches: each day at 13:00 Melbourne summer time
+# (02:00 UTC), to catch what the quick choice missed, and when asked: add the label "full" to a pull
+# request (remove and add it again to run them on a newer push), or start it by hand on GitHub.
 
 on:
   pull_request:
     types: [labeled]
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   screens:
-    if: github.event.label.name == 'full'
+    if: github.event_name != 'pull_request' || github.event.label.name == 'full'
     # Every view at phone and desktop width in a real browser: no script errors, no stray
     # "null" or "undefined" on screen, nothing wider than the screen, and add, edit and complete work.
     runs-on: ubuntu-latest
