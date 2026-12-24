@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.37.0
+
+**Health, with your own data.** A new Health page shows your sleep, today's doses, your medicines and when they run out, the check-in, the last week and your medical records, from your Wellbeing log. Wellbeing keeps sending your reminders, and changes are still made in Wellbeing for now.
+
+- Health appears once you've copied your Wellbeing data (Settings → Health). Stimworld then copies it again every 10 minutes, so it stays up to date.
+- The numbers come from Wellbeing's own logic, copied into Stimworld, so run-out dates and doses match Wellbeing's.
+- Only Everything accounts see Health. Nothing from it goes into Home Assistant.
+- On a phone, Today and Week share one item at the bottom, with a Day | Week switch, which makes room for Health.
+
 ## 0.36.0
 
 **Wellbeing starts moving in.** Wellbeing keeps sending your reminders, as before.

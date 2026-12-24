@@ -73,16 +73,16 @@ export type Account = { user_id: string; name: string; level: Level; first_seen?
 export type Night = { night: string; start: string; end: string; asleep_min: number; in_bed_min: number; source: "you" | "home_assistant" };
 export type DoseToday = { id: number; medicine_id: number; time: string; amount: string; status: "taken" | "due" | "later" | "skipped" | "missed"; taken_at: string | null };
 export type Medicine = {
-  id: number; name: string; strength: string; schedule: string; left: number; counted_as: string;
+  id: number; name: string; strength: string; schedule: string; left: number | null; counted_as: string;
   runs_out: string | null; script_by: string | null; doctor_by: string | null; days_left: number | null;
   details: MedicineDetails;
 };
 /** Everything Wellbeing keeps about a medicine: what it is, when you take it, how it reminds you, and its supply and script. */
 export type MedicineDetails = {
-  dose: number | null; unit: string; counted_as: string; quantity: number; group: string;
+  dose: number | null; unit: string; counted_as: string; quantity: number; group: string; notes: string;
   schedule: {
     enabled: boolean; mode: "times" | "after" | "wake"; times: string[]; amounts: Dict<number>;
-    days: { mode: "daily" | "weekdays" | "every"; weekdays: number[]; every: number };
+    days: { mode: "daily" | "weekdays" | "interval"; weekdays: number[]; every: number; start?: string | null };
     after: { tracker_id: number; minutes: number }[]; max_per_day: number | null; wake_after: number;
     latest_time: string | null; early_window: number; only_when: { entity_id: string; at_least: number | string } | null;
     nag: "once" | "gently" | "firmly" | "custom"; nag_every: number; nag_repeats: number | null;
@@ -102,8 +102,10 @@ export type MedicalRecord = {
   who: string | null; region: string | null; notes: string;
 };
 export type HealthDay = { day: string; mood: string | null; entries: { time: string; name: string; value: string }[] };
+/** A check-in question, as Wellbeing asks it: a rating picks one answer, a list of feelings picks any. */
+export type Question = { key: string; name: string; choices: string[]; chosen: string[]; many: boolean };
 export type Health = {
   sleep: { goal_min: number; nights: Night[]; usual_bed: string | null; usual_up: string | null };
   doses: DoseToday[]; medicines: Medicine[]; history: HealthDay[]; records: MedicalRecord[];
-  checkin: { mood: number | null; questions: { key: string; name: string; choices: string[]; value: string | null }[] };
+  checkin: { questions: Question[] };
 };

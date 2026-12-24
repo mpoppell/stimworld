@@ -8,11 +8,12 @@ from datetime import datetime
 import asyncio
 from .. import __version__
 from .basics import AGENDA_SECONDS, ASANA_SECONDS, EMAIL_SECONDS, PRESENCE_SECONDS, TICK_SECONDS, TODO_SECONDS, _iso, log
+from .health import HEALTH_SECONDS
 
 
 class RunningPart:
     async def run(self) -> None:
-        last_presence = last_todo = last_email = last_asana = last_agenda = 0.0
+        last_presence = last_todo = last_email = last_asana = last_agenda = last_health = 0.0
         loop = asyncio.get_running_loop()
         while True:
             try:
@@ -33,6 +34,9 @@ class RunningPart:
                 if self.asana.client and t - last_asana >= ASANA_SECONDS:
                     last_asana = t
                     await self.sync_asana()
+                if t - last_health >= HEALTH_SECONDS:
+                    last_health = t
+                    await self.refresh_health()
                 await self.tick()
                 await self.run_rules()
             except asyncio.CancelledError:

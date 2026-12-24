@@ -50,11 +50,11 @@ export function MedicineWhen({ medicine, others, onChange }: MedicineWhenProps) 
           </FormGrid>
         )}
         {s.mode === "wake" && <TextField label="Minutes after you wake" type="number" min="0" value={String(s.wake_after)} onDone={(v) => onChange({ wake_after: Number(v) })} />}
-        <Segments label="Days" choices={[{ value: "daily", text: "Every day" }, { value: "weekdays", text: "Some days" }, { value: "every", text: "Every few days" }]}
+        <Segments label="Days" choices={[{ value: "daily", text: "Every day" }, { value: "weekdays", text: "Some days" }, { value: "interval", text: "Every few days" }]}
           value={s.days.mode} onPick={(mode) => onChange({ days: { ...s.days, mode: mode as Schedule["days"]["mode"] } })} />
         {s.days.mode === "weekdays" && <ChipGroup title="On" choices={DAYS.map((d, i) => ({ value: String(i), text: d }))} chosen={s.days.weekdays.map(String)}
           onPick={(v) => { const d = Number(v); onChange({ days: { ...s.days, weekdays: s.days.weekdays.includes(d) ? s.days.weekdays.filter((x) => x !== d) : [...s.days.weekdays, d].sort() } }); }} />}
-        {s.days.mode === "every" && <TextField label="Every this many days" type="number" min="2" value={String(s.days.every)} onDone={(v) => onChange({ days: { ...s.days, every: Number(v) } })} />}
+        {s.days.mode === "interval" && <TextField label="Every this many days" type="number" min="2" value={String(s.days.every)} onDone={(v) => onChange({ days: { ...s.days, every: Number(v) } })} />}
         <FormGrid title="Taking it late or early">
           <TextField label="Latest time to take it" type="time" value={s.latest_time ?? ""} onDone={(v) => onChange({ latest_time: v || null })} />
           <TextField label="Counts if taken up to (minutes early)" type="number" min="0" value={String(s.early_window)} onDone={(v) => onChange({ early_window: Number(v) })} />

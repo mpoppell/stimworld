@@ -16,7 +16,7 @@ const plural = (word: string, n: number) => (n === 1 ? word : `${word}s`);
 export function MedicineCard({ medicine: m, doses, onLog, onRefill, onOpen }: MedicineCardProps) {
   const tone = supplyTone(m.days_left);
   const facts = [
-    { name: "Left", value: `${m.left} ${plural(m.counted_as, m.left)}${m.runs_out ? `, runs out around ${dateText(m.runs_out)}` : ""}` },
+    { name: "Left", value: m.left == null ? "Not tracked" : `${m.left} ${plural(m.counted_as, m.left)}${m.runs_out ? `, runs out around ${dateText(m.runs_out)}` : ""}` },
     ...(m.script_by ? [{ name: "New script by", value: dateText(m.script_by) }] : []),
     ...(m.doctor_by ? [{ name: "See your doctor by", value: dateText(m.doctor_by) }] : []),
   ];

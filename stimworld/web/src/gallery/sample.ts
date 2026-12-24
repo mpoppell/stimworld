@@ -94,7 +94,7 @@ const supply = (more: Partial<MedicineDetails["supply"]> = {}): MedicineDetails[
   repeats: 2, prescribed: addDays(today, -82), script_repeats: 5, expires: addDays(today, 283), warn_low: 10, warn_script: 21, ...more,
 });
 const details = (dose: number, unit: string, counted_as: string, s: MedicineDetails["schedule"], sup: MedicineDetails["supply"]): MedicineDetails =>
-  ({ dose, unit, counted_as, quantity: 1, group: "Meds/Supplements", schedule: s, supply: sup });
+  ({ dose, unit, counted_as, quantity: 1, group: "Meds/Supplements", notes: "", schedule: s, supply: sup });
 export const health: Health = {
   sleep: { goal_min: 480, nights: SLEEP.map(([bed, asleep, wake], i) => nightOf(i, bed, asleep, wake)), usual_bed: "10:55pm", usual_up: "6:40am" },
   medicines: [
@@ -118,10 +118,10 @@ export const health: Health = {
     { id: 26, kind: "vaccination", title: "Flu", status: null, start_day: addDays(today, -70), end_day: null, due_day: addDays(today, 295), who: "Pharmacist", region: null, notes: "" },
     { id: 27, kind: "test", title: "Vitamin D", status: null, start_day: addDays(today, -30), end_day: null, due_day: null, who: "GP", region: null, notes: "62 nmol/L" },
   ],
-  checkin: { mood: 4, questions: [
-    { key: "headache", name: "Headache", choices: ["None", "Mild", "Moderate", "Severe"], value: "None" },
-    { key: "anxiety", name: "Anxiety", choices: ["None", "Mild", "Moderate", "Severe"], value: null },
-    { key: "energy", name: "Energy", choices: ["Low", "OK", "Good"], value: null },
+  checkin: { questions: [
+    { key: "mood", name: "Mood", choices: ["Awful", "Very bad", "Bad", "Poor", "Meh", "Okay", "Fine", "Good", "Very good", "Great"], chosen: ["Good"], many: false },
+    { key: "emotions", name: "Emotions", choices: ["Happy", "Calm", "Grateful", "Motivated", "Anxious", "Irritable", "Sad", "Tired"], chosen: ["Calm", "Tired"], many: true },
+    { key: "energy", name: "Energy", choices: ["Exhausted", "Drained", "Very low", "Low", "Flat", "Okay", "Fair", "Good", "High", "Buzzing"], chosen: [], many: false },
   ] },
   history: [0, 1, 2].map((d) => ({ day: addDays(today, -d), mood: ["Good", "OK", "Good"][d], entries: [
     { time: "8:02am", name: "Morning tablet", value: "1 tablet" }, { time: "9:00am", name: "Mood", value: ["Good", "OK", "Good"][d] },

@@ -26,10 +26,11 @@ from .syncing import SyncPart
 from .linking import LinkingPart
 from .tasks import TasksPart
 from .running import RunningPart
+from .health import HealthPart
 from .basics import ACTION_PREFIX, AGENDA_SECONDS, ASANA_SECONDS, CONTEXT_EVENT, EMAIL_SECONDS, OVERRIDE_KEY, PRESENCE_SECONDS, TICK_SECONDS, TIMER_EVENT, TODO_SECONDS, UPDATED_EVENT, _covers_day, _iso, log  # noqa: F401
 
 
-class Engine(PresencePart, EventsPart, FocusPart, SyncPart, LinkingPart, TasksPart, RunningPart):
+class Engine(PresencePart, EventsPart, FocusPart, SyncPart, LinkingPart, TasksPart, RunningPart, HealthPart):
     def __init__(self, db: Database, ha: HomeAssistant, tz: ZoneInfo | None = None,
                  panel_path: str | None = None, clock=None, gmail: GmailMailbox | None = None,
                  asana: AsanaClient | None = None) -> None:

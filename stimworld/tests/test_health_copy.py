@@ -90,3 +90,22 @@ def test_only_plain_table_and_column_names_are_written(tmp_path, wellbeing, cloc
     c.fetch = odd
     with pytest.raises(ValidationError):
         run(c.copy("u-pops"))
+
+
+def test_keeping_fresh_copies_again_for_the_person_in_the_copy(tmp_path, wellbeing, clock):
+    c = copier(tmp_path, wellbeing, clock)
+    assert run(c.refresh()) is False  # nothing copied yet, so nothing to keep fresh
+    run(c.copy("u-pops"))
+    assert run(c.refresh()) is True
+    assert wellbeing["asked"][-1][2] == "u-pops" and c.status()["counts"]["trackers"] == 3
+
+
+def test_keeping_fresh_leaves_the_copy_when_wellbeing_is_away(tmp_path, wellbeing, clock):
+    c = copier(tmp_path, wellbeing, clock)
+    run(c.copy("u-pops"))
+
+    async def away(*_):
+        raise OSError("Wellbeing is off")
+    c.fetch = away
+    assert run(c.refresh()) is False
+    assert c.status()["counts"]["trackers"] == 2
