@@ -35,7 +35,7 @@ export function ValleySettings({ onLook, onEdit }: { onLook: (look: string) => v
   useEffect(() => {
     if (!open) return;
     box.current!.querySelector("select")!.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current!.focus(); } };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
     const press = (e: PointerEvent) => { if (!box.current!.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("keydown", key); document.addEventListener("pointerdown", press);
     return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", press); };

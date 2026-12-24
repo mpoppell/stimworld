@@ -2,7 +2,6 @@
    For: everything in the valley, in the order it's built.
    Remember: the order matters. Later steps look at what earlier ones placed, and share one run of random numbers. */
 import { useState } from "react";
-import type { Model } from "../world/types";
 import { scene } from "../world/renderer";
 import { buildGround } from "../land/ground";
 import { buildRiver } from "../land/river";
@@ -36,64 +35,20 @@ import { loadNotes } from "./edit/notes";
 import { openFromAddress } from "./edit/openClose";
 import { countHomes, loadLayout } from "./edit/layout";
 import { syncTools } from "./edit/tools";
-import { countCity } from "./build/city";
+import { CITY, countCity } from "./build/city";
 import { addRing } from "./build/marks";
 import { startBuild } from "./build/build";
 import { Town } from "./build/Town";
 
-/** One step of building: it puts its models in the scene when it runs, and React looks after them from then on. */
-function Part({ build }: { build: () => void }) {
-  const [models] = useState(() => {
-    const before = new Set<Model>(scene.children); build();
-    return scene.children.filter((o) => !before.has(o));
-  });
-  return models.map((model) => <primitive key={model.uuid} object={model} />);
-}
+const STEPS: (() => void)[] = [
+  buildGround, buildRiver, buildBackdrop, buildSky, buildAir, addLights, lightNow, clearFarms, buildSpring, buildBridges, chooseSites, buildHauler,
+  buildStores, buildPower, buildClinic, buildGazebo, loadFurniture, buildHome, placeTown, readyStructs, startYard, fillYard, buildStation, addDecor,
+  buildFolk, buildDee, addWoods, startInput, startLook, findSpinners, addPlinth, finishYard, loadNotes, countHomes, loadLayout, syncTools,
+  () => { scene.add(CITY); }, countCity, addRing, startBuild, openFromAddress,
+];
 
 export function Valley() {
-  return (
-    <>
-      <Part build={buildGround} />
-      <Part build={buildRiver} />
-      <Part build={buildBackdrop} />
-      <Part build={buildSky} />
-      <Part build={buildAir} />
-      <Part build={addLights} />
-      <Part build={lightNow} />
-      <Part build={clearFarms} />
-      <Part build={buildSpring} />
-      <Part build={buildBridges} />
-      <Part build={chooseSites} />
-      <Part build={buildHauler} />
-      <Part build={buildStores} />
-      <Part build={buildPower} />
-      <Part build={buildClinic} />
-      <Part build={buildGazebo} />
-      <Part build={loadFurniture} />
-      <Part build={buildHome} />
-      <Part build={placeTown} />
-      <Part build={readyStructs} />
-      <Part build={startYard} />
-      <Part build={fillYard} />
-      <Part build={buildStation} />
-      <Part build={addDecor} />
-      <Part build={buildFolk} />
-      <Part build={buildDee} />
-      <Part build={addWoods} />
-      <Part build={startInput} />
-      <Part build={startLook} />
-      <Part build={findSpinners} />
-      <Part build={addPlinth} />
-      <Part build={finishYard} />
-      <Part build={loadNotes} />
-      <Part build={countHomes} />
-      <Part build={loadLayout} />
-      <Part build={syncTools} />
-      <Town />
-      <Part build={countCity} />
-      <Part build={addRing} />
-      <Part build={startBuild} />
-      <Part build={openFromAddress} />
-    </>
-  );
+  // Each step puts its models in the scene. React looks after what's there at the end, because a later step can replace an earlier one's, as your roads do the streets.
+  const [models] = useState(() => { STEPS.forEach((build) => build()); return [...scene.children]; });
+  return models.map((model) => (model === CITY ? <Town key="town" /> : <primitive key={model.uuid} object={model} />));
 }

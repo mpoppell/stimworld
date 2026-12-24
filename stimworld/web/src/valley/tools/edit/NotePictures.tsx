@@ -17,7 +17,10 @@ function Large({ data, onClose }: { data: string; onClose: () => void }) {
 }
 function Picture({ pid, onOpen, onRemove }: { pid: string; onOpen: (data: string) => void; onRemove: () => void }) {
   const [data, setData] = useState<string | null | undefined>();
-  useEffect(() => { let here = true; pictureData(pid).then((d) => here && setData(d)); return () => { here = false; }; }, [pid]);
+  useEffect(() => { // until it's found, it's looked for again whenever something changes
+    if (data) return;
+    let here = true; pictureData(pid).then((d) => here && setData(d)); return () => { here = false; };
+  });
   const open = () => { if (data) onOpen(data); };
   return (
     <span className={styles.picture} role="button" tabIndex={0} data-pic={pid} aria-label="Open the picture" title={data === null ? "This picture isn't in this browser or Stimworld" : undefined}

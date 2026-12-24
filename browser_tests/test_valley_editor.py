@@ -201,3 +201,12 @@ def test_a_saved_layout_opens_the_same(valley):
     page.fill("#edSearch", "your roads")
     expect(page.locator('#edTree [data-item="city"]')).to_be_visible()
     assert v.docs["layout/valley"] == SAVED  # only opening it changes nothing
+
+
+def test_your_roads_are_drawn_once_when_you_come_back(valley):
+    saved = {**LAYOUT, "savedAt": 5, "city": {**LAYOUT["city"], "roads": [{"id": 1, "a": [-900, 900], "b": [-900, 1200]}], "nid": 2}}
+    v = valley(docs={"layout/valley": saved})
+    page = v.open()
+    page.wait_for_function("localStorage['landfall-layout-live']?.includes('-900')")  # the browser keeps it for next time
+    v.open()
+    assert page.evaluate("valleyForTests.scene.children.filter((o) => o.userData.asset === 'roads').length") == 2  # the surface and its kerbs
