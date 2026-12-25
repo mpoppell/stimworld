@@ -88,6 +88,7 @@ def test_assigned_outline_shows_only_what_it_may_see(house):
     ("POST", "/api/things", {"kind": "thing", "name": "New thing"}),
     ("GET", "/api/connect/search?from=task:{mine}&q=cat", None),
     ("POST", "/api/connections", {"kind": "connected", "a": {"kind": "task", "id": "{mine}"}, "b": {"kind": "task", "id": "{secret}"}}),
+    ("POST", "/api/connections/1/met", {"ready": True}),
     ("PATCH", "/api/items/{mine}", {"title": "Renamed"}),
     ("PATCH", "/api/items/{secret}", {"planned_day": "2026-12-08"}),
     ("PATCH", "/api/items/{near}", {"planned_day": "2026-12-08"}),

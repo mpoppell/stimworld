@@ -12,6 +12,7 @@ from .reading import ReadingPart
 from .getting import GettingPart
 from .searching import SearchingPart
 from .outline import OutlinePart
+from .asking import AskingPart
 from .kinds import ALLOWED, ANY, END_KINDS, End, FIELDS, KINDS, LABELS, LinkError, _stamp, as_end  # noqa: F401
 
 
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from ..work import Work
 
 
-class Connections(EndsPart, ChangingPart, ReadingPart, GettingPart, SearchingPart, OutlinePart):
+class Connections(EndsPart, ChangingPart, ReadingPart, GettingPart, SearchingPart, OutlinePart, AskingPart):
     def __init__(self, work: Work) -> None:
         self.work = work
         self.db = work.db

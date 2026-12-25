@@ -82,6 +82,7 @@ class Viewer:
             s["accounts"] = accounts.all()
             s["health"] = engine.health()
             return s
+        s["meeting_asks"] = []  # the questions name tasks and meetings: Everything only
         tasks, things, near = self.visible(engine)
         mine = self.user_id
 

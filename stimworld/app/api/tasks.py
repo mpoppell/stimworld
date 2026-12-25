@@ -57,6 +57,12 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
     async def connection_change(connection_id: int, payload: dict = Body(...)) -> dict:
         return fresh(**await engine.connection_change(connection_id, payload))
 
+    @r.post("/connections/{connection_id}/met")
+    async def connection_met(connection_id: int, payload: dict = Body(...)) -> dict:
+        """A task waiting on a meeting that has ended: {ready: true} lets it go ahead, false keeps it waiting."""
+        await engine.answer_meeting(connection_id, bool(payload.get("ready")))
+        return fresh()
+
     @r.delete("/connections/{connection_id}")
     async def connection_remove(connection_id: int) -> dict:
         await engine.connection_remove(connection_id)
