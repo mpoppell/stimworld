@@ -106,3 +106,32 @@ def test_early_takeover_needs_confirming(client):
     assert r.status_code == 422 and "Confirm to take over anyway" in r.json()["detail"]
     assert client.get("/api/health/owner").json() == {"state": {"owner": "wellbeing", "since": None}, "ready": False,
                                                       "matched_days": 0, "can_hand_back": False}
+
+
+def owned_client(tmp_path, client, engine):
+    from .test_health_runner import own
+    own(tmp_path, engine)
+    return client
+
+
+def test_switching_off_runs_the_integrations_action_and_notes_it(tmp_path, client, engine, ha):
+    owned_client(tmp_path, client, engine)
+    ha.answers["stimworld.switch_off_wellbeing"] = {"done": ["Backing up Wellbeing"], "dashboards": ["default"], "left_alone": []}
+    out = client.post("/api/health/switch-off").json()
+    assert out["result"]["dashboards"] == ["default"]
+    assert out["state"]["wellbeing_off"] and out["can_hand_back"] is False
+    assert client.post("/api/health/handback").status_code == 422
+
+
+def test_switching_off_says_why_it_stopped(tmp_path, client, engine, ha):
+    owned_client(tmp_path, client, engine)
+    ha.answers["stimworld.switch_off_wellbeing"] = RuntimeError("Backing up Wellbeing stopped the switch-off: Supervisor is busy")
+    r = client.post("/api/health/switch-off")
+    assert r.status_code == 422 and "Supervisor is busy" in r.json()["detail"]
+    assert not client.get("/api/health/owner").json()["state"].get("wellbeing_off")
+
+
+def test_switching_off_needs_stimworld_to_have_the_log(tmp_path, client):
+    from .test_health_view import wellbeing as log
+    log(tmp_path)
+    assert client.post("/api/health/switch-off").status_code == 422

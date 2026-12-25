@@ -1,7 +1,7 @@
 """Who has the log (health)
 For: whether Wellbeing or Stimworld has Pops's health log, when Stimworld is ready to take over, and taking over and handing back.
 Remember: until Stimworld owns it, health.db is only a copy, so nothing in Health may change it. Taking over is only
-final once Wellbeing confirms; handing back is offered for 14 days."""
+final once Wellbeing confirms; handing back is offered for 14 days, or until Wellbeing is switched off."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ class Owner:
     def state(self) -> dict:
         try:
             s = json.loads(self.path.read_text())
-            return {"owner": s["owner"], "since": s.get("since")}
+            return {"owner": s["owner"], "since": s.get("since"), **({"wellbeing_off": s["wellbeing_off"]} if s.get("wellbeing_off") else {})}
         except (OSError, ValueError, KeyError):
             return {"owner": "wellbeing", "since": None}
 
@@ -43,12 +43,12 @@ class Owner:
 
     def can_hand_back(self) -> bool:
         s = self.state()
-        return s["owner"] == "stimworld" and bool(s["since"]) and \
+        return s["owner"] == "stimworld" and bool(s["since"]) and not s.get("wellbeing_off") and \
             self.clock() - datetime.fromisoformat(s["since"]) <= timedelta(days=HAND_BACK_DAYS)
 
-    def _write(self, owner: str, since: str | None) -> None:
+    def _write(self, owner: str, since: str | None, **more) -> None:
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"owner": owner, "since": since}))
+        tmp.write_text(json.dumps({"owner": owner, "since": since, **more}))
         tmp.replace(self.path)
 
     async def take_over(self, copy, user_id: str) -> dict:
@@ -65,3 +65,18 @@ class Owner:
         await copy.takeback(user_id, export_person(Database(copy.path), user_id))
         self._write("wellbeing", None)
         return self.state()
+
+    async def switch_off(self, ha) -> dict:
+        """Switch Wellbeing off, through Stimworld's integration (switch_off_wellbeing). Hand back ends with it."""
+        from ..ha import ActionFailed
+        s = self.state()
+        if s["owner"] != "stimworld":
+            raise ValidationError("Take over from Wellbeing first")
+        if s.get("wellbeing_off"):
+            raise ValidationError("Wellbeing is already switched off")
+        try:
+            result = await ha.run_action("stimworld", "switch_off_wellbeing", {})
+        except ActionFailed as err:
+            raise ValidationError(str(err)) from None
+        self._write("stimworld", s["since"], wellbeing_off=self.clock().isoformat(timespec="seconds"))
+        return result
