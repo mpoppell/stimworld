@@ -133,3 +133,11 @@ def test_settings_offer_speakers_and_voices(client, ha):
     out = client.get("/api/ha/options").json()
     assert {"entity_id": "media_player.kitchen", "name": "Kitchen"} in out["speaker"]
     assert {"entity_id": "tts.home_assistant_cloud", "name": "Cloud voice"} in out["tts"]
+
+
+def test_pausing_and_resuming_health_reminders(owned):
+    owned.put("/api/health/settings", json={"paused_until": "2026-12-26T09:00:00+11:00"})
+    assert health(owned)["settings"]["paused_until"] == "2026-12-26T09:00:00+11:00"
+    assert owned.put("/api/health/settings", json={"paused_until": "2026-12-26T09:00"}).status_code == 422  # needs its offset
+    owned.put("/api/health/settings", json={"paused_until": None})
+    assert health(owned)["settings"]["paused_until"] is None

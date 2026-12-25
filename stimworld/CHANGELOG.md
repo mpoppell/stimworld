@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.1
+
+**Pause Health reminders from Stimworld.** Settings → Health reminders has **Pause reminders**: for an hour, until 8am, for a day or for a week, with **Resume reminders** while paused. Once Stimworld takes over, Wellbeing can't pause them any more, so this is where it's done.
+
 ## 0.41.0
 
 **Switch Wellbeing off, when you're ready.** Once Stimworld has your health log, Settings → Health has **Switch off Wellbeing**. It asks once more, then:
