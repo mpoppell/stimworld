@@ -7,7 +7,7 @@ import pytest
 
 from conftest import APP_DIR, eventually, settle, start_server
 
-COVERS = {"Health", "DoseList", "MedicineCard", "MedicineSheet", "CheckinCard", "RefillDialog", "NightDialog", "RecordDialog", "state/health"}  # what this file checks, for affected.py
+COVERS = {"Health", "DoseList", "MedicineCard", "MedicineSheet", "CheckinCard", "RefillDialog", "NightDialog", "RecordDialog", "health"}  # what this file checks, for affected.py
 
 
 @pytest.fixture(scope="module")
