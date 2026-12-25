@@ -1,4 +1,5 @@
 """Week: whole weeks or work days, moving between weeks, planning by dragging, adding on a day, and one day at a time."""
+import re
 from datetime import date, timedelta
 
 import pytest
@@ -51,7 +52,7 @@ def test_work_days_or_the_whole_week(server, page_at):
     page = page_at("desktop", {"sw.weekdays.both": "work"})
     open_week(page, server)
     assert day_zones(page) == [str(monday + timedelta(days=n)) for n in range(5)]
-    expect(page.locator("#view")).to_contain_text("1 task on S")
+    expect(page.locator("#view")).to_contain_text(re.compile(r"\d+ tasks? on S"))  # on a weekend, today's tasks are there too
     page.get_by_role("button", name="Show all week").click()
     assert day_zones(page) == [str(monday + timedelta(days=n)) for n in range(7)]
     assert page.evaluate("localStorage.getItem('sw.weekdays.both')") == "all"
