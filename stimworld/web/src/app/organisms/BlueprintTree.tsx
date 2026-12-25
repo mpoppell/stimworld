@@ -34,7 +34,9 @@ function OpenTasks({ thing }: { thing: Thing }) {
     title={all === own ? `${all} open` : `${all} open: ${own} on ${thing.name} itself, ${all - own} inside it`} />;
 }
 
-export function BlueprintTree() {
+export type BlueprintTreeProps = { readOnly?: boolean };  // readOnly: to look at, with nothing to connect or add
+
+export function BlueprintTree({ readOnly }: BlueprintTreeProps) {
   useStore();
   const found = searchedTree();
   if (found && !found.size) return <Hint>Nothing matches.</Hint>;
@@ -46,9 +48,9 @@ export function BlueprintTree() {
         end={<>
           {t.status !== "owned" && <Tag>{THING_STATUS[t.status]}</Tag>}
           <OpenTasks thing={t} />
-          <IconButton icon="add_link" label={`Connect ${t.name}`} onClick={() => openDialog("thing-connect", { thing: t })} />
+          {!readOnly && <IconButton icon="add_link" label={`Connect ${t.name}`} onClick={() => openDialog("thing-connect", { thing: t })} />}
         </>}>
-        {open && !found && <ThingCard thing={t} />}
+        {open && !found && <ThingCard thing={t} readOnly={readOnly} />}
       </TreeRow>
     );
   };

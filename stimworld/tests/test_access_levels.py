@@ -230,3 +230,13 @@ from .test_health_edits import EDITS  # noqa: E402
 def test_only_everything_changes_health(house, method, path):
     assert house["em"].request(method, path, json={}).status_code == 403
     assert house["new"].request(method, path, json={}).status_code == 403
+
+
+def test_assigned_sees_where_its_things_sit_but_cant_change_them(house):
+    pops, em = house["pops"], house["em"]
+    kitchen = pops.post("/api/things", json={"kind": "room", "name": "Kitchen"}).json()["thing"]
+    pops.patch(f"/api/things/{house['bowl']['id']}", json={"parent_id": kitchen["id"]})
+    names = sorted(t["name"] for t in em.get("/api/state").json()["register"]["things"])
+    assert names == ["Cat bowl", "Kitchen"]
+    assert em.patch(f"/api/things/{house['bowl']['id']}", json={"name": "Dog bowl"}).status_code == 403
+    assert em.get(f"/api/outline/thing/{kitchen['id']}").status_code == 200

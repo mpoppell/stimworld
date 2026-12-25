@@ -2,9 +2,9 @@
 import pytest
 from playwright.sync_api import expect
 
-from conftest import api, eventually, open_panel, settle
+from conftest import api, check_page, eventually, open_panel, settle
 
-COVERS = {"CurrentPage", "Navigation", "TaskSheet", "AccessFields", "AccountsCard", "AppBar"}  # what this file checks, for affected.py
+COVERS = {"CurrentPage", "Navigation", "TaskSheet", "AccessFields", "AccountsCard", "AppBar", "Blueprint", "BlueprintTree", "ThingSheet", "ThingCard", "access"}  # what this file checks, for affected.py
 
 POPS = {"X-Remote-User-Id": "u-pops", "X-Remote-User-Display-Name": "Pops"}
 EM = {"X-Remote-User-Id": "u-em", "X-Remote-User-Display-Name": "Em"}
@@ -83,4 +83,34 @@ def test_everything_assigns_a_task_and_sets_levels(server, page_at, task):
     page.get_by_role("radiogroup", name="What Guest sees").get_by_role("radio", name="Assigned").click()
     eventually(lambda: {a["user_id"]: a["level"] for a in api(server["base"], "GET", "state", headers=POPS)["accounts"]}["u-guest"] == "assigned",
                what="the guest to be Assigned")
+    assert page.errors == []
+
+
+def test_an_assigned_account_sees_its_things_in_the_blueprint_without_changing_them(server, page_at, task):
+    accounts(server)
+    base = server["base"]
+    mine = task("Feed the fish")
+    lounge = api(base, "POST", "things", {"kind": "room", "name": "Fish lounge"}, headers=POPS)["thing"]
+    tank = api(base, "POST", "things", {"name": "Fish tank", "parent_id": lounge["id"]}, headers=POPS)["thing"]
+    api(base, "POST", "connections", {"kind": "connected", "a": {"kind": "task", "id": mine["id"]}, "b": {"kind": "thing", "id": tank["id"]}}, headers=POPS)
+    api(base, "POST", "assign", {"kind": "task", "id": mine["id"], "accounts": ["u-em"]}, headers=POPS)
+    page = page_at("desktop", headers=EM)
+    page.goto(f"{base}#/blueprint")
+    settle(page)
+    expect(page).to_have_url(f"{base}#/blueprint")
+    nav = page.get_by_role("navigation", name="Views").first
+    expect(nav.get_by_role("link", name="Blueprint")).to_be_visible()
+    tree = page.get_by_role("tree", name="Blueprint")
+    expect(tree).to_contain_text("Fish lounge")
+    expect(tree).not_to_contain_text("Drill")  # Pops's things it has no task for stay out
+    for name in ("Add", "Rules", "Connect Fish lounge"):
+        expect(page.get_by_role("button", name=name, exact=True)).to_have_count(0)
+    expect(page.get_by_role("radio", name="Table")).to_have_count(0)
+    tree.get_by_role("button", name="Fish lounge").first.click()
+    panel = page.locator("#panel")
+    expect(panel).to_contain_text("Fish lounge")
+    expect(panel.get_by_role("textbox")).to_have_count(0)
+    for name in ("Delete", "Connect", "Add inside"):
+        expect(panel.get_by_role("button", name=name, exact=True)).to_have_count(0)
+    check_page(page, "assigned-blueprint", width=True)
     assert page.errors == []

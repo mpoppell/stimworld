@@ -1,6 +1,7 @@
 /* blueprint (state)
    For: how the Blueprint is being looked at: as a tree, a table or the floor map, what's searched for, and what's opened in the tree.
    Remember: this browser keeps the mode. The rest lasts until the page is loaded again. */
+import { full } from "./access";
 import { saved } from "./saved";
 import { changed, ui } from "./store";
 import { kindOf, register, thingById, thingKids } from "./things";
@@ -8,7 +9,8 @@ import type { Dict, Thing } from "./types";
 
 export type BlueprintMode = "tree" | "table" | "map";
 
-export function blueprintMode(): BlueprintMode { return (ui.bpMode ??= saved.get("sw-bp-mode", "tree")); }
+/** Tree, table or map. An Assigned account only looks, so it always gets the tree. */
+export function blueprintMode(): BlueprintMode { return full() ? (ui.bpMode ??= saved.get("sw-bp-mode", "tree")) : "tree"; }
 export function setBlueprintMode(mode: BlueprintMode): void {
   ui.bpMode = mode;
   saved.set("sw-bp-mode", mode);

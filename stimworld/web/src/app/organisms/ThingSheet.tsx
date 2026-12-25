@@ -1,6 +1,6 @@
 /* ThingSheet (organism)
    For: an open place or thing: its tasks, connections, files and details, and changing them.
-   Remember: each field saves as you leave it. Adding a new one is in AddThing. */
+   Remember: each field saves as you leave it. Adding a new one is in AddThing. readOnly shows it to look at only. */
 import { Button } from "../atoms/Button";
 import { Help } from "../atoms/Help";
 import { IconButton } from "../atoms/IconButton";
@@ -8,6 +8,7 @@ import { Label } from "../atoms/Label";
 import { SelectField } from "../atoms/SelectField";
 import { TextField } from "../atoms/TextField";
 import { AddField } from "../molecules/AddField";
+import { FactList } from "../molecules/FactList";
 import { SideSheet } from "../molecules/SideSheet";
 import { act } from "../state/api";
 import { AccessFields } from "./AccessFields";
@@ -24,7 +25,9 @@ import { ThingConnections } from "./ThingConnections";
 import { PinnedFields, ThingFields } from "./ThingFields";
 import styles from "./ThingSheet.module.css";
 
-export function ThingSheet({ thing: t }: { thing: Thing }) {
+export type ThingSheetProps = { thing: Thing; readOnly?: boolean };  // readOnly: to look at, for Assigned accounts
+
+export function ThingSheet({ thing: t, readOnly }: ThingSheetProps) {
   const { ui } = useStore();
   const phone = useIsPhone();
   const here = tasksAt(t.id), open = here.filter((i) => i.status === "open"), done = here.filter((i) => i.status !== "open");
@@ -41,6 +44,16 @@ export function ThingSheet({ thing: t }: { thing: Thing }) {
       <Button kind="tonal" icon="add" onClick={() => openDialog("add-thing", { inside: t.id, kind: kindInside(t.kind) })}>Add inside</Button>
     </div>
   );
+  const where = [t.parent_id ? `In ${thingPath(t.parent_id).slice(-3).join(" › ")}` : "Top level", all > 0 && `${all} open task${all === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  if (readOnly) return (
+    <SideSheet title={kindOf(t).name} of={`thing:${t.id}`} full={Boolean(ui.sheetFull)} onFull={setSheetFull} onClose={closeSheet}>
+      <div key={t.id} className={styles.body}>
+        <div className={styles.title}><h2 className={styles.name}>{t.name}</h2><Help small>{where}</Help></div>
+        <FactList facts={[{ name: "Kind", value: kindOf(t).name }, { name: "Status", value: THING_STATUS[t.status] ?? t.status }]} />
+        {here.length > 0 && <div className={styles.group}><Label>{`Tasks, ${open.length} open`}</Label><TaskList tasks={[...open, ...done]} /></div>}
+      </div>
+    </SideSheet>
+  );
   return (
     <SideSheet title={kindOf(t).name} of={`thing:${t.id}`} full={Boolean(ui.sheetFull)} onFull={setSheetFull} onClose={closeSheet}
       actions={<IconButton icon="account_tree" label="Show in Blueprint" onClick={() => { closeSheet(); revealThing(t.id); }} />}>
@@ -48,7 +61,7 @@ export function ThingSheet({ thing: t }: { thing: Thing }) {
       <div key={t.id} className={styles.body}>
         <div className={styles.title}>
           <TextField label="Name" size="big" maxLength={200} value={t.name} onDone={(name) => (name.trim() ? save({ name }) : undefined)} />
-          <Help small>{[t.parent_id ? `In ${thingPath(t.parent_id).slice(-3).join(" › ")}` : "Top level", all > 0 && `${all} open task${all === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</Help>
+          <Help small>{where}</Help>
         </div>
         {phone && buttons}
         <div className={styles.two}>
