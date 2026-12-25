@@ -10,14 +10,14 @@ All four tools the roadmap compared have a table of work. Stimworld has one for 
 
 - **Where**: a **List / Table** switch on the Streams page. The Table shows every open task for the current Home / Work / Both choice and the page's search. The switch is kept on this device.
 - **Columns**:
-  - Shown at first: Task (pinned), Planned, Due, Importance, Estimate and From (Asana, Gmail and so on).
-  - Can be turned on in Fields: Streams, Home/Work, In progress, Waiting, Asana's priority score, Time logged, Connections and Updated.
+  - Shown at first: Task (pinned), Stream (its main one), Planned, Due, Importance, Estimate and From (Asana, Gmail and so on). Stream is shown so a phone, which can't drag, can move a task between stream groups from its Stream cell.
+  - Can be turned on in Fields: Home/Work, In progress, Waiting, Asana's priority score, Time logged, Connections and Updated.
 - **Each column heading** sorts, filters, groups, hides and renames, as in the Blueprint. Renames are kept on this device; the Blueprint's are shared, because they name fields everyone sees.
 - **Group by**: Stream (the default, by a task's main stream), Planned, Importance, Home/Work, From, Due, or nothing.
 - **Editing in cells**:
   - Planned, Due, Importance, Estimate and the title save in place.
   - A field that only goes to another app with "Sync to <app>" (today, an Asana task's title) reads as plain text, and tapping it opens the task, where the Sync button is.
-  - Streams, Connections and the like open the task too.
+  - Stream opens a card listing the streams, and picking one moves the task there, as dragging does. Connections and the like can't be changed in the table.
 - **Dragging a row** onto another group changes that field. It moves the task to that stream, plans it for that day (or takes the plan off), or sets its importance. Groups by From, Home/Work, Due and nothing take no drop, so dragging there does nothing.
 - **On a phone**: the same layout as the Blueprint table (one row of tools, a narrow pinned title, plain cells). Tapping a cell opens the pop-up card for that field; the card for the grouped field is how a task moves between groups.
 - **Done tasks**: hidden, unless a filter on Status asks for them.

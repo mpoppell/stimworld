@@ -54,7 +54,7 @@ export function BlueprintTable({ lead }: BlueprintTableProps) {
           <tbody>
             {tableGroups(rows).map((g) => (
               <Fragment key={g.name}>
-                {by !== "none" && <tr className={styles.heading}><th colSpan={columns.length} scope="rowgroup">{g.name}<small> {g.things.length}</small></th></tr>}
+                {by !== "none" && <tr className={styles.heading}><th colSpan={columns.length} scope="rowgroup"><span className={styles.label}>{g.name}<small> {g.things.length}</small></span></th></tr>}
                 {g.things.map((t) => (
                   <tr key={t.id} className={`${t.status === "owned" ? "" : styles.quiet} ${phone ? styles.tap : ""}`}>
                     {columns.map((c) => <ThingCell key={c.key} thing={t} column={c} places={places} still={phone} />)}

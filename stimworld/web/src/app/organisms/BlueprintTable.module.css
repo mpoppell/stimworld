@@ -11,6 +11,7 @@
 .table thead th:first-child { z-index: 3; }
 .table .heading > th { padding: 6px 10px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 600; }
 .heading small { font-weight: 400; opacity: 0.8; }
+.label { position: sticky; left: 10px; }  /* stays in view when the table scrolls sideways */
 .quiet > td { color: var(--md-sys-color-on-surface-variant); }
 .table .empty { padding: 16px; }
 @media (max-width: 599px) {
