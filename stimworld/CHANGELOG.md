@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.42.0
+
+**Connections, next.**
+
+- **Waiting clears itself.** A task waiting on a thing goes ahead once you have it (ticking it off a To get list counts), and waits again if it goes back on the wish list. Waiting you set by hand stays.
+- **Meetings ask when they end.** A task waiting on a meeting: when the meeting ends, your phone and a card on Today ask "<Meeting> has ended. Can <task> go ahead?" with **Ready** and **Still waiting**. A recurring meeting asks again after its next one.
+- **Medicines in connections.** Connect tasks to your medicines from Health, and put them on a To get list (ticking only ticks; Health counts the supply). Refill and new-script tasks connect to their medicine, and tapping a medicine opens its sheet in Health. Only Everything accounts ever see them.
+- **Assigned accounts** see the Blueprint of the places and things their tasks touch, to look at only. They can add tasks of their own and connect them to what they can see; whoever can see what a task is connected to sees it too.
+- **On a phone**, Connect and the connections outline take the whole screen with big rows, the outline goes one level at a time with a Back button, and To get lists have big ticks.
+
 ## 0.41.1
 
 **Pause Health reminders from Stimworld.** Settings → Health reminders has **Pause reminders**: for an hour, until 8am, for a day or for a week, with **Resume reminders** while paused. Once Stimworld takes over, Wellbeing can't pause them any more, so this is where it's done.
