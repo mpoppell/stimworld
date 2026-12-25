@@ -46,8 +46,27 @@ class HealthCardView(HomeAssistantView):
             return self.json({"allowed": False, "error": str(err)}, status_code=502)
 
 
+class HealthCardLogView(HomeAssistantView):
+    """The card's Log button: logs the next dose for whoever is signed in, if Stimworld allows them."""
+    url = "/api/stimworld/health_card/log"
+    name = "api:stimworld:health_card:log"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        user = request.get("hass_user")
+        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+        if not user or not entries:
+            return self.json({"allowed": False})
+        try:
+            return self.json(await entries[0].runtime_data.api.health_log(user.id))
+        except StimworldError as err:
+            return self.json({"allowed": True, "error": str(err)}, status_code=409)
+
+
 async def setup_card(hass: HomeAssistant, version: str) -> None:
     hass.http.register_view(HealthCardView())
+    hass.http.register_view(HealthCardLogView())
     await hass.http.async_register_static_paths(
         [StaticPathConfig(url, str(HERE / "frontend" / name), False) for url, name in CARDS.items()])
     if not await _add_dashboard_resources(hass, version):
