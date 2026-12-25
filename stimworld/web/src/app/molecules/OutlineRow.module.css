@@ -5,3 +5,5 @@
 .name > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .name small { color: var(--md-sys-color-on-surface-variant); }
 .under { margin-left: 19px; padding-left: 20px; border-left: 2px solid var(--md-sys-color-outline-variant); }
+.step { min-height: 56px; padding-left: 4px; }
+.step .name { min-height: 56px; gap: 14px; font-size: 16px; }
