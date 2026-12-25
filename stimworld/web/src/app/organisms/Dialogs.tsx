@@ -18,13 +18,14 @@ import { Planner } from "./Planner";
 import { Rules } from "./Rules";
 import { TableFields } from "./TableFields";
 import { CellCard } from "./CellCard";
+import { TaskCellCard } from "./TaskCellCard";
 import { ThingConnect } from "./ThingConnect";
 import { When } from "./When";
 
 const WINDOWS: { [Name in DialogName]: ComponentType<DialogProps[Name]> } = {
   palette: Palette, connect: Connect, pair: Pair, when: When, planner: Planner, meeting: Meeting, event: Event, outline: Outline,
   "thing-connect": ThingConnect, "add-thing": AddThing, "gmail-setup": GmailSetup, "asana-setup": AsanaSetup, "outlook-options": OutlookOptions,
-  "table-fields": TableFields, rules: Rules, "cell-card": CellCard,
+  "table-fields": TableFields, rules: Rules, "cell-card": CellCard, "task-card": TaskCellCard,
 };
 
 export function Dialogs() {

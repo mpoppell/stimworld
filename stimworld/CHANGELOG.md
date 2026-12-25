@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.44.0
+
+**A table of tasks.** The Streams page has a **List / Table** switch (this device remembers it).
+
+- **Columns**: Task, Stream, Planned, Due, Importance, Estimate and From at first. In **Fields** you can add Home/Work, In progress, Waiting, Asana's priority score, Time logged, Connections, Updated and Status.
+- **Column headings** sort, filter, group, hide and rename, as in the Blueprint. Renames stay on this device.
+- **Group by** Stream (at first), Planned, Importance, Home/Work, From or Due.
+- **Change things in place**: planned day, due date, importance and estimate. The title opens the task, so an Asana task's title still goes to Asana only with Sync to Asana.
+- **Drag a task** to another group to move it to that stream, plan it for that day, or change its importance.
+- **On a phone** it's the same as the Blueprint table: one row of tools, plain cells, and a card to change a field. The Stream card moves a task to another stream.
+- Done tasks show when you filter Status for them.
+
+Also: the "Open" button in the Blueprint's phone card has its icon, and group headings in both tables stay in view when a table scrolls sideways.
+
 ## 0.43.1
 
 **Change a field from the Blueprint table on a phone.** Tap a cell and a card rises from the bottom to change just that field: tap a choice (kind, place, status) and it's saved, or type a value and press Save. "Open" in the card, or the thing's name, opens the whole thing.
