@@ -77,7 +77,7 @@ class RunningPart:
                        "events": self.agenda.events, "status": self.agenda.status},
             "setup": self.setup_state(), "connected": self.ha.configured,
             "register": {**self.register.view(), "files": self.files.view(), "files_ready": self.files.ready},
-            "rules": self.rules.all(),
+            "rules": self.rules.all(), "meeting_asks": self.work.connections.open_asks(),
         }
 
     def setup_state(self) -> dict:

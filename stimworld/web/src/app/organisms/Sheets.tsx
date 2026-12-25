@@ -2,6 +2,7 @@
    For: drawing the open task, or place or thing, at the side of the page.
    Remember: openTask and openThing in state/sheet choose which. One that's been removed closes by itself. */
 import { useEffect } from "react";
+import { full } from "../state/access";
 import { changed, useStore } from "../state/store";
 import { thingById } from "../state/things";
 import { TaskSheet } from "./TaskSheet";
@@ -17,5 +18,5 @@ export function Sheets() {
     changed();
   }, [gone, ui]);
   if (task) return <TaskSheet item={task} />;
-  return thing ? <ThingSheet thing={thing} /> : null;
+  return thing ? <ThingSheet thing={thing} readOnly={!full()} /> : null;
 }

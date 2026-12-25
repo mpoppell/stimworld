@@ -4,7 +4,7 @@
 import { act, api } from "./api";
 import type { AgendaEvent, Item } from "./types";
 
-export type EndKind = "task" | "thing" | "meeting";
+export type EndKind = "task" | "thing" | "meeting" | "medicine";  // a medicine is Health's: only Everything accounts see one
 export type End = { kind: EndKind; id: number; title: string; sub?: string };
 
 /** What the server sends about a meeting, and about one level of an outline. */
@@ -13,7 +13,7 @@ export type MeetingAnswer = { meeting: { title: string; sub?: string; series_key
 export type OutlineAnswer = { top: End; groups: { kind: string; label: string; count: number; rows: { end: End; connection?: number | null; inside: number; shown_above: boolean }[] }[] };
 export type ToGetEntry = { connection: number; ticked: boolean; other: End };
 
-export const END_ICON = { task: "radio_button_unchecked", thing: "inventory_2", meeting: "event" };
+export const END_ICON = { task: "radio_button_unchecked", thing: "inventory_2", meeting: "event", medicine: "medication" };
 
 export type Choice = { id: string; text: string; kind: string; help: string; back?: boolean };
 const way = (id: string, text: string, kind: string, help: string, back = false): Choice => ({ id, text, kind, help, back });
@@ -28,7 +28,7 @@ export const CHOICES: Record<EndKind, Choice[]> = {
     CONNECTED,
     way("subtasks", "Add a subtask", "subtask", "It's part of this one.", true),
     way("parent", "Part of", "subtask", "This is part of a bigger task."),
-    way("dependency", "Waiting on", "dependency", "This waits until that's done. A task clears it when it's done; for a thing or meeting, clear it yourself."),
+    way("dependency", "Waiting on", "dependency", "This waits until that's done: until the task is done, until you have the thing, or until you say so after the meeting."),
     way("get", "To get", "get", "Add it to this task's list to get."),
     GET_ON, WHERE,
     way("leads_to", "Leads to", "leads_to", "It builds up to that. Leading to a meeting plans it before the day."),
@@ -41,6 +41,7 @@ export const CHOICES: Record<EndKind, Choice[]> = {
     way("member_of", "Member of", "member_of", "Part of a group."),
     way("lent_to", "Lent to", "lent_to", "Lent to someone."),
   ],
+  medicine: [CONNECTED, GET_ON, NEEDED_FOR],
   meeting: [CONNECTED, WHERE, way("led_by", "Led to by", "leads_to", "A task that builds up to it.", true), NEEDED_FOR],
 };
 

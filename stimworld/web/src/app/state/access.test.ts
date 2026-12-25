@@ -12,12 +12,13 @@ test("with no viewer (an older server) everything is allowed", () => {
   expect(full()).toBe(true);
 });
 
-test("an Assigned account gets Today and Week, and Today for anything else", () => {
+test("an Assigned account gets Today, Week and the Blueprint to look at, and Today for anything else", () => {
   as({ level: "assigned", user_id: "u-em", name: "Em" });
   expect(full()).toBe(false);
   expect(pageFor("week")).toBe("week");
   expect(pageFor("settings")).toBe("today");
-  expect(pageFor("blueprint")).toBe("today");
+  expect(pageFor("blueprint")).toBe("blueprint");  // Pops's decision, 25 Dec 2026: only what its tasks touch
+  expect(pageFor("valley")).toBe("today");
 });
 
 test("an Assigned account may change only the tasks assigned to it", () => {

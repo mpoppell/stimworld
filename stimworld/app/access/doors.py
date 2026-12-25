@@ -10,6 +10,7 @@ import time
 from fastapi import HTTPException, Request
 
 from .accounts import Accounts
+from .adding import may_add, may_connect, may_quick_add, may_search
 from .current import VIEWER
 from .viewer import Viewer
 
@@ -27,6 +28,8 @@ ASSIGNED = [
     ("POST", r"/api/items/(\d+)/(complete|reopen)", "mine"),
     ("POST", r"/api/plan", "plan"),
     ("POST", r"/api/undo", None),
+    ("POST", r"/api/items", "add"), ("POST", r"/api/quick-add", "add"), ("POST", r"/api/quick-add/preview", None),  # a task of its own, with the plain fields
+    ("POST", r"/api/connections", "connect"), ("GET", r"/api/connect/search", "search"),  # only between what it sees
 ]
 NOTHING = [("GET", r"/api/state", None), ("GET", r"/api/stream", None)]
 
@@ -86,6 +89,16 @@ async def check(request: Request, engine) -> None:
                 return
             body = await request.json()
             if isinstance(body, dict) and set(body) <= EDITABLE_BY_ASSIGNED:
+                return
+        elif rule == "add":
+            body = await request.json()
+            if (may_quick_add(engine, v, body) if path.endswith("quick-add") else may_add(body)):
+                return
+        elif rule == "connect":
+            if may_connect(engine, v, await request.json()):
+                return
+        elif rule == "search":
+            if may_search(engine, v, request.query_params.get("from") or ""):
                 return
         elif rule == "plan":
             body = await request.json()

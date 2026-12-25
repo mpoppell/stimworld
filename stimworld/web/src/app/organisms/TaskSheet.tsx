@@ -52,7 +52,7 @@ export function TaskSheet({ item }: { item: Item }) {
         {phone && buttons}
         {mine && <Notes item={item} />}
         {!all && <Planned item={item} />}
-        {!all && <TaskConnections item={item} readOnly />}
+        {!all && <TaskConnections item={item} readOnly connect={mine} />}
         {all && <>
         {item.source_notes?.map((note) => <AsanaNote key={`${note.name} ${timesSent(item.id)}`} item={item} note={note} />)}
         <StreamPicker item={item} />

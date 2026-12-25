@@ -27,7 +27,9 @@ function shown(f: FieldDef, value: unknown): ReactNode {
   return f.choices?.find(([v]) => v === text)?.[1] ?? text;
 }
 
-export function ThingCard({ thing: t }: { thing: Thing }) {
+export type ThingCardProps = { thing: Thing; readOnly?: boolean };  // readOnly: no connecting, adding tasks or files
+
+export function ThingCard({ thing: t, readOnly }: ThingCardProps) {
   useStore();
   const details = t.details ?? {}, tasks = tasksAt(t.id);
   const facts = allFields().filter((f) => isFilled(details, f)).map((f) => ({ name: f.name, value: shown(f, details[f.key]) }));
@@ -44,11 +46,11 @@ export function ThingCard({ thing: t }: { thing: Thing }) {
       )}
       <div className={styles.row}>
         <Button kind="text" icon="account_tree" onClick={() => openDialog("outline", { from: { kind: "thing", id: t.id } })}>Connections</Button>
-        <Button kind="text" icon="add_link" onClick={() => openDialog("connect", { from: { kind: "thing", id: t.id, title: t.name } })}>Connect</Button>
+        {!readOnly && <Button kind="text" icon="add_link" onClick={() => openDialog("connect", { from: { kind: "thing", id: t.id, title: t.name } })}>Connect</Button>}
       </div>
       {listed.length > 0 && <TaskList tasks={listed} />}
-      <AddField label={`Add a task for ${t.name}`} onAdd={(title) => addTaskAt(t, title)} />
-      <Files owner={`thing:${t.id}`} title={t.name} />
+      {!readOnly && <AddField label={`Add a task for ${t.name}`} onAdd={(title) => addTaskAt(t, title)} />}
+      {!readOnly && <Files owner={`thing:${t.id}`} title={t.name} />}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { S } from "./store";
 import type { Item, Level } from "./types";
 
 export const LEVELS: [Level, string][] = [["everything", "Everything"], ["assigned", "Assigned"], ["nothing", "Nothing"]];
-const ASSIGNED_PAGES = ["today", "week"];
+const ASSIGNED_PAGES = ["today", "week", "blueprint"];  // the Blueprint only to look at: the things its tasks touch
 
 /** This account's level. An older server sends no viewer: then it's Everything, as before. */
 export function level(): Level {

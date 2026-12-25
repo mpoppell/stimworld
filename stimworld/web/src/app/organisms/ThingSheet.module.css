@@ -8,3 +8,4 @@
   .body { gap: 20px; padding: 8px 20px 32px; }
   .buttons { padding: 0; }
 }
+.name { margin: 0; font: 400 28px/36px var(--md-ref-typeface); }

@@ -4,11 +4,13 @@
 import { Button } from "../atoms/Button";
 import { Segments } from "../atoms/Segments";
 import { WaterMeter } from "../molecules/WaterMeter";
+import { MeetingAsks } from "../organisms/MeetingAsks";
 import { Schedule } from "../organisms/Schedule";
 import { SetupCard } from "../organisms/SetupCard";
 import { TaskList } from "../organisms/TaskList";
 import { TaskSection } from "../organisms/TaskSection";
 import { nextUp } from "../state/agenda";
+import { act } from "../state/api";
 import { addDays, dueDay, todayIso } from "../state/dates";
 import { visibleItems } from "../state/filters";
 import { label } from "../state/names";
@@ -70,6 +72,7 @@ export function Today() {
       </div>
       {water && <WaterMeter {...water} onAdd={addWater} />}
       {everything && <SetupCard />}
+      {!ui.search && <MeetingAsks asks={S.meeting_asks ?? []} onAnswer={(id, ready) => act("POST", `/api/connections/${id}/met`, { ready }, ready ? "Ready to start" : "Still waiting")} />}
       {ui.filter === "done" ? <TaskSection title="Completed in the last week" tasks={done} empty="Nothing completed in the last week yet." /> : (
         <>
           <TaskSection title="Focus" zone="focus" tasks={focus} empty="Drag a task here to make it one of today's focus tasks." />

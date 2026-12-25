@@ -1,0 +1,5 @@
+.card { display: grid; gap: 12px; padding: 20px 24px; border-radius: var(--md-shape-md); background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.title { margin: 0; font: 400 22px/28px var(--md-ref-typeface); }
+.ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.text { margin: 0; flex: 1 1 240px; font: 400 16px/24px var(--md-ref-typeface); }
+.answers { display: flex; gap: 8px; }

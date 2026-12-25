@@ -8,12 +8,13 @@ import { ConnectionGroup } from "../molecules/ConnectionGroup";
 import { ConnectionRow } from "../molecules/ConnectionRow";
 import { act } from "../state/api";
 import type { ToGetEntry } from "../state/connect";
+import { useIsPhone } from "../state/screen";
 import { completeTask } from "../state/tasks";
 import type { Item } from "../state/types";
 import styles from "./ToGet.module.css";
 
 export function ToGet({ item }: { item: Item }) {
-  const list = item.to_get as ToGetEntry[];
+  const list = item.to_get as ToGetEntry[], phone = useIsPhone();
   const [saving, setSaving] = useState<Record<number, boolean>>({});  // ticks show at once, before the server has them
   const isGot = (e: ToGetEntry) => saving[e.connection] ?? e.ticked;
   const tick = async ({ connection, other }: ToGetEntry, got: boolean) => {
@@ -28,7 +29,7 @@ export function ToGet({ item }: { item: Item }) {
     <ConnectionGroup title={`To get, ${list.filter(isGot).length} of ${list.length}`} after={done}>
       {list.map((e) => (
         <ConnectionRow key={e.connection} title={e.other.title} note={e.other.sub} done={isGot(e)} onOpen={() => { tick(e, !isGot(e)); }}
-          lead={<Checkbox label={`Got ${e.other.title}`} checked={isGot(e)} onChange={(got) => { tick(e, got); }} />} removeLabel={`Take ${e.other.title} off the list`}
+          lead={<Checkbox label={`Got ${e.other.title}`} size={phone ? "big" : "normal"} checked={isGot(e)} onChange={(got) => { tick(e, got); }} />} removeLabel={`Take ${e.other.title} off the list`}
           onRemove={() => { act("DELETE", `api/connections/${e.connection}`, undefined, `${e.other.title} is off the list`); }} />
       ))}
     </ConnectionGroup>

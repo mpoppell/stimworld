@@ -142,6 +142,7 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     app = FastAPI(title="Stimworld", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.db = db
     engine.health_copy = HealthCopy(settings.data_dir, settings.ha_config_dir, engine.clock)
+    engine.work.connections.medicines = engine.medicine_names
     engine.health_compare = Compare(settings.data_dir, engine.tz, engine.clock)
     engine.health_owner = Owner(settings.data_dir, engine.clock)
     app.state.engine = engine

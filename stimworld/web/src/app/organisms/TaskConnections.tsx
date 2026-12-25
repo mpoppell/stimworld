@@ -24,8 +24,9 @@ import { AsanaTaskRow } from "./AsanaTaskRow";
 import styles from "./TaskConnections.module.css";
 import { ToGet } from "./ToGet";
 
-/** readOnly: only what it's connected to, without buttons, for an account that can't change connections. */
-export function TaskConnections({ item, readOnly }: { item: Item; readOnly?: boolean }) {
+/** readOnly: only what it's connected to, without buttons, for an account that can't change connections.
+    connect: with readOnly, a Connect button too, for an Assigned account's own task (it connects only to what it sees). */
+export function TaskConnections({ item, readOnly, connect }: { item: Item; readOnly?: boolean; connect?: boolean }) {
   const { S } = useStore();
   const [answers] = useAnswers<OutlineAnswer>([`api/outline/task/${item.id}`], S.change, { quiet: true });
   const others = (answers?.[0].groups ?? []).filter((g) => g.kind !== "get").map((g) => ({ ...g, rows: g.rows.filter((r) => r.end.kind !== "task" && !(g.kind === "where" && r.end.id === item.thing_id)) })).filter((g) => g.rows.length);
@@ -35,7 +36,10 @@ export function TaskConnections({ item, readOnly }: { item: Item; readOnly?: boo
     const tasks = groups.flatMap((g) => g.links.filter((l) => !l.event).map((l) => ({ g, l })));
     return (
       <section className={styles.connections}>
-        <span className={styles.title}><Label>Connections</Label></span>
+        <div className={styles.head}>
+          <span className={styles.title}><Label>Connections</Label></span>
+          {connect && <Button kind="text" icon="add_link" onClick={() => openDialog("connect", { from })}>Connect</Button>}
+        </div>
         {!others.length && !tasks.length && !at && <Help small>Nothing connected.</Help>}
         {at && <ConnectionGroup title="At"><ConnectionRow icon={kindOf(at).icon} title={at.name} /></ConnectionGroup>}
         {others.map((g) => <ConnectionGroup key={g.label} title={g.label}>{g.rows.map(({ end }) => <ConnectionRow key={`${end.kind}${end.id}`} icon={END_ICON[end.kind]} title={end.title} note={end.sub} />)}</ConnectionGroup>)}

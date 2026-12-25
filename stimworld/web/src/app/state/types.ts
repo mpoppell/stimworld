@@ -61,9 +61,12 @@ export type State = {
   setup: Dict<boolean>;
   register: { things: Thing[]; ties: Dict<any>[]; fields: Dict<any>[]; labels: Dict<any>; views: Dict<any>[]; files: Dict<any>[]; files_ready: boolean };
   rules: Dict<any>[];
+  meeting_asks?: MeetingAsk[];  // tasks waiting on a meeting that has ended (Everything accounts only)
   viewer?: Viewer; accounts?: Account[];  // who's looking, and (for Everything accounts) every account
   health?: Health | null;  // only for Everything accounts, once copied from Wellbeing
 };
+
+export type MeetingAsk = { connection_id: number; task_id: number; task_title: string; meeting_id: number; meeting_title: string };
 
 export type Level = "everything" | "assigned" | "nothing";
 export type Viewer = { level: Level; user_id: string | null; name: string };

@@ -28,11 +28,13 @@ const TABS = [{ value: "today", text: "Today" }, { value: "sleep", text: "Sleep"
 const WAIT = () => toast("This works once Stimworld takes over from Wellbeing, in Settings → Health. Use Wellbeing until then.");
 
 export function Health() {
-  useStore();
+  const { ui } = useStore();
   const h = health();
   const [tab, setTab] = useState("today");
   const [night, setNight] = useState<string | undefined>(undefined);
-  const [medicineId, setMedicineId] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const medicineId = picked ?? ui.medicine ?? null;  // opened here, or from a connection (#/health/medicine/3)
+  const setMedicineId = (id: number | null) => { setPicked(id); if (id === null && ui.medicine != null) location.hash = "#/health"; };
   const [editing, setEditing] = useState<{ night?: Night; record?: MedicalRecord | "new"; refill?: Medicine } | null>(null);
   if (!h) return <div className={styles.page}><PageHead title="Health" /><Help>Copy your Wellbeing data first, in Settings → Health.</Help></div>;
   const last = lastNight(h.sleep.nights);

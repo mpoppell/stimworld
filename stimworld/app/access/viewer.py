@@ -1,6 +1,6 @@
 """Viewer (access)
 For: what one account, or Home Assistant's shared view, may see, and filtering the state the screens get through it.
-Remember: a Health item never shows through a connection; it shows only to Everything accounts, or when it's assigned."""
+Remember: a Health item never shows through a connection; it shows only to Everything accounts, or when it's assigned. A task an Assigned account added shows to whoever sees what it's connected to (_shared_with)."""
 
 from __future__ import annotations
 
@@ -67,8 +67,25 @@ class Viewer:
             while p and p not in things and p not in health_h:
                 things.add(p)
                 p = parents.get(p)
+        near_t |= self._shared_with(db, mine_t | near_t, things, health_t)
         tasks = (mine_t | near_t) & all_t
         return tasks, things, near_t - mine_t
+
+    @staticmethod
+    def _shared_with(db, tasks: set[int], things: set[int], health_t: set[int]) -> set[int]:
+        """Tasks an Assigned account added (shared_by_connections) that connect straight to a task or thing seen here.
+        They show as one connection away, never in this account's own lists; what they connect to stays as it was."""
+        shared = {r["id"] for r in db.all("SELECT id FROM items WHERE shared_by_connections = 1")} - health_t - tasks
+        if not shared:
+            return set()
+        seen = {("task", i) for i in tasks} | {("thing", i) for i in things}
+        out = set()
+        for r in db.all("SELECT a_kind, a_id, b_kind, b_id FROM connections WHERE (a_kind = 'task' AND a_id IN ({0})) "
+                        "OR (b_kind = 'task' AND b_id IN ({0}))".format(",".join("?" * len(shared))), list(shared) * 2):
+            for (k, i), other in (((r["a_kind"], r["a_id"]), (r["b_kind"], r["b_id"])), ((r["b_kind"], r["b_id"]), (r["a_kind"], r["a_id"]))):
+                if k == "task" and i in shared and other in seen:
+                    out.add(i)
+        return out
 
     def filter_state(self, engine, state: dict) -> dict:
         s = copy.copy(state)
@@ -82,12 +99,17 @@ class Viewer:
             s["accounts"] = accounts.all()
             s["health"] = engine.health()
             return s
+        s["meeting_asks"] = []  # the questions name tasks and meetings: Everything only
         tasks, things, near = self.visible(engine)
         mine = self.user_id
 
         def task(i: dict) -> dict:
             return {**i, "assigned": [u for u in assigned.get(("task", i["id"]), []) if u == mine],
-                    "connections": [c for c in i.get("connections", []) if c.get("other") in tasks]}
+                    "connections": [c for c in i.get("connections", []) if c.get("other") in tasks],
+                    "to_get": [g for g in i.get("to_get", []) if seen_end(g["other"])]}
+
+        def seen_end(e: dict) -> bool:  # a medicine is Health's: never theirs to see
+            return e.get("id") in (tasks if e.get("kind") == "task" else things if e.get("kind") == "thing" else set())
 
         # its lists hold only its own tasks; one connection away shows only in the connections (title and status)
         own = tasks - near if self.level == "assigned" else tasks

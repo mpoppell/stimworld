@@ -6,7 +6,7 @@ import { revealThing } from "./blueprint";
 import type { End } from "./connect";
 import { todayIso } from "./dates";
 import { changed, ui } from "./store";
-import { openTask } from "./sheet";
+import { closeSheet, openTask } from "./sheet";
 import type { Item, Thing } from "./types";
 
 export type DialogProps = {
@@ -49,9 +49,10 @@ export async function closeAfter<T>(work: Promise<T>): Promise<T | null> {
 }
 export const openPlanner = (day = todayIso(), pick?: number) => openDialog("planner", { day, pick });
 
-/** Leave the window for a task, thing or meeting named in it. */
+/** Leave the window for a task, thing, meeting or medicine named in it. */
 export function openEnd(end: Pick<End, "kind" | "id">): void {
   if (end.kind === "meeting") { openDialog("meeting", { id: end.id }); return; }
+  if (end.kind === "medicine") { closeDialog(); closeSheet(); location.hash = `#/health/medicine/${end.id}`; return; }
   closeDialog();
   if (end.kind === "task") openTask(end.id); else revealThing(end.id);
 }
