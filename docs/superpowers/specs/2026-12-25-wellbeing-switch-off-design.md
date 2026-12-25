@@ -37,7 +37,7 @@ Steps 1 to 5 run in Stimworld's Home Assistant integration (`stimworld.switch_of
 ## My calls (Claude's, for Pops to check)
 
 - The switch-off stops at the first failed step and reports it. Steps that already ran stay done; the backup is always first.
-- Backups are named "Wellbeing before switching off, <date>".
+- The backup is Home Assistant's own partial backup of the app, named by Home Assistant ("addon_<slug>_<version>").
 
 ## Not part of this
 
