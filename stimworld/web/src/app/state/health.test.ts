@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { health as sampleHealth } from "../../gallery/sample";
-import { average, canChange, dayLetter, duration, lastNight, medicineRequest, sideBySide, supplyTone, weekShort } from "./health";
+import { average, canChange, dayLetter, duration, lastNight, medicineRequest, sideBySide, supplyTone, timesFrom, weekShort } from "./health";
 import type { Night } from "./types";
 
 const night = (n: string, asleep: number): Night => ({ night: n, start: `${n}T00:00:00`, end: `${n}T07:00:00`, asleep_min: asleep, in_bed_min: asleep + 10, source: "you" });
@@ -60,4 +60,11 @@ test("each change in the medicine sheet goes to its own route", () => {
 test("Health changes wait until Stimworld has the log", () => {
   expect(canChange({ ...sampleHealth, owner: "wellbeing" })).toBe(false);
   expect(canChange({ ...sampleHealth, owner: "stimworld" })).toBe(true);
+});
+
+test("check-in times are read from what was typed, in order, once each", () => {
+  expect(timesFrom("20:00, 9:00")).toEqual(["09:00", "20:00"]);
+  expect(timesFrom("9:00 9:00")).toEqual(["09:00"]);
+  expect(timesFrom("9am")).toBeNull();
+  expect(timesFrom("25:00")).toBeNull();
 });

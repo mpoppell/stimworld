@@ -74,3 +74,9 @@ export function medicineRequest(m: Medicine, change: MedicineChange): [method: s
   const { enabled, ...settings } = change.changes;
   return ["PUT", `${at}/schedule`, { enabled: enabled ?? m.details.schedule.enabled, settings }];
 }
+
+/** "09:00, 20:00" from what was typed, in order, or null when one isn't a time. */
+export function timesFrom(text: string): string[] | null {
+  const times = text.split(/[,\s]+/).filter(Boolean).map((t) => t.padStart(5, "0"));
+  return times.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)) ? [...new Set(times)].sort() : null;
+}

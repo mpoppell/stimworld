@@ -97,3 +97,23 @@ EDITS = [("POST", "/api/health/doses/1"), ("POST", "/api/health/medicines/1/log"
          ("PUT", "/api/health/medicines/1"), ("PUT", "/api/health/medicines/1/schedule"), ("PUT", "/api/health/medicines/1/supply"),
          ("POST", "/api/health/checkin"), ("PUT", "/api/health/nights/2026-12-25"), ("DELETE", "/api/health/nights/2026-12-25"),
          ("POST", "/api/health/records"), ("PUT", "/api/health/records/1"), ("DELETE", "/api/health/records/1")]
+
+
+def test_health_settings_show_and_save(owned):
+    s = health(owned)["settings"]
+    assert s["quiet"] == {"enabled": False, "start": "22:00", "end": "07:00"} and s["sleep_goal"] == 8
+    owned.put("/api/health/settings", json={"quiet": {"enabled": True, "start": "22:30", "end": "06:30"},
+                                            "checkins": {"enabled": True, "times": ["20:00"]}, "sleep_goal": 7.5})
+    s = health(owned)["settings"]
+    assert s["quiet"] == {"enabled": True, "start": "22:30", "end": "06:30"}
+    assert s["checkins"]["enabled"] is True and s["checkins"]["times"] == ["20:00"] and s["sleep_goal"] == 7.5
+    assert health(owned)["sleep"]["goal_min"] == 450
+
+
+def test_health_settings_refuse_a_wrong_time(owned):
+    assert owned.put("/api/health/settings", json={"quiet": {"enabled": True, "start": "25:00", "end": "06:30"}}).status_code == 422
+
+
+def test_health_settings_wait_until_stimworld_has_the_log(tmp_path, client):
+    wellbeing(tmp_path)
+    assert client.put("/api/health/settings", json={"snooze_minutes": 10}).status_code == 409

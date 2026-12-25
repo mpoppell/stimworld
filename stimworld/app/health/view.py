@@ -49,6 +49,7 @@ def health_view(path: Path, tz: ZoneInfo, now: datetime, owner: str = "wellbeing
         "checkin": {"questions": _questions(db, uid, trackers, now.astimezone(tz).date().isoformat())},
         "history": _history(db, uid, trackers, now.astimezone(tz).date(), tz),
         "records": _records(db, uid),
+        "settings": _settings(e, uid, trackers),
     }
 
 
@@ -216,3 +217,13 @@ def _read_only(path: Path):
     finally:
         conn.close()
 
+
+
+SETTINGS = ("quiet", "snooze_minutes", "group_doses", "swipe_away", "undo", "paused_until", "checkins", "hydration", "wake")
+
+
+def _settings(e: Engine, uid: str, trackers: list[dict]) -> dict:
+    """The person's own reminder settings that Settings → Health shows, and the sleep goal."""
+    person = e.get_person(uid)
+    sleep = next((t for t in trackers if t["kind"] == "sleep"), None)
+    return {**{k: person[k] for k in SETTINGS}, "sleep_goal": (sleep or {}).get("config", {}).get("goal") or 8}

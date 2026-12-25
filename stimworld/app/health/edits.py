@@ -125,3 +125,16 @@ def change_record(e, item_id: int, payload: dict) -> dict:
 def remove_record(e, item_id: int) -> None:
     with e.db.connect() as conn:
         medical.delete(conn, person(e), item_id)
+
+
+def change_settings(e, payload: dict) -> None:
+    """Person settings (only those Settings → Health shows), and the sleep goal on the sleep tracker."""
+    uid = person(e)
+    changes = {k: payload[k] for k in view.SETTINGS if k in payload}
+    if changes:
+        e.save_person(uid, changes)
+    if "sleep_goal" in payload:
+        sleep = next((t for t in e.db.list_trackers(uid) if t["kind"] == "sleep"), None)
+        if not sleep:
+            raise ValidationError("There's no sleep in this log")
+        e.db.update_tracker(uid, sleep["id"], {"config": {**sleep["config"], "goal": payload["sleep_goal"]}})

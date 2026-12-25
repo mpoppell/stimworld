@@ -109,8 +109,17 @@ export type MedicineChange =
   | { part: "medicine"; changes: Partial<Omit<MedicineDetails, "schedule" | "supply"> & { name: string }> }
   | { part: "schedule"; changes: Partial<MedicineDetails["schedule"] & { enabled: boolean }> }
   | { part: "supply"; changes: Partial<MedicineDetails["supply"]> };
+export type HealthSettings = {
+  quiet: { enabled: boolean; start: string; end: string }; snooze_minutes: number; group_doses: boolean; swipe_away: boolean; undo: boolean;
+  paused_until: string | null; sleep_goal: number;
+  checkins: { enabled: boolean; times: string[]; nag: string } & Record<string, unknown>;
+  hydration: { enabled: boolean; every: number; start: string; end: string } & Record<string, unknown>;
+  wake: { earliest: string; fallback: string | null } & Record<string, unknown>;
+};
 export type Health = {
   /** Who has the log: until Stimworld takes over, Health only shows it. */
+  /** The person's reminder settings and sleep goal (hours), as Wellbeing keeps them. */
+  settings?: HealthSettings;
   owner?: "wellbeing" | "stimworld";
   sleep: { goal_min: number; nights: Night[]; usual_bed: string | null; usual_up: string | null };
   doses: DoseToday[]; medicines: Medicine[]; history: HealthDay[]; records: MedicalRecord[];

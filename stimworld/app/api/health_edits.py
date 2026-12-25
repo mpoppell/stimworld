@@ -1,5 +1,5 @@
 """Health change routes (api)
-For: the routes behind every Health action on screen: doses, medicines, schedule, supply, check-in, nights and records.
+For: the routes behind every Health action on screen: doses, medicines, schedule, supply, check-in, nights, records and Health settings.
 Remember: Everything accounts only (the doors refuse the rest), and each refuses with 409 until Stimworld has the log."""
 
 from __future__ import annotations
@@ -67,6 +67,11 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
     @r.delete("/health/nights/{night}")
     async def remove_night(night: str) -> dict:
         edits.remove_night(hx(), night)
+        return await done()
+
+    @r.put("/health/settings")
+    async def change_settings(payload: dict = Body(default={})) -> dict:
+        edits.change_settings(hx(), payload)
         return await done()
 
     @r.post("/health/records")
