@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { health as sampleHealth } from "../../gallery/sample";
-import { average, canChange, dayLetter, duration, lastNight, medicineRequest, sideBySide, supplyTone, timesFrom, weekShort } from "./health";
+import { average, canChange, dayLetter, duration, lastNight, medicineRequest, sideBySide, supplyTone, takeoverText, timesFrom, weekShort } from "./health";
 import type { Night } from "./types";
 
 const night = (n: string, asleep: number): Night => ({ night: n, start: `${n}T00:00:00`, end: `${n}T07:00:00`, asleep_min: asleep, in_bed_min: asleep + 10, source: "you" });
@@ -67,4 +67,14 @@ test("check-in times are read from what was typed, in order, once each", () => {
   expect(timesFrom("9:00 9:00")).toEqual(["09:00"]);
   expect(timesFrom("9am")).toBeNull();
   expect(timesFrom("25:00")).toBeNull();
+});
+
+test("Settings says where the takeover stands and which button to show", () => {
+  const owner = (o: string, since: string | null, matched: number, back = false) =>
+    ({ state: { owner: o, since }, ready: matched >= 2, matched_days: matched, can_hand_back: back }) as const;
+  expect(takeoverText(owner("wellbeing", null, 0))).toEqual({ text: "Stimworld takes over once its plan has matched Wellbeing's for 2 days in a row. 0 of 2 so far.", button: "early" });
+  expect(takeoverText(owner("wellbeing", null, 1))).toEqual({ text: "Stimworld takes over once its plan has matched Wellbeing's for 2 days in a row. 1 of 2 so far.", button: "early" });
+  expect(takeoverText(owner("wellbeing", null, 2))).toEqual({ text: "Matched for 2 days in a row: Stimworld is ready to take over your reminders and log.", button: "take" });
+  expect(takeoverText(owner("stimworld", "2026-12-27T01:00:00+00:00", 2, true))).toEqual({ text: "Stimworld has your health log since 27 Dec. You can hand it back to Wellbeing until 10 Jan.", button: "back" });
+  expect(takeoverText(owner("stimworld", "2026-12-27T01:00:00+00:00", 2, false))).toEqual({ text: "Stimworld has your health log since 27 Dec.", button: null });
 });

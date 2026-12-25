@@ -80,3 +80,21 @@ export function timesFrom(text: string): string[] | null {
   const times = text.split(/[,\s]+/).filter(Boolean).map((t) => t.padStart(5, "0"));
   return times.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)) ? [...new Set(times)].sort() : null;
 }
+
+/** Who has the health log and how ready Stimworld is to take it, as GET /api/health/owner says. */
+export type HealthOwner = { state: { owner: string; since: string | null }; ready: boolean; matched_days: number; can_hand_back: boolean };
+const MATCHED_DAYS = 2, HAND_BACK_DAYS = 14;
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** What Settings → Health says about taking over, and which button it offers: take over, take over early, or hand back. */
+export function takeoverText(o: HealthOwner): { text: string; button: "take" | "early" | "back" | null } {
+  if (o.state.owner === "stimworld") {
+    const since = o.state.since ? new Date(o.state.since) : null;
+    const text = since ? `Stimworld has your health log since ${dateText(localDay(since))}.` : "Stimworld has your health log.";
+    if (!o.can_hand_back || !since) return { text, button: null };
+    const last = localDay(new Date(since.getTime() + HAND_BACK_DAYS * 86400000));
+    return { text: `${text} You can hand it back to Wellbeing until ${dateText(last)}.`, button: "back" };
+  }
+  if (o.ready) return { text: `Matched for ${MATCHED_DAYS} days in a row: Stimworld is ready to take over your reminders and log.`, button: "take" };
+  return { text: `Stimworld takes over once its plan has matched Wellbeing's for ${MATCHED_DAYS} days in a row. ${Math.min(o.matched_days, MATCHED_DAYS)} of ${MATCHED_DAYS} so far.`, button: "early" };
+}

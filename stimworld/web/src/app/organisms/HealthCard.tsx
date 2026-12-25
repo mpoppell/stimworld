@@ -1,11 +1,12 @@
 /* HealthCard (organism)
-   For: in Settings, copying your Wellbeing data into Stimworld, when it was last copied, and the side-by-side week: whether Stimworld plans the same doses as Wellbeing.
-   Remember: it's a copy until Wellbeing is switched off, so copying again replaces it. Only Everything accounts see Settings. */
+   For: in Settings, copying your Wellbeing data into Stimworld, the side-by-side days (whether Stimworld plans the same doses as Wellbeing), and taking over or handing back.
+   Remember: until Stimworld takes over, health.db is a copy and copying again replaces it. Taking over early asks once more first. Only Everything accounts see Settings. */
 import { Button } from "../atoms/Button";
 import { Help } from "../atoms/Help";
 import { ButtonRow } from "../molecules/ButtonRow";
 import { act } from "../state/api";
-import { dateText, sideBySide, type CompareDay } from "../state/health";
+import { useState } from "react";
+import { dateText, sideBySide, takeoverText, type CompareDay, type HealthOwner } from "../state/health";
 import { useAnswers } from "../state/answers";
 import { useStore } from "../state/store";
 import styles from "./HealthCard.module.css";
@@ -15,14 +16,18 @@ type CopyStatus = { status: { at: string; counts: Record<string, number> } | nul
 
 export function HealthCard() {
   const { S } = useStore();
-  const [answers] = useAnswers<CopyStatus>(["api/health/copy"], S.change, { quiet: true });
-  const status = answers?.[0]?.status;
+  const [answers] = useAnswers<CopyStatus | HealthOwner>(["api/health/copy", "api/health/owner"], S.change, { quiet: true });
+  const [sure, setSure] = useState(false);
+  const status = (answers?.[0] as CopyStatus | undefined)?.status;
+  const owner = (answers?.[1] as HealthOwner | undefined)?.state ? answers![1] as HealthOwner : undefined;  // the gallery's made-up answers have none
+  const take = owner && takeoverText(owner), owned = owner?.state.owner === "stimworld";
   const when = status ? new Date(status.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : null;
   const logged = status ? (status.counts.entries ?? 0) : 0;
-  const week = sideBySide(answers?.[0]?.compare?.days ?? {});
+  const week = sideBySide((answers?.[0] as CopyStatus | undefined)?.compare?.days ?? {});
   return (
-    <SettingsCard name="health" title="Health" summary={when ? `Copied from Wellbeing ${when}` : "Not copied from Wellbeing yet"}>
-      <Help>Wellbeing is moving into Stimworld. Until it's switched off, Stimworld keeps a copy of your log and copies it again every 10 minutes. Wellbeing still sends your reminders.</Help>
+    <SettingsCard name="health" title="Health" summary={owned ? "Stimworld has your health log" : when ? `Copied from Wellbeing ${when}` : "Not copied from Wellbeing yet"}>
+      {!owned && <Help>Wellbeing is moving into Stimworld. Until Stimworld takes over, it keeps a copy of your log and copies it again every 10 minutes. Wellbeing still sends your reminders.</Help>}
+      {take && <Help>{take.text}</Help>}
       {status && <Help small>{`Last copy: ${logged} logged entries, ${status.counts.trackers ?? 0} trackers, ${status.counts.doses ?? 0} doses.`}</Help>}
       {week.total > 0 && <>
         <Help small>{`Side by side: Stimworld plans the same doses as Wellbeing, without sending anything. ${week.matched} of ${week.total} days matched.`}</Help>
@@ -31,8 +36,14 @@ export function HealthCard() {
         </ul>
       </>}
       <ButtonRow>
-        <Button kind="tonal" icon="sync" onClick={() => act("POST", "api/health/copy", undefined, "Copied your Wellbeing data")}>{status ? "Copy again" : "Copy from Wellbeing"}</Button>
+        {take?.button === "take" && <Button kind="filled" icon="favorite" onClick={() => act("POST", "api/health/takeover", {}, "Stimworld has your health log now")}>Take over from Wellbeing</Button>}
+        {take?.button === "early" && status && (sure
+          ? <Button kind="filled" icon="favorite" onClick={() => act("POST", "api/health/takeover", { confirm_early: true }, "Stimworld has your health log now")}>Yes, take over now</Button>
+          : <Button kind="text" onClick={() => setSure(true)}>Take over early</Button>)}
+        {take?.button === "back" && <Button kind="outlined" icon="undo" onClick={() => act("POST", "api/health/handback", undefined, "Wellbeing has your health log again")}>Hand back to Wellbeing</Button>}
+        {!owned && <Button kind="tonal" icon="sync" onClick={() => act("POST", "api/health/copy", undefined, "Copied your Wellbeing data")}>{status ? "Copy again" : "Copy from Wellbeing"}</Button>}
       </ButtonRow>
+      {sure && take?.button === "early" && <Help small>The side-by-side check hasn't matched for 2 days yet. Wellbeing stops sending reminders as soon as Stimworld takes over.</Help>}
     </SettingsCard>
   );
 }
