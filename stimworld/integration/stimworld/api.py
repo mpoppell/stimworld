@@ -78,3 +78,17 @@ class StimworldApi:
 
     async def health_next(self, user_id: str) -> dict:
         return await self._request("GET", f"health/next?user_id={quote(user_id)}")
+
+    # ----- the Awake switch (once Wellbeing is switched off) -----
+
+    async def health_people(self) -> dict:
+        return await self._request("GET", "health/people")
+
+    async def health_wake(self, user_id: str, at: str | None = None, source: str | None = None) -> dict:
+        return await self._request("POST", "health/wake", {"user_id": user_id, "at": at, "source": source})
+
+    async def health_asleep(self, user_id: str, at: str | None = None) -> dict:
+        return await self._request("POST", "health/asleep", {"user_id": user_id, "at": at})
+
+    async def health_wake_source(self, user_id: str, entity_id: str | None) -> dict:
+        return await self._request("POST", "health/wake_source", {"user_id": user_id, "entity_id": entity_id})
