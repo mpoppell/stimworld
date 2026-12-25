@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.41.0
+
+**Switch Wellbeing off, when you're ready.** Once Stimworld has your health log, Settings → Health has **Switch off Wellbeing**. It asks once more, then:
+
+- Backs Wellbeing up (a Home Assistant backup of the app, so it can be restored).
+- Removes Wellbeing's integration and its 28 Health entities, so nothing about your medicines is left in Home Assistant.
+- Keeps your **Awake switch** under the same name, now from Stimworld, with the same signals. The Wake up automation and your Sleep as Android script carry on. Change its signals in Settings → Devices & services → Stimworld → Configure.
+- Swaps the Wellbeing card on your Home dashboard, and the Dex tiles on the Life dashboard, for the Stimworld Health card.
+- Uninstalls Wellbeing. Hand back ends.
+
+If a step can't be done, it stops there and says which and why; the backup always comes first.
+
+Restart Home Assistant after updating, for the integration (0.7.0).
+
 ## 0.40.0
 
 **Ready to take over from Wellbeing.** Settings → Health now has a **Take over from Wellbeing** button. It's ready once Stimworld's plan has matched Wellbeing's for 2 days in a row (before then, you can take over early after confirming). Nothing changes until you press it. Then:
