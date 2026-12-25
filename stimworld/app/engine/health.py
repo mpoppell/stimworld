@@ -5,6 +5,7 @@ Remember: health() is for Everything accounts only; access/viewer.py adds it to 
 from __future__ import annotations
 
 from ..health.runner import HealthRunner
+from ..health.tasks import sync_health_tasks
 from ..health.view import health_view
 from .basics import log
 
@@ -33,6 +34,8 @@ class HealthPart:
         if self.health_runner:
             self.health_runner.engine.tz = self.tz
             await self.health_runner.tick()
+            if sync_health_tasks(self.work, self.db, self.health_runner.engine):
+                await self.changed("items")
 
     async def health_event(self, event_type: str, data: dict) -> None:
         if not self.health_runner:
