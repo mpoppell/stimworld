@@ -3,26 +3,15 @@
    Remember: this device keeps the layout, but not the filters. A saved view (state/blueprint-views) keeps both. */
 import { shortDate } from "./dates";
 import { filesFor } from "./files";
-import { saved } from "./saved";
-import { changed, ui } from "./store";
+import { ui } from "./store";
+import { type Column, compare, filterBy, hideIn, inOrder, keptLook, moveIn, type TableModel } from "./table";
 import { type ColumnType, type Filter, passes } from "./table-filters";
+import { renameColumn } from "./table-fields";
 import { allFields, type FieldDef, NOTES } from "./thing-fields";
 import { isPlace, kindOf, register, tasksAt, THING_KINDS, THING_STATUS, thingById, thingPath } from "./things";
 import type { Dict, Thing } from "./types";
 
-export type Column = {
-  key: string;
-  label: string;
-  type: ColumnType;
-  /** Its first name, when it came with Stimworld. */
-  builtIn?: string;
-  /** Always first, and can't be hidden. */
-  fixed?: boolean;
-  /** A field someone added, and the type they gave it. */
-  own?: boolean; fieldType?: string;
-  choices?: string[];
-};
-export type TableLook = { order: string[]; hidden: string[]; sort: { key: string; dir: 1 | -1 }; group: string; filters: Dict<Filter> };
+export type { Column, TableLook } from "./table";
 
 /* ----- columns ----- */
 const FIRST: Column[] = [
@@ -43,44 +32,27 @@ function detail(key: string, fields: FieldDef[]): Column {
   return { key, label: SHORTER[key] ?? f.name, type: (f.type ?? "text") as ColumnType };
 }
 export function tableColumns(): Column[] {
-  const { labels, fields } = register(), { order } = tableLook(), known = allFields();
+  const { labels, fields } = register(), known = allFields();
   const all: Column[] = [
     ...[...FIRST, ...DETAILS.map((key) => detail(key, known))].map((c) => ({ ...c, builtIn: c.label, label: labels[c.key] || c.label })),
-    ...fields.map((f) => ({ key: f.key, label: f.label, type: f.type === "select" ? "choice" : f.type, own: true, fieldType: f.type, choices: f.choices ?? [] })),
+    ...fields.map((f) => ({ key: f.key, label: f.label, type: (f.type === "select" ? "choice" : f.type) as ColumnType, own: true, fieldType: f.type, choices: f.choices ?? [] })),
   ];
-  const place = (c: Column, n: number) => (c.fixed ? -1 : order.includes(c.key) ? order.indexOf(c.key) : 1000 + n);
-  return all.map((c, n) => ({ c, at: place(c, n) })).sort((a, b) => a.at - b.at).map(({ c }) => c);
+  return inOrder(all, { ...tableLook(), labels: {} });  // its names are shared, in register().labels
 }
 
 /* ----- how it's laid out ----- */
-const SAVED_AS = "sw-bp-table";
-export function tableLook(): TableLook {
-  if (!ui.bpTable) {
-    let kept = {};
-    try { kept = JSON.parse(saved.get(SAVED_AS, "{}")); } catch { /* start afresh */ }
-    ui.bpTable = { order: [], hidden: HIDDEN, sort: { key: "where", dir: 1 }, group: "room", ...kept, filters: {} };
-  }
-  return ui.bpTable;
-}
-export function setTableLook(look: Partial<TableLook>): void {
-  ui.bpTable = { ...tableLook(), ...look };
-  saved.set(SAVED_AS, JSON.stringify({ ...ui.bpTable, filters: undefined }));
-  changed();
-}
-export function setFilter(key: string, filter: Filter | null): void {
-  const { [key]: _old, ...others } = tableLook().filters;
-  setTableLook({ filters: filter ? { ...others, [key]: filter } : others });
-}
-export function hideColumn(key: string, hide: boolean): void {
-  const others = tableLook().hidden.filter((k) => k !== key);
-  setTableLook({ hidden: hide ? [...others, key] : others });
-}
-/** Put a column just before another. */
-export function moveColumn(key: string, before: string): void {
-  const order = tableColumns().filter((c) => !c.fixed && c.key !== key).map((c) => c.key);
-  order.splice(order.indexOf(before), 0, key);
-  setTableLook({ order });
-}
+const kept = keptLook("bpTable", "sw-bp-table", { order: [], hidden: HIDDEN, sort: { key: "where", dir: 1 }, group: "room" });
+export const tableLook = kept.look;
+export const setTableLook = kept.setLook;
+
+/** The Blueprint's table, for the parts every table shares. Its column names are shared with everyone; fields of your own can be added. */
+export const blueprintTable: TableModel = {
+  name: "blueprint", columns: tableColumns, look: tableLook, setLook: setTableLook, grouped: () => groupedBy(),
+  groupable: (c) => c.key !== "name" && c.key !== "notes", rename: (c, name) => renameColumn(c, name), ownFields: true,
+};
+export const setFilter = (key: string, filter: Filter | null) => filterBy(blueprintTable, key, filter);
+export const hideColumn = (key: string, hide: boolean) => hideIn(blueprintTable, key, hide);
+export const moveColumn = (key: string, before: string) => moveIn(blueprintTable, key, before);
 
 /* ----- rows ----- */
 export function valueOf(t: Thing, key: string): unknown {
@@ -93,11 +65,6 @@ export function valueOf(t: Thing, key: string): unknown {
     case "files": return filesFor(`thing:${t.id}`).length;
     default: return t.details?.[key] ?? "";
   }
-}
-function compare(x: unknown, y: unknown, type: ColumnType): number {
-  const a = Number(x), b = Number(y);
-  if (type === "number" || !(Number.isNaN(a) || Number.isNaN(b))) return a - b;
-  return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
 }
 /** The things to show, in order. Those with nothing in the sorted column come last. */
 export function tableRows(): Thing[] {

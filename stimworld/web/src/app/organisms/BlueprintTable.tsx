@@ -6,7 +6,7 @@ import { Button } from "../atoms/Button";
 import { Chip } from "../atoms/Chip";
 import { SelectField } from "../atoms/SelectField";
 import { ColumnHead } from "../molecules/ColumnHead";
-import { groupedBy, moveColumn, setFilter, setTableLook, tableColumns, tableGroups, tableLook, tableRows } from "../state/blueprint-table";
+import { blueprintTable, groupedBy, moveColumn, setFilter, setTableLook, tableColumns, tableGroups, tableLook, tableRows } from "../state/blueprint-table";
 import { openDialog } from "../state/dialogs";
 import { useIsPhone } from "../state/screen";
 import { useStore } from "../state/store";
@@ -37,7 +37,7 @@ export function BlueprintTable({ lead }: BlueprintTableProps) {
           <SelectField label="Group by" size="dense" value={by} onPick={(group) => setTableLook({ group })}
             options={[["room", "Room"], ["none", "Nothing"], ...all.filter((c) => c.key !== "name" && c.key !== "notes").map((c) => [`col:${c.key}`, c.label] as const)]} />
         </span>
-        <Button kind="outlined" icon="table_rows" onClick={() => openDialog("table-fields", {})}>Fields</Button>
+        <Button kind="outlined" icon="table_rows" onClick={() => openDialog("table-fields", { table: "blueprint" })}>Fields</Button>
         {all.filter((c) => filters[c.key]).map((c) => (
           <Chip key={c.key} icon="close" title="Remove this filter" onClick={() => setFilter(c.key, null)}>{filterText(c.label, c.type, filters[c.key])}</Chip>
         ))}
@@ -66,7 +66,7 @@ export function BlueprintTable({ lead }: BlueprintTableProps) {
           </tbody>
         </table>
       </div>
-      {open && <ColumnMenu key={open.key} column={open} at={menu.at} onClose={close} />}
+      {open && <ColumnMenu key={open.key} table={blueprintTable} column={open} at={menu.at} onClose={close} />}
     </div>
   );
 }
