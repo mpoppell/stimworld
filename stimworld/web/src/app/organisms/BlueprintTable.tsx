@@ -1,6 +1,6 @@
 /* BlueprintTable (organism)
    For: every place and thing as a table: sort, filter, group and move the columns, and change things in place.
-   Remember: on a phone it's one row of tools, plain cells and a tap on a row to open it. Which rows and columns there are is in state/blueprint-table, a cell is in ThingCell, and a column's menu in ColumnMenu. */
+   Remember: on a phone it's one row of tools and plain cells, each opening a card to change it. Which rows and columns there are is in state/blueprint-table, a cell is in ThingCell, and a column's menu in ColumnMenu. */
 import { Fragment, type ReactNode, useCallback, useState } from "react";
 import { Button } from "../atoms/Button";
 import { Chip } from "../atoms/Chip";
@@ -9,7 +9,6 @@ import { ColumnHead } from "../molecules/ColumnHead";
 import { groupedBy, moveColumn, setFilter, setTableLook, tableColumns, tableGroups, tableLook, tableRows } from "../state/blueprint-table";
 import { openDialog } from "../state/dialogs";
 import { useIsPhone } from "../state/screen";
-import { openThing } from "../state/sheet";
 import { useStore } from "../state/store";
 import { filterText } from "../state/table-filters";
 import { register, thingOptions } from "../state/things";
@@ -57,7 +56,7 @@ export function BlueprintTable({ lead }: BlueprintTableProps) {
               <Fragment key={g.name}>
                 {by !== "none" && <tr className={styles.heading}><th colSpan={columns.length} scope="rowgroup">{g.name}<small> {g.things.length}</small></th></tr>}
                 {g.things.map((t) => (
-                  <tr key={t.id} className={`${t.status === "owned" ? "" : styles.quiet} ${phone ? styles.tap : ""}`} onClick={phone ? () => openThing(t.id) : undefined}>
+                  <tr key={t.id} className={`${t.status === "owned" ? "" : styles.quiet} ${phone ? styles.tap : ""}`}>
                     {columns.map((c) => <ThingCell key={c.key} thing={t} column={c} places={places} still={phone} />)}
                   </tr>
                 ))}

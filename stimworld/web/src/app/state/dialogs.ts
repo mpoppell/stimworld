@@ -27,6 +27,8 @@ export type DialogProps = {
   "asana-setup": { at?: number };
   "outlook-options": object;
   "table-fields": object;
+  /** On a phone: one field of a thing in the Blueprint's table, by the column's key. */
+  "cell-card": { thing: number; column: string };
   rules: object;
   outline: { from: Pick<End, "kind" | "id"> };
 };

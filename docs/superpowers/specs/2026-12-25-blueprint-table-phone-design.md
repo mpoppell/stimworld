@@ -10,7 +10,7 @@ At phone width the controls fill half the screen in four rows, only Name, Kind a
 
 - **One row of controls.** Search sits above the table. Below it, one row that scrolls sideways holds the same controls as before, in this order: Tree / Table / Map, Add (an icon), Wish list, Views, Rules, Group by, Fields, any filters, then the count. Nothing is taken away.
 - **A narrower pinned name.** The Name column is about 132 px, pinned on the left, and a long name wraps to two lines, so three or four other columns show beside it.
-- **Edit by tapping a row.** Cells show their value as plain text. Tapping anywhere on a row opens the thing's sheet, where everything is changed. A number cell (open tasks, files) still shows the thing in the tree.
+- **Edit in a card.** Cells show their value as plain text, so nothing changes while scrolling. Tapping a cell opens a card from the bottom that changes just that field: a field with choices (kind, place, status, a choice field of your own) saves as soon as one is tapped; a typed field has Save and Cancel. The card also has "Open <name>" for the whole thing, as tapping the name does. A number cell (open tasks, files) still shows the thing in the tree. (Pops, 25 December 2026: "On mobile make edit possible with the pop up card", replacing the first version, where a tap on a row opened the sheet.)
 - **Rows big enough to tap**: at least 48 px tall.
 - Column headings keep their menus for sorting, filtering, hiding and naming.
 
