@@ -102,3 +102,21 @@ export function takeoverText(o: HealthOwner): { text: string; button: "take" | "
   if (o.ready) return { text: `Matched for ${MATCHED_DAYS} days in a row: Stimworld is ready to take over your reminders and log.`, button: "take", switchOff: false };
   return { text: `Stimworld takes over once its plan has matched Wellbeing's for ${MATCHED_DAYS} days in a row. ${Math.min(o.matched_days, MATCHED_DAYS)} of ${MATCHED_DAYS} so far.`, button: "early", switchOff: false };
 }
+
+export type PauseFor = "hour" | "morning" | "day" | "week";
+const MORNING = 8;
+
+/** When a pause ends, as a full time with this device's offset (Wellbeing needs the offset): an hour or a day from now,
+    a week, or 8am next (today's, if it's still before 8). */
+export function pauseUntil(length: PauseFor, now: Date = new Date()): string {
+  const end = new Date(now);
+  if (length === "hour") end.setHours(end.getHours() + 1);
+  else if (length === "day") end.setDate(end.getDate() + 1);
+  else if (length === "week") end.setDate(end.getDate() + 7);
+  else {
+    if (end.getHours() >= MORNING) end.setDate(end.getDate() + 1);
+    end.setHours(MORNING, 0, 0, 0);
+  }
+  const off = -end.getTimezoneOffset(), sign = off >= 0 ? "+" : "-", pad = (n: number) => String(Math.floor(Math.abs(n))).padStart(2, "0");
+  return `${localDay(end)}T${pad(end.getHours())}:${pad(end.getMinutes())}:${pad(end.getSeconds())}${sign}${pad(off / 60)}:${pad(off % 60)}`;
+}

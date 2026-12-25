@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { health as sampleHealth } from "../../gallery/sample";
-import { average, canChange, dayLetter, duration, lastNight, medicineRequest, sideBySide, supplyTone, takeoverText, timesFrom, weekShort } from "./health";
+import { average, canChange, dayLetter, duration, lastNight, medicineRequest, pauseUntil, sideBySide, supplyTone, takeoverText, timesFrom, weekShort } from "./health";
 import type { Night } from "./types";
 
 const night = (n: string, asleep: number): Night => ({ night: n, start: `${n}T00:00:00`, end: `${n}T07:00:00`, asleep_min: asleep, in_bed_min: asleep + 10, source: "you" });
@@ -79,4 +79,17 @@ test("Settings says where the takeover stands and which buttons to show", () => 
   expect(takeoverText(owner("stimworld", "2026-12-27T01:00:00+00:00", 2, false))).toEqual({ text: "Stimworld has your health log since 27 Dec.", button: null, switchOff: true });
   expect(takeoverText(owner("stimworld", "2026-12-27T01:00:00+00:00", 2, false, "2026-12-29T01:00:00+00:00")))
     .toEqual({ text: "Stimworld has your health log since 27 Dec. Wellbeing was switched off on 29 Dec; its backup is in Home Assistant's backups.", button: null, switchOff: false });
+});
+
+test("pausing reminders: for a while, or until 8am, with this device's offset", () => {
+  const now = new Date("2026-12-25T13:30:00+11:00"), at = (iso: string) => new Date(iso).getTime(), hour = 3600000;
+  expect(at(pauseUntil("hour", now))).toBe(now.getTime() + hour);
+  expect(at(pauseUntil("day", now))).toBe(now.getTime() + 24 * hour);
+  expect(at(pauseUntil("week", now))).toBe(now.getTime() + 7 * 24 * hour);
+  for (const from of [now, new Date("2026-12-25T06:00:00+11:00")]) {
+    const morning = new Date(pauseUntil("morning", from));
+    expect(morning.getHours()).toBe(8);
+    expect(morning.getTime() > from.getTime() && morning.getTime() - from.getTime() <= 24 * hour).toBe(true);
+  }
+  expect(pauseUntil("hour", now)).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/);
 });
