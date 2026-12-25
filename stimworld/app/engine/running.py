@@ -8,7 +8,7 @@ from datetime import datetime
 import asyncio
 from .. import __version__
 from .basics import AGENDA_SECONDS, ASANA_SECONDS, EMAIL_SECONDS, PRESENCE_SECONDS, TICK_SECONDS, TODO_SECONDS, _iso, log
-from .health import HEALTH_SECONDS
+from .health import HEALTH_SECONDS, REMINDER_SECONDS
 
 
 class RunningPart:
@@ -39,6 +39,12 @@ class RunningPart:
                     await self.refresh_health()
                 await self.tick()
                 await self.run_rules()
+                if t - self._health_ticked >= REMINDER_SECONDS:
+                    self._health_ticked = t
+                    try:
+                        await self.health_tick()
+                    except Exception:  # noqa: BLE001 - Health never stops the rest
+                        log.exception("Health reminders failed")
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001 - keep going whatever one round does
