@@ -1,6 +1,6 @@
 /* AsanaCard (organism)
    For: Asana in Settings: connecting it, then choosing what comes in.
-   Remember: the choices themselves are in AsanaChoices, and only show once it's on. Turning it on is step by step in AsanaSetup. */
+   Remember: the choices themselves are in AsanaChoices, and only show once it's on. Turning it on is step by step in AsanaSetup. A read that stopped at the page limit says so. */
 import { useEffect } from "react";
 import { Button } from "../atoms/Button";
 import { Help } from "../atoms/Help";
@@ -56,6 +56,7 @@ function Connected({ preview }: { preview: AsanaPreview | null }) {
     <>
       {st.ok === false ? <Note kind="error">{st.error}</Note>
         : <Help>Connected as {st.user || "you"}. {st.cached || 0} open tasks assigned to you, read {st.last_sync ? ago(st.last_sync) : "not yet"}.</Help>}
+      {st.ok !== false && st.cut_short ? <Note kind="error">Asana has more tasks assigned to you than Stimworld reads: Stimworld stopped reading after {Number(st.cut_short).toLocaleString("en")}, so some may be missing here.</Note> : null}
       <ButtonRow>
         <Button kind="tonal" icon="sync" onClick={() => act("POST", "api/asana/refresh").then(() => refreshPreview(0))}>Read Asana again</Button>
         {spaces.length > 1 && <SelectField label="Workspace" size="dense" value={ui.asana.draft.workspace ?? preview?.config.workspace ?? st.workspace ?? ""} options={spaces.map((w) => [w.gid, w.name] as const)}

@@ -1,6 +1,7 @@
 """Reading from Asana (asana_sync)
 For: fetching your tasks and the tasks they refer to, and keeping the copy Stimworld chooses from.
-Remember: refresh reads everything again after FULL_EVERY, or when the workspace changes."""
+Remember: refresh reads everything again after FULL_EVERY, or when the workspace changes. cut_short in the status
+says a read stopped at the page limit, so some of your tasks may be missing."""
 
 from __future__ import annotations
 
@@ -41,12 +42,16 @@ class ReadPart:
                 if due_full:
                     tasks = await self.client.my_tasks(ws, _iso(now - KEEP_COMPLETED), description=desc)
                     self._store(tasks, replace=True)
-                    self._set_status(last_full=started, last_sync=started, workspace=ws, feed_version=version)
+                    self._set_status(last_full=started, last_sync=started, workspace=ws, feed_version=version,
+                                     cut_short=self.client.cut_short)
                 else:
                     since = st.get("last_sync") or started
                     tasks = await self.client.my_tasks(ws, since, since, description=desc)
                     self._store(tasks, replace=False)
-                    self._set_status(last_sync=started)
+                    if self.client.cut_short:  # changes past the limit were missed: read everything next time
+                        self._set_status(last_sync=started, last_full=None, cut_short=self.client.cut_short)
+                    else:
+                        self._set_status(last_sync=started)
             except AsanaError as err:
                 log.warning("Asana: %s", err)
                 self._set_status(ok=False, error=str(err), at=_iso(self.clock()))

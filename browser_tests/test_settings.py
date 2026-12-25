@@ -221,6 +221,17 @@ def test_connecting_asana(server, page_at):
     page.unroute_all(behavior="ignoreErrors")
 
 
+def test_asana_says_when_it_stopped_reading_early(server, page_at):
+    page = page_at("desktop")
+    asana_answers(page, {"configured": True, "enabled": True, "ok": True, "user": "Sam", "cached": 12000, "last_sync": None, "cut_short": 12000},
+                  {"enabled": True, "rules": [rule("Score", sort="high")]})
+    open_settings(page, server, "asana")
+    card = page.locator("#card-asana")
+    expect(card).to_contain_text("Stimworld stopped reading after 12,000")
+    assert page.errors == []
+    page.unroute_all(behavior="ignoreErrors")
+
+
 def test_fine_tuning_asana(server, page_at):
     page = page_at("desktop")
     drafts = asana_answers(page, {"configured": True, "enabled": True, "ok": True, "user": "Sam", "cached": 40, "last_sync": None},

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.40.1
+
+**Asana: Stimworld waits as long as Asana asks.** When Asana says to slow down, a short wait (up to 30 seconds) is waited out without losing the read in progress. A longer one is kept: Stimworld doesn't ask Asana again until it has passed, because asking early makes Asana's wait longer. Settings → Asana says how long it's waiting.
+
+**Asana: you're told when not all your tasks were read.** Stimworld reads up to 12,000 tasks assigned to you. If you have more, Settings → Asana now says it stopped early and some may be missing, instead of stopping without a word. A quick read that stops at the limit makes the next read a full one, so changes it missed come in.
+
 ## 0.40.0
 
 **Ready to take over from Wellbeing.** Settings → Health now has a **Take over from Wellbeing** button. It's ready once Stimworld's plan has matched Wellbeing's for 2 days in a row (before then, you can take over early after confirming). Nothing changes until you press it. Then:
