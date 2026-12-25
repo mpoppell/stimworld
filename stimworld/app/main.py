@@ -214,6 +214,7 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
         return engine.overview()
 
     health_from_ha.add_routes(app, engine)  # the Health card, logging a dose and the next dose
+    health_from_ha.add_awake_routes(app, engine)  # the Awake switch, once Stimworld's integration has it
 
     @app.post("/api/integration/context")
     async def integration_context(payload: dict = Body(...)) -> dict:

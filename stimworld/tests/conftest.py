@@ -46,6 +46,7 @@ class FakeHA:
         self.todos: dict[str, list[dict]] = {"todo.shopping_list": [], "todo.haos_list": []}
         self.calendars: dict[str, list[dict]] = {"calendar.holidays_in_australia": []}
         self.calls: list[tuple[str, str, dict]] = []
+        self.answers: dict = {}
         self.events: list[tuple[str, dict]] = []
         self.fail_services: set[str] = set()
         self.next_uid = 100
@@ -75,6 +76,15 @@ class FakeHA:
 
     async def calendar_events(self, entity_id, start, end):
         return list(self.calendars.get(entity_id, []))
+
+    async def run_action(self, domain, service, data):
+        """An action with an answer; raises with Home Assistant's reason when it fails."""
+        self.calls.append((domain, service, data))
+        answer = self.answers.get(f"{domain}.{service}")
+        if isinstance(answer, Exception):
+            from app.ha import ActionFailed
+            raise ActionFailed(str(answer))
+        return answer or {}
 
     async def call_service_response(self, domain, service, data):
         self.calls.append((domain, service, data))

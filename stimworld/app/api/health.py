@@ -1,5 +1,5 @@
 """Health routes (api)
-For: copying your Wellbeing data into Stimworld, when it was last copied, the side-by-side checks, and taking over and handing back.
+For: copying your Wellbeing data into Stimworld, when it was last copied, the side-by-side checks, taking over, handing back and switching Wellbeing off.
 Remember: only Everything accounts reach these (the doors refuse the rest), and a copy is always of the account asking."""
 
 from __future__ import annotations
@@ -56,3 +56,10 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
         await engine.health_owner.hand_back(engine.health_copy, me())
         await engine.health_owner_changed()
         return owner_status()
+
+    @r.post("/health/switch-off")
+    async def switch_off() -> dict:
+        me()
+        result = await engine.health_owner.switch_off(engine.ha)
+        await engine.changed("health")
+        return {**owner_status(), "result": result}

@@ -19,6 +19,10 @@ log = logging.getLogger(__name__)
 EventHandler = Callable[[str, dict], Awaitable[None]]
 
 
+class ActionFailed(Exception):
+    """An action Home Assistant ran and refused, with its reason."""
+
+
 class HomeAssistant:
     def __init__(self, base_url: str, token: str | None) -> None:
         self.base_url = base_url.rstrip("/")
@@ -85,6 +89,22 @@ class HomeAssistant:
         except httpx.HTTPError as err:
             log.warning("Calendar %s failed: %s", entity_id, err)
         return None
+
+    async def run_action(self, domain: str, service: str, data: dict) -> dict:
+        """Run an action and return its answer; raises ActionFailed with Home Assistant's reason when it fails."""
+        if not self.token:
+            raise ActionFailed("Home Assistant isn't connected")
+        try:
+            resp = await self._http().post(f"/services/{domain}/{service}?return_response", json=data, timeout=600)
+        except httpx.HTTPError as err:
+            raise ActionFailed(f"Home Assistant didn't answer ({err.__class__.__name__})") from None
+        try:
+            body = resp.json()
+        except ValueError:
+            body = {}
+        if resp.status_code >= 300:
+            raise ActionFailed((body.get("message") if isinstance(body, dict) else None) or f"Home Assistant said {resp.status_code}")
+        return (body.get("service_response") if isinstance(body, dict) else None) or {}
 
     async def call_service_response(self, domain: str, service: str, data: dict) -> dict | None:
         """Call a service that returns data, such as todo.get_items. None on failure."""

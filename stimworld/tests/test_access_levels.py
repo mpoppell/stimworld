@@ -196,7 +196,8 @@ def test_home_assistant_cant_change_a_health_task(house, app, tmp_path):
 # ----- health -----
 
 @pytest.mark.parametrize("method, path", [("GET", "/api/health/copy"), ("POST", "/api/health/copy"), ("GET", "/api/health/owner"),
-                                          ("POST", "/api/health/takeover"), ("POST", "/api/health/handback")])
+                                          ("POST", "/api/health/takeover"), ("POST", "/api/health/handback"),
+                                          ("POST", "/api/health/switch-off")])
 def test_only_everything_reaches_the_health_copy(house, method, path):
     assert house["em"].request(method, path).status_code == 403
     assert house["new"].request(method, path).status_code == 403

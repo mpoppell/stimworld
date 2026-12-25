@@ -25,11 +25,12 @@ from homeassistant.loader import async_get_integration
 from .api import StimworldApi, StimworldError, read_connection
 from .card import setup_card
 from .assist import setup_intents
+from .switch_off import setup_switch_off
 from .const import CONTEXT_OPTIONS, DOMAIN, UPDATED_EVENT
 from .coordinator import StimworldCoordinator
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SENSOR, Platform.TODO]
+PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.TODO]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 HERE = Path(__file__).parent
 
@@ -69,6 +70,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """The actions, the dashboard cards and the Health intents for Assist, set up once."""
     await setup_card(hass, str((await async_get_integration(hass, DOMAIN)).version))
     setup_intents(hass)
+    await setup_switch_off(hass)
 
     def coordinator() -> StimworldCoordinator:
         entries = hass.config_entries.async_loaded_entries(DOMAIN)
@@ -151,7 +153,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: StimworldConfigEntry) ->
 
     entry.async_on_unload(hass.bus.async_listen(UPDATED_EVENT, on_update))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_options_changed))
     return True
+
+
+async def _options_changed(hass: HomeAssistant, entry: StimworldConfigEntry) -> None:
+    """New Awake signals, or Awake switches moved from Wellbeing: start the switches again with them."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: StimworldConfigEntry) -> bool:
