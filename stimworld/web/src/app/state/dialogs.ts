@@ -26,7 +26,8 @@ export type DialogProps = {
   "gmail-setup": { at?: number };
   "asana-setup": { at?: number };
   "outlook-options": object;
-  "table-fields": object;
+  /** Which table: the Blueprint's unless said. */
+  "table-fields": { table?: "blueprint" | "tasks" };
   /** On a phone: one field of a thing in the Blueprint's table, by the column's key. */
   "cell-card": { thing: number; column: string };
   rules: object;

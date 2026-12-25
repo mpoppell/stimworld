@@ -2,7 +2,8 @@
    For: adding, renaming, changing and removing the fields people add themselves, and giving built-in columns another name.
    Remember: a removed field's values are kept, hidden, so adding the wrong one or removing it does no harm. */
 import { act } from "./api";
-import { type Column, hideColumn } from "./blueprint-table";
+import { hideColumn } from "./blueprint-table";
+import type { Column } from "./table";
 
 export const FIELD_TYPES = [["text", "Text"], ["longtext", "Long text"], ["number", "Number"], ["date", "Date"], ["url", "Link"], ["select", "Single choice"]] as const;
 
