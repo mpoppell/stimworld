@@ -31,6 +31,7 @@ from .api import build_router
 from .health.card import card
 from .health.compare import Compare
 from .health.copy import HealthCopy
+from .health.owner import Owner
 from . import game
 from .db import Conflict, Database, NotFound
 from .engine import Engine
@@ -143,6 +144,7 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     app.state.db = db
     engine.health_copy = HealthCopy(settings.data_dir, settings.ha_config_dir, engine.clock)
     engine.health_compare = Compare(settings.data_dir, engine.tz, engine.clock)
+    engine.health_owner = Owner(settings.data_dir, engine.clock)
     app.state.engine = engine
 
     @app.middleware("http")

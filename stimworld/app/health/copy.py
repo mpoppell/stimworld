@@ -1,5 +1,5 @@
 """Copy from Wellbeing (health)
-For: copying your Wellbeing data into health.db, and copying it again every few minutes to keep it fresh, until Wellbeing is switched off.
+For: copying your Wellbeing data into health.db, and copying it again every few minutes to keep it fresh, until Stimworld takes over; and telling Wellbeing about taking over and handing back.
 Remember: the copy is made beside the old one and swapped in only once it's complete, so a failed copy changes nothing; the last copy is kept as health.db.before-copy."""
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ log = logging.getLogger("stimworld.health")
 STATUS_FILE = "health-copy.json"
 NAME = re.compile(r"[a-z_][a-z0-9_]*")
 Fetch = Callable[[str, str, str], Awaitable[dict]]
+Post = Callable[[str, str, str, dict], Awaitable[dict]]
 
 
 async def fetch_from_wellbeing(url: str, token: str, user_id: str) -> dict:
@@ -34,9 +35,27 @@ async def fetch_from_wellbeing(url: str, token: str, user_id: str) -> dict:
         return r.json()
 
 
+async def post_to_wellbeing(url: str, token: str, path: str, body: dict) -> dict:
+    try:
+        async with httpx.AsyncClient(timeout=120) as client:
+            r = await client.post(f"{url}{path}", json=body, headers={"Authorization": f"Bearer {token}"})
+    except httpx.HTTPError as err:
+        raise ValidationError(f"Wellbeing didn't answer ({err.__class__.__name__}). Is it running?") from None
+    if r.status_code == 404:
+        raise ValidationError("Wellbeing needs updating to 0.38.0 or later first")
+    if r.status_code >= 400:
+        try:
+            detail = r.json().get("detail")
+        except ValueError:
+            detail = None
+        raise ValidationError(f"Wellbeing said: {detail or r.status_code}")
+    return r.json()
+
+
 class HealthCopy:
-    def __init__(self, data_dir: Path, ha_config_dir: Path | None, clock, fetch: Fetch | None = fetch_from_wellbeing) -> None:
-        self.data_dir, self.ha_config_dir, self.clock, self.fetch = Path(data_dir), ha_config_dir, clock, fetch
+    def __init__(self, data_dir: Path, ha_config_dir: Path | None, clock, fetch: Fetch | None = fetch_from_wellbeing,
+                 post: Post = post_to_wellbeing) -> None:
+        self.data_dir, self.ha_config_dir, self.clock, self.fetch, self.post = Path(data_dir), ha_config_dir, clock, fetch, post
 
     @property
     def path(self) -> Path:
@@ -64,8 +83,24 @@ class HealthCopy:
         (self.data_dir / STATUS_FILE).write_text(json.dumps(status))
         return status
 
+    async def handover(self, user_id: str) -> dict:
+        """Tell Wellbeing that Stimworld takes over. Raises ValidationError unless Wellbeing confirms."""
+        c = self._connection()
+        out = await self.post(c["url"], c["token"], "/api/integration/handover", {"user_id": user_id})
+        if not out.get("handed_over"):
+            raise ValidationError("Wellbeing didn't confirm the handover")
+        return out
+
+    async def takeback(self, user_id: str, data: dict) -> dict:
+        c = self._connection()
+        return await self.post(c["url"], c["token"], "/api/integration/takeback", {"user_id": user_id, "data": data})
+
     async def refresh(self) -> bool:
-        """Copy again for whoever's data is in the copy. Does nothing before the first copy; a failure keeps the last one."""
+        """Copy again for whoever's data is in the copy. Does nothing before the first copy, or once Stimworld owns
+        the log; a failure keeps the last one."""
+        from .owner import Owner
+        if Owner(self.data_dir, self.clock).stimworld:
+            return False
         try:
             conn = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)
             try:

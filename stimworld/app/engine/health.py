@@ -21,6 +21,10 @@ class HealthPart:
             self.compare_health()
             await self.changed("health")
 
+    async def health_owner_changed(self) -> None:
+        """Taken over or handed back: Stimworld's own reminders start or stop, and the screens are told."""
+        await self.changed("health")
+
     def compare_health(self) -> None:
         compare = getattr(self, "health_compare", None)
         if not compare:
