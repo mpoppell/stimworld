@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.0
+
+**The Blueprint table on a phone.** It stays a table, made for a phone: search on top and one row of controls below it that scrolls sideways (Tree / Table / Map, Add, Wish list, Views, Rules, Group by, Fields, filters and the count). The name column is narrower and pinned, so three or four columns fit beside it. Cells show plain text, so nothing changes by accident while you scroll, and tapping a row opens the thing to change it. The desktop table is unchanged.
+
 ## 0.42.0
 
 **Connections, next.**

@@ -4,7 +4,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import APP_DIR, api, eventually, seed, settle, start_server
+from conftest import APP_DIR, api, check_page, eventually, seed, settle, start_server
 from test_actions import add
 
 COVERS = {"Blueprint", "BlueprintTree", "BlueprintTable", "ViewsMenu", "Rules", "RuleForm", "TableFields", "ColumnMenu", "ThingCell"}  # what this file checks, for affected.py
@@ -348,4 +348,25 @@ def test_rules(server, page_at):
     assert rules() == []
     page.keyboard.press("Escape")
     expect(dlg).to_have_count(0)
+    assert page.errors == []
+
+
+def test_the_table_on_a_phone(server, page_at):
+    """Item 20: one row of controls, a narrow pinned name, plain cells, and a tap on a row opens the thing."""
+    page = opened(page_at, server, "table", "phone")
+    tools = page.get_by_role("toolbar", name="Table tools")
+    boxes = [tools.get_by_role(role, name=name, exact=True).first.bounding_box() for role, name in
+             (("radiogroup", "Show as"), ("button", "Add a place or thing"), ("combobox", "Group by"), ("button", "Fields"), ("button", "Rules"))]
+    assert len({round(b["y"] + b["height"] / 2) for b in boxes}) == 1, boxes  # all on one row
+    first = page.locator("tbody tr:not([class*=heading])").first
+    name = first.locator("td").first.bounding_box()
+    assert name["width"] <= 150, name
+    assert first.bounding_box()["height"] >= 48
+    seen = [c for c in page.locator("thead th").all() if (b := c.bounding_box()) and b["x"] + b["width"] / 2 < 390]
+    assert len(seen) >= 3, "at least three columns fit"
+    assert page.locator("tbody select, tbody input").count() == 0  # nothing changes by accident while scrolling
+    check_page(page, "blueprint-table-phone", width=True)
+    row = page.locator("tbody tr").filter(has=page.get_by_role("button", name="Fern"))
+    row.locator("td").nth(2).click()
+    expect(page.locator("#panel").get_by_label("Name", exact=True)).to_have_value("Fern")
     assert page.errors == []

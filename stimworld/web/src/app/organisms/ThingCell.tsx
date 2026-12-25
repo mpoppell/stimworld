@@ -1,6 +1,6 @@
 /* ThingCell (organism)
    For: one cell of the Blueprint's table, changed right there, for any column.
-   Remember: goes in a <tr>. `places` is every place, worked out once for the whole table because it's slow. */
+   Remember: goes in a <tr>. `still` shows plain text, for a phone. `places` is every place, worked out once for the whole table because it's slow. */
 import { CellButton } from "../atoms/CellButton";
 import { CellField } from "../atoms/CellField";
 import { IconTile } from "../atoms/IconTile";
@@ -15,8 +15,25 @@ import styles from "./ThingCell.module.css";
 
 const KINDS = Object.entries(THING_KINDS).map(([kind, { name }]) => [kind, name] as const);
 
-export function ThingCell({ thing: t, column, places }: { thing: Thing; column: Column; places: [id: string, name: string][] }) {
+/** What a cell says as plain text. */
+function shown(t: Thing, key: string, value: string, places: [id: string, name: string][]): string {
+  if (key === "status") return THING_STATUS[t.status] ?? t.status;
+  if (key === "kind") return kindOf(t).name;
+  if (key === "where") return t.parent_id ? (places.find(([id]) => id === String(t.parent_id))?.[1] ?? "").trim() : "Top level";  // without the tree's indent
+  return value;
+}
+
+export type ThingCellProps = {
+  thing: Thing;
+  column: Column;
+  places: [id: string, name: string][];
+  /** On a phone: the value as plain text, to change in the thing's sheet, so nothing changes while scrolling. */
+  still?: boolean;
+};
+
+export function ThingCell({ thing: t, column, places, still }: ThingCellProps) {
   const { key, type } = column, label = `${column.label} of ${t.name}`, value = String(t.details?.[key] ?? "");
+  if (still && !["name", "open", "files"].includes(key)) return <td className={styles.still}>{shown(t, key, value, places)}</td>;
   const save = (change: Partial<Thing>) => act("PATCH", `api/things/${t.id}`, change);
   const saveDetail = (text: string) => save({ details: { [key]: text || null } });
   switch (key) {

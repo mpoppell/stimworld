@@ -8,7 +8,7 @@ At phone width the controls fill half the screen in four rows, only Name, Kind a
 
 ## What changes, at phone width only (under 600 px)
 
-- **One row of controls.** Search sits above the table. Below it, one row that scrolls sideways holds the same controls as before, in this order: Tree / Table / Map, Add (an icon), Group by, Fields, Wish list, Views, Rules, any filters, then the count. Nothing is taken away.
+- **One row of controls.** Search sits above the table. Below it, one row that scrolls sideways holds the same controls as before, in this order: Tree / Table / Map, Add (an icon), Wish list, Views, Rules, Group by, Fields, any filters, then the count. Nothing is taken away.
 - **A narrower pinned name.** The Name column is about 132 px, pinned on the left, and a long name wraps to two lines, so three or four other columns show beside it.
 - **Edit by tapping a row.** Cells show their value as plain text. Tapping anywhere on a row opens the thing's sheet, where everything is changed. A number cell (open tasks, files) still shows the thing in the tree.
 - **Rows big enough to tap**: at least 48 px tall.
@@ -24,7 +24,7 @@ The desktop table doesn't change.
 
 ## Rules kept
 
-- Privacy is unchanged: Assigned accounts get the tree to look at only, never the table (blueprintMode), and a browser check covers that the phone table follows the same rule.
+- Privacy is unchanged: Assigned accounts get the tree to look at only, never the table (blueprintMode), which the Assigned Blueprint browser check covers.
 - Components follow AGENTS.md: the phone look is an option on ThingCell (`still`), and BlueprintTable takes the page's controls as `lead` and places them first in its one row.
 
 ## Left to the builder
