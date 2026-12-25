@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { average, dayLetter, duration, lastNight, sideBySide, supplyTone, weekShort } from "./health";
+import { health as sampleHealth } from "../../gallery/sample";
+import { average, canChange, dayLetter, duration, lastNight, medicineRequest, sideBySide, supplyTone, takeoverText, timesFrom, weekShort } from "./health";
 import type { Night } from "./types";
 
 const night = (n: string, asleep: number): Night => ({ night: n, start: `${n}T00:00:00`, end: `${n}T07:00:00`, asleep_min: asleep, in_bed_min: asleep + 10, source: "you" });
@@ -44,4 +45,36 @@ test("the side-by-side week reads newest first, each day matched or with what di
     ],
   });
   expect(sideBySide({}).total).toBe(0);
+});
+
+test("each change in the medicine sheet goes to its own route", () => {
+  const m = sampleHealth.medicines[0];
+  expect(medicineRequest(m, { part: "medicine", changes: { name: "New", dose: 2 } })).toEqual(["PUT", `/api/health/medicines/${m.id}`, { name: "New", dose: 2 }]);
+  expect(medicineRequest(m, { part: "supply", changes: { pack: 60 } })).toEqual(["PUT", `/api/health/medicines/${m.id}/supply`, { pack: 60 }]);
+  expect(medicineRequest(m, { part: "schedule", changes: { times: ["07:00"] } }))
+    .toEqual(["PUT", `/api/health/medicines/${m.id}/schedule`, { enabled: m.details.schedule.enabled, settings: { times: ["07:00"] } }]);
+  expect(medicineRequest(m, { part: "schedule", changes: { enabled: false } }))
+    .toEqual(["PUT", `/api/health/medicines/${m.id}/schedule`, { enabled: false, settings: {} }]);
+});
+
+test("Health changes wait until Stimworld has the log", () => {
+  expect(canChange({ ...sampleHealth, owner: "wellbeing" })).toBe(false);
+  expect(canChange({ ...sampleHealth, owner: "stimworld" })).toBe(true);
+});
+
+test("check-in times are read from what was typed, in order, once each", () => {
+  expect(timesFrom("20:00, 9:00")).toEqual(["09:00", "20:00"]);
+  expect(timesFrom("9:00 9:00")).toEqual(["09:00"]);
+  expect(timesFrom("9am")).toBeNull();
+  expect(timesFrom("25:00")).toBeNull();
+});
+
+test("Settings says where the takeover stands and which button to show", () => {
+  const owner = (o: string, since: string | null, matched: number, back = false) =>
+    ({ state: { owner: o, since }, ready: matched >= 2, matched_days: matched, can_hand_back: back }) as const;
+  expect(takeoverText(owner("wellbeing", null, 0))).toEqual({ text: "Stimworld takes over once its plan has matched Wellbeing's for 2 days in a row. 0 of 2 so far.", button: "early" });
+  expect(takeoverText(owner("wellbeing", null, 1))).toEqual({ text: "Stimworld takes over once its plan has matched Wellbeing's for 2 days in a row. 1 of 2 so far.", button: "early" });
+  expect(takeoverText(owner("wellbeing", null, 2))).toEqual({ text: "Matched for 2 days in a row: Stimworld is ready to take over your reminders and log.", button: "take" });
+  expect(takeoverText(owner("stimworld", "2026-12-27T01:00:00+00:00", 2, true))).toEqual({ text: "Stimworld has your health log since 27 Dec. You can hand it back to Wellbeing until 10 Jan.", button: "back" });
+  expect(takeoverText(owner("stimworld", "2026-12-27T01:00:00+00:00", 2, false))).toEqual({ text: "Stimworld has your health log since 27 Dec.", button: null });
 });

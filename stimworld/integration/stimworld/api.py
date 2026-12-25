@@ -71,3 +71,10 @@ class StimworldApi:
     async def health_card(self, user_id: str) -> dict:
         """What the Health card shows for this Home Assistant account; {"allowed": false} for anyone else."""
         return await self._request("GET", f"health/card?user_id={quote(user_id)}")
+
+    async def health_log(self, user_id: str, medicine: str | None = None) -> dict:
+        """Log the next dose, or the named medicine, for this Home Assistant account; {"allowed": false} for others."""
+        return await self._request("POST", "health/log", {"user_id": user_id, **({"medicine": medicine} if medicine else {})})
+
+    async def health_next(self, user_id: str) -> dict:
+        return await self._request("GET", f"health/next?user_id={quote(user_id)}")

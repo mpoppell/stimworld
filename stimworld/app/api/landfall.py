@@ -65,7 +65,7 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
 
     @r.get("/ha/options")
     async def ha_options() -> dict:
-        """Choices for Settings: to-do lists, notify services, people and calendars in Home Assistant."""
+        """Choices for Settings: to-do lists, notify services, people, calendars, speakers and voices in Home Assistant."""
         states = await engine.ha.get_states()
         services = await engine.ha.get_services()
         notify = []
@@ -79,4 +79,5 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
                            for s in states if s["entity_id"].startswith(prefix)), key=lambda x: x["name"].lower())
         zones = pick("zone.")
         return {"todo": pick("todo."), "notify": notify, "person": pick("person.") + pick("device_tracker."),
-                "calendar": pick("calendar."), "zones": [z["name"] for z in zones]}
+                "calendar": pick("calendar."), "zones": [z["name"] for z in zones],
+                "speaker": pick("media_player."), "tts": pick("tts.")}

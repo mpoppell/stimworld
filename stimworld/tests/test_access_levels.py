@@ -195,7 +195,8 @@ def test_home_assistant_cant_change_a_health_task(house, app, tmp_path):
 
 # ----- health -----
 
-@pytest.mark.parametrize("method, path", [("GET", "/api/health/copy"), ("POST", "/api/health/copy")])
+@pytest.mark.parametrize("method, path", [("GET", "/api/health/copy"), ("POST", "/api/health/copy"), ("GET", "/api/health/owner"),
+                                          ("POST", "/api/health/takeover"), ("POST", "/api/health/handback")])
 def test_only_everything_reaches_the_health_copy(house, method, path):
     assert house["em"].request(method, path).status_code == 403
     assert house["new"].request(method, path).status_code == 403
@@ -218,3 +219,12 @@ def test_only_everything_gets_health_in_its_state(house, tmp_path):
 
 def test_no_copy_means_health_is_empty_for_everything(house):
     assert house["pops"].get("/api/state").json()["health"] is None
+
+
+from .test_health_edits import EDITS  # noqa: E402
+
+
+@pytest.mark.parametrize("method, path", EDITS + [("PUT", "/api/health/settings")])
+def test_only_everything_changes_health(house, method, path):
+    assert house["em"].request(method, path, json={}).status_code == 403
+    assert house["new"].request(method, path, json={}).status_code == 403

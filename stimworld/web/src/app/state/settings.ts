@@ -7,11 +7,11 @@ import { changed, S, ui } from "./store";
 import type { Dict } from "./types";
 
 type Entity = { entity_id: string; name: string };
-export type HaOptions = { todo: Entity[]; notify: string[]; person: Entity[]; calendar: Entity[]; zones: string[] };
+export type HaOptions = { todo: Entity[]; notify: string[]; person: Entity[]; calendar: Entity[]; zones: string[]; speaker: Entity[]; tts: Entity[] };
 
 export const saveSettings = (changes: Dict<unknown>, message = "Saved"): Promise<any> => act("PATCH", "api/settings", changes, message);
 
-const NONE: HaOptions = { todo: [], notify: [], person: [], calendar: [], zones: [] };
+const NONE: HaOptions = { todo: [], notify: [], person: [], calendar: [], zones: [], speaker: [], tts: [] };
 let options: HaOptions | null = null, asking = false;
 /** What Home Assistant has to choose from, and whether it has said yet. It's asked once. */
 export function haOptions(): HaOptions & { ready: boolean } {
@@ -43,7 +43,7 @@ export function streamOptions(context?: string): SelectOption[] {
   return S.streams.filter((s) => !s.archived && (!context || s.context === context)).map((s) => [s.key, context ? s.name : `${s.name} (${label(s.context)})`]);
 }
 
-export type CardName = "accounts" | "health" | "connections" | "appearance" | "home-work" | "calendars" | "pomodoro" | "notifications" | "email" | "asana" | "streams" | "more";
+export type CardName = "accounts" | "health" | "health-reminders" | "connections" | "appearance" | "home-work" | "calendars" | "pomodoro" | "notifications" | "email" | "asana" | "streams" | "more";
 export const cardId = (name: CardName) => `card-${name}`;
 export function toggleCard(name: CardName): void {
   if (!ui.openCards.delete(name)) ui.openCards.add(name);

@@ -1,4 +1,4 @@
-// Stimworld Health card: the next dose, today's doses, last night and what's running out.
+// Stimworld Health card: the next dose with a Log button, today's doses, last night and what's running out.
 // It asks Stimworld through Home Assistant, which says who's signed in; Stimworld shows Health
 // only to Everything accounts, so for anyone else the card stays empty and hidden.
 // Added to dashboards automatically by the Stimworld integration. ASCII only on purpose.
@@ -10,6 +10,11 @@ const STYLE = `
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .title { font-size: var(--ha-card-header-font-size, 1.25rem); font-weight: 500; color: var(--ha-card-header-color, var(--primary-text-color)); }
   a.open { color: var(--primary-color); font-size: 0.875rem; text-decoration: none; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  button.log { border: none; border-radius: 18px; padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer;
+    background: var(--primary-color); color: var(--text-primary-color, #fff); }
+  button.log:disabled { opacity: 0.6; cursor: default; }
+  .note { font-size: 0.875rem; color: var(--secondary-text-color); margin-top: 6px; }
   .big { font-size: 1.125rem; font-weight: 500; color: var(--primary-text-color); }
   .small { font-size: 0.875rem; color: var(--secondary-text-color); }
   section + section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
@@ -74,7 +79,7 @@ class StimworldHealthCard extends HTMLElement {
     }
     this.hidden = false;
     const next = d.next_dose
-      ? `<div class="big">${esc(d.next_dose.name)} at ${esc(d.next_dose.time)}</div><div class="small">${esc(d.next_dose.amount)} - ${d.doses.taken} of ${d.doses.total} taken today</div>`
+      ? `<div class="row"><div><div class="big">${esc(d.next_dose.name)} at ${esc(d.next_dose.time)}</div><div class="small">${esc(d.next_dose.amount)} - ${d.doses.taken} of ${d.doses.total} taken today</div></div><button class="log" type="button">Log</button></div>${this._note ? `<div class="note">${esc(this._note)}</div>` : ""}`
       : `<div class="big">No more doses today</div><div class="small">${d.doses.taken} of ${d.doses.total} taken</div>`;
     const night = d.last_night
       ? `<section><div class="small">Last night</div><div class="big">${length(d.last_night.asleep_min)} asleep</div></section>`
@@ -87,6 +92,19 @@ class StimworldHealthCard extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>
       <div class="head"><span class="title">${esc(this._config.title || "Health")}</span>${open}</div>
       <section>${next}</section>${night}${low}</ha-card>`;
+    const log = this.shadowRoot.querySelector("button.log");
+    if (log) log.addEventListener("click", () => this._log(log));
+  }
+
+  async _log(button) {
+    button.disabled = true;
+    try {
+      const out = await this._hass.callApi("POST", "stimworld/health_card/log");
+      this._note = out.logged ? "Logged " + out.logged + "." : (out.error || "");
+    } catch (err) {
+      this._note = (err && err.body && err.body.error) || "Couldn't log it. Try in Stimworld's Health page.";
+    }
+    await this._load();
   }
 }
 

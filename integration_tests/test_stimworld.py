@@ -218,3 +218,55 @@ async def test_the_outdoors_card_loads_everywhere_when_resources_are_yaml(hass: 
     assert await async_setup_component(hass, "lovelace", {"lovelace": {"resource_mode": "yaml"}})
     await setup(hass, aioclient_mock)
     assert any(u.startswith(OUTDOORS_CARD_URL) for u in hass.data[DATA_EXTRA_MODULE_URL].urls)
+
+
+async def test_the_health_cards_log_button_logs_for_whoever_is_looking(hass: HomeAssistant, aioclient_mock, hass_client,
+                                                                      hass_admin_user):
+    await setup(hass, aioclient_mock)
+    aioclient_mock.post(f"{URL}/api/integration/health/log", json={"allowed": True, "logged": "Evening tablet", "named": False})
+    r = await (await hass_client()).post("/api/stimworld/health_card/log")
+    assert r.status == 200 and (await r.json())["logged"] == "Evening tablet"
+    assert aioclient_mock.mock_calls[-1][2] == {"user_id": hass_admin_user.id}
+
+
+async def assist(hass, intent_type, slots=None, user_id=None):
+    from homeassistant.core import Context
+    from homeassistant.helpers import intent
+    return await intent.async_handle(hass, "test", intent_type, {k: {"value": v} for k, v in (slots or {}).items()},
+                                     context=Context(user_id=user_id))
+
+
+async def test_assist_logs_the_next_dose_without_naming_it(hass: HomeAssistant, aioclient_mock, hass_admin_user):
+    await setup(hass, aioclient_mock)
+    aioclient_mock.post(f"{URL}/api/integration/health/log", json={"allowed": True, "logged": "Evening tablet", "named": False})
+    out = await assist(hass, "StimworldLogMedicine", user_id=hass_admin_user.id)
+    assert out.speech["plain"]["speech"] == "Logged."
+    assert aioclient_mock.mock_calls[-1][2] == {"user_id": hass_admin_user.id}
+
+
+async def test_assist_names_the_medicine_only_when_you_did(hass: HomeAssistant, aioclient_mock, hass_admin_user):
+    await setup(hass, aioclient_mock)
+    aioclient_mock.post(f"{URL}/api/integration/health/log", json={"allowed": True, "logged": "Evening tablet", "named": True})
+    out = await assist(hass, "StimworldLogMedicine", {"medicine": "evening tablet"}, hass_admin_user.id)
+    assert out.speech["plain"]["speech"] == "Logged your Evening tablet."
+    assert aioclient_mock.mock_calls[-1][2] == {"user_id": hass_admin_user.id, "medicine": "evening tablet"}
+
+
+async def test_assist_says_when_the_next_dose_is(hass: HomeAssistant, aioclient_mock, hass_admin_user):
+    await setup(hass, aioclient_mock)
+    aioclient_mock.get(f"{URL}/api/integration/health/next", json={"allowed": True, "next": {"name": "Evening tablet", "time": "9pm", "due": False}})
+    out = await assist(hass, "StimworldNextDose", user_id=hass_admin_user.id)
+    assert out.speech["plain"]["speech"] == "Your next dose is at 9pm."
+    out = await assist(hass, "StimworldNextDose", {"which": "yes"}, hass_admin_user.id)
+    assert out.speech["plain"]["speech"] == "Your next dose is Evening tablet, at 9pm."
+
+
+async def test_assist_refuses_other_accounts(hass: HomeAssistant, aioclient_mock):
+    await setup(hass, aioclient_mock)
+    aioclient_mock.post(f"{URL}/api/integration/health/log", json={"allowed": False})
+    aioclient_mock.get(f"{URL}/api/integration/health/next", json={"allowed": False})
+    for kind in ("StimworldLogMedicine", "StimworldNextDose"):
+        out = await assist(hass, kind, user_id="someone-else")
+        assert out.speech["plain"]["speech"] == "I can't do that from here."
+    out = await assist(hass, "StimworldLogMedicine")  # no account at all, as from an automation
+    assert out.speech["plain"]["speech"] == "I can't do that from here."

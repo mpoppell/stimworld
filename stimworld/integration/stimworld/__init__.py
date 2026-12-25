@@ -24,6 +24,7 @@ from homeassistant.loader import async_get_integration
 
 from .api import StimworldApi, StimworldError, read_connection
 from .card import setup_card
+from .assist import setup_intents
 from .const import CONTEXT_OPTIONS, DOMAIN, UPDATED_EVENT
 from .coordinator import StimworldCoordinator
 
@@ -65,8 +66,9 @@ TIMER_SCHEMA = vol.Schema({
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """The actions and the Health card, set up once."""
+    """The actions, the dashboard cards and the Health intents for Assist, set up once."""
     await setup_card(hass, str((await async_get_integration(hass, DOMAIN)).version))
+    setup_intents(hass)
 
     def coordinator() -> StimworldCoordinator:
         entries = hass.config_entries.async_loaded_entries(DOMAIN)

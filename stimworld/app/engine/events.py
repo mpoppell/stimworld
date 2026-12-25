@@ -38,6 +38,7 @@ class EventsPart:
         await self._check_context()
 
     async def handle_event(self, event_type: str, data: dict) -> None:
+        await self.health_event(event_type, data)
         if event_type == "mobile_app_notification_action":
             await self.notification_action(str(data.get("action") or ""))
         elif event_type == "state_changed":

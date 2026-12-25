@@ -17,7 +17,7 @@ from ..engine import Engine
 from .. import game
 
 
-from . import access, asana, blueprint, health, landfall, settings, tasks
+from . import access, asana, blueprint, health, health_edits, landfall, settings, tasks
 
 
 def build_router(engine: Engine) -> APIRouter:
@@ -65,6 +65,7 @@ def build_router(engine: Engine) -> APIRouter:
     tasks.add(r, engine, fresh)
     access.add(r, engine, fresh)
     health.add(r, engine, fresh)
+    health_edits.add(r, engine, fresh)
     blueprint.add(r, engine, fresh)
     settings.add(r, engine, fresh)
     asana.add(r, engine, fresh)

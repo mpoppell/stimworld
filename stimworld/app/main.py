@@ -23,14 +23,14 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, companion
 from .airtable import Airtable, AirtableError
-from .access.accounts import Accounts
 from .access.current import VIEWER
 from .access.doors import who
 from .access.viewer import Viewer
 from .api import build_router
-from .health.card import card
+from .health import from_ha as health_from_ha
 from .health.compare import Compare
 from .health.copy import HealthCopy
+from .health.owner import Owner
 from . import game
 from .db import Conflict, Database, NotFound
 from .engine import Engine
@@ -143,6 +143,7 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     app.state.db = db
     engine.health_copy = HealthCopy(settings.data_dir, settings.ha_config_dir, engine.clock)
     engine.health_compare = Compare(settings.data_dir, engine.tz, engine.clock)
+    engine.health_owner = Owner(settings.data_dir, engine.clock)
     app.state.engine = engine
 
     @app.middleware("http")
@@ -212,12 +213,7 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
     def integration_overview() -> dict:
         return engine.overview()
 
-    @app.get("/api/integration/health/card")
-    def integration_health_card(user_id: str = "") -> dict:
-        """The Health card on a dashboard. Home Assistant names who's looking; only an Everything account gets anything."""
-        if not user_id or Accounts(engine.db, engine.clock).level(user_id) != "everything":
-            return {"allowed": False}
-        return {**card(engine.health()), "open": f"{engine.panel_path}#/health" if engine.panel_path else None}
+    health_from_ha.add_routes(app, engine)  # the Health card, logging a dose and the next dose
 
     @app.post("/api/integration/context")
     async def integration_context(payload: dict = Body(...)) -> dict:
