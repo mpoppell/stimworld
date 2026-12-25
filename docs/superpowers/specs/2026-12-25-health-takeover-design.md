@@ -8,7 +8,7 @@ Health in Stimworld shows Pops's real data, but it's a copy: anything changed in
 
 ## Decisions (Pops's)
 
-- **One step, after a week of matching.** Reminders don't run in both apps at once, because that would mean two notifications for every dose. Instead, the side-by-side check (Stimworld 0.37.0) has to match Wellbeing's planned doses for a week. Then a single takeover moves sending, answering and editing to Stimworld, and Wellbeing stops.
+- **One step, after two days of matching.** Reminders don't run in both apps at once, because that would mean two notifications for every dose. Instead, the side-by-side check (Stimworld 0.37.0) has to match Wellbeing's planned doses for two days in a row. Then a single takeover moves sending, answering and editing to Stimworld, and Wellbeing stops.
 - **Doses, refills and scripts leave Home Assistant's "Health" to-do list.** Every account can read that list and it names the medicines. Refill and new-script reminders become Health tasks in Stimworld, seen only by Everything accounts and never synced to Home Assistant. Doses are ticked off in Health, on the Health card, or from the phone notification. The list is removed.
 - **Phone reminders and announcements stay as they are,** including the medicine's name in announcements.
 - **The Awake switch stays,** under its name, until part 5 moves it to Stimworld's integration.
@@ -22,7 +22,7 @@ Health in Stimworld shows Pops's real data, but it's a copy: anything changed in
 
 ## How it works
 
-**The takeover button.** In Settings → Health. It's ready once the side-by-side check has seven days in a row with no differences. Before that it says how many days are left, and taking over anyway asks Pops to confirm. Pressing it:
+**The takeover button.** In Settings → Health. It's ready once the side-by-side check has two days in a row with no differences. Before that it says how many days are left, and taking over anyway asks Pops to confirm. Pressing it:
 
 1. copies Wellbeing's data one last time,
 2. tells Wellbeing it has handed over (a new key-protected call; Wellbeing confirms),
@@ -45,7 +45,7 @@ If step 2 fails, nothing changes and Settings says why. **Hand back** (available
 
 ## My calls (Claude's, for Pops to check)
 
-- "A week" means seven days in a row with no differences, and taking over sooner asks to confirm.
+- Taking over before two matched days asks to confirm.
 - Hand back, for the first 14 days, as the way to undo it.
 - A Log button on the Health card, and the Assist phrases above.
 
