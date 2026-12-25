@@ -29,7 +29,7 @@ class ReadOnly(Database):
         return _read_only(self.path)
 
 
-def health_view(path: Path, tz: ZoneInfo, now: datetime) -> dict | None:
+def health_view(path: Path, tz: ZoneInfo, now: datetime, owner: str = "wellbeing") -> dict | None:
     if not Path(path).exists():
         return None
     db = ReadOnly(Path(path))
@@ -42,6 +42,7 @@ def health_view(path: Path, tz: ZoneInfo, now: datetime) -> dict | None:
     trackers = db.list_trackers(uid, include_hidden=False)
     meds = [t for t in trackers if t["kind"] == "medication"]
     return {
+        "owner": owner,
         "sleep": _sleep(e.sleep_view(uid, 28), tz),
         "doses": [_dose(d) for d in e.doses_today(uid)],
         "medicines": [_medicine(e, uid, t) for t in meds],

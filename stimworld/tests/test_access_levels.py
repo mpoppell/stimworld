@@ -219,3 +219,12 @@ def test_only_everything_gets_health_in_its_state(house, tmp_path):
 
 def test_no_copy_means_health_is_empty_for_everything(house):
     assert house["pops"].get("/api/state").json()["health"] is None
+
+
+from .test_health_edits import EDITS  # noqa: E402
+
+
+@pytest.mark.parametrize("method, path", EDITS + [("PUT", "/api/health/settings")])
+def test_only_everything_changes_health(house, method, path):
+    assert house["em"].request(method, path, json={}).status_code == 403
+    assert house["new"].request(method, path, json={}).status_code == 403

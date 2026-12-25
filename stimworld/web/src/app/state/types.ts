@@ -104,7 +104,14 @@ export type MedicalRecord = {
 export type HealthDay = { day: string; mood: string | null; entries: { time: string; name: string; value: string }[] };
 /** A check-in question, as Wellbeing asks it: a rating picks one answer, a list of feelings picks any. */
 export type Question = { key: string; name: string; choices: string[]; chosen: string[]; many: boolean };
+/** One change made in the medicine sheet, by the part of the medicine it belongs to. */
+export type MedicineChange =
+  | { part: "medicine"; changes: Partial<Omit<MedicineDetails, "schedule" | "supply"> & { name: string }> }
+  | { part: "schedule"; changes: Partial<MedicineDetails["schedule"] & { enabled: boolean }> }
+  | { part: "supply"; changes: Partial<MedicineDetails["supply"]> };
 export type Health = {
+  /** Who has the log: until Stimworld takes over, Health only shows it. */
+  owner?: "wellbeing" | "stimworld";
   sleep: { goal_min: number; nights: Night[]; usual_bed: string | null; usual_up: string | null };
   doses: DoseToday[]; medicines: Medicine[]; history: HealthDay[]; records: MedicalRecord[];
   checkin: { questions: Question[] };

@@ -9,16 +9,13 @@ import { Fold } from "../molecules/Fold";
 import { FormGrid } from "../molecules/FormGrid";
 import { SideSheet } from "../molecules/SideSheet";
 import { dateText } from "../state/health";
-import type { Medicine, MedicineDetails } from "../state/types";
+import type { Medicine, MedicineChange } from "../state/types";
 import { MedicineReminders } from "./MedicineReminders";
 import { MedicineSupply } from "./MedicineSupply";
 import { MedicineWhen } from "./MedicineWhen";
 import styles from "./MedicineSheet.module.css";
 
-export type MedicineChange =
-  | { part: "medicine"; changes: Partial<Omit<MedicineDetails, "schedule" | "supply"> & { name: string }> }
-  | { part: "schedule"; changes: Partial<MedicineDetails["schedule"]> }
-  | { part: "supply"; changes: Partial<MedicineDetails["supply"]> };
+export type { MedicineChange } from "../state/types";
 
 export type MedicineSheetProps = {
   medicine: Medicine; others: Medicine[]; onChange: (change: MedicineChange) => void; onClose: () => void;

@@ -1,8 +1,8 @@
 /* health (state)
-   For: reading Health's data from Wellbeing: lengths of sleep, last night, the week's average, and how low a medicine's supply is.
+   For: reading Health's data: lengths of sleep, last night, the week's average, how low a medicine's supply is, and the requests that change it.
    Remember: a night is named by the morning you woke up. Health is only ever sent to Everything accounts. */
 import { S } from "./store";
-import type { Health, Night } from "./types";
+import type { Health, Medicine, MedicineChange, Night } from "./types";
 
 export function health(): Health | null {
   return S?.health ?? null;
@@ -59,4 +59,18 @@ export function sideBySide(days: Record<string, CompareDay>) {
     details: [...d.differences, ...d.skipped.map((s) => `Not compared: ${s}`)],
   }));
   return { matched: lines.filter((l) => l.text.startsWith("All")).length, total: lines.length, lines };
+}
+
+/** Health can change only once Stimworld has the log; until then health.db is a copy of Wellbeing's. */
+export function canChange(h: Health | null | undefined): boolean {
+  return h?.owner === "stimworld";
+}
+
+/** The request that saves one change from the medicine sheet. */
+export function medicineRequest(m: Medicine, change: MedicineChange): [method: string, path: string, body: unknown] {
+  const at = `/api/health/medicines/${m.id}`;
+  if (change.part === "medicine") return ["PUT", at, change.changes];
+  if (change.part === "supply") return ["PUT", `${at}/supply`, change.changes];
+  const { enabled, ...settings } = change.changes;
+  return ["PUT", `${at}/schedule`, { enabled: enabled ?? m.details.schedule.enabled, settings }];
 }

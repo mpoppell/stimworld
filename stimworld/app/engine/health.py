@@ -43,7 +43,7 @@ class HealthPart:
 
     def health(self) -> dict | None:
         copy = getattr(self, "health_copy", None)
-        return health_view(copy.path, self.tz, self.clock()) if copy else None
+        return health_view(copy.path, self.tz, self.clock(), "stimworld" if self._owns_health() else "wellbeing") if copy else None
 
     async def refresh_health(self) -> None:
         copy = getattr(self, "health_copy", None)

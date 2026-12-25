@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { average, dayLetter, duration, lastNight, sideBySide, supplyTone, weekShort } from "./health";
+import { health as sampleHealth } from "../../gallery/sample";
+import { average, canChange, dayLetter, duration, lastNight, medicineRequest, sideBySide, supplyTone, weekShort } from "./health";
 import type { Night } from "./types";
 
 const night = (n: string, asleep: number): Night => ({ night: n, start: `${n}T00:00:00`, end: `${n}T07:00:00`, asleep_min: asleep, in_bed_min: asleep + 10, source: "you" });
@@ -44,4 +45,19 @@ test("the side-by-side week reads newest first, each day matched or with what di
     ],
   });
   expect(sideBySide({}).total).toBe(0);
+});
+
+test("each change in the medicine sheet goes to its own route", () => {
+  const m = sampleHealth.medicines[0];
+  expect(medicineRequest(m, { part: "medicine", changes: { name: "New", dose: 2 } })).toEqual(["PUT", `/api/health/medicines/${m.id}`, { name: "New", dose: 2 }]);
+  expect(medicineRequest(m, { part: "supply", changes: { pack: 60 } })).toEqual(["PUT", `/api/health/medicines/${m.id}/supply`, { pack: 60 }]);
+  expect(medicineRequest(m, { part: "schedule", changes: { times: ["07:00"] } }))
+    .toEqual(["PUT", `/api/health/medicines/${m.id}/schedule`, { enabled: m.details.schedule.enabled, settings: { times: ["07:00"] } }]);
+  expect(medicineRequest(m, { part: "schedule", changes: { enabled: false } }))
+    .toEqual(["PUT", `/api/health/medicines/${m.id}/schedule`, { enabled: false, settings: {} }]);
+});
+
+test("Health changes wait until Stimworld has the log", () => {
+  expect(canChange({ ...sampleHealth, owner: "wellbeing" })).toBe(false);
+  expect(canChange({ ...sampleHealth, owner: "stimworld" })).toBe(true);
 });
