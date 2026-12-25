@@ -61,3 +61,14 @@ def sync_health_tasks(work, db, he) -> bool:
         return False
     db.kv_set(KV, kept)
     return True
+
+
+def close_health_tasks(work, db) -> bool:
+    """Handed back to Wellbeing: tick off every open Health task, since Wellbeing's own list takes over again."""
+    kept: dict[str, dict] = db.kv_get(KV, {}) or {}
+    for rec in kept.values():
+        row = db.one("SELECT status FROM items WHERE id = ?", (rec["item"],))
+        if row and row["status"] == "open":
+            work.complete(rec["item"], by="health")
+    db.kv_set(KV, None)
+    return bool(kept)

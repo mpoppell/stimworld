@@ -67,3 +67,12 @@ def test_nothing_is_made_while_wellbeing_has_the_log(tmp_path, engine, clock):
     clock.now = EVENING
     run(engine.health_tick())
     assert everything(engine) == []
+
+
+def test_handing_back_ticks_off_open_health_tasks(tmp_path, engine, clock):
+    own(tmp_path, engine)
+    clock.now = EVENING
+    run(engine.health_tick())
+    (tmp_path / "health-owner.json").write_text('{"owner": "wellbeing", "since": null}')
+    run(engine.health_owner_changed())
+    assert [r["status"] for r in everything(engine)] == ["done"]  # Wellbeing's to-do list has them again

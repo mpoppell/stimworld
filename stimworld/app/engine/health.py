@@ -5,7 +5,7 @@ Remember: health() is for Everything accounts only; access/viewer.py adds it to 
 from __future__ import annotations
 
 from ..health.runner import HealthRunner
-from ..health.tasks import sync_health_tasks
+from ..health.tasks import close_health_tasks, sync_health_tasks
 from ..health.view import health_view
 from .basics import log
 
@@ -57,6 +57,8 @@ class HealthPart:
     async def health_owner_changed(self) -> None:
         """Taken over or handed back: Stimworld's own reminders start or stop, and the screens are told."""
         self._sync_runner()
+        if not self._owns_health():
+            close_health_tasks(self.work, self.db)
         await self.changed("health")
 
     def compare_health(self) -> None:
