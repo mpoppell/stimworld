@@ -67,8 +67,9 @@ def _clear_skin(server):
 
 
 def test_outline_opens_a_level_at_a_time(server, page_at):
+    """On a desktop each level opens underneath; on a phone it steps in instead (test_phone_connections.py)."""
     clear, _ = _clear_skin(server)
-    page = page_at("phone")
+    page = page_at("desktop")
     page.goto(f"{server['base']}#/today")
     settle(page)
     page.evaluate(f"openOutline('task', {clear['id']})")
