@@ -117,3 +117,19 @@ def test_health_settings_refuse_a_wrong_time(owned):
 def test_health_settings_wait_until_stimworld_has_the_log(tmp_path, client):
     wellbeing(tmp_path)
     assert client.put("/api/health/settings", json={"snooze_minutes": 10}).status_code == 409
+
+
+def test_where_health_reminders_go_can_be_changed(owned):
+    owned.put("/api/health/settings", json={"devices": ["mobile_app_phone"], "speakers": ["media_player.kitchen"],
+                                            "tts_entity": "tts.home_assistant_cloud", "announce_only_home": False})
+    s = health(owned)["settings"]
+    assert (s["devices"], s["speakers"], s["tts_entity"], s["announce_only_home"]) == (
+        ["mobile_app_phone"], ["media_player.kitchen"], "tts.home_assistant_cloud", False)
+
+
+def test_settings_offer_speakers_and_voices(client, ha):
+    ha.states["media_player.kitchen"] = {"entity_id": "media_player.kitchen", "state": "idle", "attributes": {"friendly_name": "Kitchen"}}
+    ha.states["tts.home_assistant_cloud"] = {"entity_id": "tts.home_assistant_cloud", "state": "unknown", "attributes": {"friendly_name": "Cloud voice"}}
+    out = client.get("/api/ha/options").json()
+    assert {"entity_id": "media_player.kitchen", "name": "Kitchen"} in out["speaker"]
+    assert {"entity_id": "tts.home_assistant_cloud", "name": "Cloud voice"} in out["tts"]

@@ -219,7 +219,8 @@ def _read_only(path: Path):
 
 
 
-SETTINGS = ("quiet", "snooze_minutes", "group_doses", "swipe_away", "undo", "paused_until", "checkins", "hydration", "wake")
+SETTINGS = ("devices", "speakers", "tts_entity", "announce_only_home", "quiet", "snooze_minutes", "group_doses", "swipe_away", "undo",
+            "paused_until", "checkins", "hydration", "wake")
 
 
 def _settings(e: Engine, uid: str, trackers: list[dict]) -> dict:

@@ -1,11 +1,13 @@
 /* HealthReminders (organism)
-   For: in Settings, how Health reminds you: quiet hours, snoozing, check-in and water reminders, waking up, and your sleep goal.
+   For: in Settings, how Health reminds you: which phones and speakers, quiet hours, snoozing, check-in and water reminders, waking up, and your sleep goal.
    Remember: shown only once Stimworld has the health log (until then they're Wellbeing's to change). Each change saves at once through onSave. */
 import { SelectField } from "../atoms/SelectField";
 import { Switch } from "../atoms/Switch";
 import { TextField } from "../atoms/TextField";
+import { ChipGroup } from "../molecules/ChipGroup";
 import { FormGrid } from "../molecules/FormGrid";
 import { timesFrom } from "../state/health";
+import { haOptions, phoneName, toggled } from "../state/settings";
 import type { HealthSettings } from "../state/types";
 import { SettingsCard } from "./SettingsCard";
 
@@ -16,10 +18,22 @@ const EVERY = [60, 90, 120, 180, 240].map((m) => [m, m % 60 ? `${m / 60} hours` 
 const NAG = [["once", "Once"], ["gently", "Gently, every 30 minutes"], ["firmly", "Firmly, every 10 minutes"]] as const;
 
 export function HealthReminders({ settings: s, onSave }: HealthRemindersProps) {
+  const ha = haOptions();
+  // Wellbeing names phones by their notify service ("mobile_app_s26u"); Home Assistant's list says "notify.mobile_app_s26u"
+  const phones = [...new Set([...ha.notify.map((n) => n.replace(/^notify\./, "")), ...s.devices])];
   const summary = [s.quiet.enabled && `Quiet ${s.quiet.start}–${s.quiet.end}`, s.checkins.enabled && "check-ins", s.hydration.enabled && "water",
     `sleep goal ${s.sleep_goal} h`].filter(Boolean).join(", ");
   return (
     <SettingsCard name="health-reminders" title="Health reminders" summary={summary.charAt(0).toUpperCase() + summary.slice(1)}>
+      <FormGrid title="Where they go">
+        {phones.length > 0 && <ChipGroup title="Phones" icon="notifications" chosen={s.devices} onPick={(d) => onSave({ devices: toggled(s.devices, d) })}
+          choices={phones.map((d) => ({ value: d, text: phoneName(d) }))} />}
+        {ha.speaker.length > 0 && <ChipGroup title="Announce on" icon="campaign" chosen={s.speakers} onPick={(m) => onSave({ speakers: toggled(s.speakers, m) })}
+          choices={ha.speaker.map((m) => ({ value: m.entity_id, text: m.name }))} />}
+        {s.speakers.length > 0 && <SelectField label="Voice" value={s.tts_entity ?? ""} options={[["", "Home Assistant's own"], ...ha.tts.map((t) => [t.entity_id, t.name] as const)]}
+          onPick={(v) => onSave({ tts_entity: v || null })} />}
+        {s.speakers.length > 0 && <Switch label="Only announce when you're home" on={s.announce_only_home} onChange={(announce_only_home) => onSave({ announce_only_home })} />}
+      </FormGrid>
       <FormGrid title="Reminders">
         <Switch label="Quiet hours: nothing sent or announced" on={s.quiet.enabled} onChange={(enabled) => onSave({ quiet: { ...s.quiet, enabled } })} />
         <TextField label="From" type="time" value={s.quiet.start} onDone={(start) => onSave({ quiet: { ...s.quiet, start } })} />

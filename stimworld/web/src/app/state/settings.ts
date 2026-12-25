@@ -7,11 +7,11 @@ import { changed, S, ui } from "./store";
 import type { Dict } from "./types";
 
 type Entity = { entity_id: string; name: string };
-export type HaOptions = { todo: Entity[]; notify: string[]; person: Entity[]; calendar: Entity[]; zones: string[] };
+export type HaOptions = { todo: Entity[]; notify: string[]; person: Entity[]; calendar: Entity[]; zones: string[]; speaker: Entity[]; tts: Entity[] };
 
 export const saveSettings = (changes: Dict<unknown>, message = "Saved"): Promise<any> => act("PATCH", "api/settings", changes, message);
 
-const NONE: HaOptions = { todo: [], notify: [], person: [], calendar: [], zones: [] };
+const NONE: HaOptions = { todo: [], notify: [], person: [], calendar: [], zones: [], speaker: [], tts: [] };
 let options: HaOptions | null = null, asking = false;
 /** What Home Assistant has to choose from, and whether it has said yet. It's asked once. */
 export function haOptions(): HaOptions & { ready: boolean } {

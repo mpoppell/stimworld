@@ -110,6 +110,7 @@ export type MedicineChange =
   | { part: "schedule"; changes: Partial<MedicineDetails["schedule"] & { enabled: boolean }> }
   | { part: "supply"; changes: Partial<MedicineDetails["supply"]> };
 export type HealthSettings = {
+  devices: string[]; speakers: string[]; tts_entity: string | null; announce_only_home: boolean;
   quiet: { enabled: boolean; start: string; end: string }; snooze_minutes: number; group_doses: boolean; swipe_away: boolean; undo: boolean;
   paused_until: string | null; sleep_goal: number;
   checkins: { enabled: boolean; times: string[]; nag: string } & Record<string, unknown>;

@@ -97,7 +97,7 @@ const details = (dose: number, unit: string, counted_as: string, s: MedicineDeta
   ({ dose, unit, counted_as, quantity: 1, group: "Meds/Supplements", notes: "", schedule: s, supply: sup });
 export const health: Health = {
   owner: "stimworld",
-  settings: { quiet: { enabled: true, start: "22:00", end: "07:00" }, snooze_minutes: 15, group_doses: true, swipe_away: false, undo: true,
+  settings: { devices: ["mobile_app_s26u"], speakers: [], tts_entity: null, announce_only_home: true, quiet: { enabled: true, start: "22:00", end: "07:00" }, snooze_minutes: 15, group_doses: true, swipe_away: false, undo: true,
     paused_until: null, sleep_goal: 8, checkins: { enabled: true, times: ["09:00", "20:00"], nag: "once" },
     hydration: { enabled: false, every: 120, start: "09:00", end: "21:00" }, wake: { earliest: "04:00", fallback: "10:00" } },
   sleep: { goal_min: 480, nights: SLEEP.map(([bed, asleep, wake], i) => nightOf(i, bed, asleep, wake)), usual_bed: "10:55pm", usual_up: "6:40am" },
