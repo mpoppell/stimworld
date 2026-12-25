@@ -1,3 +1,7 @@
 .name { min-width: 220px; max-width: 300px; }
 .number { min-width: 80px; text-align: right; }
-@media (max-width: 599px) { .name { min-width: 160px; } }
+.still.still { padding: 4px 10px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 599px) {
+  .name { min-width: 0; width: 132px; max-width: 132px; }
+  .name span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}

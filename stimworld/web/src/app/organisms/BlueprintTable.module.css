@@ -13,4 +13,12 @@
 .heading small { font-weight: 400; opacity: 0.8; }
 .quiet > td { color: var(--md-sys-color-on-surface-variant); }
 .table .empty { padding: 16px; }
-@media (max-width: 599px) { .scroll { max-height: calc(100vh - 260px); } }
+@media (max-width: 599px) {
+  .scroll { max-height: calc(100vh - 200px); }
+  .oneRow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; padding-bottom: 2px; }
+  .oneRow > * { flex: none; }
+  .oneRow .group { width: 132px; }
+  .oneRow > small { white-space: nowrap; padding-right: 8px; }
+  .tap > td { cursor: pointer; }
+  .table tbody td { height: 48px; }
+}

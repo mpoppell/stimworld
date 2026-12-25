@@ -1,13 +1,15 @@
 /* BlueprintTable (organism)
    For: every place and thing as a table: sort, filter, group and move the columns, and change things in place.
-   Remember: which rows and columns there are is in state/blueprint-table, a cell is in ThingCell, and a column's menu in ColumnMenu. */
-import { Fragment, useCallback, useState } from "react";
+   Remember: on a phone it's one row of tools, plain cells and a tap on a row to open it. Which rows and columns there are is in state/blueprint-table, a cell is in ThingCell, and a column's menu in ColumnMenu. */
+import { Fragment, type ReactNode, useCallback, useState } from "react";
 import { Button } from "../atoms/Button";
 import { Chip } from "../atoms/Chip";
 import { SelectField } from "../atoms/SelectField";
 import { ColumnHead } from "../molecules/ColumnHead";
 import { groupedBy, moveColumn, setFilter, setTableLook, tableColumns, tableGroups, tableLook, tableRows } from "../state/blueprint-table";
 import { openDialog } from "../state/dialogs";
+import { useIsPhone } from "../state/screen";
+import { openThing } from "../state/sheet";
 import { useStore } from "../state/store";
 import { filterText } from "../state/table-filters";
 import { register, thingOptions } from "../state/things";
@@ -15,8 +17,14 @@ import styles from "./BlueprintTable.module.css";
 import { ColumnMenu } from "./ColumnMenu";
 import { ThingCell } from "./ThingCell";
 
-export function BlueprintTable() {
+export type BlueprintTableProps = {
+  /** Controls the page puts first in the table's row of tools: on a phone, the page's own, so there's one row. */
+  lead?: ReactNode;
+};
+
+export function BlueprintTable({ lead }: BlueprintTableProps) {
   useStore();
+  const phone = useIsPhone();  // a phone: one row of tools that scrolls sideways, plain cells, and a tap on a row opens it
   const [menu, setMenu] = useState<{ key: string; at: DOMRect } | null>(null);
   const close = useCallback(() => setMenu(null), []);
   const { filters, sort, hidden } = tableLook(), all = tableColumns(), by = groupedBy();
@@ -24,7 +32,8 @@ export function BlueprintTable() {
   const open = menu && all.find((c) => c.key === menu.key);
   return (
     <div className={styles.view}>
-      <div className={styles.tools}>
+      <div className={`${styles.tools} ${phone ? styles.oneRow : ""}`} role="toolbar" aria-label="Table tools">
+        {lead}
         <span className={styles.group}>
           <SelectField label="Group by" size="dense" value={by} onPick={(group) => setTableLook({ group })}
             options={[["room", "Room"], ["none", "Nothing"], ...all.filter((c) => c.key !== "name" && c.key !== "notes").map((c) => [`col:${c.key}`, c.label] as const)]} />
@@ -48,7 +57,9 @@ export function BlueprintTable() {
               <Fragment key={g.name}>
                 {by !== "none" && <tr className={styles.heading}><th colSpan={columns.length} scope="rowgroup">{g.name}<small> {g.things.length}</small></th></tr>}
                 {g.things.map((t) => (
-                  <tr key={t.id} className={t.status === "owned" ? undefined : styles.quiet}>{columns.map((c) => <ThingCell key={c.key} thing={t} column={c} places={places} />)}</tr>
+                  <tr key={t.id} className={`${t.status === "owned" ? "" : styles.quiet} ${phone ? styles.tap : ""}`} onClick={phone ? () => openThing(t.id) : undefined}>
+                    {columns.map((c) => <ThingCell key={c.key} thing={t} column={c} places={places} still={phone} />)}
+                  </tr>
                 ))}
               </Fragment>
             ))}
