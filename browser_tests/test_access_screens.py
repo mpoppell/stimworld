@@ -4,7 +4,7 @@ from playwright.sync_api import expect
 
 from conftest import api, check_page, eventually, open_panel, settle
 
-COVERS = {"CurrentPage", "Navigation", "TaskSheet", "AccessFields", "AccountsCard", "AppBar", "Blueprint", "BlueprintTree", "ThingSheet", "ThingCard", "access"}  # what this file checks, for affected.py
+COVERS = {"CurrentPage", "Navigation", "TaskSheet", "AccessFields", "AccountsCard", "AppBar", "Blueprint", "BlueprintTree", "ThingSheet", "ThingCard", "access", "Toolbar", "QuickAdd", "TaskConnections", "Connect"}  # what this file checks, for affected.py
 
 POPS = {"X-Remote-User-Id": "u-pops", "X-Remote-User-Display-Name": "Pops"}
 EM = {"X-Remote-User-Id": "u-em", "X-Remote-User-Display-Name": "Em"}
@@ -114,3 +114,30 @@ def test_an_assigned_account_sees_its_things_in_the_blueprint_without_changing_t
         expect(panel.get_by_role("button", name=name, exact=True)).to_have_count(0)
     check_page(page, "assigned-blueprint", width=True)
     assert page.errors == []
+
+
+def test_an_assigned_account_adds_a_task_and_connects_it(server, page_at, task):
+    accounts(server)
+    base = server["base"]
+    mine = task("Clean the fish tank")
+    tank = api(base, "POST", "things", {"name": "Big fish tank"}, headers=POPS)["thing"]
+    api(base, "POST", "connections", {"kind": "connected", "a": {"kind": "task", "id": mine["id"]}, "b": {"kind": "thing", "id": tank["id"]}}, headers=POPS)
+    api(base, "POST", "assign", {"kind": "task", "id": mine["id"], "accounts": ["u-em"]}, headers=POPS)
+    page = page_at("desktop", headers=EM)
+    page.goto(f"{base}#/today")
+    settle(page)
+    page.get_by_label("Add a task").fill("Buy tank filters")
+    page.get_by_label("Add a task").press("Enter")
+    added = eventually(lambda: next((i for i in api(base, "GET", "state", headers=EM)["items"] if i["title"] == "Buy tank filters"), None), what="the new task")
+    assert added["assigned"] == ["u-em"]
+    open_panel(page, added["id"])
+    page.locator("#panel").get_by_role("button", name="Connect", exact=True).click()
+    dlg = page.locator("dialog[open]")
+    dlg.get_by_label("Search tasks, things and meetings").fill("tank")
+    expect(dlg.get_by_role("button", name="New thing “tank” (wish list)")).to_have_count(0)  # it connects to what's there
+    dlg.get_by_role("button", name="Big fish tank").click()
+    eventually(lambda: any(r["end"]["title"] == "Big fish tank" for g in api(base, "GET", f"outline/task/{added['id']}", headers=EM)["groups"] for r in g["rows"]),
+               what="the connection")
+    expect(page.locator("#panel")).to_contain_text("Big fish tank")
+    assert page.errors == []
+    api(base, "POST", f"items/{added['id']}/delete", headers=POPS)

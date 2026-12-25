@@ -8,6 +8,7 @@ from fastapi import Body
 from fastapi import Request
 from fastapi import APIRouter
 from ..access.current import viewer
+from ..access.adding import own_new_task
 from ..access.doors import filter_outline
 from ..engine import Engine
 
@@ -18,17 +19,23 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
     @r.post("/items")
     async def create(payload: dict = Body(...)) -> dict:
         item = await engine.item_create(payload)
+        own_new_task(engine, viewer(), item["id"])
         return fresh(item=item)
 
     @r.post("/quick-add")
     async def quick_add(payload: dict = Body(...)) -> dict:
         extra = {k: payload.get(k) for k in ("streams", "planned_day", "focus") if payload.get(k)}
         item = await engine.quick_add(str(payload.get("text") or ""), payload.get("context"), extra)
+        own_new_task(engine, viewer(), item["id"])
         return fresh(item=item)
 
     @r.post("/quick-add/preview")
     def preview(payload: dict = Body(...)) -> dict:
-        return engine.work.parse_quick(str(payload.get("text") or ""), payload.get("context"))
+        parsed = engine.work.parse_quick(str(payload.get("text") or ""), payload.get("context"))
+        v, up = viewer(), parsed.get("parent")
+        if up and up["id"] and v is not None and not v.everything and up["id"] not in v.visible(engine)[0]:
+            parsed["parent"] = {"title": " ".join(str(payload.get("text") or "").rsplit(" > ", 1)[-1].split()), "id": None, "new": True}
+        return parsed
 
     @r.post("/plan")
     async def plan(payload: dict = Body(...)) -> dict:
@@ -72,7 +79,12 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
     def connect_search(request: Request) -> dict:
         p = request.query_params
         v = viewer()
-        return engine.work.connections.search(p.get("from") or "", p.get("q") or "", medicines=v is None or v.everything)
+        found = engine.work.connections.search(p.get("from") or "", p.get("q") or "", medicines=v is None or v.everything)
+        if v is None or v.everything:
+            return found
+        tasks, things, _ = v.visible(engine)  # an Assigned account finds only what it sees, and makes nothing new here
+        seen = lambda r: r["id"] in (tasks if r["kind"] == "task" else things if r["kind"] == "thing" else set())  # noqa: E731
+        return {"results": [r for r in found["results"] if seen(r)], "create": []}
 
     @r.get("/outline/{kind}/{end_id}")
     def outline(kind: str, end_id: int, request: Request) -> dict:

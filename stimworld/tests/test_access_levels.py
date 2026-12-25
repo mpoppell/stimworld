@@ -84,10 +84,13 @@ def test_assigned_outline_shows_only_what_it_may_see(house):
 
 
 @pytest.mark.parametrize("method, path, body", [
-    ("POST", "/api/items", {"title": "New task"}),
+    ("POST", "/api/items", {"title": "New task", "health": True}),  # it may add tasks, but only with the plain fields
+    ("POST", "/api/quick-add", {"text": "Peek > Pops's secret"}),  # nor under a task it can't see
     ("POST", "/api/things", {"kind": "thing", "name": "New thing"}),
-    ("GET", "/api/connect/search?from=task:{mine}&q=cat", None),
+    ("GET", "/api/connect/search?from=task:{secret}&q=cat", None),
     ("POST", "/api/connections", {"kind": "connected", "a": {"kind": "task", "id": "{mine}"}, "b": {"kind": "task", "id": "{secret}"}}),
+    ("POST", "/api/connections", {"kind": "connected", "a": {"kind": "task", "id": "{near}"}, "b": {"kind": "task", "id": "{vet}"}}),
+    ("POST", "/api/connections", {"kind": "connected", "a": {"kind": "task", "id": "{mine}"}, "b": {"new": "thing", "title": "Fish"}}),
     ("POST", "/api/connections/1/met", {"ready": True}),
     ("PATCH", "/api/items/{mine}", {"title": "Renamed"}),
     ("PATCH", "/api/items/{secret}", {"planned_day": "2026-12-08"}),
@@ -240,3 +243,12 @@ def test_assigned_sees_where_its_things_sit_but_cant_change_them(house):
     assert names == ["Cat bowl", "Kitchen"]
     assert em.patch(f"/api/things/{house['bowl']['id']}", json={"name": "Dog bowl"}).status_code == 403
     assert em.get(f"/api/outline/thing/{kitchen['id']}").status_code == 200
+
+
+def test_assigned_may_add_tasks_and_connect_what_it_sees(house):
+    em, mine, bowl = house["em"], house["mine"]["id"], house["bowl"]["id"]
+    assert em.post("/api/items", json={"title": "Buy fish food"}).status_code == 200
+    assert em.post("/api/quick-add", json={"text": "Rinse the bowl tomorrow"}).status_code == 200
+    assert em.post("/api/quick-add/preview", json={"text": "Rinse the bowl"}).status_code == 200
+    assert em.get(f"/api/connect/search?from=task:{mine}&q=bowl").status_code == 200
+    assert em.post("/api/connections", json={"kind": "get", "a": {"kind": "task", "id": mine}, "b": {"kind": "thing", "id": bowl}}).status_code == 200
