@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.40.0
+
+**Ready to take over from Wellbeing.** Settings → Health now has a **Take over from Wellbeing** button. It's ready once Stimworld's plan has matched Wellbeing's for 2 days in a row (before then, you can take over early after confirming). Nothing changes until you press it. Then:
+
+- **Stimworld sends your reminders,** worked out exactly as Wellbeing did: the same notifications, repeats and announcements. Answers to notifications already on your phone still work, and tapping one opens Health.
+- **Every Health button works:** take, log, refill and change medicines (supply, when you take them, reminders), answer the check-in, change or remove a night, and add or change medical records.
+- **Health reminders in Settings:** phones, speakers and voice, quiet hours, snoozing, check-in and water reminders, waking up and your sleep goal.
+- **Refills and new scripts become Health tasks** in your Home stream, seen only by Everything accounts. Wellbeing takes its items off Home Assistant's Health to-do list.
+- **The Health card** gets a **Log** button for the next dose.
+- **Assist:** your assistant can log a dose and say when the next one is. Replies are short, and name the medicine only when you ask.
+- **Hand back to Wellbeing** is there for 14 days, if anything isn't right.
+
+Needs Wellbeing 0.38.0. Restart Home Assistant after updating, for the integration (0.6.0).
+
 ## 0.39.0
 
 **The Outdoors card moves into Stimworld.** The weather card (heads-up, rain for the next 12 hours, UV, pollen, fire danger and the next few days) now comes with the Stimworld integration, unchanged, so it stays when Wellbeing is switched off.
