@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 from conftest import APP_DIR, api, check_page, eventually, seed, settle, start_server
 from test_actions import add
 
-COVERS = {"Blueprint", "BlueprintTree", "BlueprintTable", "ViewsMenu", "Rules", "RuleForm", "TableFields", "ColumnMenu", "ThingCell"}  # what this file checks, for affected.py
+COVERS = {"Blueprint", "BlueprintTree", "BlueprintTable", "ViewsMenu", "Rules", "RuleForm", "TableFields", "ColumnMenu", "ThingCell", "CellCard"}  # what this file checks, for affected.py
 
 
 @pytest.fixture(scope="module")
@@ -352,7 +352,7 @@ def test_rules(server, page_at):
 
 
 def test_the_table_on_a_phone(server, page_at):
-    """Item 20: one row of controls, a narrow pinned name, plain cells, and a tap on a row opens the thing."""
+    """Item 20: one row of controls, a narrow pinned name, and cells that open a card to change one field."""
     page = opened(page_at, server, "table", "phone")
     tools = page.get_by_role("toolbar", name="Table tools")
     boxes = [tools.get_by_role(role, name=name, exact=True).first.bounding_box() for role, name in
@@ -366,7 +366,23 @@ def test_the_table_on_a_phone(server, page_at):
     assert len(seen) >= 3, "at least three columns fit"
     assert page.locator("tbody select, tbody input").count() == 0  # nothing changes by accident while scrolling
     check_page(page, "blueprint-table-phone", width=True)
-    row = page.locator("tbody tr").filter(has=page.get_by_role("button", name="Fern"))
-    row.locator("td").nth(2).click()
+    # tapping a cell opens a card that changes just that field
+    page.get_by_role("button", name="Change In of Fern").click()
+    card = page.get_by_role("dialog", name="In")
+    expect(card).to_contain_text("Fern")
+    card.get_by_role("button", name="Garage").click()
+    expect(card).to_have_count(0)
+    eventually(lambda: thing(server, "Fern")["parent_id"] == thing(server, "Garage")["id"], what="the place")
+    page.get_by_role("button", name="Change Cost ($) of Fern").click()
+    card = page.get_by_role("dialog", name="Cost ($)")
+    card.get_by_label("Cost ($)").fill("42")
+    settle(page)
+    check_page(page, "blueprint-cell-card-phone", width=True)
+    card.get_by_role("button", name="Save").click()
+    eventually(lambda: str(thing(server, "Fern")["details"].get("cost")) in ("42", "42.0"), what="the cost")
+    # the whole thing opens from its name, or from the card
+    page.get_by_role("button", name="Change Status of Fern").click()
+    page.get_by_role("dialog", name="Status").get_by_role("button", name="Open Fern").click()
     expect(page.locator("#panel").get_by_label("Name", exact=True)).to_have_value("Fern")
+    api(server["base"], "PATCH", f"things/{server['fern']['id']}", {"parent_id": None, "details": {"cost": 20}})
     assert page.errors == []
