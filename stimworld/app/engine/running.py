@@ -106,6 +106,9 @@ class RunningPart:
         timer = self.timer.view(now)
         if timer.get("item_id") and not any(i["id"] == timer["item_id"] for i in items):
             timer.update(item_id=None, intent=None)
+        if timer.get("meeting"):  # every account sees these entities, so not the meeting's name
+            timer["meeting"] = {"status": timer["meeting"]["status"], "held": timer["meeting"]["held"]}
+        timer.pop("meetings_skipped", None)
         if timer.get("item_id"):
             match = next((i for i in items if i["id"] == timer["item_id"]), None)
             timer["item_title"] = match["title"] if match else None

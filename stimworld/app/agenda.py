@@ -105,6 +105,29 @@ def event_for_today(ev: dict, calendar: str, context: str, day: date, tz: ZoneIn
     return event_in_range(ev, calendar, context, day, day, tz)
 
 
+def meeting_on(events: list[dict], now: datetime, gap_minutes: int = 5) -> dict | None:
+    """The Work meeting on now, for pausing the pomodoro: {id, title, until}, or None.
+
+    Only timed events from Work calendars count. One that starts within `gap_minutes` of another ending
+    runs on from it, so back-to-back meetings are one stretch, and a short gap between two counts as the next.
+    """
+    gap = timedelta(minutes=gap_minutes)
+    timed = sorted(((datetime.fromisoformat(e["start"]), datetime.fromisoformat(e["end"]), e) for e in events
+                    if e.get("context") == "work" and not e.get("all_day") and e.get("end") and e["end"] > e["start"]),
+                   key=lambda t: t[0])
+    on = next(((s, e, ev) for s, e, ev in timed if s <= now < e), None)
+    if on is None:
+        on = next(((s, e, ev) for s, e, ev in timed if now < s <= now + gap
+                   and any(e2 <= now and s - e2 <= gap for _, e2, _ in timed)), None)
+    if on is None:
+        return None
+    until = on[1]
+    for s, e, _ in timed:
+        if s <= until + gap and e > until:
+            until = e
+    return {"id": on[2]["id"], "title": on[2]["title"], "until": until.isoformat()}
+
+
 def monday_of(day: date) -> date:
     return day - timedelta(days=day.weekday())
 

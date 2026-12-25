@@ -59,6 +59,9 @@ class EventsPart:
         try:
             if verb in ("START_NEXT", "START_FOCUS", "START_BREAK"):
                 await self.timer_action("next")
+            elif verb == "RESUME":
+                waiting = (self.timer.state or {}).get("status") == "waiting"
+                await self.timer_action("next" if waiting else "resume")
             elif verb == "SKIP":
                 await self.timer_action("skip")
             elif verb == "STOP":

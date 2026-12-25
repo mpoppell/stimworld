@@ -84,6 +84,13 @@ def test_the_timer_doesnt_say_what_someone_else_is_timing(engine, home):
     assert s["timer"]["item_id"] is None and s["timer"]["intent"] is None
 
 
+def test_the_timer_doesnt_say_which_meeting_paused_it(engine, home):
+    engine.timer.start("pomodoro", None)
+    engine.timer.pause_for_meeting({"id": "calendar.wrk:1", "title": "Pay review"})
+    s = Viewer("assigned", "u-em", "Em").filter_state(engine, engine.state())
+    assert "Pay review" not in str(s["timer"]) and s["timer"]["meeting"]["status"] == "on"
+
+
 def test_nothing_sees_nothing(engine, home):
     s = Viewer("nothing", "u-new", "New").filter_state(engine, engine.state())
     assert s["items"] == [] and s["register"]["things"] == [] and s["viewer"]["level"] == "nothing"

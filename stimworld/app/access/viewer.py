@@ -130,6 +130,9 @@ class Viewer:
         timer = dict(state.get("timer") or {})
         if timer.get("item_id") not in tasks:
             timer.update(item_id=None, intent=None)
+        if timer.get("meeting"):  # no calendar for these accounts, so not which meeting
+            timer["meeting"] = {**timer["meeting"], "id": None, "title": "a meeting"}
+        timer.pop("meetings_skipped", None)
         s["timer"] = timer
         return s
 

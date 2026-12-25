@@ -24,9 +24,11 @@ export function timerSeconds(): number {
   if (t.mode !== "timer") return 0;
   return (t.elapsed || 0) + (t.status === "running" ? (+now() - +new Date(S.now)) / 1000 : 0);
 }
-/** "Focus", "Focus, paused", "Break's over" or "Round done". */
+/** "Focus", "Focus, paused", "Break's over" or "Round done", or what a meeting has done to it. */
 export function timerHeading(): string {
   const t = S.timer;
+  if (t.meeting?.status === "over") return "Meeting's over";
+  if (t.meeting?.status === "on") return t.meeting.held ? "Waiting for a meeting" : "Paused for a meeting";
   if (t.status === "waiting") return t.next === "focus" ? "Break's over" : "Round done";
   return t.status === "paused" ? `${t.phase_name}, paused` : t.phase_name;
 }

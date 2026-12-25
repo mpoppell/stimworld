@@ -37,6 +37,7 @@ class FocusPart:
                 else:
                     title = "Break's over"
                     message = (f"Back to {item['title']}." if item else "Back to it.") if ev["started"] \
+                        else f"The next focus round waits until {ev['held_for']} ends." if ev.get("held_for") \
                         else "Start the next focus round when you're ready."
                     actions = ([{"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}] if ev["started"] else
                                [{"action": f"{ACTION_PREFIX}START_FOCUS", "title": "Start focus"},
@@ -71,6 +72,7 @@ class FocusPart:
             ctx = self.context_info()["context"]
             events = self.timer.start(data.get("mode") or "pomodoro", int(item_id) if item_id is not None else None,
                                       data.get("intent"), ctx)
+            self._skip_meeting_now()
         elif action == "pause":
             events = self.timer.pause()
         elif action == "resume":
@@ -85,6 +87,7 @@ class FocusPart:
             state = self.timer.state
             if not state:
                 events = self.timer.start("pomodoro", None, None, self.context_info()["context"])
+                self._skip_meeting_now()
             elif state["status"] == "running":
                 events = self.timer.pause()
             elif state["status"] == "paused":
@@ -104,6 +107,7 @@ class FocusPart:
             await self._timer_events(events)
         changed = await self.check_reminders() or changed
         changed = await self.check_meeting_asks() or changed
+        changed = await self.check_meeting_pause() or changed
         if changed:
             await self.changed("tick")
         else:

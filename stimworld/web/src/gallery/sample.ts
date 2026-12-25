@@ -56,7 +56,7 @@ export const sample: State = {
   settings: {
     calendars: { "calendar.home": "home" }, working_days: [0, 1, 2, 3, 4, 5, 6], work_start: "09:00", work_end: "17:00", wfh_context: "both",
     presence_entity: "", work_zone_name: "Office", holiday_calendar: "", notify_targets: ["notify.mobile_app_phone"], notify_pomodoro: true, notify_reminders: false,
-    pomodoro: { focus: 25, short_break: 5, long_break: 15, rounds: 4, auto_start_breaks: true, auto_start_focus: false },
+    pomodoro: { focus: 25, short_break: 5, long_break: 15, rounds: 4, auto_start_breaks: true, auto_start_focus: false, pause_for_meetings: true },
     default_stream: { home: "home", work: "work" }, email_stream: { gmail: "home", outlook: "work" }, email_done_archive: true, gmail_bridge_url: "",
   },
   todo_status: { "todo.house": { ok: true } }, email_status: {}, asana_status: {},

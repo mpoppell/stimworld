@@ -28,10 +28,12 @@ from .tasks import TasksPart
 from .running import RunningPart
 from .health import HealthPart
 from .asking import AskingPart
+from .pausing import PausingPart
 from .basics import ACTION_PREFIX, AGENDA_SECONDS, ASANA_SECONDS, CONTEXT_EVENT, EMAIL_SECONDS, OVERRIDE_KEY, PRESENCE_SECONDS, TICK_SECONDS, TIMER_EVENT, TODO_SECONDS, UPDATED_EVENT, _covers_day, _iso, log  # noqa: F401
 
 
-class Engine(PresencePart, EventsPart, FocusPart, SyncPart, LinkingPart, TasksPart, RunningPart, HealthPart, AskingPart):
+class Engine(PresencePart, EventsPart, FocusPart, SyncPart, LinkingPart, TasksPart, RunningPart, HealthPart, AskingPart,
+             PausingPart):
     def __init__(self, db: Database, ha: HomeAssistant, tz: ZoneInfo | None = None,
                  panel_path: str | None = None, clock=None, gmail: GmailMailbox | None = None,
                  asana: AsanaClient | None = None) -> None:
@@ -48,7 +50,7 @@ class Engine(PresencePart, EventsPart, FocusPart, SyncPart, LinkingPart, TasksPa
         self.files = Files(self.work, db.path.parent / "thumbs")
         self.rules = Rules(self.work)
         self._rules_day = None
-        self.timer = Timer(db, self.clock, self.work.settings)
+        self.timer = Timer(db, self.clock, self.work.settings, hold=lambda at: self.meeting_now(at))
         self.todo = TodoSync(db, self.work, ha, self.clock)
         self._imap = gmail  # the app-password mailbox, if set up in the app's Configuration
         self.email = EmailSync(db, self.work, self.clock, gmail)

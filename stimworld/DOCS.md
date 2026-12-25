@@ -122,6 +122,8 @@ Your connections from before 0.31.0 moved into the one list when you updated; a 
 
 **Pomodoro** in the top bar, or the ▶ on any task, starts 25 minutes of focus. When it ends, the break starts by itself and your phone is told. When the break ends, the next round waits for you: press **Start focus** on the phone or in the app. Every 4th break is a long one. All the lengths are in Settings.
 
+When a meeting on a Work calendar starts during a focus round, the round pauses until it ends (meetings back to back count as one), and the next round won't start by itself during one. When it's over, your phone asks whether to go on. Press **Keep going** to carry on through a meeting. Switch it off in Settings → Pomodoro.
+
 The clock icon next to Start pomodoro starts a plain timer that counts up. Only one timer runs at a time; starting another stops the first. Time is logged against the task from plain timers and focus rounds.
 
 ## To-do lists

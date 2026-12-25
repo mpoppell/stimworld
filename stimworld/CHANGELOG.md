@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.44.0
+
+**Meetings pause the pomodoro.**
+
+- **A meeting pauses focus.** When a timed event on a Work calendar starts during a focus round, the round pauses, and your phone says so with **Keep going** and **Stop**. The meeting isn't logged as focus time.
+- **It holds the next round.** If a break ends during a meeting and focus rounds start by themselves, the next one waits instead.
+- **It asks when it's over.** When the meeting ends, your phone asks "<Meeting> is over. Back to <task>?" with **Go on** and **Stop**. Nothing starts again by itself. Meetings back to back, or with 5 minutes or less between them, count as one, so it stays paused until the last ends.
+- **Your choice wins.** Keep going, or start a pomodoro during a meeting, and that meeting leaves it alone. Breaks, plain timers, all-day events and Home calendars are never paused.
+- The top bar says **Paused for a meeting**, **Waiting for a meeting** or **Meeting's over**. Switch it off in Settings → Pomodoro → **Pause focus for meetings on Work calendars**.
+- Home Assistant's timer entities and Assigned accounts never see which meeting it was.
+
 ## 0.43.1
 
 **Change a field from the Blueprint table on a phone.** Tap a cell and a card rises from the bottom to change just that field: tap a choice (kind, place, status) and it's saved, or type a value and press Save. "Open" in the card, or the thing's name, opens the whole thing.

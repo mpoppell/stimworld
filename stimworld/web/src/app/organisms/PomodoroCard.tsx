@@ -1,6 +1,6 @@
 /* PomodoroCard (organism)
    For: how long focus rounds and breaks are, and which start by themselves.
-   Remember: a change counts from the next round, not the one that's running. */
+   Remember: a change counts from the next round, not the one that's running. Meetings pause only focus rounds, never breaks. */
 import { Switch } from "../atoms/Switch";
 import { TextField } from "../atoms/TextField";
 import { FormGrid } from "../molecules/FormGrid";
@@ -23,6 +23,7 @@ export function PomodoroCard() {
       <div>
         <Switch label="Start breaks by themselves" on={p.auto_start_breaks} onChange={(on) => save("auto_start_breaks", on)} />
         <Switch label="Start the next focus round by itself" on={p.auto_start_focus} onChange={(on) => save("auto_start_focus", on)} />
+        <Switch label="Pause focus for meetings on Work calendars" on={p.pause_for_meetings} onChange={(on) => save("pause_for_meetings", on)} />
       </div>
     </SettingsCard>
   );

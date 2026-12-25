@@ -17,7 +17,7 @@ from .db import Database
 
 DEFAULT_POMODORO = {
     "focus": 25, "short_break": 5, "long_break": 20, "rounds": 4,
-    "auto_start_breaks": True, "auto_start_focus": False,
+    "auto_start_breaks": True, "auto_start_focus": False, "pause_for_meetings": True,
 }
 PHASE_NAMES = {"focus": "Focus", "short_break": "Short break", "long_break": "Long break", "running": "Timer"}
 STATE_KEY = "timer"
@@ -32,10 +32,12 @@ def _iso(dt: datetime) -> str:
 
 
 class Timer:
-    def __init__(self, db: Database, clock: Callable[[], datetime], settings: Callable[[], dict]) -> None:
+    def __init__(self, db: Database, clock: Callable[[], datetime], settings: Callable[[], dict],
+                 hold: Callable[[datetime], dict | None] | None = None) -> None:
         self.db = db
         self.clock = clock
         self.settings = settings
+        self.hold = hold  # the meeting on at a time, if a focus round shouldn't start by itself then
 
     # ----- reading -----
 
@@ -151,6 +153,7 @@ class Timer:
             state = self.state
             if not state or state["status"] != "paused":
                 raise TimerError("Nothing is paused")
+            self._leave_meeting(state)
             state["status"] = "running"
             state["started_at"] = _iso(now)
             if state.get("remaining") is not None and state["phase"] != "running":
@@ -184,6 +187,7 @@ class Timer:
             if state["status"] == "waiting":
                 return self.start_next()
             ended = state["phase"]
+            self._leave_meeting(state)
             self._close_entry(state, now)
             nxt = self._after(state, ended)
             self._begin(state, nxt, now)
@@ -196,6 +200,7 @@ class Timer:
             state = self.state
             if not state or state["status"] != "waiting":
                 raise TimerError("Nothing is waiting to start")
+            self._leave_meeting(state)
             self._begin(state, state["next"], now)
             self._save(state)
         return [{"type": "started", "phase": state["phase"], "item_id": state.get("item_id")}]
@@ -232,6 +237,10 @@ class Timer:
                 self._close_entry(state, ends)
                 nxt = self._after(state, ended)
                 auto = pomo["auto_start_breaks"] if ended == "focus" else pomo["auto_start_focus"]
+                held = self.hold(ends) if auto and nxt == "focus" and self.hold else None
+                if held:
+                    auto = False
+                    state["meeting"] = {"id": held["id"], "title": held["title"], "status": "on", "held": True}
                 if auto:
                     self._begin(state, nxt, ends)
                 else:
@@ -240,11 +249,57 @@ class Timer:
                     state["ends_at"] = None
                     state["waiting_since"] = _iso(ends)
                 events.append({"type": "phase_end", "ended": ended, "next": nxt, "started": auto,
-                               "rounds_done": state.get("rounds_done", 0), "item_id": state.get("item_id")})
+                               "rounds_done": state.get("rounds_done", 0), "item_id": state.get("item_id"),
+                               "held_for": held["title"] if held else None})
                 if not auto:
                     break
             self._save(state)
         return events
+
+    # ----- meetings -----
+
+    def _leave_meeting(self, state: dict) -> None:
+        """Going on by hand: a meeting that's still on won't pause this pomodoro again."""
+        mark = state.pop("meeting", None)
+        if mark and mark.get("status") == "on":
+            state["meetings_skipped"] = [*state.get("meetings_skipped", []), mark["id"]][-20:]
+
+    def skip_meeting(self, meeting_id: str) -> None:
+        """Started during this meeting: it doesn't pause what you started."""
+        with self.db.tx():
+            state = self.state
+            if state:
+                state["meetings_skipped"] = [*state.get("meetings_skipped", []), meeting_id][-20:]
+                self._save(state)
+
+    def pause_for_meeting(self, meeting: dict) -> list[dict]:
+        """Pause a running focus round because a meeting has started."""
+        events = self.pause()
+        with self.db.tx():
+            state = self.state
+            state["meeting"] = {"id": meeting["id"], "title": meeting["title"], "status": "on", "held": False}
+            self._save(state)
+        return [{**events[0], "meeting": meeting["title"]}]
+
+    def next_meeting(self, meeting: dict) -> None:
+        """Back to back: still paused, now for the next meeting."""
+        with self.db.tx():
+            state = self.state
+            if state and state.get("meeting"):
+                state["meeting"].update(id=meeting["id"], title=meeting["title"])
+                self._save(state)
+
+    def meeting_over(self) -> list[dict]:
+        """The meeting (and any straight after it) has ended. The pomodoro waits for you to go on."""
+        with self.db.tx():
+            state = self.state
+            mark = (state or {}).get("meeting")
+            if not mark or mark.get("status") != "on":
+                return []
+            mark["status"] = "over"
+            self._save(state)
+        return [{"type": "meeting_over", "meeting": mark["title"], "held": mark["held"],
+                 "item_id": state.get("item_id")}]
 
     # ----- totals -----
 

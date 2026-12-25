@@ -57,7 +57,7 @@ class SettingsPart:
                         if not 1 <= n <= top:
                             raise ValidationError(f"{k.replace('_', ' ').capitalize()} must be 1 to {top}")
                         pomo[k] = n
-                for k in ("auto_start_breaks", "auto_start_focus"):
+                for k in ("auto_start_breaks", "auto_start_focus", "pause_for_meetings"):
                     if k in value:
                         pomo[k] = bool(value[k])
                 clean[key] = pomo
