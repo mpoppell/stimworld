@@ -201,6 +201,10 @@
           "description": "Where it's from."
         }
       }
+    },
+    "switch_off_wellbeing": {
+      "name": "Switch off Wellbeing",
+      "description": "Back up and remove Wellbeing Tracker, keep its Awake switch here, and swap its dashboard cards for the Health card. Pressed from Stimworld's Settings → Health."
     }
   },
   "options": {
