@@ -88,7 +88,11 @@ class Viewer:
 
         def task(i: dict) -> dict:
             return {**i, "assigned": [u for u in assigned.get(("task", i["id"]), []) if u == mine],
-                    "connections": [c for c in i.get("connections", []) if c.get("other") in tasks]}
+                    "connections": [c for c in i.get("connections", []) if c.get("other") in tasks],
+                    "to_get": [g for g in i.get("to_get", []) if seen_end(g["other"])]}
+
+        def seen_end(e: dict) -> bool:  # a medicine is Health's: never theirs to see
+            return e.get("id") in (tasks if e.get("kind") == "task" else things if e.get("kind") == "thing" else set())
 
         # its lists hold only its own tasks; one connection away shows only in the connections (title and status)
         own = tasks - near if self.level == "assigned" else tasks

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from ..health.runner import HealthRunner
 from ..health.tasks import close_health_tasks, sync_health_tasks
+from ..health.names import medicine_names
 from ..health.view import health_view
 from .basics import log
 
@@ -43,6 +44,10 @@ class HealthPart:
         if event_type == "mobile_app_notification_action" and not str(data.get("action") or "").startswith(HEALTH_ACTIONS):
             return
         await self.health_runner.handle_event(event_type, data)
+
+    def medicine_names(self) -> dict[int, str]:
+        copy = getattr(self, "health_copy", None)
+        return medicine_names(copy.path) if copy else {}
 
     def health(self) -> dict | None:
         copy = getattr(self, "health_copy", None)

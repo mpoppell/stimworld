@@ -1,6 +1,6 @@
 """Ends (connections)
 For: what's at an end of a connection: checking it's there, and its title and the short line under it.
-Remember: ends_info leaves out what's gone, so a list never shows a dead end."""
+Remember: ends_info leaves out what's gone, so a list never shows a dead end. A medicine is Health's: only Everything accounts see one."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ from .kinds import End, LinkError
 
 
 class EndsPart:
+    # Health's medicines, {id: name}: the engine sets this, since only app/health opens health.db
+    medicines = staticmethod(lambda: {})
+
     def _exists(self, end: End) -> dict:
         kind, ident = end
         if kind == "task":
@@ -19,6 +22,10 @@ class EndsPart:
             row = self.db.one("SELECT id FROM things WHERE id = ?", (ident,))
             if not row:
                 raise LinkError("That isn't in the Blueprint any more")
+        elif kind == "medicine":
+            if ident not in self.medicines():
+                raise LinkError("That medicine isn't in Health")
+            row = {"id": ident}
         else:
             row = self.db.one("SELECT id FROM meetings WHERE id = ?", (ident,))
             if not row:
@@ -42,6 +49,12 @@ class EndsPart:
                 out[(kind, r["id"])] = {"kind": kind, "id": r["id"], "title": r["title"],
                                         "status": r.get("status") or ("done" if r.get("done") else "open"),
                                         "sub": self._sub(kind, r)}
+        meds = [i for k, i in ends if k == "medicine"]
+        if meds:
+            names = self.medicines()
+            for i in meds:
+                if i in names:
+                    out[("medicine", i)] = {"kind": "medicine", "id": i, "title": names[i], "status": "open", "sub": "Medicine"}
         return out
 
     def _sub(self, kind: str, r: dict) -> str | None:

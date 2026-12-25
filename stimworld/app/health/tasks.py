@@ -1,11 +1,14 @@
 """Health tasks (health)
 For: refill and new-script reminders as Health tasks in Stimworld's Home stream: made when a medicine runs low or needs a script, moved when the date changes, ticked off when it's dealt with.
-Remember: they're made with source "health" and marked Health at once, so they're never linked to a Home Assistant
+Remember: each connects to its medicine. They're made with source "health" and marked Health at once, so they're never linked to a Home Assistant
 to-do list and only Everything accounts see them. One ticked off by hand isn't made again until the need comes back."""
 
 from __future__ import annotations
 
+import logging
+
 from ..db import NotFound
+from ..work import ValidationError
 
 KV = "health_tasks"
 TITLES = {"refill": "Refill {name}", "script": "See your doctor for a new {name} script"}
@@ -44,6 +47,7 @@ def sync_health_tasks(work, db, he) -> bool:
             item = work.create_item({"title": w["title"], "context": "home", "planned_day": w["day"]}, source="health")
             db.run("UPDATE items SET health = 1 WHERE id = ?", (item["id"],))
             kept[key] = {"item": item["id"], "day": w["day"]}
+            _connect_medicine(work, item["id"], key)
         elif rec.get("day") != w["day"]:
             row = db.one("SELECT status FROM items WHERE id = ?", (rec["item"],))
             if row and row["status"] == "open":
@@ -61,6 +65,14 @@ def sync_health_tasks(work, db, he) -> bool:
         return False
     db.kv_set(KV, kept)
     return True
+
+
+def _connect_medicine(work, item_id: int, key: str) -> None:
+    """The task connects to its medicine, so its sheet leads there."""
+    try:
+        work.connections.add("connected", ("task", item_id), ("medicine", int(key.split(":")[0])))
+    except (ValueError, LookupError, ValidationError) as err:  # LinkError is a ValidationError
+        logging.getLogger("stimworld").info("Couldn't connect a Health task to its medicine: %s", err)
 
 
 def close_health_tasks(work, db) -> bool:

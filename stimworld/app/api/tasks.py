@@ -71,7 +71,8 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
     @r.get("/connect/search")
     def connect_search(request: Request) -> dict:
         p = request.query_params
-        return engine.work.connections.search(p.get("from") or "", p.get("q") or "")
+        v = viewer()
+        return engine.work.connections.search(p.get("from") or "", p.get("q") or "", medicines=v is None or v.everything)
 
     @r.get("/outline/{kind}/{end_id}")
     def outline(kind: str, end_id: int, request: Request) -> dict:

@@ -28,7 +28,7 @@ class SearchingPart:
         near.discard(end)
         return near
 
-    def search(self, from_end: Any, q: str = "", limit: int = 20) -> dict:
+    def search(self, from_end: Any, q: str = "", limit: int = 20, medicines: bool = True) -> dict:
         """Tasks, things and meetings to connect to, likeliest first: near this one, then changed in the last
         30 days, then the rest. Under 2 letters, only near and recent ones. When nothing is called exactly
         that, offer to make a new task, thing or meeting by that name."""
@@ -51,6 +51,8 @@ class SearchingPart:
             "LIMIT 400", (like,))]
         found += [("meeting", r["id"], r["updated_at"]) for r in self.db.all(
             "SELECT id, updated_at FROM meetings WHERE lower(title) LIKE ? ORDER BY updated_at DESC LIMIT 200", (like,))]
+        if medicines:  # Health's: the route turns this off for anyone but Everything accounts
+            found += [("medicine", i, "") for i, name in self.medicines().items() if needle in name.lower() and needle]
         near = self._neighbours(end)
         ranked = []
         for kind, ident, updated in found:

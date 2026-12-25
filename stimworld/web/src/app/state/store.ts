@@ -16,6 +16,7 @@ export const ui: {
   view: string;
   filter: string; search: string; sort: string; theme: string; quickCtx: string;
   openId: number | null;
+  medicine?: number | null;           // the medicine whose sheet Health shows, from #/health/medicine/3
   drafts: Dict<Dict<unknown>>;        // task id, then the fields typed but not saved yet
   dragging?: unknown; renderPending?: boolean;
 } & Dict<any> = {

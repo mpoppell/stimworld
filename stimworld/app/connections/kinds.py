@@ -2,7 +2,7 @@
 For: the kinds of connection, which ends each joins, what each end calls it, and reading an end from a request.
 Remember: a new kind goes in ALLOWED and LABELS together; a new kind of end goes in END_KINDS."""
 
-# Every connection joins two ends, each ("task" | "thing" | "meeting", id), with a kind:
+# Every connection joins two ends, each ("task" | "thing" | "meeting" | "medicine", id), with a kind:
 #
 # - connected:    the default; any two ends. Stored once, whichever way round it was made.
 # - dependency:   a task waits on a task, thing or meeting.
@@ -23,7 +23,7 @@ from typing import Any
 from ..work import ValidationError
 
 
-END_KINDS = ("task", "thing", "meeting")
+END_KINDS = ("task", "thing", "meeting", "medicine")  # a medicine is Health's, by its id there
 
 
 ANY = set(END_KINDS)
@@ -35,7 +35,7 @@ ALLOWED: dict[str, tuple[set[str], set[str]]] = {
     "subtask": ({"task"}, {"task"}),
     "leads_to": ({"task"}, {"task", "meeting"}),
     "where": ({"task", "meeting"}, {"thing"}),
-    "get": ({"task"}, {"thing", "task"}),
+    "get": ({"task"}, {"thing", "task", "medicine"}),
     "connects_via": ({"thing"}, {"thing"}),
     "member_of": ({"thing"}, {"thing"}),
     "lent_to": ({"thing"}, {"thing"}),
