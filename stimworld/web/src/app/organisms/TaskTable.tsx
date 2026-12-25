@@ -37,6 +37,8 @@ export function TaskTable({ lead }: TaskTableProps) {
   const { filters, sort, hidden, group } = taskTable.look(), all = taskTable.columns();
   const columns = all.filter((c) => c.fixed || !hidden.includes(c.key)), rows = taskRows(), open = menu && all.find((c) => c.key === menu.key);
   const total = S.items.filter((i) => i.status === "open").length;
+  const other = all.find((c) => `col:${c.key}` === group && !GROUPS.some(([g]) => g === group));  // from a column's "Group by this"
+  const grouping = other ? [...GROUPS, [group, other.label] as const] : GROUPS;
   const takes = (zone?: string) => (e: DragEvent) => {
     if (holding.current === null || !zone) return;
     e.preventDefault();
@@ -55,7 +57,7 @@ export function TaskTable({ lead }: TaskTableProps) {
       <div className={`${styles.tools} ${phone ? styles.oneRow : ""}`} role="toolbar" aria-label="Table tools">
         {lead}
         <span className={styles.group}>
-          <SelectField label="Group by" size="dense" value={group} onPick={(g) => taskTable.setLook({ group: g })} options={GROUPS} />
+          <SelectField label="Group by" size="dense" value={group} onPick={(g) => taskTable.setLook({ group: g })} options={grouping} />
         </span>
         <Button kind="outlined" icon="table_rows" onClick={() => openDialog("table-fields", { table: "tasks" })}>Fields</Button>
         {all.filter((c) => filters[c.key]).map((c) => (
