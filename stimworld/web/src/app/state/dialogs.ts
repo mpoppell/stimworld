@@ -26,9 +26,12 @@ export type DialogProps = {
   "gmail-setup": { at?: number };
   "asana-setup": { at?: number };
   "outlook-options": object;
-  "table-fields": object;
+  /** Which table: the Blueprint's unless said. */
+  "table-fields": { table?: "blueprint" | "tasks" };
   /** On a phone: one field of a thing in the Blueprint's table, by the column's key. */
   "cell-card": { thing: number; column: string };
+  /** One field of a task in the table of tasks, by the column's key. */
+  "task-card": { task: number; column: string };
   rules: object;
   outline: { from: Pick<End, "kind" | "id"> };
 };

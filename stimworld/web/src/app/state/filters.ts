@@ -20,7 +20,7 @@ function matchesFilter(item: Item): boolean {
   return f === "all" || Boolean(item[f as keyof Item]);
 }
 
-function matchesSearch(item: Item): boolean {
+export function matchesSearch(item: Item): boolean {
   const words = ui.search.trim().toLowerCase();
   return !words || item.title.toLowerCase().includes(words) || (item.description || "").toLowerCase().includes(words);
 }

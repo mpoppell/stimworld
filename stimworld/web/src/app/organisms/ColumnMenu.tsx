@@ -1,5 +1,5 @@
 /* ColumnMenu (organism)
-   For: what can be done with a column of the Blueprint's table: rename, sort, filter, group by and hide it, and change your own fields.
+   For: what can be done with a column of a table (the Blueprint's, or the tasks'): rename, sort, filter, group by and hide it, and change your own fields.
    Remember: a filter does nothing until Apply. Applying an empty one takes it off. */
 import { useState } from "react";
 import { Button } from "../atoms/Button";
@@ -10,20 +10,23 @@ import { TextField } from "../atoms/TextField";
 import { ButtonRow } from "../molecules/ButtonRow";
 import { Popover, type PopoverProps } from "../molecules/Popover";
 import { PopoverPart } from "../molecules/PopoverPart";
-import { type Column, groupedBy, hideColumn, setFilter, setTableLook, tableLook } from "../state/blueprint-table";
 import { useStore } from "../state/store";
-import { changeField, FIELD_TYPES, removeField, renameColumn } from "../state/table-fields";
+import { type Column, filterBy, hideIn, type TableModel } from "../state/table";
+import { changeField, FIELD_TYPES, removeField } from "../state/table-fields";
 import { type ColumnType, filterWays, needsNothing } from "../state/table-filters";
 import styles from "./ColumnMenu.module.css";
 
 const TYPE_NAMES: Record<ColumnType, string> = { text: "Text", number: "Number", date: "Date", choice: "Choice", url: "Link", longtext: "Long text" };
 const ORDERS: Partial<Record<ColumnType, [string, string]>> = { number: ["1 → 9", "9 → 1"], date: ["Oldest first", "Newest first"] };
 
-export function ColumnMenu({ column: c, at, onClose }: { column: Column } & Pick<PopoverProps, "at" | "onClose">) {
+export type ColumnMenuProps = { table: TableModel; column: Column } & Pick<PopoverProps, "at" | "onClose">;
+
+export function ColumnMenu({ table, column: c, at, onClose }: ColumnMenuProps) {
   useStore();
-  const now = tableLook().filters[c.key], ways = filterWays(c.type);
+  const setFilter = (key: string, f: Parameters<typeof filterBy>[2]) => filterBy(table, key, f);
+  const now = table.look().filters[c.key], ways = filterWays(c.type);
   const [op, setOp] = useState(now?.op ?? ways[0][0]), [value, setValue] = useState(now?.value ?? ""), [values, setValues] = useState(now?.values ?? []);
-  const [up, down] = ORDERS[c.type] ?? ["A → Z", "Z → A"], grouped = groupedBy() === `col:${c.key}`;
+  const [up, down] = ORDERS[c.type] ?? ["A → Z", "Z → A"], grouped = table.grouped() === `col:${c.key}`;
   const then = (run: () => unknown) => () => { onClose(); run(); };
   const apply = then(() => {
     if (needsNothing(op)) setFilter(c.key, { op });
@@ -34,8 +37,8 @@ export function ColumnMenu({ column: c, at, onClose }: { column: Column } & Pick
   return (
     <Popover label={`${c.label} column`} at={at} onClose={onClose}>
       <PopoverPart>
-        <TextField label="Column name" maxLength={60} value={c.label} onDone={(name) => renameColumn(c, name)} />
-        {c.builtIn && c.label !== c.builtIn && <ButtonRow><Button kind="text" icon="undo" onClick={then(() => renameColumn(c, ""))}>Back to “{c.builtIn}”</Button></ButtonRow>}
+        <TextField label="Column name" maxLength={60} value={c.label} onDone={(name) => table.rename(c, name)} />
+        {c.builtIn && c.label !== c.builtIn && <ButtonRow><Button kind="text" icon="undo" onClick={then(() => table.rename(c, ""))}>Back to “{c.builtIn}”</Button></ButtonRow>}
         {c.own ? <SelectField label="Type" value={c.fieldType ?? "text"} options={FIELD_TYPES} onPick={(type) => changeField(c, { type }).then(onClose, () => {})} />
           : <Help small>{TYPE_NAMES[c.type]} · built in</Help>}
         {c.fieldType === "select" && (
@@ -43,8 +46,8 @@ export function ColumnMenu({ column: c, at, onClose }: { column: Column } & Pick
         )}
       </PopoverPart>
       <PopoverPart row>
-        <Button kind="text" icon="arrow_upward" onClick={then(() => setTableLook({ sort: { key: c.key, dir: 1 } }))}>{up}</Button>
-        <Button kind="text" icon="arrow_downward" onClick={then(() => setTableLook({ sort: { key: c.key, dir: -1 } }))}>{down}</Button>
+        <Button kind="text" icon="arrow_upward" onClick={then(() => table.setLook({ sort: { key: c.key, dir: 1 } }))}>{up}</Button>
+        <Button kind="text" icon="arrow_downward" onClick={then(() => table.setLook({ sort: { key: c.key, dir: -1 } }))}>{down}</Button>
       </PopoverPart>
       <PopoverPart>
         <SelectField label="Filter" value={op} options={ways} onPick={setOp} />
@@ -64,10 +67,10 @@ export function ColumnMenu({ column: c, at, onClose }: { column: Column } & Pick
       </PopoverPart>
       {!c.fixed && (
         <PopoverPart row>
-          {c.key !== "notes" && (
-            <Button kind="text" icon="view_kanban" onClick={then(() => setTableLook({ group: grouped ? "none" : `col:${c.key}` }))}>{grouped ? "Stop grouping" : "Group by this"}</Button>
+          {table.groupable(c) && (
+            <Button kind="text" icon="view_kanban" onClick={then(() => table.setLook({ group: grouped ? "none" : `col:${c.key}` }))}>{grouped ? "Stop grouping" : "Group by this"}</Button>
           )}
-          <Button kind="text" icon="visibility" onClick={then(() => hideColumn(c.key, true))}>Hide</Button>
+          <Button kind="text" icon="visibility" onClick={then(() => hideIn(table, c.key, true))}>Hide</Button>
           {c.own && <Button kind="danger" icon="delete" onClick={then(() => removeField(c))}>Delete field</Button>}
         </PopoverPart>
       )}

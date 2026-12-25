@@ -4,6 +4,7 @@
 import { act } from "./api";
 import { addDays, dayName, mondayOf, shortDate, todayIso } from "./dates";
 import { streamById } from "./filters";
+import { IMPORTANCE } from "./names";
 import { changed, S, ui } from "./store";
 import { toast } from "./toast";
 import type { Dict, Item } from "./types";
@@ -58,6 +59,10 @@ const ZONES: Dict<(item: Item, rest: string, drop: Drop) => Promise<string>> = {
     await unfocus(item);
     await change(item, { planned_day: null, planned_week: null });
     return `${item.title} isn't planned now`;
+  },
+  async importance(item, value) {
+    await change(item, { importance: value });
+    return `${item.title} is ${IMPORTANCE.find(([v]) => v === value)?.[1].toLowerCase() ?? value} importance now`;
   },
   /** From another stream it moves here. From anywhere else it joins this one too. */
   async stream(item, id, { from }) {
