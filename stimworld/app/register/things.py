@@ -57,8 +57,10 @@ class ThingsPart:
             sets = ", ".join(f"{k} = :{k}" for k in changes)
             self.db.run(f"UPDATE things SET {sets}, updated_at = :now WHERE id = :id",
                         {**changes, "now": self.work._now_iso(), "id": row["id"]})
-            if "status" in changes and changes["status"] != row["status"] and getattr(self.work, "rules", None):
-                self.work.rules.on_status(row["id"], changes["status"])
+            if "status" in changes and changes["status"] != row["status"]:
+                if getattr(self.work, "rules", None):
+                    self.work.rules.on_status(row["id"], changes["status"])
+                self.work.links.after_thing_changed(row["id"])  # a task waiting on it may go ahead, or wait again
         return self.thing(row["id"])
 
     def delete(self, thing_id: int) -> dict:

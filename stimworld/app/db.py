@@ -241,6 +241,13 @@ MIGRATIONS: list[str | Callable[[sqlite3.Connection], None]] = [
     ALTER TABLE items ADD COLUMN health INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE things ADD COLUMN health INTEGER NOT NULL DEFAULT 0;
     """,
+    # 12: a task waiting on a meeting goes ahead once you answer Ready after it (met); asked is the meeting end last
+    # asked about. A task an Assigned account adds is also seen through what it connects to.
+    """
+    ALTER TABLE connections ADD COLUMN met INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE connections ADD COLUMN asked TEXT;
+    ALTER TABLE items ADD COLUMN shared_by_connections INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 _CONNECTIONS_SCHEMA = """

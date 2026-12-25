@@ -59,7 +59,7 @@ LABELS: dict[str, tuple[str, str]] = {
 }
 
 
-FIELDS = ("ticked", "ticked_changed", "main", "auto_waiting", "lead_days", "origin", "note")
+FIELDS = ("ticked", "ticked_changed", "main", "auto_waiting", "lead_days", "origin", "note", "met", "asked")
 
 
 End = tuple[str, int]

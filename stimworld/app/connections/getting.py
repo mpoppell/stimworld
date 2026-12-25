@@ -36,6 +36,8 @@ class GettingPart:
                 elif item and not ticked and item["status"] == "done":
                     self.work.reopen(row["b_id"])
             self.set(row["id"], ticked=int(ticked), ticked_changed=changed)
+            if row["b_kind"] == "thing":
+                self.work.links.after_thing_changed(row["b_id"])
         return {"connection": self.get(row["id"]), "all_got": self.all_got(row["a_id"])}
 
     def to_get(self, item_ids: list[int]) -> dict[int, list[dict]]:

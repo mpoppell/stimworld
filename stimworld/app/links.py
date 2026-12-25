@@ -70,6 +70,15 @@ class Links:
                     todo.append(r["b_id"])
         return seen
 
+    def still_waiting(self, item_id: int) -> bool:
+        """Something it depends on is still needed: an open task, a thing still on the wish list, or a meeting
+        not yet answered Ready."""
+        return bool(self.open_blockers(item_id) or self.db.one(
+            "SELECT 1 FROM connections c LEFT JOIN things t ON c.b_kind = 'thing' AND t.id = c.b_id "
+            "WHERE c.kind = 'dependency' AND c.a_kind = 'task' AND c.a_id = ? AND ("
+            "(c.b_kind = 'thing' AND t.status = 'wishlist') OR (c.b_kind = 'meeting' AND COALESCE(c.met, 0) = 0))",
+            (item_id,)))
+
     def open_blockers(self, item_id: int) -> list[int]:
         rows = self.db.all("SELECT c.b_id FROM connections c JOIN items i ON i.id = c.b_id "
                            "WHERE c.kind = 'dependency' AND c.a_kind = 'task' AND c.a_id = ? AND c.b_kind = 'task' "
@@ -119,8 +128,8 @@ class Links:
                                  origin=origin)
                 if kind == "leads_to" and row["lead_days"] != days:
                     self.c.set(row["id"], lead_days=days)
-                if kind == "dependency" and item["status"] == "open" and not item["waiting"]:
-                    self.db.run("UPDATE items SET waiting = 1, updated_at = ? WHERE id = ?", (now, item_id))
+                if kind == "dependency":
+                    self._wait_on_end(row, item, end, now)
                 if kind == "leads_to" and end[0] == "meeting":
                     self.plan_before_meeting(item_id, end[1], days)
                 self.work.log("linked", item_id, {"kind": kind, "to": f"{end[0]}:{end[1]}"})
@@ -158,6 +167,37 @@ class Links:
             self.work.log("linked", item_id, {"kind": kind, "to": target_id})
         return {"id": row["id"]}
 
+    def _wait_on_end(self, row: dict, item: dict, end, now: str) -> None:
+        """A task now depends on a thing or meeting: it waits while the thing is on the wish list, or for the
+        meeting, and that waiting clears itself (auto_waiting) unless the person had already set it by hand."""
+        needed = end[0] == "meeting" or bool(self.db.one(
+            "SELECT 1 FROM things WHERE id = ? AND status = 'wishlist'", (end[1],)))
+        if item["status"] != "open" or not needed:
+            return
+        if not item["waiting"]:
+            self.db.run("UPDATE items SET waiting = 1, updated_at = ? WHERE id = ?", (now, item["id"]))
+            self.c.set(row["id"], auto_waiting=1)
+        elif self.db.one("SELECT 1 FROM connections WHERE kind = 'dependency' AND a_kind = 'task' AND a_id = ? "
+                         "AND auto_waiting = 1 AND id != ?", (item["id"], row["id"])):
+            self.c.set(row["id"], auto_waiting=1)  # already waiting because of another: this one shares in it
+
+    def after_thing_changed(self, thing_id: int) -> None:
+        """A thing's status changed: tasks waiting only on it go ahead once it's off the wish list, and wait
+        again if it's back on."""
+        thing = self.db.one("SELECT status FROM things WHERE id = ?", (thing_id,))
+        if not thing:
+            return
+        rows = self.db.all("SELECT c.a_id, c.id FROM connections c JOIN items i ON i.id = c.a_id WHERE c.kind = 'dependency' "
+                           "AND c.a_kind = 'task' AND c.b_kind = 'thing' AND c.b_id = ? AND i.status = 'open'", (thing_id,))
+        now = self.work._now_iso()
+        for r in rows:
+            if thing["status"] != "wishlist":
+                self._release_if_free(r["a_id"], notify=True)
+            elif not self.db.one("SELECT waiting FROM items WHERE id = ?", (r["a_id"],))["waiting"]:
+                # back on the wish list: wait again, as a task does when what it depends on is reopened
+                self.db.run("UPDATE items SET waiting = 1, updated_at = ? WHERE id = ?", (now, r["a_id"]))
+                self.c.set(r["id"], auto_waiting=1)
+
     def plan_before_meeting(self, item_id: int, meeting_id: int, days: int) -> None:
         """Plan an unplanned open task a few days before the meeting's next occasion."""
         item = self._row(item_id)
@@ -182,8 +222,8 @@ class Links:
     def _release_if_free(self, item_id: int, notify: bool, auto: bool | None = None) -> bool:
         """Take Waiting off a task we put it on, once no task it depends on is still open.
 
-        Waiting the person set by hand stays, and so does waiting on a thing or a meeting."""
-        if self.open_blockers(item_id):
+        Waiting the person set by hand stays."""
+        if self.still_waiting(item_id):
             return False
         if auto is None:
             auto = bool(self.db.one("SELECT 1 FROM connections WHERE kind = 'dependency' AND a_kind = 'task' "
@@ -193,9 +233,6 @@ class Links:
             return False
         self.db.run("UPDATE connections SET auto_waiting = 0 WHERE kind = 'dependency' AND a_kind = 'task' AND a_id = ?",
                     (item_id,))
-        if self.db.one("SELECT 1 FROM connections WHERE kind = 'dependency' AND a_kind = 'task' AND a_id = ? "
-                       "AND b_kind != 'task'", (item_id,)):
-            return False  # also waiting on a thing or meeting: that's taken off by hand
         if row["waiting"]:
             self.db.run("UPDATE items SET waiting = 0, updated_at = ? WHERE id = ?", (self.work._now_iso(), item_id))
             if notify:

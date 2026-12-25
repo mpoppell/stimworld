@@ -11,13 +11,12 @@ def status(engine, end):
     return engine.db.one("SELECT status FROM things WHERE id = ?", (end[1],))["status"]
 
 
-def test_waiting_on_a_thing_stays_until_cleared_by_hand(engine):
+def test_waiting_on_a_thing_clears_once_you_have_it(engine):
+    """Pops's decision (25 Dec 2026): this used to be cleared by hand."""
     fence, primer = task(engine, "Paint the fence"), thing(engine, "Primer", status="wishlist")
     engine.work.links.add("dependency", fence[1], end=primer)
     assert item(engine, fence)["waiting"]
     engine.register.update(primer[1], {"status": "owned"})
-    assert item(engine, fence)["waiting"]
-    engine.work.set_markers(fence[1], {"waiting": False})
     assert not item(engine, fence)["waiting"]
 
 
@@ -39,7 +38,7 @@ def test_waiting_on_a_task_still_clears_itself(engine):
 
 
 def test_waiting_on_a_task_and_a_thing_keeps_waiting_after_the_task(engine):
-    gate, fence, hinges = task(engine, "Hang the gate"), task(engine, "Paint the fence"), thing(engine, "Hinges")
+    gate, fence, hinges = task(engine, "Hang the gate"), task(engine, "Paint the fence"), thing(engine, "Hinges", status="wishlist")
     engine.work.links.add("dependency", gate[1], fence[1])
     engine.work.links.add("dependency", gate[1], end=hinges)
     engine.work.complete(fence[1])
