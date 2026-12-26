@@ -50,7 +50,7 @@ Ways of seeing work are spread over the side bar today: Today, Week, Streams (wi
   - **Table**: tasks, today's task table.
   - **Blueprint**: places and things: Tree, Table or Map.
 
-  Their filters and grouping can be changed and saved like any view's. Each also has "Back to how it came", which undoes what you saved.
+  Their filters and grouping can be changed and saved like any view's. Each also has **Reset view**, which undoes what you saved.
 - **Order**: drag tabs to reorder. A tab's menu (right-click, long-press, or its ▾) has Rename, Duplicate, Delete (not on starting tabs) and Copy link.
 - **On a phone**: the row scrolls sideways, the current tab stays in view, and **+** stays at the end.
 
@@ -68,7 +68,7 @@ List is a plain list of task rows, grouped as you choose.
 - Picking a type makes a new tab named after the type ("Table 2"), opens it, and highlights its name to type over.
 - You set filters, grouping and sort with the view's own tools (column menus, Group by, Fields, the filter chips). They save into the view as you change them.
 - A dot on the tab means you've changed it since opening and haven't saved. Changes not saved stay with that tab while the app is open, and in its address, so you can go to another tab and come back. Reloading keeps what the address holds.
-- **Save** keeps the change; **Undo changes** goes back to what was saved.
+- **Save** keeps the change; **Discard** goes back to what was saved.
 
 My call: changes don't save by themselves. Matching today's saved views, you can try a filter without spoiling the view.
 
@@ -83,7 +83,7 @@ The Streams page's views (0.46.0) become tabs of type Board (saved as List, whic
 - A view: `#/v/<view id>`. Its sub-view and day where it has them: `#/v/calendar/week/2026-12-21`, `#/v/calendar/day/2026-12-26`, `#/v/calendar/month/2026-12`.
 - Changes not saved go in the query: `#/v/table?group=planned&sort=due&q=tile&f.from=Asana`.
   - Filters are `f.<column>=<values>`: commas between values, and an operator before a colon where it isn't "is any of", as in `f.due=before:2027-01-01`.
-- Opening such a link shows the view with those changes and its dot, ready to Save.
+- Opening such a link shows the view with those changes and its dot, ready to save.
 - **Copy link** copies the address as it stands.
 - Built-in ids: `calendar`, `board`, `table`, `blueprint`. Made views get short ids that never change, so a renamed view's links still work.
 - **Old addresses move on:**
@@ -129,7 +129,7 @@ The Streams page's views (0.46.0) become tabs of type Board (saved as List, whic
   - **Drag a name** to another day to change its planned day.
   - **Week numbers** sit down the left.
   - **The weekends toggle** is shared with Week.
-- **Unplanned drawer**: a side panel of tasks with no planned day, with a search box, to drag onto days. On a phone it opens as a sheet.
+- **Unplanned**: a side panel of tasks with no planned day, with a search box, to drag onto days. On a phone it opens as a sheet.
 - **"+3 more"** on a crowded day opens that day's full list in place.
 - **Add on a day**: hover a day for **+**, or double-click it, to add a task planned for it.
 - **Across the month's edge**: the days just before and after the month show greyed, take drops, and open their own month when clicked.
@@ -137,6 +137,10 @@ The Streams page's views (0.46.0) become tabs of type Board (saved as List, whic
 - **A day's load**: each day shows its total estimate ("3h 30m"). It turns amber past your working hours for that day (from Settings), and red past one and a half times them. A day with no working hours (a weekend, or none set) shows the total without a colour.
 - **Meetings**: all-day events by name, and a count of timed ones ("4 meetings"), from the same calendars as Week.
 - **Due dates**: a small flag on a task's due day. Dragging moves the planned day, never the due date.
+
+## Wording
+
+Pops, 26 December 2026: keep wording succinct wherever possible. Buttons and menu items are one or two words: **Save**, **Discard**, **Reset view**, **Rename**, **Duplicate**, **Delete**, **Copy link**, **Filter**, **Unplanned**, **Today**. Tabs are named by their type until renamed ("Table 2").
 
 ## Rules kept
 
