@@ -1,10 +1,11 @@
 /* tabs (state)
    For: the tab row's views: which tabs this account has, the one open, its changes not saved yet (its draft), and saving, renaming, ordering and deleting them.
-   Remember: a tab's draft is kept while the app is open, so switching tabs loses nothing. A built-in tab is never deleted: Delete on it resets it. */
+   Remember: a tab's draft is kept on this device, so switching tabs or reloading loses nothing. A built-in tab is never deleted: Delete on it resets it. */
 import { full } from "./access";
 import { act } from "./api";
 import { type BlueprintMode, blueprintMode, setBlueprintMode } from "./blueprint";
 import { setTableLook, tableLook, THINGS_LOOK } from "./blueprint-table";
+import { saved } from "./saved";
 import { changed, S, ui } from "./store";
 import type { TableLook } from "./table";
 import { TASK_LOOK, taskTable } from "./task-table";
@@ -24,11 +25,17 @@ export const TYPES = [
   { type: "map", source: "things", label: "Map", icon: "map" },
 ] as const;
 const ASSIGNED_TABS = ["calendar", "blueprint"];
+const DRAFTS = "sw-tab-drafts";
 /** The pages a tab shows, and so the pages with the tab row. */
 export const TAB_PAGES = ["today", "week", "streams", "list", "blueprint"];
 const CALENDAR: TabView = { id: "calendar", name: "Calendar", type: "calendar", source: "tasks", setup: { sub: "day" }, built_in: true };
 
-const drafts = (): Dict<Setup> => (ui.tabDrafts ??= {});
+const drafts = (): Dict<Setup> => {
+  if (!ui.tabDrafts) {
+    try { ui.tabDrafts = JSON.parse(saved.get(DRAFTS, "{}")); } catch { ui.tabDrafts = {}; }
+  }
+  return ui.tabDrafts;
+};
 const bases = (): Dict<string> => (ui.tabBase ??= {});
 const text = (setup: unknown) => JSON.stringify(setup);
 
@@ -78,6 +85,16 @@ export function tabDirty(id: string): boolean {
   return bases()[id] !== undefined && text(snapshot(tab)) !== bases()[id];
 }
 
+/** Keep the open tab's changes, if any, on this device, so a reload keeps them. Called after every change. */
+export function keepDraft(): void {
+  const tab = currentTab();
+  if (showing || bases()[tab.id] === undefined) return;
+  if (tabDirty(tab.id)) drafts()[tab.id] = snapshot(tab);
+  else delete drafts()[tab.id];
+  const now = text(drafts());
+  if (now !== saved.get(DRAFTS, "{}")) saved.set(DRAFTS, now);
+}
+
 /** Open a tab: keep the one being left as a draft if it changed, then show the next as saved, with its draft over it. */
 export function openTab(id: string): void {
   const leaving = tabById(ui.tab);
@@ -93,11 +110,15 @@ export function openTab(id: string): void {
   changed();
 }
 
+let showing = false;  // a tab half shown isn't a change to keep
 function show(tab: TabView): void {
-  apply(tab.source, tab.setup as Setup);
-  bases()[tab.id] = text(snapshot(tab));
   const draft = drafts()[tab.id];
-  if (draft) apply(tab.source, draft);
+  showing = true;
+  try {
+    apply(tab.source, tab.setup as Setup);
+    bases()[tab.id] = text(snapshot(tab));
+    if (draft) apply(tab.source, draft);
+  } finally { showing = false; }
 }
 
 /** Show `setup` over the open tab, as from an address. */

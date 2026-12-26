@@ -85,3 +85,12 @@ test("opening a medicine from a connection goes to its sheet in Health", () => {
   openEnd({ kind: "medicine", id: 7 });
   expect(location.hash).toBe("#/health/medicine/7");
 });
+
+test("an old address keeps how this device last showed it", () => {
+  const kept = new Map([["sw-bp-mode", "table"], ["sw-streams-as", "table"]]);
+  vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+  at("#/blueprint");
+  expect(location.hash).toBe("#/v/blueprint?mode=table");
+  at("#/streams");
+  expect([location.hash, ui.tab]).toEqual(["#/v/table", "table"]);
+});

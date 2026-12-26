@@ -1,11 +1,12 @@
 /* route (state)
    For: turning the address into what's on screen: a tab of the tab row, such as #/v/table?group=col%3Aplanned, or Health, Settings or the wall.
-   Remember: go somewhere by setting location.hash, never ui.view. The old addresses (#/today, #/week, #/streams, #/blueprint) move on to their tabs. #/health/medicine/3 opens a medicine's sheet. */
+   Remember: go somewhere by setting location.hash, never ui.view. The old addresses (#/today, #/week, #/streams, #/blueprint) move on to their tabs, as this device last showed them. #/health/medicine/3 opens a medicine's sheet. */
 import { fromQuery, tabAddress } from "./address";
 import { isDay, mondayOf, todayIso } from "./dates";
 import { TITLES } from "./names";
+import { saved } from "./saved";
 import { changed, ui } from "./store";
-import { currentTab, openTab, showSetup, snapshot } from "./tabs";
+import { currentTab, keepDraft, openTab, showSetup, snapshot } from "./tabs";
 
 const PAGE_OF: Record<string, [view: string, streamsAs?: string]> = {
   board: ["streams", "list"], table: ["streams", "table"], list: ["list"], tree: ["blueprint"], "things-table": ["blueprint"], map: ["blueprint"],
@@ -13,8 +14,8 @@ const PAGE_OF: Record<string, [view: string, streamsAs?: string]> = {
 const OLD: Record<string, (day?: string) => string> = {
   today: () => `#/v/calendar/day/${todayIso()}`,
   week: (day) => (day && isDay(day) ? `#/v/calendar/day/${day}` : `#/v/calendar/week/${mondayOf(todayIso())}`),
-  streams: () => "#/v/board",
-  blueprint: () => "#/v/blueprint",
+  streams: () => (saved.get("sw-streams-as", "list") === "table" ? "#/v/table" : "#/v/board"),  // as this device last showed them
+  blueprint: () => { const mode = saved.get("sw-bp-mode", "tree"); return mode === "tree" ? "#/v/blueprint" : `#/v/blueprint?mode=${mode}`; },
 };
 
 export function route(): void {
@@ -47,9 +48,10 @@ function openView([id, sub, day]: string[], query: string): void {
   if (query) showSetup(fromQuery(query, snapshot(tab), tab.source));
 }
 
-/** Write the open tab's address, if it's changed, without going anywhere. */
+/** Write the open tab's address, if it's changed, without going anywhere, and keep its draft. */
 export function syncAddress(): void {
   if (location.hash.startsWith("#/v/") || location.hash === "") {
+    keepDraft();
     const address = tabAddress();
     if (address !== location.hash) history.replaceState(null, "", address);
   }

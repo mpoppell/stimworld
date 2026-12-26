@@ -122,6 +122,7 @@ def test_switching_keeps_unsaved_changes(server, page_at, tidy):
 
 
 def test_filter_on_board(server, page_at, tidy):
+    api(server["base"], "POST", "context", {"context": "both"})
     page = page_at("desktop")
     page.goto(f"{server['base']}#/v/board")
     settle(page)

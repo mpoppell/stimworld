@@ -153,10 +153,10 @@ def test_undo_by_button_and_by_key(server, page_at):
 
 def test_keys_move_between_pages(server, page_at):
     page = show(page_at("desktop"), server)
-    for key, title in (("2", "Week"), ("3", "Streams"), ("4", "Settings"), ("5", "Blueprint"), ("1", "Today")):
+    for key, title in (("2", "Board"), ("3", "Table"), ("4", "Blueprint"), ("1", "Calendar")):  # 1 to 9: the tabs, in order
         page.keyboard.press(key)
         expect(page.get_by_role("heading", level=1)).to_have_text(title)
-        expect(page.get_by_role("navigation").locator("visible=true").locator("[aria-current=page]")).to_have_text(title)
+        expect(page.get_by_role("tablist", name="View tabs").get_by_role("tab", selected=True)).to_have_text(title)
     page.goto(f"{server['base']}#/display")
     expect(page.get_by_role("banner")).not_to_be_visible()
     page.keyboard.press("Escape")

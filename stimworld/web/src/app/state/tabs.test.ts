@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { sample } from "../../gallery/sample";
-import { setState, ui } from "./store";
-import { currentTab, discardTab, newTab, openTab, saveTab, tabDirty, tabs } from "./tabs";
+import { onChange, setState, ui } from "./store";
+import { currentTab, discardTab, keepDraft, newTab, openTab, saveTab, tabDirty, tabs } from "./tabs";
 import { taskTable } from "./task-table";
 import type { State } from "./types";
 
@@ -67,4 +67,28 @@ test("an unknown tab is the calendar", () => {
 test("an Assigned account has the calendar and the Blueprint", () => {
   setState({ ...sample, views: VIEWS, viewer: { level: "assigned", user_id: "em", name: "Em" } } as unknown as State);
   expect(tabs().map((t) => t.id)).toEqual(["calendar", "blueprint"]);
+});
+
+test("a draft is kept on this device, so a reload keeps it", () => {
+  const kept = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+  openTab("table");
+  taskTable.setLook({ group: "col:importance" });
+  keepDraft();
+  Object.assign(ui, { tab: undefined, tabDrafts: undefined, tabBase: {}, taskTable: undefined });  // as after a reload
+  openTab("table");
+  expect([taskTable.look().group, tabDirty("table")]).toEqual(["col:importance", true]);
+  discardTab();
+  keepDraft();
+  expect(JSON.parse(kept.get("sw-tab-drafts") ?? "{}")).toEqual({});
+});
+
+test("a redraw while a tab is being shown keeps its draft", () => {
+  const off = onChange(keepDraft);  // as the app does: every change keeps the draft
+  openTab("table");
+  taskTable.setLook({ group: "col:importance" });
+  openTab("board");
+  openTab("table");
+  off();
+  expect(taskTable.look().group).toBe("col:importance");
 });
