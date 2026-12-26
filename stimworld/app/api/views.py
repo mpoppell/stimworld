@@ -1,32 +1,38 @@
-"""Task views routes (api)
-For: saving, changing and removing the saved views of tasks on the Streams page.
-Remember: these are for Everything accounts only (closed to others in access/doors.py); the Blueprint's views are in blueprint.py."""
+"""Views routes (api)
+For: making, changing, ordering and removing the views of the tab row.
+Remember: these are for Everything accounts only (closed to others in access/doors.py). Deleting a built-in resets it."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Body
 
 from ..engine import Engine
-from ..saved_views import SavedViews
+from ..views_list import ViewsList
 
 
 def add(r: APIRouter, engine: Engine, fresh) -> None:
-    views = SavedViews(engine.db, "task_views")
+    views = ViewsList(engine.db)
 
-    @r.post("/task-views")
-    async def task_view_add(payload: dict = Body(...)) -> dict:
-        v = views.save(payload)
+    @r.post("/views")
+    async def view_add(payload: dict = Body(...)) -> dict:
+        v = views.make(payload)
         await engine.changed("settings")
         return fresh(view=v)
 
-    @r.patch("/task-views/{view_id}")
-    async def task_view_update(view_id: str, payload: dict = Body(...)) -> dict:
-        v = views.save(payload, view_id)
+    @r.put("/views/order")
+    async def view_order(payload: dict = Body(...)) -> dict:
+        views.reorder(list(payload.get("ids") or []))
+        await engine.changed("settings")
+        return fresh()
+
+    @r.patch("/views/{view_id}")
+    async def view_update(view_id: str, payload: dict = Body(...)) -> dict:
+        v = views.change(view_id, payload)
         await engine.changed("settings")
         return fresh(view=v)
 
-    @r.delete("/task-views/{view_id}")
-    async def task_view_remove(view_id: str) -> dict:
+    @r.delete("/views/{view_id}")
+    async def view_remove(view_id: str) -> dict:
         views.remove(view_id)
         await engine.changed("settings")
         return fresh()

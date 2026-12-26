@@ -7,6 +7,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 
+from ..views_list import ViewsList
 from ..work import DEFAULT_SETTINGS
 from .accounts import Accounts
 
@@ -100,7 +101,7 @@ class Viewer:
             s["health"] = engine.health()
             return s
         s["meeting_asks"] = []  # the questions name tasks and meetings: Everything only
-        s["task_views"] = []  # the Streams page's views: Everything only, as the page is
+        s["views"] = ViewsList(engine.db).built_ins(["calendar", "blueprint"]) if self.level == "assigned" else []  # as they came
         tasks, things, near = self.visible(engine)
         mine = self.user_id
 

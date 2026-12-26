@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import datetime
 import asyncio
 from .. import __version__
-from ..saved_views import SavedViews
+from ..views_list import ViewsList
 from .basics import AGENDA_SECONDS, ASANA_SECONDS, EMAIL_SECONDS, PRESENCE_SECONDS, TICK_SECONDS, TODO_SECONDS, _iso, log
 from .health import HEALTH_SECONDS, REMINDER_SECONDS
 
@@ -79,7 +79,7 @@ class RunningPart:
             "setup": self.setup_state(), "connected": self.ha.configured,
             "register": {**self.register.view(), "files": self.files.view(), "files_ready": self.files.ready},
             "rules": self.rules.all(), "meeting_asks": self.work.connections.open_asks(),
-            "task_views": SavedViews(self.db, "task_views").all(),
+            "views": ViewsList(self.db).all(),
         }
 
     def setup_state(self) -> dict:

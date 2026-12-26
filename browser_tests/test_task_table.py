@@ -1,10 +1,10 @@
-"""The table of tasks on the Streams page: columns, editing in cells, grouping, dragging to another group, and a phone."""
+"""The Table tab of tasks: columns, editing in cells, grouping, dragging to another group, and a phone."""
 import pytest
 from playwright.sync_api import expect
 
 from conftest import APP_DIR, api, check_page, eventually, seed, settle, start_server
 
-COVERS = {"Streams", "TaskTable", "TaskCell", "TaskCellCard", "ColumnMenu", "TableFields", "ColumnHead", "drop"}  # what this file checks, for affected.py
+COVERS = {"Streams", "TabBar", "TaskTable", "TaskCell", "TaskCellCard", "ColumnMenu", "TableFields", "ColumnHead", "drop"}  # what this file checks, for affected.py
 
 
 @pytest.fixture(scope="module")
@@ -29,19 +29,20 @@ def item(server, ident):
 
 
 def as_table(page_at, server, width="desktop"):
-    page = page_at(width, {"sw-streams-as": "table"})
-    page.goto(f"{server['base']}#/streams")
+    page = page_at(width)
+    page.goto(f"{server['base']}#/v/table")
     settle(page)
     expect(page.get_by_role("table", name="Tasks")).to_be_visible()
     return page
 
 
-def test_the_streams_page_switches_to_a_table(server, page_at):
+def test_the_table_tab_shows_every_task(server, page_at):
     page = page_at("desktop")
-    page.goto(f"{server['base']}#/streams")
+    page.goto(f"{server['base']}#/v/board")
     settle(page)
-    page.get_by_role("radiogroup", name="Show as").get_by_role("radio", name="Table").click()
+    page.get_by_role("tablist", name="View tabs").get_by_role("tab", name="Table").click()
     table = page.get_by_role("table", name="Tasks")
+    expect(table.locator("thead th").first).to_have_text("Task")
     heads = [h.inner_text().strip() for h in table.locator("thead th").all()]
     assert heads[:7] == ["Task", "Stream", "Planned", "Due", "Importance", "Estimate", "From"], heads
     expect(table).to_contain_text("Order the tiles")
@@ -98,10 +99,7 @@ def test_sort_group_and_fields(server, page_at):
 
 def test_the_table_on_a_phone(server, page_at):
     page = as_table(page_at, server, "phone")
-    tools = page.get_by_role("toolbar", name="Table tools")
-    ys = {round(b["y"] + b["height"] / 2) for b in (tools.get_by_role("radiogroup", name="Show as").bounding_box(),
-                                                     tools.get_by_role("combobox", name="Group by").bounding_box())}
-    assert len(ys) == 1, "one row of tools"
+    expect(page.get_by_role("toolbar", name="Table tools").get_by_role("combobox", name="Group by")).to_be_visible()
     assert page.locator("tbody select, tbody input").count() == 0
     page.get_by_role("button", name="Change Importance of Order the tiles").click()
     card = page.get_by_role("dialog", name="Importance")
@@ -116,35 +114,17 @@ def test_the_table_on_a_phone(server, page_at):
     assert page.errors == []
 
 
-def test_saved_views_of_tasks(server, page_at):
+def test_a_saved_table_tab_shows_on_another_device(server, page_at):
     base = server["base"]
-    views = lambda: api(base, "GET", "state")["task_views"]
     page = as_table(page_at, server)
     page.get_by_role("combobox", name="Group by").select_option("col:planned")
-    page.get_by_role("button", name="Views", exact=True).click()
-    menu = page.get_by_role("dialog", name="Saved views")
-    expect(menu).to_contain_text("list or table")
-    menu.get_by_label("New view name").fill("By plan")
-    page.keyboard.press("Enter")
-    chip = page.get_by_title("Saved views")
-    expect(chip).to_have_text("By plan")
-    assert views()[0]["setup"]["as"] == "table" and views()[0]["setup"]["table"]["group"] == "col:planned"
-
-    page.get_by_role("combobox", name="Group by").select_option("none")
-    expect(chip).to_have_text("By plan •")
-    chip.click()
-    menu.get_by_role("button", name="Leave this view").click()
-
-    # another device, in List: using the view brings the table back as it was saved
-    other = page_at("phone", {"sw-streams-as": "list"})
-    other.goto(f"{base}#/streams")
+    page.get_by_role("button", name="Save", exact=True).click()
+    eventually(lambda: next(v for v in api(base, "GET", "state")["views"] if v["id"] == "table")["setup"]["table"]["group"] == "col:planned",
+               what="the Table tab to be saved")
+    other = page_at("phone")
+    other.goto(f"{base}#/v/table")
     settle(other)
-    other.get_by_title("Saved views").click()
-    other.get_by_role("dialog", name="Saved views").get_by_text("By plan", exact=True).click()
-    expect(other.get_by_role("table", name="Tasks")).to_be_visible()
     expect(other.get_by_role("combobox", name="Group by")).to_have_value("col:planned")
-    tools = other.get_by_role("toolbar", name="Table tools")
-    expect(tools.get_by_title("Saved views")).to_have_text("By plan")  # in the one row of tools on a phone
-    settle(other)
     check_page(other, "task-views-phone", width=True)
+    api(base, "DELETE", "views/table")
     assert page.errors == [] and other.errors == []

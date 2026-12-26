@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { marker, visibleItems } from "./filters";
 import { setState, ui } from "./store";
+import { taskTable } from "./task-table";
 import type { Item, State } from "./types";
 
 const item = (id: number, more: Partial<Item> = {}) => ({ id, title: `Task ${id}`, description: "", status: "open", contexts: [], ...more }) as Item;
@@ -50,4 +51,19 @@ test("the coloured edge shows the most pressing marker", () => {
   expect(marker(item(1, { waiting: true, focus: true }))).toBe("waiting");
   expect(marker(item(1, { focus: true, today: true }))).toBe("focus");
   expect(marker(item(1, { status: "done", focus: true }))).toBe("");
+});
+
+const VIEWS = [
+  { id: "board", name: "Board", type: "board", source: "tasks", setup: {}, built_in: true },
+  { id: "blueprint", name: "Blueprint", type: "tree", source: "things", setup: { mode: "tree" }, built_in: true },
+];
+
+test("a tasks tab's filters choose its tasks, and a things tab's don't", () => {
+  const items = [item(1, { source: "asana" }), item(2, { source: "stimworld" })];
+  setState({ now: new Date().toISOString(), today: "2026-12-07", context: { context: "both" }, items, streams: [], views: VIEWS } as unknown as State);
+  Object.assign(ui, { tab: "board", taskTable: undefined });
+  taskTable.setLook({ filters: { from: { op: "any", values: ["Asana"] } } });
+  expect(ids()).toEqual([1]);
+  ui.tab = "blueprint";
+  expect(ids()).toEqual([1, 2]);
 });

@@ -4,6 +4,7 @@
 import { todayIso } from "./dates";
 import { S, ui } from "./store";
 import type { Item, Stream } from "./types";
+import { matchesView } from "./view-match";
 
 export function streamById(id: number): Stream | undefined { return S.streams.find((s) => s.id === id); }
 
@@ -34,7 +35,7 @@ const ORDERS: Record<string, (item: Item) => number> = {
 };
 
 export function visibleItems(): Item[] {
-  const items = S.items.filter((i) => inContext(i) && matchesFilter(i) && matchesSearch(i));
+  const items = S.items.filter((i) => inContext(i) && matchesFilter(i) && matchesSearch(i) && matchesView(i));
   const by = ORDERS[ui.sort];
   return by ? items.sort((a, b) => by(b) - by(a) || 0) : items;
 }

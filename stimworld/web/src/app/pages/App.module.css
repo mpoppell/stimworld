@@ -2,10 +2,12 @@
 .main { min-width: 0; display: flex; flex-direction: column; }
 :global(body.sheet-open) .main { margin-right: var(--sheet-w); }
 .view { padding: 8px 24px 120px; flex: 1; }
+.tabs { padding: 0 24px; }
 @media (max-width: 839px) { :global(body.sheet-open) .main { margin-right: 0; } }
 @media (max-width: 599px) {
   .app { grid-template-columns: minmax(0, 1fr); }
   .view { padding: 4px 16px 120px; }
+  .tabs { padding: 0 16px; }
 }
 .wall { grid-template-columns: 1fr; }
 .wall .view { padding: 32px 40px; }

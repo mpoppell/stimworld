@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 from conftest import APP_DIR, api, check_page, eventually, seed, settle, start_server
 from test_actions import add
 
-COVERS = {"Blueprint", "BlueprintTree", "BlueprintTable", "ViewsMenu", "Rules", "RuleForm", "TableFields", "ColumnMenu", "ThingCell", "CellCard"}  # what this file checks, for affected.py
+COVERS = {"Blueprint", "BlueprintTree", "BlueprintTable", "TabBar", "Rules", "RuleForm", "TableFields", "ColumnMenu", "ThingCell", "CellCard"}  # what this file checks, for affected.py
 
 
 @pytest.fixture(scope="module")
@@ -270,46 +270,34 @@ def test_your_own_field(server, page_at):
     assert "Condition" not in fields() and page.errors == []
 
 
-def test_saved_views(server, page_at):
+def test_a_things_view_of_your_own(server, page_at):
     base = server["base"]
-    views = lambda: api(base, "GET", "state")["register"]["views"]
+    mine = lambda: next((v for v in api(base, "GET", "state")["views"] if not v["built_in"]), None)
     page = opened(page_at, server, "table")
+    page.get_by_role("button", name="New view").click()
+    page.get_by_role("dialog", name="New view").get_by_role("button", name="Table").last.click()
+    tabs = page.get_by_role("tablist", name="View tabs")
+    expect(tabs.get_by_role("tab", name="Table 2")).to_have_attribute("aria-current", "page")
+    assert mine()["type"] == "things-table"
     page.get_by_label("Group by").select_option("none")
     page.get_by_label("Find a place or thing").fill("mower")
-    page.get_by_role("button", name="Views", exact=True).click()
-    menu = page.get_by_role("dialog", name="Saved views")
-    menu.get_by_label("New view name").fill("Machines")
-    page.keyboard.press("Enter")
-    expect(menu).to_have_count(0)
-    machines = page.get_by_title("Saved views")
-    expect(machines).to_have_text("Machines")
-    assert views()[0]["setup"]["search"] == "mower" and views()[0]["setup"]["table"]["group"] == "none"
+    page.get_by_role("button", name="Save", exact=True).click()
+    eventually(lambda: mine()["setup"]["search"] == "mower" and mine()["setup"]["table"]["group"] == "none", what="the view to be saved")
 
-    page.get_by_label("Find a place or thing").fill("fern")
-    expect(machines).to_have_text("Machines •")
-    machines.click()
-    menu.get_by_role("button", name="Update Machines").click()
-    expect(machines).to_have_text("Machines")
-    assert views()[0]["setup"]["search"] == "fern"
-    machines.click()
-    menu.get_by_role("button", name="Leave this view").click()
-    page.get_by_role("radio", name="Tree").click()
-    page.get_by_label("Find a place or thing").fill("")
-    page.get_by_role("button", name="Views", exact=True).click()
-    menu.get_by_role("button", name=re.compile("^Machines")).click()
-    expect(page.get_by_label("Find a place or thing")).to_have_value("fern")
-    assert names(page) == ["Fern"]
+    tabs.get_by_role("tab", name="Blueprint").click()
+    expect(page.get_by_label("Find a place or thing")).to_have_value("")
+    tabs.get_by_role("tab", name="Table 2").click()
+    expect(page.get_by_label("Find a place or thing")).to_have_value("mower")
 
-    page.once("dialog", lambda d: d.accept("Garden"))
-    machines.click()
-    menu.get_by_role("button", name="Rename Machines").click()
-    garden = page.get_by_role("button", name="Garden", exact=True)
-    expect(garden).to_be_visible()
+    page.once("dialog", lambda d: d.accept("Machines"))
+    page.get_by_role("button", name="Table 2 options").click()
+    page.get_by_role("dialog", name="Table 2 options").get_by_role("button", name="Rename").click()
+    expect(tabs.get_by_role("tab", name="Machines")).to_be_visible()
     page.once("dialog", lambda d: d.accept())
-    garden.click()
-    menu.get_by_role("button", name="Delete Garden").click()
-    expect(page.get_by_role("button", name="Views", exact=True)).to_be_visible()
-    assert views() == [] and page.errors == []
+    page.get_by_role("button", name="Machines options").click()
+    page.get_by_role("dialog", name="Machines options").get_by_role("button", name="Delete").click()
+    expect(tabs.get_by_role("tab", name="Calendar")).to_have_attribute("aria-current", "page")
+    assert mine() is None and page.errors == []
 
 
 def test_rules(server, page_at):

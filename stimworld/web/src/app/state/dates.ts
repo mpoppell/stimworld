@@ -99,3 +99,6 @@ export function longDay(iso: string): string {
 export function weekday(iso: string, length: "short" | "narrow" = "short"): string {
   return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: length });
 }
+
+/** Whether `text` is a real day, such as 2026-12-24. */
+export const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(`${text}T12:00:00`));

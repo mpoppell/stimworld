@@ -87,24 +87,6 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
         await engine.changed("register")
         return fresh(message=f"Removed {gone['name']}")
 
-    @r.post("/register/views")
-    async def view_add(payload: dict = Body(...)) -> dict:
-        v = engine.register.save_view(payload)
-        await engine.changed("register")
-        return fresh(view=v)
-
-    @r.patch("/register/views/{view_id}")
-    async def view_update(view_id: str, payload: dict = Body(...)) -> dict:
-        v = engine.register.save_view(payload, view_id)
-        await engine.changed("register")
-        return fresh(view=v)
-
-    @r.delete("/register/views/{view_id}")
-    async def view_remove(view_id: str) -> dict:
-        engine.register.remove_view(view_id)
-        await engine.changed("register")
-        return fresh()
-
     @r.post("/rules")
     async def rule_add(payload: dict = Body(...)) -> dict:
         rule = engine.rules.add(payload)

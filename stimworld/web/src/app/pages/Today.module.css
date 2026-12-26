@@ -7,4 +7,3 @@
   .head > h2 { font-size: 22px; line-height: 28px; flex-basis: 100%; }
   .head > span { font-size: 14px; line-height: 20px; }
 }
-.dayWeek { display: flex; margin: 4px 0 8px; }

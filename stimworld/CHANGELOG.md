@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.47.0
+
+**Views as tabs.** One row of tabs now sits across the top: **Calendar**, **Board**, **Table** and **Blueprint**. The side bar has one **Views** entry in place of Today, Week, Streams and Blueprint.
+
+- **+** makes a new view: Calendar, Board, List or Table of tasks, or Tree, Table or Map of things. Set its filters, grouping and sort as you like.
+- A **dot** marks a tab you've changed. **Save** keeps the change for every device; **Discard** drops it. Unsaved changes stay on this device until you do either.
+- A tab's menu has **Rename**, **Duplicate**, **Copy link**, and **Delete** (or **Reset view** for the four built-in tabs). Drag tabs to reorder them. Keys 1 to 9 open them.
+- **Addresses you can bookmark**: each tab has its own, such as `#/v/table?group=col:planned`, and a changed tab's address carries its changes.
+- **Filter** on Calendar, Board and List filters their tasks, as the table does.
+- **Calendar** has **Day / Week**. (Month comes in a later release.)
+- Saved views from before became tabs. Old addresses still work.
+- Assigned accounts get Calendar and Blueprint, to look at.
+
 ## 0.46.0
 
 **Saved views for tasks.** The Streams page has a **Views** menu, like the Blueprint's. Set up your tasks the way you like (list or table, search, filters, sort, grouping, columns), then save it with a name. It's kept in Stimworld, so every device has it. Pick a view to bring it all back, filters included. A dot after the name means something has changed since you saved it, and **Update** saves the change. Views keep their tasks within Home / Work / Both, whichever is chosen, rather than switching it.

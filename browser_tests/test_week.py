@@ -123,19 +123,21 @@ def test_one_day(server, page_at):
     page = page_at("desktop", ALL_DAYS)
     open_week(page, server)
     page.locator(f'#view [data-zone="day:{other}"] button[title^="Open "]').click()
-    page.wait_for_url(f"**/#/week/{other}")
+    page.wait_for_url(f"**/#/v/calendar/day/{other}")
     settle(page)
     assert day_zones(page) == [other]
     assert task["id"] in ids_in(page, f"day:{other}")
     expect(page.locator("#view")).to_contain_text("Schedule")
+    away, back = ("Next day", "Previous day") if other > here else ("Previous day", "Next day")  # away from today, whose day is the Today page
+    page.get_by_role("button", name=away).click()
+    page.wait_for_url(f"**/#/v/calendar/day/{date.fromisoformat(other) + timedelta(days=1 if other > here else -1)}")
+    page.get_by_role("button", name=back).click()
+    page.wait_for_url(f"**/#/v/calendar/day/{other}")
     page.locator("#view").get_by_role("button", name="Today", exact=True).click()
-    page.wait_for_url(f"**/#/week/{here}")
-    page.get_by_role("button", name="Next day").click()
-    page.wait_for_url(f"**/#/week/{date.fromisoformat(here) + timedelta(days=1)}")
-    page.get_by_role("button", name="Previous day").click()
-    page.wait_for_url(f"**/#/week/{here}")
-    page.locator("#view").get_by_role("button", name="Week", exact=True).click()
-    page.wait_for_url("**/#/week")
+    page.wait_for_url(f"**/#/v/calendar/day/{here}")  # today's day is the Today page
+    expect(page.get_by_role("radiogroup", name="Calendar shows").get_by_role("radio", name="Day")).to_be_checked()
+    page.get_by_role("radiogroup", name="Calendar shows").get_by_role("radio", name="Week").click()
+    page.wait_for_url("**/#/v/calendar/week/**")
     expect(page.locator("#view h2")).to_have_text("This week")
     assert page.errors == []
 
@@ -146,7 +148,7 @@ def test_a_phone_shows_a_day_at_a_time(server, page_at):
     page = page_at("phone", ALL_DAYS)
     open_week(page, server)
     tab = page.locator(f'#view [role="tab"][data-zone="day:{here}"]')
-    expect(page.get_by_role("tab")).to_have_count(7)
+    expect(page.locator("#view").get_by_role("tab")).to_have_count(7)
     expect(tab).to_have_attribute("aria-selected", "true")
     expect(task_row(page, task)).to_have_count(0)
     page.locator(f'#view [role="tab"][data-zone="day:{other}"]').click()

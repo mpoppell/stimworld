@@ -69,7 +69,7 @@ export const sample: State = {
     ],
   },
   setup: { phone: true, lists: false, gmail: false, asana: false, pomodoro: true, dismissed: false },
-  register: { things, ties: [{ id: 1, kind: "lent_to", from_id: 2, to_id: 1 }], fields: [], labels: {}, views: [], files: [], files_ready: false },
+  register: { things, ties: [{ id: 1, kind: "lent_to", from_id: 2, to_id: 1 }], fields: [], labels: {}, files: [], files_ready: false },
   rules: [],
 };
 

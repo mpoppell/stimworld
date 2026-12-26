@@ -53,7 +53,8 @@ def test_an_assigned_account_sees_and_finishes_only_its_task(server, page_at, ta
     expect(page.get_by_text("Pops's plan")).to_have_count(0)
     nav = page.get_by_role("navigation", name="Views").first
     expect(nav.get_by_role("link", name="Settings")).to_have_count(0)
-    expect(nav.get_by_role("link", name="Week")).to_be_visible()
+    expect(nav.get_by_role("link", name="Views")).to_be_visible()
+    expect(page.get_by_role("tablist", name="View tabs").get_by_role("tab")).to_have_text(["Calendar", "Blueprint"])
     open_panel(page, mine["id"])
     panel = page.locator("#panel")
     expect(panel.get_by_role("button", name="Delete")).to_have_count(0)
@@ -97,9 +98,8 @@ def test_an_assigned_account_sees_its_things_in_the_blueprint_without_changing_t
     page = page_at("desktop", headers=EM)
     page.goto(f"{base}#/blueprint")
     settle(page)
-    expect(page).to_have_url(f"{base}#/blueprint")
-    nav = page.get_by_role("navigation", name="Views").first
-    expect(nav.get_by_role("link", name="Blueprint")).to_be_visible()
+    expect(page).to_have_url(f"{base}#/v/blueprint")
+    expect(page.get_by_role("tablist", name="View tabs").get_by_role("tab", name="Blueprint")).to_have_attribute("aria-current", "page")
     tree = page.get_by_role("tree", name="Blueprint")
     expect(tree).to_contain_text("Fish lounge")
     expect(tree).not_to_contain_text("Drill")  # Pops's things it has no task for stay out

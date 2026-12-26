@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { IconButton } from "../atoms/IconButton";
 import { openDialog } from "../state/dialogs";
 import { TITLES } from "../state/names";
+import { currentTab, TAB_PAGES } from "../state/tabs";
 import { isPhone } from "../state/screen";
 import { useStore } from "../state/store";
 import { setTheme, useIsDark } from "../state/theme";
@@ -51,7 +52,7 @@ export function AppBar() {
     <header className={look}>
       <div className={styles.brand}>
         <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="13" ry="6.5" transform="rotate(-28 16 16)" /><circle cx="16" cy="16" r="5" /></svg>
-        <h1>{TITLES[ui.view]}</h1>
+        <h1>{TAB_PAGES.includes(ui.view) ? currentTab().name : TITLES[ui.view]}</h1>
       </div>
       {context && <div className={styles.switch}><ContextSwitch /></div>}
       <div className={styles.end}>
