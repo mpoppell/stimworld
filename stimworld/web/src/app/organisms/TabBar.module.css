@@ -1,0 +1,16 @@
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--md-sys-color-outline-variant); margin-bottom: 16px; }
+.tabs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+.tab {
+  display: inline-flex; align-items: center; gap: 6px; position: relative; flex: none; padding: 10px 12px 9px;
+  color: var(--md-sys-color-on-surface-variant); text-decoration: none; font: 500 14px/20px var(--md-ref-typeface);
+  border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; white-space: nowrap;
+}
+.tab:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.tab:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.tab[aria-current] { color: var(--md-sys-color-primary); border-bottom-color: var(--md-sys-color-primary); }
+.dot { display: inline-flex; }
+.save, .extra { display: flex; align-items: center; gap: 4px; flex: none; }
+@media (max-width: 599px) {
+  .tabs { flex-basis: 100%; }   /* the tabs scroll sideways; Save and Day / Week go underneath */
+  .extra { margin-left: auto; }
+}
