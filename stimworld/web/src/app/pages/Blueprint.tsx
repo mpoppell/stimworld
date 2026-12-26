@@ -9,10 +9,8 @@ import { Segments } from "../atoms/Segments";
 import { TextField } from "../atoms/TextField";
 import { BlueprintTable } from "../organisms/BlueprintTable";
 import { BlueprintTree } from "../organisms/BlueprintTree";
-import { ViewsMenu } from "../organisms/ViewsMenu";
 import { type BlueprintMode, blueprintMode, searchBlueprint, setBlueprintMode, showWishList } from "../state/blueprint";
 import { full } from "../state/access";
-import { blueprintViews } from "../state/blueprint-views";
 import { openDialog } from "../state/dialogs";
 import { useIsPhone } from "../state/screen";
 import { useStore } from "../state/store";
@@ -36,7 +34,7 @@ export function Blueprint() {
         {!oneRow && <>
           {!look && show}
           {wish}
-          {!look && <><ViewsMenu views={blueprintViews} />{rules}
+          {!look && <>{rules}
             <Button kind="tonal" icon="add" onClick={() => openDialog("add-thing", {})}>Add</Button></>}
         </>}
       </div>
@@ -45,7 +43,7 @@ export function Blueprint() {
       {!empty && mode === "table" && <BlueprintTable lead={oneRow && <>
         {show}
         <IconButton kind="tonal" icon="add" label="Add a place or thing" onClick={() => openDialog("add-thing", {})} />
-        {wish}<ViewsMenu views={blueprintViews} />{rules}
+        {wish}{rules}
       </>} />}
     </div>
   );

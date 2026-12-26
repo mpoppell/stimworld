@@ -4,7 +4,7 @@
 import { shortDate } from "./dates";
 import { filesFor } from "./files";
 import { ui } from "./store";
-import { type Column, compare, filterBy, hideIn, inOrder, keptLook, moveIn, type TableModel } from "./table";
+import { type Column, compare, filterBy, hideIn, inOrder, keptLook, moveIn, type TableLook, type TableModel } from "./table";
 import { type ColumnType, type Filter, passes } from "./table-filters";
 import { renameColumn } from "./table-fields";
 import { allFields, type FieldDef, NOTES } from "./thing-fields";
@@ -41,7 +41,9 @@ export function tableColumns(): Column[] {
 }
 
 /* ----- how it's laid out ----- */
-const kept = keptLook("bpTable", "sw-bp-table", { order: [], hidden: HIDDEN, sort: { key: "where", dir: 1 }, group: "room" });
+/** How the Blueprint's table starts, and how a view with nothing saved shows. */
+export const THINGS_LOOK: Omit<TableLook, "filters"> = { order: [], hidden: HIDDEN, sort: { key: "where", dir: 1 }, group: "room" };
+const kept = keptLook("bpTable", "sw-bp-table", THINGS_LOOK);
 export const tableLook = kept.look;
 export const setTableLook = kept.setLook;
 

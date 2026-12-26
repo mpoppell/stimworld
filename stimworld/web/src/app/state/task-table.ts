@@ -5,7 +5,7 @@ import { dayName, mondayOf, shortDate } from "./dates";
 import { inContext, matchesSearch, streamById } from "./filters";
 import { IMPORTANCE, label, SOURCE_NAMES } from "./names";
 import { S } from "./store";
-import { type Column, compare, inOrder, keptLook, renameHere, type TableModel } from "./table";
+import { type Column, compare, inOrder, keptLook, renameHere, type TableLook, type TableModel } from "./table";
 import { passes } from "./table-filters";
 import type { Item } from "./types";
 
@@ -24,7 +24,9 @@ const ALL: Column[] = [
 ].map((c) => ({ ...c, builtIn: c.label }) as Column);
 const HIDDEN = ["context", "in_progress", "waiting", "score", "time", "connections", "updated", "status"];
 
-const kept = keptLook("taskTable", "sw-task-table", { order: [], hidden: HIDDEN, sort: { key: "order", dir: 1 }, group: "col:streams", labels: {} });
+/** How the tasks table starts, and how a view with nothing saved shows. */
+export const TASK_LOOK: Omit<TableLook, "filters"> = { order: [], hidden: HIDDEN, sort: { key: "order", dir: 1 }, group: "col:streams", labels: {} };
+const kept = keptLook("taskTable", "sw-task-table", TASK_LOOK);
 
 export function taskColumns(): Column[] { return inOrder(ALL, kept.look()); }
 

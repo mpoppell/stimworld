@@ -5,7 +5,7 @@ import { S } from "./store";
 import type { Dict, Item, State, Thing } from "./types";
 
 export function register(): State["register"] {
-  return S?.register ?? { things: [], ties: [], fields: [], labels: {}, views: [], files: [], files_ready: false };
+  return S?.register ?? { things: [], ties: [], fields: [], labels: {}, files: [], files_ready: false };
 }
 export function thingById(id: number | null | undefined): Thing | undefined { return register().things.find((t) => t.id === id); }
 

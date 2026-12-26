@@ -4,7 +4,6 @@
 import { Icon } from "../atoms/Icon";
 import { Segments } from "../atoms/Segments";
 import { TaskTable } from "../organisms/TaskTable";
-import { ViewsMenu } from "../organisms/ViewsMenu";
 import { StreamColumn } from "../organisms/StreamColumn";
 import { StreamPill } from "../organisms/StreamPill";
 import { TaskSection } from "../organisms/TaskSection";
@@ -12,7 +11,6 @@ import { visibleItems } from "../state/filters";
 import { label } from "../state/names";
 import { saved } from "../state/saved";
 import { useIsPhone } from "../state/screen";
-import { taskViews } from "../state/task-views";
 import { changed, ui, useStore } from "../state/store";
 import styles from "./Streams.module.css";
 
@@ -24,7 +22,7 @@ export function Streams() {
   const { context } = S.context;
   const phone = useIsPhone();
   ui.streamsAs ??= saved.get("sw-streams-as", "list");
-  const pick = <><Segments label="Show as" size={phone ? "small" : "normal"} choices={SHOWN} value={ui.streamsAs} onPick={showAs} /><ViewsMenu views={taskViews} /></>;
+  const pick = <><Segments label="Show as" size={phone ? "small" : "normal"} choices={SHOWN} value={ui.streamsAs} onPick={showAs} /></>;
   if (ui.streamsAs === "table") return (
     <div className={styles.page}>
       {!phone && <div className={styles.head}>{pick}</div>}
