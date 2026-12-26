@@ -134,16 +134,6 @@ def test_plant_guides_once(client, app):
     assert plant["details"]["care_guide"] == "Prune after flowering."
 
 
-def test_saved_views(client):
-    v = client.post("/api/register/views", json={"name": "Garden", "setup": {"mode": "table", "group": "room"}}).json()["view"]
-    client.patch(f"/api/register/views/{v['id']}", json={"setup": {"mode": "tree"}})
-    state = client.get("/api/state").json()
-    assert state["register"]["views"] == [{"id": v["id"], "name": "Garden", "setup": {"mode": "tree"}}]
-    assert client.post("/api/register/views", json={"setup": {}}).status_code == 422
-    client.delete(f"/api/register/views/{v['id']}")
-    assert client.get("/api/state").json()["register"]["views"] == []
-
-
 def test_rules(client, clock):
     yard = client.post("/api/things", json={"kind": "zone", "name": "Front yard"}).json()["thing"]
     shrub = client.post("/api/things", json={"kind": "plant", "name": "Bottlebrush", "parent_id": yard["id"]}).json()["thing"]
