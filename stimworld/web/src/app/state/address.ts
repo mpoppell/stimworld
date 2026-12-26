@@ -4,7 +4,10 @@
 import { blueprintTable } from "./blueprint-table";
 import type { TableLook } from "./table";
 import { filterWays, type Filter } from "./table-filters";
+import { currentTab, savedSetup, snapshot, type TabView } from "./tabs";
 import { taskTable } from "./task-table";
+import { mondayOf, todayIso } from "./dates";
+import { ui } from "./store";
 import type { Dict } from "./types";
 
 type Setup = Dict<unknown> & { search?: string; mode?: string; table?: Partial<TableLook> };
@@ -64,4 +67,14 @@ export function fromQuery(query: string, saved: Setup, source: Source): Setup {
     if (f) table.filters![column] = f;
   }
   return same(setup, { ...saved, table: { ...saved.table, filters: { ...saved.table?.filters } } }) ? saved : setup;
+}
+
+/** A tab's address: #/v/ and its id, the calendar's day or week, and what's changed since it was saved. */
+export function tabAddress(tab: TabView = currentTab()): string {
+  let path = `#/v/${tab.id}`;
+  if (tab.type === "calendar") {
+    path += ui.view === "week" && !ui.weekDay ? `/week/${ui.weekStart ?? mondayOf(todayIso())}` : `/day/${ui.weekDay ?? todayIso()}`;
+  }
+  const query = tab.id === ui.tab ? toQuery(snapshot(tab), savedSetup(tab)) : "";
+  return query ? `${path}?${query}` : path;
 }

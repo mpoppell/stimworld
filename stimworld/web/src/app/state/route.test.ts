@@ -1,11 +1,77 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { sample } from "../../gallery/sample";
+import { addDays, mondayOf, todayIso } from "./dates";
 import { openEnd } from "./dialogs";
-import { route } from "./route";
-import { ui } from "./store";
+import { route, syncAddress } from "./route";
+import { setState, ui } from "./store";
+import { taskTable } from "./task-table";
+import type { State } from "./types";
 
-const at = (hash: string) => { (globalThis as any).location = { hash }; route(); };
+const VIEWS = [
+  { id: "calendar", name: "Calendar", type: "calendar", source: "tasks", setup: { sub: "day" }, built_in: true },
+  { id: "board", name: "Board", type: "board", source: "tasks", setup: {}, built_in: true },
+  { id: "table", name: "Table", type: "table", source: "tasks", setup: {}, built_in: true },
+  { id: "blueprint", name: "Blueprint", type: "tree", source: "things", setup: { mode: "tree" }, built_in: true },
+];
+let replaced: string[] = [];
+const at = (hash: string) => { (globalThis as any).location.hash = hash; route(); };
 
-beforeEach(() => { vi.stubGlobal("window", { scrollTo: () => undefined }); });
+beforeEach(() => {
+  setState({ ...sample, views: VIEWS } as unknown as State);
+  Object.assign(ui, { tab: undefined, tabDrafts: {}, tabBase: {}, taskTable: undefined, search: "", weekDay: null, weekStart: null });
+  replaced = [];
+  vi.stubGlobal("window", { scrollTo: () => undefined });
+  vi.stubGlobal("location", { hash: "" });
+  vi.stubGlobal("history", { replaceState: (_s: unknown, _t: string, url: string) => { replaced.push(url); (globalThis as any).location.hash = url; } });
+});
+
+test("the old addresses move on", () => {
+  const today = todayIso(), monday = mondayOf(today), later = addDays(today, 3);
+  const moves: [string, string][] = [
+    ["#/today", `#/v/calendar/day/${today}`], ["#/week", `#/v/calendar/week/${monday}`],
+    [`#/week/${later}`, `#/v/calendar/day/${later}`], ["#/streams", "#/v/board"], ["#/blueprint", "#/v/blueprint"], ["", `#/v/calendar/day/${today}`],
+  ];
+  for (const [old, now] of moves) { at(old); expect(location.hash).toBe(now); }
+});
+
+test("the calendar's day and week are pages", () => {
+  const today = todayIso(), later = addDays(today, 9);
+  at(`#/v/calendar/day/${today}`);
+  expect([ui.tab, ui.view, ui.weekDay]).toEqual(["calendar", "today", null]);
+  at(`#/v/calendar/day/${later}`);
+  expect([ui.view, ui.weekDay]).toEqual(["week", later]);
+  at(`#/v/calendar/week/${mondayOf(later)}`);
+  expect([ui.view, ui.weekDay, ui.weekStart]).toEqual(["week", null, mondayOf(later)]);
+});
+
+test("a tab's type picks its page", () => {
+  at("#/v/board");
+  expect([ui.tab, ui.view, ui.streamsAs]).toEqual(["board", "streams", "list"]);
+  at("#/v/table");
+  expect([ui.tab, ui.view, ui.streamsAs]).toEqual(["table", "streams", "table"]);
+  at("#/v/blueprint");
+  expect([ui.tab, ui.view]).toEqual(["blueprint", "blueprint"]);
+});
+
+test("a query opens the view with it", () => {
+  at("#/v/table?group=col:importance");
+  expect([ui.tab, taskTable.look().group]).toEqual(["table", "col:importance"]);
+});
+
+test("unknown or unseen tab falls back to calendar", () => {
+  at("#/v/zz");
+  expect(ui.tab).toBe("calendar");
+  setState({ ...sample, views: VIEWS, viewer: { level: "assigned", user_id: "em", name: "Em" } } as unknown as State);
+  at("#/v/table");
+  expect([ui.tab, ui.view]).toEqual(["calendar", "today"]);
+});
+
+test("the address follows what's on screen", () => {
+  at("#/v/table");
+  taskTable.setLook({ group: "col:due" });
+  syncAddress();
+  expect(location.hash).toBe("#/v/table?group=col%3Adue");
+});
 
 test("a medicine's address opens Health with its sheet", () => {
   at("#/health/medicine/3");
@@ -15,7 +81,7 @@ test("a medicine's address opens Health with its sheet", () => {
 });
 
 test("opening a medicine from a connection goes to its sheet in Health", () => {
-  (globalThis as any).location = { hash: "#/today" };
+  location.hash = "#/today";
   openEnd({ kind: "medicine", id: 7 });
   expect(location.hash).toBe("#/health/medicine/7");
 });

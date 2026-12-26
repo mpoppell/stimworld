@@ -62,6 +62,12 @@ export function apply(source: string, setup: Setup): void {
   }
 }
 
+/** What `tab` shows as saved, with what it doesn't say filled in. */
+export function savedSetup(tab: TabView): Setup {
+  const base = bases()[tab.id];
+  return base ? JSON.parse(base) : tab.setup as Setup;
+}
+
 /** Whether `id` has changes that aren't saved. */
 export function tabDirty(id: string): boolean {
   const tab = tabById(id);
