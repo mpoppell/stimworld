@@ -114,3 +114,37 @@ def test_the_table_on_a_phone(server, page_at):
     eventually(lambda: item(server, server["tile"]["id"])["primary_stream_id"] == server["b"]["id"], what="the move")
     api(server["base"], "PATCH", f"items/{server['tile']['id']}", {"streams": [server["a"]["id"]], "primary_stream": server["a"]["id"]})
     assert page.errors == []
+
+
+def test_saved_views_of_tasks(server, page_at):
+    base = server["base"]
+    views = lambda: api(base, "GET", "state")["task_views"]
+    page = as_table(page_at, server)
+    page.get_by_role("combobox", name="Group by").select_option("col:planned")
+    page.get_by_role("button", name="Views", exact=True).click()
+    menu = page.get_by_role("dialog", name="Saved views")
+    expect(menu).to_contain_text("list or table")
+    menu.get_by_label("New view name").fill("By plan")
+    page.keyboard.press("Enter")
+    chip = page.get_by_title("Saved views")
+    expect(chip).to_have_text("By plan")
+    assert views()[0]["setup"]["as"] == "table" and views()[0]["setup"]["table"]["group"] == "col:planned"
+
+    page.get_by_role("combobox", name="Group by").select_option("none")
+    expect(chip).to_have_text("By plan •")
+    chip.click()
+    menu.get_by_role("button", name="Leave this view").click()
+
+    # another device, in List: using the view brings the table back as it was saved
+    other = page_at("phone", {"sw-streams-as": "list"})
+    other.goto(f"{base}#/streams")
+    settle(other)
+    other.get_by_title("Saved views").click()
+    other.get_by_role("dialog", name="Saved views").get_by_text("By plan", exact=True).click()
+    expect(other.get_by_role("table", name="Tasks")).to_be_visible()
+    expect(other.get_by_role("combobox", name="Group by")).to_have_value("col:planned")
+    tools = other.get_by_role("toolbar", name="Table tools")
+    expect(tools.get_by_title("Saved views")).to_have_text("By plan")  # in the one row of tools on a phone
+    settle(other)
+    check_page(other, "task-views-phone", width=True)
+    assert page.errors == [] and other.errors == []

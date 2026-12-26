@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { sample } from "../../gallery/sample";
+import { dayName, shortDate } from "./dates";
 import { dropZoneOf, taskColumns, taskGroups, taskRows, taskTable, taskValue } from "./task-table";
 import { setState, ui } from "./store";
 import type { Item, State } from "./types";
@@ -70,4 +71,9 @@ test("is a table like the Blueprint's, with names kept on this device", () => {
   taskTable.rename(taskColumns().find((c) => c.key === "due")!, "Deadline");
   expect(taskColumns().find((c) => c.key === "due")).toMatchObject({ label: "Deadline", builtIn: "Due" });
   expect(taskTable.groupable(taskColumns()[0])).toBe(false);
+});
+
+test("a planned day's group is named once, as the rest of Stimworld names days", () => {
+  look({ group: "col:planned" });
+  expect(taskGroups(taskRows()).map((g) => g.name)).toEqual([dayName("2026-12-28"), "Not planned", `Week of ${shortDate("2026-12-28")}`]);
 });
