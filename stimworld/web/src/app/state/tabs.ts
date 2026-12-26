@@ -41,13 +41,13 @@ export const currentTab = (): TabView => tabById(ui.tab) ?? tabById("calendar") 
 
 /** What `tab` shows now, as its setup. */
 export function snapshot(tab: TabView): Setup {
-  if (tab.type === "calendar") return { sub: (tab.setup as Setup).sub ?? "day" };  // Day or Week lives in the address
   if (tab.source === "things") {
     const { order, hidden, sort, group, filters } = tableLook();
     return { mode: blueprintMode(), wish: Boolean(ui.bpWish), search: ui.bpFilter ?? "", table: { order, hidden, sort, group, filters } };
   }
   const { order, hidden, sort, group, filters, labels = {} } = taskTable.look();
-  return { search: ui.search ?? "", table: { order, hidden, sort, group, filters, labels } };
+  const tasks = { search: ui.search ?? "", table: { order, hidden, sort, group, filters, labels } };
+  return tab.type === "calendar" ? { sub: (tab.setup as Setup).sub ?? "day", ...tasks } : tasks;  // Day or Week lives in the address
 }
 
 /** Show `setup` for a tab of `source`; anything it doesn't say is as the view starts. */
