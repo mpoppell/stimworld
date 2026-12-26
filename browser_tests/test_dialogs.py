@@ -50,7 +50,7 @@ def test_search_finds_a_task_goes_places_and_adds(server, page_at):
     page.keyboard.press("Control+k")
     page.keyboard.type("go to week")
     page.keyboard.press("Enter")
-    page.wait_for_url("**/#/week")
+    page.wait_for_url("**/#/v/calendar/week/**")
     page.keyboard.press("Control+k")
     page.keyboard.type("Brand new thing to do")
     dlg.get_by_role("option", name="Add “Brand new thing to do” as a task").click()

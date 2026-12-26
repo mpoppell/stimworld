@@ -92,6 +92,7 @@ def test_deleting_the_tab_youre_on_goes_to_calendar(server, page_at, tidy):
     page.get_by_role("dialog", name="Soon gone options").get_by_role("button", name="Delete").click()
     expect(tab(page, "Calendar")).to_have_attribute("aria-current", "page")
     expect(tab(page, "Soon gone")).to_have_count(0)
+    expect(page.locator("#view")).to_contain_text("Focus")  # the calendar's day, not the deleted list
     assert "#/v/calendar" in page.url
 
 

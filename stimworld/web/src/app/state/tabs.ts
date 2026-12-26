@@ -175,7 +175,7 @@ export async function deleteTab(id: string): Promise<void> {
   delete drafts()[id];
   delete bases()[id];
   await act("DELETE", `api/views/${id}`, undefined, `Deleted ${tab.name}`);
-  if (ui.tab === id) openTab("calendar");
+  if (ui.tab === id) location.hash = "#/v/calendar";  // through the router, so the calendar's page shows too
 }
 
 /** Put tab `id` before `before` (or last, with ""). */
