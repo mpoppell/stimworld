@@ -11,7 +11,7 @@ import { TASK_LOOK, taskTable } from "./task-table";
 import type { Dict } from "./types";
 
 export type TabView = { id: string; name: string; type: string; source: "tasks" | "things"; setup: Dict<unknown>; built_in: boolean };
-type Setup = { search?: string; mode?: BlueprintMode; wish?: boolean; sub?: string; table?: Partial<TableLook> };
+type Setup = Dict<unknown> & { search?: string; mode?: string; wish?: boolean; sub?: string; table?: Partial<TableLook> };
 
 /** The kinds of view + makes, in the order it offers them. */
 export const TYPES = [
@@ -55,7 +55,7 @@ export function apply(source: string, setup: Setup): void {
   if (source === "things") {
     Object.assign(ui, { bpWish: Boolean(setup.wish), bpFilter: setup.search ?? "" });
     setTableLook({ ...THINGS_LOOK, filters: {}, ...setup.table });
-    if (full()) setBlueprintMode(setup.mode ?? "tree");
+    if (full()) setBlueprintMode((setup.mode ?? "tree") as BlueprintMode);
   } else {
     ui.search = setup.search ?? "";
     taskTable.setLook({ ...TASK_LOOK, filters: {}, ...setup.table });
