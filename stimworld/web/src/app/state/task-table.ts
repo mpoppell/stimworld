@@ -1,7 +1,7 @@
 /* task-table (state)
    For: the table of tasks on the Streams page: its columns, a task's value in each, its rows and groups, and where a task dropped on a group goes.
    Remember: the shared parts (layout, filters, the column menu) are in state/table. A group's `zone` is a drop zone of state/drop; a group with none takes no drop. */
-import { dayName, mondayOf, shortDate, todayIso } from "./dates";
+import { dayName, mondayOf, shortDate } from "./dates";
 import { inContext, matchesSearch, streamById } from "./filters";
 import { IMPORTANCE, label, SOURCE_NAMES } from "./names";
 import { S } from "./store";
@@ -87,7 +87,7 @@ export function dropZoneOf(group: string, i: Item): string | undefined {
 function groupName(group: string, i: Item): string {
   if (group === "col:streams") return streamById(i.primary_stream_id)?.name ?? "No stream";
   if (group === "col:planned") {
-    if (i.planned_day) return i.planned_day === todayIso() ? "Today" : `${dayName(i.planned_day)} ${shortDate(i.planned_day)}`;
+    if (i.planned_day) return dayName(i.planned_day);
     return i.planned_week ? `Week of ${shortDate(mondayOf(i.planned_week))}` : "Not planned";
   }
   const column = taskColumns().find((c) => `col:${c.key}` === group);

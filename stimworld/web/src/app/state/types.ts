@@ -61,7 +61,8 @@ export type State = {
   setup: Dict<boolean>;
   register: { things: Thing[]; ties: Dict<any>[]; fields: Dict<any>[]; labels: Dict<any>; views: Dict<any>[]; files: Dict<any>[]; files_ready: boolean };
   rules: Dict<any>[];
-  meeting_asks?: MeetingAsk[];  // tasks waiting on a meeting that has ended (Everything accounts only)
+  meeting_asks?: MeetingAsk[];
+  task_views?: { id: string; name: string; setup?: Dict<unknown> }[];  // the Streams page's saved views (Everything accounts only)  // tasks waiting on a meeting that has ended (Everything accounts only)
   viewer?: Viewer; accounts?: Account[];  // who's looking, and (for Everything accounts) every account
   health?: Health | null;  // only for Everything accounts, once copied from Wellbeing
 };

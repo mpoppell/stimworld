@@ -5,9 +5,9 @@ Remember: a view only stores how things are shown, never the things."""
 from __future__ import annotations
 
 from typing import Any
-import json
+
 from ..db import NotFound
-from ..work import ValidationError
+from ..saved_views import SavedViews
 from .basics import BUILT_IN_COLUMNS, TIE_KINDS
 
 
@@ -20,33 +20,13 @@ class ViewsPart:
                 "views": self.views()}
 
     def views(self) -> list[dict]:
-        return list(self.db.kv_get("register_views", []) or [])
+        return SavedViews(self.db, "register_views").all()
 
     def save_view(self, data: dict, view_id: str | None = None) -> dict:
-        import secrets
-        views = self.views()
-        name = " ".join(str(data.get("name") or "").split())[:60]
-        setup = data.get("setup")
-        if setup is not None and (not isinstance(setup, dict) or len(json.dumps(setup)) > 20000):
-            raise ValidationError("That view is too big to save")
-        if view_id:
-            v = next((v for v in views if v["id"] == view_id), None)
-            if not v:
-                raise NotFound("That view isn't there any more")
-            if name:
-                v["name"] = name
-            if setup is not None:
-                v["setup"] = setup
-        else:
-            if not name:
-                raise ValidationError("Give the view a name")
-            v = {"id": secrets.token_hex(4), "name": name, "setup": setup or {}}
-            views.append(v)
-        self.db.kv_set("register_views", views)
-        return v
+        return SavedViews(self.db, "register_views").save(data, view_id)
 
     def remove_view(self, view_id: str) -> None:
-        self.db.kv_set("register_views", [v for v in self.views() if v["id"] != view_id])
+        SavedViews(self.db, "register_views").remove(view_id)
 
     def rename_column(self, key: str, label: Any) -> None:
         """A built-in column's own name, for everyone. An empty name goes back to the usual one."""

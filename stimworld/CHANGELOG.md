@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.46.0
+
+**Saved views for tasks.** The Streams page has a **Views** menu, like the Blueprint's. Set up your tasks the way you like (list or table, search, filters, sort, grouping, columns), then save it with a name. It's kept in Stimworld, so every device has it. Pick a view to bring it all back, filters included. A dot after the name means something has changed since you saved it, and **Update** saves the change. Views keep their tasks within Home / Work / Both, whichever is chosen, rather than switching it.
+
+Also: a planned day's group in the task table no longer shows the date twice.
+
 ## 0.45.0
 
 **A table of tasks.** The Streams page has a **List / Table** switch (this device remembers it).
