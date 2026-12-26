@@ -8,10 +8,10 @@ import { full, level, pageFor } from "../state/access";
 import { PageLink } from "../molecules/PageLink";
 import { focusQuick } from "../state/quick";
 import { useStore } from "../state/store";
+import { TAB_PAGES } from "../state/tabs";
 import styles from "./Navigation.module.css";
 
 const page = (view: string, name: string, icon: string) => ({ view, name, icon, href: `#/${view}` });
-const TAB_PAGES = ["today", "week", "streams", "list", "blueprint"];
 const WALL = page("display", "Wall", "fullscreen"), SETTINGS = page("settings", "Settings", "settings"), HEALTH = page("health", "Health", "favorite");
 const VALLEY = { view: "", name: "Valley", icon: "landscape", href: "landfall" };
 type Link = typeof WALL;

@@ -24,6 +24,8 @@ export const TYPES = [
   { type: "map", source: "things", label: "Map", icon: "map" },
 ] as const;
 const ASSIGNED_TABS = ["calendar", "blueprint"];
+/** The pages a tab shows, and so the pages with the tab row. */
+export const TAB_PAGES = ["today", "week", "streams", "list", "blueprint"];
 const CALENDAR: TabView = { id: "calendar", name: "Calendar", type: "calendar", source: "tasks", setup: { sub: "day" }, built_in: true };
 
 const drafts = (): Dict<Setup> => (ui.tabDrafts ??= {});

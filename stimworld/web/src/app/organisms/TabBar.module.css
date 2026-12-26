@@ -1,4 +1,4 @@
-.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--md-sys-color-outline-variant); margin-bottom: 16px; }
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--md-sys-color-outline-variant); margin-bottom: 8px; }
 .tabs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
 .tab {
   display: inline-flex; align-items: center; gap: 6px; position: relative; flex: none; padding: 10px 12px 9px;

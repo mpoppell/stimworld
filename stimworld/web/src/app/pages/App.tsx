@@ -13,7 +13,7 @@ import { ViewFilter } from "../organisms/ViewFilter";
 import { DaySwitch } from "../molecules/DaySwitch";
 import { full, level } from "../state/access";
 import { mondayOf, todayIso } from "../state/dates";
-import { currentTab, tabDirty, tabs } from "../state/tabs";
+import { currentTab, TAB_PAGES, tabDirty, tabs } from "../state/tabs";
 import { blueprintMode } from "../state/blueprint";
 import { useStore } from "../state/store";
 import { onBreak } from "../state/timer";
@@ -21,8 +21,6 @@ import styles from "./App.module.css";
 import { CurrentPage } from "./CurrentPage";
 
 const WITH_TOOLS = ["today", "streams", "week", "list"];
-/** The pages a tab shows, and so the pages with the tab row. */
-export const TAB_PAGES = ["today", "week", "streams", "list", "blueprint"];
 
 function ViewTabs() {
   const { ui } = useStore();
@@ -47,8 +45,9 @@ export function App() {
       {!wall && <Navigation />}
       <div className={styles.main}>
         {S && !wall && <AppBar />}
+        {S && level() !== "nothing" && TAB_PAGES.includes(ui.view) && <div className={styles.tabs}><ViewTabs /></div>}
         {S && level() !== "nothing" && WITH_TOOLS.includes(ui.view) && <Toolbar />}
-        <main id="view" className={styles.view} tabIndex={-1}>{S && level() !== "nothing" && TAB_PAGES.includes(ui.view) && <ViewTabs />}<CurrentPage /></main>
+        <main id="view" className={styles.view} tabIndex={-1}><CurrentPage /></main>
         <FloorMap shown={ui.view === "blueprint" && blueprintMode() === "map"} />
       </div>
       {S && <Sheets />}
