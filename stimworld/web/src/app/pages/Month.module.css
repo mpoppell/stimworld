@@ -1,0 +1,27 @@
+.page { display: grid; gap: 8px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.withPanel .body { grid-template-columns: minmax(0, 1fr) 280px; }
+.grid { display: grid; gap: 4px; }
+.row { display: grid; grid-template-columns: 28px repeat(var(--days), minmax(0, 1fr)); gap: 4px; }
+.name { padding: 0 4px; color: var(--md-sys-color-on-surface-variant); font: 500 12px/20px var(--md-ref-typeface); }
+.weekNo { align-self: start; padding-top: 8px; text-align: center; color: var(--md-sys-color-outline); font: 400 11px/16px var(--md-ref-typeface); font-variant-numeric: tabular-nums; }
+.unplanned {
+  position: sticky; top: 8px; display: grid; gap: 4px; max-height: calc(100vh - 160px); overflow: auto; padding: 8px;
+  border-radius: 12px; background: var(--md-sys-color-surface-container-low);
+}
+.find {
+  height: 36px; padding: 0 12px; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-shape-full);
+  background: transparent; color: var(--md-sys-color-on-surface); font: 400 14px/20px var(--md-ref-typeface);
+}
+.none { color: var(--md-sys-color-on-surface-variant); font: 400 13px/20px var(--md-ref-typeface); }
+@media (max-width: 599px) {
+  .row { grid-template-columns: 16px repeat(var(--days), minmax(0, 1fr)); gap: 2px; }
+  .grid { gap: 2px; }
+  .name { padding: 0 2px; font-size: 11px; overflow: hidden; }
+  .withPanel .body { grid-template-columns: minmax(0, 1fr); }
+  .unplanned {   /* a sheet across the bottom of the screen */
+    position: fixed; inset: auto 0 72px 0; top: auto; z-index: 5; max-height: 50vh; border-radius: 16px 16px 0 0;
+    box-shadow: var(--md-elev-4);
+  }
+}

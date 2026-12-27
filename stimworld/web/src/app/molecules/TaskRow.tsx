@@ -11,14 +11,16 @@ import type { Fact } from "../state/facts";
 import type { Original } from "../state/tasks";
 import styles from "./TaskRow.module.css";
 
-/** Where it is: a list, a stream's column, the wall, a day in Week, or a list with no background. */
-export type RowLook = "list" | "column" | "wall" | "day" | "wideDay" | "bare";
+/** Where it is: a list, a stream's column, the wall, a day in Week, a list with no background, or a day in Month (one line: no tick or buttons). */
+export type RowLook = "list" | "column" | "wall" | "day" | "wideDay" | "bare" | "month";
 export type TaskRowProps = {
   id: number;
   title: string;
   facts?: Fact[];
   /** Which marker colours its edge, such as "focus". */
   marker?: string;
+  /** A colour for its edge in place of the marker's, such as its stream's. */
+  colour?: string;
   look?: RowLook;
   done?: boolean;
   /** Its sheet is open. */
@@ -50,7 +52,7 @@ function FactText({ kind, icon, dot, title, text }: Fact) {
 }
 
 export function TaskRow({
-  id, title, facts = [], marker, look = "list", done = false, selected, timing = false, movable, original, closeLabel, onOpen, onTick, onTimer,
+  id, title, facts = [], marker, colour, look = "list", done = false, selected, timing = false, movable, original, closeLabel, onOpen, onTick, onTimer,
   onAddToday, onClose, onMove, onPointerDown,
 }: TaskRowProps) {
   const size = look === "day" || look === "wideDay" ? 28 : 40;
@@ -66,14 +68,14 @@ export function TaskRow({
   return (
     <li className={[styles.row, styles[look], done && styles.done, selected && styles.selected, timing && styles.timing].filter(Boolean).join(" ")}
       data-id={id} data-done={done || undefined} tabIndex={0} onClick={click} onKeyDown={key} onPointerDown={onPointerDown}>
-      <span className={`${styles.edge} ${marker ? styles[marker] ?? "" : ""}`} />
-      <Tick done={done} label={done ? `Restore ${title}` : `Complete ${title}`} onClick={onTick}
-        size={look === "wall" ? "large" : size === 28 ? "narrow" : "normal"} />
+      <span className={`${styles.edge} ${marker ? styles[marker] ?? "" : ""}`} style={colour ? { background: colour } : undefined} />
+      {look !== "month" && <Tick done={done} label={done ? `Restore ${title}` : `Complete ${title}`} onClick={onTick}
+        size={look === "wall" ? "large" : size === 28 ? "narrow" : "normal"} />}
       <div className={styles.body}>
         <div className={styles.title}>{title}</div>
         {facts.length > 0 && <div className={styles.facts}>{facts.map((fact, n) => <FactText key={n} {...fact} />)}</div>}
       </div>
-      {look !== "wall" && (
+      {look !== "wall" && look !== "month" && (
         <span className={styles.buttons}>
           {onAddToday && <IconButton icon="playlist_add" label={`Add ${title} to today`} kind="accent" size={size} onClick={onAddToday} />}
           {original && <IconButton icon="open_in_new" label={original.label} aria-label={`${original.label}: ${title}`} kind="accent" size={size} iconSize={20}
@@ -83,7 +85,7 @@ export function TaskRow({
             kind={timing ? "on" : "plain"} size={size} shy onClick={onTimer} />}
         </span>
       )}
-      {movable && !done && (
+      {movable && !done && look !== "month" && (
         <span className={styles.handle} data-handle title="Drag to reorder (or Alt + ↑ ↓)" aria-hidden="true">
           <Icon name="drag_indicator" size={look === "wall" ? 32 : 24} />
         </span>

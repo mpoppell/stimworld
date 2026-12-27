@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { sample } from "../../gallery/sample";
-import { dayLoad, isoWeek, monthGrid } from "./month";
+import { dayLoad, isoWeek, monthDue, monthGrid } from "./month";
 import { setState } from "./store";
 import type { Item, State } from "./types";
 
@@ -35,4 +35,11 @@ test("a day's load turns amber past its working hours, and red past half as much
   expect(dayLoad("2026-12-28", tasks(600))).toEqual({ minutes: 600, level: "over" });
   expect(dayLoad("2026-12-28", tasks(800))).toEqual({ minutes: 800, level: "far" });
   expect(dayLoad("2027-01-02", tasks(800))).toEqual({ minutes: 800, level: "" });  // a Saturday: no working hours
+});
+
+test("a task due on a day it isn't planned for is flagged there", () => {
+  const item = { id: 9, title: "Due later", status: "open", planned_day: "2027-03-02", due: "2027-03-12", contexts: ["home"], streams: [] } as unknown as Item;
+  setState({ ...sample, context: { context: "both" }, items: [item] } as unknown as State);
+  const due = monthDue("2027-03-01", "2027-04-04");
+  expect([due("2027-03-12").map((i) => i.id), due("2027-03-02")]).toEqual([[9], []]);
 });

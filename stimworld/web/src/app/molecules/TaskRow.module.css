@@ -13,6 +13,11 @@
 .day, .wideDay { grid-template-columns: 4px 32px minmax(0, 1fr) auto auto; gap: 0 2px; min-height: 48px; padding: 4px 2px 4px 0; background: var(--md-sys-color-surface-container); }
 .wideDay { grid-template-columns: 4px 48px minmax(0, 1fr) auto auto; min-height: 56px; }
 .bare { background: transparent; }
+.month { grid-template-columns: 3px minmax(0, 1fr); gap: 0 6px; min-height: 0; padding: 1px 4px 1px 0; border-radius: 4px; background: var(--md-sys-color-surface-container-high); }
+.month .edge { margin: 2px 0; }
+.month .body { display: flex; align-items: center; gap: 4px; padding: 0; }
+.month .title { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 18px; letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.month .facts { flex: none; font-size: 11px; }
 .row.selected { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 
 /* the coloured edge: its most pressing marker */
