@@ -44,7 +44,7 @@ export function phoneDay(shown: string[]): string { return [ui.phoneDay, todayIs
 export function pickPhoneDay(day: string): void { ui.phoneDay = day; changed(); }
 
 /** The day a task sits on: the one it's planned for, or the one it's due when it has no plan. */
-function sitsOn(item: Item): string | null {
+export function sitsOn(item: Item): string | null {
   if (item.planned_day) return item.planned_day < todayIso() ? todayIso() : item.planned_day;  // still open from before, so it's today's now
   return item.due && !item.planned_week ? dueDay(item.due) : null;
 }
