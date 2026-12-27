@@ -80,6 +80,9 @@ class ItemsPart:
             if field in ITEM_EDITABLE and (row.get(field) or "") != (old or ""):
                 raise Conflict(f"The {field.replace('_', ' ')} was changed somewhere else. Your text is kept; "
                                "reload to see the other change.")
+        if "repeat" in data:
+            self.set_repeat(item_id, data.pop("repeat"))  # in extra (work/repeats)
+            row = self._raw(item_id)
         changes: dict[str, Any] = {}
         for field in ITEM_EDITABLE:
             if field not in data:

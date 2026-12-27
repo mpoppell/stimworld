@@ -25,8 +25,10 @@ import { useStore } from "../state/store";
 import { completeTask, restoreTask } from "../state/tasks";
 import { isTiming, startTimer } from "../state/timer";
 import { holdEdit, sendEdits, sendsTo, timesSent, TITLE, waitingFor, waitingText } from "../state/to-send";
+import { canRepeat } from "../state/repeat";
 import type { Item } from "../state/types";
 import { AccessFields } from "./AccessFields";
+import { RepeatField } from "./RepeatField";
 import { AsanaNote } from "./AsanaNote";
 import { Files } from "./Files";
 import { StreamPicker } from "./StreamPicker";
@@ -64,6 +66,7 @@ export function TaskSheet({ item }: { item: Item }) {
           </span>
         </div>
         <Planned item={item} />
+        {canRepeat(item) && <div className={styles.group}><RepeatField item={item} /></div>}
         <TaskConnections item={item} />
         {(S.register.files_ready || filesFor(`task:${item.id}`).length > 0) && <div className={styles.group}><Label>Files</Label><Files owner={`task:${item.id}`} title={item.title} /></div>}
         <AccessFields kind="task" id={item.id} title={item.title} assigned={item.assigned ?? []} health={Boolean(item.health)} />

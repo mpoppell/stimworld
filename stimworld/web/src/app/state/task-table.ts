@@ -7,6 +7,7 @@ import { IMPORTANCE, label, SOURCE_NAMES } from "./names";
 import { S } from "./store";
 import { type Column, compare, inOrder, keptLook, renameHere, type TableLook, type TableModel } from "./table";
 import { passes } from "./table-filters";
+import { repeatText } from "./repeat";
 import type { Item } from "./types";
 
 const STATUS = { open: "Open", done: "Done", archived: "Archived" } as const;
@@ -15,6 +16,7 @@ const ALL: Column[] = [
   { key: "planned", label: "Planned", type: "date" }, { key: "due", label: "Due", type: "date" },
   { key: "importance", label: "Importance", type: "choice", choices: IMPORTANCE.map(([, text]) => text) },
   { key: "estimate", label: "Estimate", type: "number" },
+  { key: "repeat", label: "Repeat", type: "text" },
   { key: "from", label: "From", type: "choice", choices: ["Stimworld", ...Object.values(SOURCE_NAMES), "Home Assistant"] },
   { key: "context", label: "Home/Work", type: "choice", choices: ["Home", "Work"] },
   { key: "in_progress", label: "In progress", type: "choice", choices: ["Yes"] }, { key: "waiting", label: "Waiting", type: "choice", choices: ["Yes"] },
@@ -22,7 +24,7 @@ const ALL: Column[] = [
   { key: "connections", label: "Connections", type: "number" }, { key: "updated", label: "Updated", type: "date" },
   { key: "status", label: "Status", type: "choice", choices: Object.values(STATUS) },
 ].map((c) => ({ ...c, builtIn: c.label }) as Column);
-const HIDDEN = ["context", "in_progress", "waiting", "score", "time", "connections", "updated", "status"];
+const HIDDEN = ["repeat", "context", "in_progress", "waiting", "score", "time", "connections", "updated", "status"];
 
 /** How the tasks table starts, and how a view with nothing saved shows. */
 export const TASK_LOOK: Omit<TableLook, "filters"> = { order: [], hidden: HIDDEN, sort: { key: "order", dir: 1 }, group: "col:streams", labels: {} };
@@ -51,6 +53,7 @@ export function taskValue(i: Item, key: string): unknown {
     case "importance": return IMPORTANCE.find(([v]) => v === i.importance)?.[1] ?? i.importance;
     case "estimate": return i.estimate ?? i.source_estimate ?? "";
     case "from": return fromOf(i);
+    case "repeat": return repeatText(i.repeat);
     case "streams": return streamById(i.primary_stream_id)?.name ?? "";  // its main stream: the one a drag or the card moves
     case "context": return i.contexts.map(label).join(", ");
     case "in_progress": return i.in_progress ? "Yes" : "";
