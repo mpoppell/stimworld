@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.54.0
+
+**Your own fields on tasks.** Add fields such as Cost, Supplier or Stage, and fill them in on any task.
+
+- Add them from the open task (**Add a field**) or from the table's **Fields**: text, long text, a number, a date, a link or a single choice.
+- The open task has a **Fields** section, and each field is a column in the Table, to sort, filter and group by, and change in its cells.
+- Rename, change or delete a field from its column's menu. A deleted field's values are kept, hidden.
+- Kept in Stimworld only: nothing goes to Asana. A repeating task's next one keeps the values.
+- Everything accounts make the fields; Assigned accounts fill them in on their own tasks.
+
 ## 0.53.0
 
 **Checklists inside a task.** The open task has a **Checklist**: steps that don't need to be tasks of their own.
