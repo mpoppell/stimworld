@@ -16,7 +16,7 @@ from .viewer import Viewer
 
 PRESENCE_SECONDS = 300
 BULK_BY_ASSIGNED = {"planned_day", "planned_week", "unplan", "focus", "complete"}
-EDITABLE_BY_ASSIGNED = {"checklist", "planned_day", "planned_week", "planned_time", "description", "remind_at", "estimate"}
+EDITABLE_BY_ASSIGNED = {"checklist", "fields", "planned_day", "planned_week", "planned_time", "description", "remind_at", "estimate"}
 
 # (method, path, what the id must be): "mine" = assigned to this account, "seen" = visible to it
 ASSIGNED = [

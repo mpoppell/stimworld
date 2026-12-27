@@ -7,10 +7,12 @@ import { dropInto } from "./drop";
 import { IMPORTANCE } from "./names";
 import { S } from "./store";
 import type { Option } from "./cells";
-import type { Dict, Item } from "./types";
+import type { Dict, Item, OwnField } from "./types";
 
 export type CellKind = "text" | "date" | "number" | "choice";
 const KINDS: Dict<CellKind> = { title: "text", planned: "date", due: "date", estimate: "number", importance: "choice", streams: "choice" };
+const OWN_KINDS: Dict<CellKind> = { text: "text", longtext: "text", url: "text", number: "number", date: "date", select: "choice" };
+const own = (key: string): OwnField | undefined => (S?.task_fields ?? []).find((f) => f.key === key);
 
 /** Whether a field only goes to another app with Sync to …. */
 export const waitsForSync = (i: Item, field: string) => (i.syncs ?? []).some((s) => s.how === "manual" && s.fields.includes(field));
@@ -18,13 +20,14 @@ export const waitsForSync = (i: Item, field: string) => (i.syncs ?? []).some((s)
 /** How a field is changed in a cell or its card, or null when it opens the task instead. */
 export function taskCellKind(i: Item, key: string): CellKind | null {
   if (key === "title" && waitsForSync(i, "title")) return null;
-  return KINDS[key] ?? null;
+  return KINDS[key] ?? OWN_KINDS[own(key)?.type ?? ""] ?? null;
 }
 
 export function taskCellChoices(key: string): Option[] | null {
   if (key === "importance") return IMPORTANCE;
   if (key === "streams") return S.streams.filter((s) => !s.archived).map((s) => [String(s.id), s.name] as const);
-  return null;
+  const f = own(key);
+  return f?.type === "select" ? (f.choices ?? []).map((c) => [c, c] as const) : null;
 }
 
 /** What's set now, as the value the field holds. */
@@ -36,7 +39,7 @@ export function taskCellValue(i: Item, key: string): string {
     case "estimate": return i.estimate === null || i.estimate === undefined ? "" : String(i.estimate);
     case "importance": return i.importance;
     case "streams": return String(i.primary_stream_id ?? "");
-    default: return "";
+    default: return String(i.fields?.[key] ?? "");
   }
 }
 
@@ -47,7 +50,9 @@ export function taskCellChange(key: string, value: string): Dict<unknown> {
     case "due": return { due: value || null };
     case "estimate": return { estimate: value === "" ? null : Number(value) };
     case "importance": return { importance: value };
-    default: return { [key]: value };
+    default:
+      if (key.startsWith("x_")) return { fields: { [key]: value === "" ? null : own(key)?.type === "number" ? Number(value) : value } };
+      return { [key]: value };
   }
 }
 

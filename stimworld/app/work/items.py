@@ -85,6 +85,8 @@ class ItemsPart:
             row = self._raw(item_id)
         if "checklist" in data:
             self.set_checklist(item_id, data.pop("checklist"))  # in extra (work/checklist)
+        if "fields" in data:
+            self.set_field_values(item_id, data.pop("fields"))  # in extra (work/task_fields)
             row = self._raw(item_id)
         changes: dict[str, Any] = {}
         for field in ITEM_EDITABLE:

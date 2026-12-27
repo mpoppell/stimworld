@@ -70,7 +70,7 @@ class RunningPart:
         today_seconds = self.timer.seconds_for(since=start_of_day)
         return {
             "version": __version__, "change": self.version, "now": _iso(now), "today": now.date().isoformat(),
-            "context": self.context_info(), "streams": self.work.streams(include_archived=True),
+            "context": self.context_info(), "streams": self.work.streams(include_archived=True), "task_fields": self.work.task_fields(),
             "items": self.work.items_for_state(seconds, today_seconds), "timer": self.timer.view(now),
             "undo": self.work.pending_undo(), "settings": self.work.settings(),
             "todo_status": self.todo.status(), "email_status": self.email.status(), "asana_status": self.asana.status(),

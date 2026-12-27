@@ -6,10 +6,10 @@ import { filesFor } from "./files";
 import { ui } from "./store";
 import { type Column, compare, filterBy, hideIn, inOrder, keptLook, moveIn, type TableLook, type TableModel } from "./table";
 import { type ColumnType, type Filter, passes } from "./table-filters";
-import { renameColumn } from "./table-fields";
+import { ownColumn, renameColumn } from "./table-fields";
 import { allFields, type FieldDef, NOTES } from "./thing-fields";
 import { isPlace, kindOf, register, tasksAt, THING_KINDS, THING_STATUS, thingById, thingPath } from "./things";
-import type { Dict, Thing } from "./types";
+import type { Dict, OwnField, Thing } from "./types";
 
 export type { Column, TableLook } from "./table";
 
@@ -35,7 +35,7 @@ export function tableColumns(): Column[] {
   const { labels, fields } = register(), known = allFields();
   const all: Column[] = [
     ...[...FIRST, ...DETAILS.map((key) => detail(key, known))].map((c) => ({ ...c, builtIn: c.label, label: labels[c.key] || c.label })),
-    ...fields.map((f) => ({ key: f.key, label: f.label, type: (f.type === "select" ? "choice" : f.type) as ColumnType, own: true, fieldType: f.type, choices: f.choices ?? [] })),
+    ...fields.map((f) => ownColumn(f as OwnField)),
   ];
   return inOrder(all, { ...tableLook(), labels: {} });  // its names are shared, in register().labels
 }
@@ -50,7 +50,7 @@ export const setTableLook = kept.setLook;
 /** The Blueprint's table, for the parts every table shares. Its column names are shared with everyone; fields of your own can be added. */
 export const blueprintTable: TableModel = {
   name: "blueprint", columns: tableColumns, look: tableLook, setLook: setTableLook, grouped: () => groupedBy(),
-  groupable: (c) => c.key !== "name" && c.key !== "notes", rename: (c, name) => renameColumn(c, name), ownFields: true,
+  groupable: (c) => c.key !== "name" && c.key !== "notes", rename: (c, name) => renameColumn(c, name), ownFields: "api/register/fields",
 };
 export const setFilter = (key: string, filter: Filter | null) => filterBy(blueprintTable, key, filter);
 export const hideColumn = (key: string, hide: boolean) => hideIn(blueprintTable, key, hide);

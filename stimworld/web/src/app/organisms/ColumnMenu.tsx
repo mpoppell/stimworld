@@ -39,10 +39,10 @@ export function ColumnMenu({ table, column: c, at, onClose }: ColumnMenuProps) {
       <PopoverPart>
         <TextField label="Column name" maxLength={60} value={c.label} onDone={(name) => table.rename(c, name)} />
         {c.builtIn && c.label !== c.builtIn && <ButtonRow><Button kind="text" icon="undo" onClick={then(() => table.rename(c, ""))}>Back to “{c.builtIn}”</Button></ButtonRow>}
-        {c.own ? <SelectField label="Type" value={c.fieldType ?? "text"} options={FIELD_TYPES} onPick={(type) => changeField(c, { type }).then(onClose, () => {})} />
+        {c.own ? <SelectField label="Type" value={c.fieldType ?? "text"} options={FIELD_TYPES} onPick={(type) => changeField(table, c, { type }).then(onClose, () => {})} />
           : <Help small>{TYPE_NAMES[c.type]} · built in</Help>}
         {c.fieldType === "select" && (
-          <TextField label="Choices, separated by commas" value={(c.choices ?? []).join(", ")} onDone={(choices) => changeField(c, { choices }, "Choices saved")} />
+          <TextField label="Choices, separated by commas" value={(c.choices ?? []).join(", ")} onDone={(choices) => changeField(table, c, { choices }, "Choices saved")} />
         )}
       </PopoverPart>
       <PopoverPart row>
@@ -71,7 +71,7 @@ export function ColumnMenu({ table, column: c, at, onClose }: ColumnMenuProps) {
             <Button kind="text" icon="view_kanban" onClick={then(() => table.setLook({ group: grouped ? "none" : `col:${c.key}` }))}>{grouped ? "Stop grouping" : "Group by this"}</Button>
           )}
           <Button kind="text" icon="visibility" onClick={then(() => hideIn(table, c.key, true))}>Hide</Button>
-          {c.own && <Button kind="danger" icon="delete" onClick={then(() => removeField(c))}>Delete field</Button>}
+          {c.own && <Button kind="danger" icon="delete" onClick={then(() => removeField(table, c))}>Delete field</Button>}
         </PopoverPart>
       )}
     </Popover>

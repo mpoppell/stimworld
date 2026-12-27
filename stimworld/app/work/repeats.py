@@ -68,7 +68,8 @@ class RepeatPart:
         })
         new_due = (date.fromisoformat(due[:10]) + shift).isoformat() + due[10:] if due else None
         self.db.run("UPDATE items SET due = ?, extra = ? WHERE id = ?", (new_due, json.dumps({**json.loads(self._raw(copy["id"])["extra"] or "{}"), "repeat": rule,
-                                                         **({"checklist": [{**s, "done": False} for s in extra["checklist"]]} if extra.get("checklist") else {})}), copy["id"]))
+                                                         **({"checklist": [{**s, "done": False} for s in extra["checklist"]]} if extra.get("checklist") else {}),
+                                                         **({"fields": extra["fields"]} if extra.get("fields") else {})}), copy["id"]))
         self.db.run("INSERT INTO assigned (user_id, end_kind, end_id) SELECT user_id, end_kind, ? FROM assigned WHERE end_kind = 'task' AND end_id = ?",
                     (copy["id"], item_id))
         extra["repeat_next"] = copy["id"]
