@@ -3,6 +3,7 @@
    Remember: go somewhere by setting location.hash, never ui.view. The old addresses (#/today, #/week, #/streams, #/blueprint) move on to their tabs, as this device last showed them. #/health/medicine/3 opens a medicine's sheet. */
 import { fromQuery, tabAddress } from "./address";
 import { isDay, mondayOf, todayIso } from "./dates";
+import { isMonth } from "./month";
 import { TITLES } from "./names";
 import { saved } from "./saved";
 import { changed, ui } from "./store";
@@ -38,7 +39,8 @@ function openView([id, sub, day]: string[], query: string): void {
   if (tab.type === "calendar") {
     const date = day && isDay(day) ? day : todayIso();
     const week = mondayOf(date) === mondayOf(todayIso()) ? null : mondayOf(date);
-    if (sub === "week") Object.assign(ui, { view: "week", day: null, weekStart: week });
+    if (sub === "month") Object.assign(ui, { view: "month", day: null, month: day && isMonth(day) && day !== todayIso().slice(0, 7) ? day : null });
+    else if (sub === "week") Object.assign(ui, { view: "week", day: null, weekStart: week });
     else Object.assign(ui, { view: "today", day: date === todayIso() ? null : date, weekStart: week });  // the Calendar's Day: today's page has the name "today"
   } else {
     const [view, as] = PAGE_OF[tab.type] ?? ["streams", "list"];

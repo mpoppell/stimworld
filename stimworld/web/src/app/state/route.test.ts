@@ -18,7 +18,7 @@ const at = (hash: string) => { (globalThis as any).location.hash = hash; route()
 
 beforeEach(() => {
   setState({ ...sample, views: VIEWS } as unknown as State);
-  Object.assign(ui, { tab: undefined, tabDrafts: {}, tabBase: {}, taskTable: undefined, search: "", day: null, weekStart: null });
+  Object.assign(ui, { tab: undefined, tabDrafts: {}, tabBase: {}, taskTable: undefined, search: "", day: null, month: null, weekStart: null });
   replaced = [];
   vi.stubGlobal("window", { scrollTo: () => undefined });
   vi.stubGlobal("location", { hash: "" });
@@ -51,6 +51,17 @@ test("the address follows the day shown", () => {
   at(`#/v/calendar/day/${later}`);
   syncAddress();
   expect(location.hash).toBe(`#/v/calendar/day/${later}`);
+});
+
+test("the calendar's month", () => {
+  at("#/v/calendar/month/2027-02");
+  expect([ui.view, ui.month]).toEqual(["month", "2027-02"]);
+  syncAddress();
+  expect(location.hash).toBe("#/v/calendar/month/2027-02");
+  at(`#/v/calendar/month/${todayIso().slice(0, 7)}`);
+  expect([ui.view, ui.month]).toEqual(["month", null]);
+  at("#/v/calendar/month/2027-13");
+  expect([ui.view, ui.month]).toEqual(["month", null]);
 });
 
 test("a tab's type picks its page", () => {
