@@ -22,6 +22,8 @@ export type Item = {
   link: string | null; link_app: string | null; syncs: Sync[]; syncing: boolean; todo_entity: string | null;
   status: "open" | "done" | "archived"; completed_at: string | null; completed_by: string | null; created_at: string; updated_at: string;
   /** When it arrived from outside, while it's in the inbox; the day Later brings it back. */
+  /** How it repeats, for a task made in Stimworld (state/repeat). */
+  repeat?: import("./repeat").Repeat | null;
   inbox?: string | null; inbox_after?: string | null;
   streams: number[]; primary_stream_id: number; contexts: Context[]; importance: "critical" | "high" | "normal" | "low";
   planned_day: string | null; planned_week: string | null; planned_time: string | null; due: string | null; remind_at: string | null;

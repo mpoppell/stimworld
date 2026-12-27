@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { sample } from "../../gallery/sample";
-import { addDays, mondayOf, todayIso } from "./dates";
+import { mondayOf, todayIso } from "./dates";
 import { decide, inboxTasks } from "./inbox";
 import { setState } from "./store";
 import type { Item, State } from "./types";
@@ -22,7 +22,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 test("the inbox holds what's new, oldest first, leaving Later ones until their day", () => {
   setState({ ...sample, context: { context: "both" }, items: [
     task(1, "2026-12-27T09:00:00"), task(2, "2026-12-26T09:00:00"), task(3, null),
-    task(4, "2026-12-25T09:00:00", { inbox_after: addDays(todayIso(), 1) }), task(5, "2026-12-24T09:00:00", { status: "done" }),
+    task(4, "2026-12-25T09:00:00", { inbox_after: "2999-01-01" }), task(5, "2026-12-24T09:00:00", { status: "done" }),
   ] } as unknown as State);
   expect(inboxTasks().map((i) => i.id)).toEqual([2, 1]);
 });
