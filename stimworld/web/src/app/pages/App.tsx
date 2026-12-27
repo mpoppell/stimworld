@@ -24,9 +24,9 @@ const WITH_TOOLS = ["today", "streams", "week", "list"];
 
 function ViewTabs() {
   const { ui } = useStore();
-  const tab = currentTab(), day = ui.view === "today" || ui.weekDay ? "day" : "week";
+  const tab = currentTab(), day = ui.view === "today" ? "day" : "week";
   const pickDay = (to: "day" | "week") => {
-    const shown = ui.weekDay ?? ui.weekStart ?? todayIso(), thisWeek = mondayOf(shown) === mondayOf(todayIso());
+    const shown = ui.day ?? ui.weekStart ?? todayIso(), thisWeek = mondayOf(shown) === mondayOf(todayIso());
     location.hash = to === "week" ? `#/v/calendar/week/${mondayOf(shown)}` : `#/v/calendar/day/${thisWeek ? todayIso() : mondayOf(shown)}`;
   };
   const filter = tab.source === "tasks" && tab.type !== "table" && <ViewFilter />;

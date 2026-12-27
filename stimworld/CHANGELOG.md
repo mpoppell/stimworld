@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.48.0
+
+**One Day in the Calendar.** Today and the one-day page are now one **Day**, for any day.
+
+- **Previous day**, **Today** and **Next day** sit by the date on every day.
+- On today: focus, next up, the water meter and meeting questions, then the schedule and tasks, as before.
+- On another day: its schedule beside its planned tasks, with the week's other tasks to drag in.
+- Pressing a date on the Week opens it as Day, and **Day / Week** follows.
+- Week's **This week** button is now **Today**.
+
 ## 0.47.0
 
 **Views as tabs.** One row of tabs now sits across the top: **Calendar**, **Board**, **Table** and **Blueprint**. The side bar has one **Views** entry in place of Today, Week, Streams and Blueprint.

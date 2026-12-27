@@ -73,7 +73,7 @@ export function fromQuery(query: string, saved: Setup, source: Source): Setup {
 export function tabAddress(tab: TabView = currentTab()): string {
   let path = `#/v/${tab.id}`;
   if (tab.type === "calendar") {
-    path += ui.view === "week" && !ui.weekDay ? `/week/${ui.weekStart ?? mondayOf(todayIso())}` : `/day/${ui.weekDay ?? todayIso()}`;
+    path += ui.view === "week" ? `/week/${ui.weekStart ?? mondayOf(todayIso())}` : `/day/${ui.day ?? todayIso()}`;
   }
   const query = tab.id === ui.tab ? toQuery(snapshot(tab), savedSetup(tab)) : "";
   return query ? `${path}?${query}` : path;

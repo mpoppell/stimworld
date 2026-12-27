@@ -1,6 +1,6 @@
 /* Today (page)
-   For: the day: focus tasks, the schedule, what's planned, what's done and what's coming.
-   Remember: every section is a place to drop a task. Focus comes first, because it's what the day is for. */
+   For: today's part of the Calendar's Day: focus tasks, the schedule, what's planned, what's done and what's coming.
+   Remember: every section is a place to drop a task. Focus comes first, because it's what the day is for. The page Day draws it, under its head. */
 import { Button } from "../atoms/Button";
 import { WaterMeter } from "../molecules/WaterMeter";
 import { MeetingAsks } from "../organisms/MeetingAsks";
@@ -62,7 +62,6 @@ export function Today() {
   return (
     <div>
       <div className={styles.head}>
-        <h2>{new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</h2>
         <span>{`${label(S.context.context)}: ${counts.join(", ")}`}</span>
         <NextUp />
       </div>

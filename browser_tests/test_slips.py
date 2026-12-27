@@ -27,12 +27,13 @@ def server(tmp_path_factory, stand_in_ha):
 
 
 def test_dragging_two_neighbours_before_the_first_is_saved(server, page_at):
-    here = date.fromisoformat(today(server))
-    there = here + timedelta(days=-1 if here.weekday() == 6 else 1)
+    now = date.fromisoformat(today(server))
+    here = now + timedelta(days=1 if now.weekday() == 6 else 0)  # a day gone by would carry its tasks to today, so on a Sunday use next week
+    there = here + timedelta(days=1)
     for title in ("Quick one", "Quick two", "Quick three"):
         add(server, title, planned_day=here.isoformat())
     page = page_at("desktop", {"sw.weekdays.both": "all"})
-    page.goto(f"{server['base']}#/week")
+    page.goto(f"{server['base']}#/v/calendar/week/{here - timedelta(days=here.weekday())}")
     settle(page)
     held = []
     page.route("**/api/**", lambda route: route.continue_() if route.request.method == "GET" else held.append(route))

@@ -1,6 +1,6 @@
 /* Week (page)
    For: planning a week: its days side by side, with their events and tasks. Tasks are dragged between days to plan them.
-   Remember: a phone shows one day at a time, picked from a strip of days. Opening a day shows the page WeekDay instead. */
+   Remember: a phone shows one day at a time, picked from a strip of days. Opening a day goes to the Calendar's Day. */
 import type { CSSProperties } from "react";
 import { Button } from "../atoms/Button";
 import { IconButton } from "../atoms/IconButton";
@@ -20,7 +20,6 @@ import { useIsPhone } from "../state/screen";
 import { useStore } from "../state/store";
 import { goToWeek, onlyWorkDays, phoneDay, pickPhoneDay, shownWeek, showDays, weekName, weekTasks } from "../state/week";
 import styles from "./Week.module.css";
-import { WeekDay } from "./WeekDay";
 
 /** Events lasting days, such as leave, said once for the week and not on every day. */
 function LongEvents({ days }: { days: string[] }) {
@@ -59,7 +58,7 @@ function Board() {
         <Segments label="Days to show" size="small" value={workOnly ? "work" : "all"} onPick={showDays}
           choices={[{ value: "work", text: "Work days" }, { value: "all", text: "All week" }]} />
         <IconButton icon="chevron_left" label="Previous week" onClick={() => goToWeek(addDays(monday, -7))} />
-        {monday !== thisWeek && <Button kind="text" onClick={() => goToWeek(thisWeek)}>This week</Button>}
+        {monday !== thisWeek && <Button kind="text" onClick={() => goToWeek(thisWeek)}>Today</Button>}
         <IconButton icon="chevron_right" label="Next week" onClick={() => goToWeek(addDays(monday, 7))} />
       </PageHead>
       <p className={styles.help}>
@@ -91,6 +90,5 @@ function Board() {
 }
 
 export function Week() {
-  const { ui } = useStore();
-  return ui.weekDay ? <WeekDay day={ui.weekDay} /> : <Board />;
+  return <Board />;
 }
