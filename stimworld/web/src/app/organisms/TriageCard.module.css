@@ -1,0 +1,19 @@
+.card {
+  display: grid; gap: 12px; max-width: 720px; padding: 24px; border-radius: var(--md-shape-lg, 16px);
+  background: var(--md-sys-color-surface-container-low);
+}
+.place { color: var(--md-sys-color-on-surface-variant); font: 500 12px/16px var(--md-ref-typeface); letter-spacing: 0.5px; }
+.title { font: 400 24px/32px var(--md-ref-typeface); overflow-wrap: anywhere; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--md-sys-color-on-surface-variant); font: 400 14px/20px var(--md-ref-typeface); }
+.facts a { color: var(--md-sys-color-primary); }
+.due { color: var(--md-sys-color-error); }
+.notes { max-height: 160px; overflow: auto; white-space: pre-wrap; font: 400 14px/20px var(--md-ref-typeface); }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.day {
+  height: 40px; padding: 0 12px; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-shape-full);
+  background: transparent; color: var(--md-sys-color-on-surface); font: 400 14px/20px var(--md-ref-typeface);
+}
+@media (max-width: 599px) {
+  .card { padding: 16px; }
+  .title { font-size: 20px; line-height: 28px; }
+}

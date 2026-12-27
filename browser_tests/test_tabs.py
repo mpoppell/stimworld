@@ -36,7 +36,7 @@ def test_tabs_and_plus(server, page_at, tidy):
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     page.goto(f"{server['base']}#/v/calendar")
     settle(page)
-    expect(row(page).get_by_role("tab")).to_have_text(["Calendar", "Board", "Table", "Blueprint"])
+    expect(row(page).get_by_role("tab")).to_have_text(["Calendar", "Board", "Table", "Blueprint", re.compile("^Inbox")])
     page.get_by_role("button", name="New view").click()
     page.get_by_role("dialog", name="New view").get_by_role("button", name="Table").first.click()
     expect(tab(page, "Table 2")).to_have_attribute("aria-current", "page")
