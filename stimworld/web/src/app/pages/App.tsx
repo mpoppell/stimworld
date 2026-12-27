@@ -10,7 +10,7 @@ import { Sheets } from "../organisms/Sheets";
 import { TabBar } from "../organisms/TabBar";
 import { Toolbar } from "../organisms/Toolbar";
 import { ViewFilter } from "../organisms/ViewFilter";
-import { DaySwitch } from "../molecules/DaySwitch";
+import { DaySwitch, type Sub } from "../molecules/DaySwitch";
 import { full, level } from "../state/access";
 import { mondayOf, todayIso } from "../state/dates";
 import { currentTab, TAB_PAGES, tabDirty, tabs } from "../state/tabs";
@@ -20,14 +20,15 @@ import { onBreak } from "../state/timer";
 import styles from "./App.module.css";
 import { CurrentPage } from "./CurrentPage";
 
-const WITH_TOOLS = ["today", "streams", "week", "list"];
+const WITH_TOOLS = ["today", "streams", "week", "month", "list"];
 
 function ViewTabs() {
   const { ui } = useStore();
-  const tab = currentTab(), day = ui.view === "today" ? "day" : "week";
-  const pickDay = (to: "day" | "week") => {
-    const shown = ui.day ?? ui.weekStart ?? todayIso(), thisWeek = mondayOf(shown) === mondayOf(todayIso());
-    location.hash = to === "week" ? `#/v/calendar/week/${mondayOf(shown)}` : `#/v/calendar/day/${thisWeek ? todayIso() : mondayOf(shown)}`;
+  const tab = currentTab(), day: Sub = ui.view === "today" ? "day" : ui.view === "month" ? "month" : "week";
+  const pickDay = (to: Sub) => {
+    const shown = ui.view === "month" ? (ui.month ? `${ui.month}-01` : todayIso()) : ui.day ?? ui.weekStart ?? todayIso();
+    const near = mondayOf(shown) === mondayOf(todayIso()) || shown.slice(0, 7) === todayIso().slice(0, 7) && ui.view === "month" ? todayIso() : mondayOf(shown);
+    location.hash = to === "week" ? `#/v/calendar/week/${mondayOf(near)}` : to === "month" ? `#/v/calendar/month/${shown.slice(0, 7)}` : `#/v/calendar/day/${near}`;
   };
   const filter = tab.source === "tasks" && tab.type !== "table" && <ViewFilter />;
   const extra = tab.type === "calendar" ? <>{filter}<DaySwitch value={day} onPick={pickDay} /></> : filter;

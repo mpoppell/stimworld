@@ -6,7 +6,8 @@ import { openTask } from "../state/sheet";
 import { type RowLook, TaskRow } from "../molecules/TaskRow";
 import { act } from "../state/api";
 import { dragStart, nudge } from "../state/drag";
-import { type Hide, taskFacts } from "../state/facts";
+import { dueDay } from "../state/dates";
+import { type Fact, type Hide, taskFacts } from "../state/facts";
 import { marker } from "../state/filters";
 import { safeHref } from "../state/links";
 import { touchRow } from "../state/row-swipe";
@@ -25,9 +26,16 @@ export type TaskListProps = {
   noTimer?: boolean;
   /** Offer to put each task on today. */
   addToday?: boolean;
+  /** The day the list is on, in Month: tasks due then get a flag. */
+  day?: string;
+  /** A colour for each task's edge, such as its stream's. */
+  colourOf?: (item: Item) => string | undefined;
 };
 
-export function TaskList({ tasks, look = "list", hide, noTimer, addToday }: TaskListProps) {
+/** In Month, only a flag for a task due on that day. */
+const monthFacts = (item: Item, day?: string): Fact[] => (day && item.due && dueDay(item.due) === day ? [{ text: "", icon: "flag", kind: "urgent", title: `Due: ${item.title}` }] : []);
+
+export function TaskList({ tasks, look = "list", hide, noTimer, addToday, day, colourOf }: TaskListProps) {
   const { ui } = useStore();
   const press = (item: Item) => (e: PointerEvent<HTMLLIElement>) => {
     const onHandle = (e.target as Element).closest("[data-handle]");
@@ -39,7 +47,7 @@ export function TaskList({ tasks, look = "list", hide, noTimer, addToday }: Task
       {tasks.map((item) => {
         const open = item.status === "open", timing = isTiming(item);
         return (
-          <TaskRow key={item.id} id={item.id} title={item.title} facts={taskFacts(item, hide)} marker={marker(item)} look={look}
+          <TaskRow key={item.id} id={item.id} title={item.title} facts={look === "month" ? monthFacts(item, day) : taskFacts(item, hide)} marker={marker(item)} colour={colourOf?.(item)} look={look}
             done={item.status === "done"} selected={ui.openId === item.id} timing={timing} movable={open && ui.sort === "mine"}
             original={originalLink(item)} closeLabel={item.link_app === "Wellbeing" ? `Close ${item.title} (Wellbeing counts a dose as skipped)` : undefined}
             onOpen={(e) => {

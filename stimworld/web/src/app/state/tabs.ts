@@ -12,7 +12,7 @@ import { TASK_LOOK, taskTable } from "./task-table";
 import type { Dict } from "./types";
 
 export type TabView = { id: string; name: string; type: string; source: "tasks" | "things"; setup: Dict<unknown>; built_in: boolean };
-type Setup = Dict<unknown> & { search?: string; mode?: string; wish?: boolean; sub?: string; table?: Partial<TableLook> };
+type Setup = Dict<unknown> & { search?: string; mode?: string; wish?: boolean; sub?: string; colour?: string; table?: Partial<TableLook> };
 
 /** The kinds of view + makes, in the order it offers them. */
 export const TYPES = [
@@ -27,7 +27,7 @@ export const TYPES = [
 const ASSIGNED_TABS = ["calendar", "blueprint"];
 const DRAFTS = "sw-tab-drafts";
 /** The pages a tab shows, and so the pages with the tab row. */
-export const TAB_PAGES = ["today", "week", "streams", "list", "blueprint"];
+export const TAB_PAGES = ["today", "week", "month", "streams", "list", "blueprint"];
 const CALENDAR: TabView = { id: "calendar", name: "Calendar", type: "calendar", source: "tasks", setup: { sub: "day" }, built_in: true };
 
 const drafts = (): Dict<Setup> => {
@@ -56,7 +56,7 @@ export function snapshot(tab: TabView): Setup {
   }
   const { order, hidden, sort, group, filters, labels = {} } = taskTable.look();
   const tasks = { search: ui.search ?? "", table: { order, hidden, sort, group, filters, labels } };
-  return tab.type === "calendar" ? { sub: (tab.setup as Setup).sub ?? "day", ...tasks } : tasks;  // Day or Week lives in the address
+  return tab.type === "calendar" ? { sub: (tab.setup as Setup).sub ?? "day", colour: ui.monthColour ?? "stream", ...tasks } : tasks;  // Day or Week lives in the address
 }
 
 /** Show `setup` for a tab of `source`; anything it doesn't say is as the view starts. */
@@ -67,6 +67,7 @@ export function apply(source: string, setup: Setup): void {
     if (full()) setBlueprintMode((setup.mode ?? "tree") as BlueprintMode);
   } else {
     ui.search = setup.search ?? "";
+    ui.monthColour = setup.colour ?? "stream";  // the Calendar's Month: colour by stream or Home/Work
     taskTable.setLook({ ...TASK_LOOK, filters: {}, ...setup.table });
   }
 }
