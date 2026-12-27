@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.52.0
+
+**Repeat on any task.** A task made in Stimworld has a **Repeat** field: **Daily**, **Weekdays**, **Weekly**, **Monthly**, **Yearly**, or **Custom** (every N days, weeks, months or years; on ticked days; the same date or weekday; **On a schedule** or **After it's done**).
+
+- **Completing it** makes the next one, with the same notes, stream, importance, estimate and assignment. A planned day and due date move on together. Missed ones don't pile up.
+- **Undo** or **Restore** takes the next one back.
+- A ↻ note on the row says how it repeats, and the Table has a **Repeat** column under Fields.
+- **Never** stops it. Asana, Gmail, Home Assistant list and medicine tasks keep their own repeats.
+
 ## 0.51.0
 
 **Change many tasks at once.**
