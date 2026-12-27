@@ -46,7 +46,7 @@ class ViewsPart:
                 "contexts": sorted({contexts[s] for s in streams if s in contexts}),
                 "planned_day": r["planned_day"], "planned_week": r["planned_week"], "due": r["due"],
                 "planned_time": r.get("planned_time"), "estimate": r.get("estimate"),
-                "source_estimate": extra.get("estimate"), "source_estimate_from": extra.get("estimate_from"),
+                "repeat": extra.get("repeat"), "source_estimate": extra.get("estimate"), "source_estimate_from": extra.get("estimate_from"),
                 "remind_at": r["remind_at"],
                 "focus": r["focus_day"] == today.isoformat(),
                 **{m: bool(r[m]) for m in FLAG_MARKERS},

@@ -100,6 +100,7 @@ def test_assigned_outline_shows_only_what_it_may_see(house):
     ("POST", "/api/items/bulk", {"ids": ["{mine}", "{near}"], "change": {"complete": True}}),  # a task that isn't theirs
     ("POST", "/api/items/bulk", {"ids": ["{mine}"], "change": {"importance": "high"}}),  # a change they can't make to one
     ("POST", "/api/items/bulk", {"ids": ["{mine}"], "change": {"archive": True}}),
+    ("PATCH", "/api/items/{mine}", {"repeat": {"every": 1, "unit": "week"}}),  # Repeat is Everything's to set
     ("POST", "/api/items/{near}/inbox", {"later": True}),
     ("PATCH", "/api/items/{mine}", {"title": "Renamed"}),
     ("PATCH", "/api/items/{secret}", {"planned_day": "2026-12-08"}),
@@ -263,3 +264,11 @@ def test_assigned_may_add_tasks_and_connect_what_it_sees(house):
     assert em.post("/api/quick-add/preview", json={"text": "Rinse the bowl"}).status_code == 200
     assert em.get(f"/api/connect/search?from=task:{mine}&q=bowl").status_code == 200
     assert em.post("/api/connections", json={"kind": "get", "a": {"kind": "task", "id": mine}, "b": {"kind": "thing", "id": bowl}}).status_code == 200
+
+
+def test_assigned_completing_a_repeating_task_makes_the_next_one_theirs(house):
+    pops, em, mine = house["pops"], house["em"], house["mine"]["id"]
+    assert pops.patch(f"/api/items/{mine}", json={"repeat": {"every": 1, "unit": "week"}}).status_code == 200
+    assert em.post(f"/api/items/{mine}/complete").status_code == 200
+    nxt = [i for i in em.get("/api/state").json()["items"] if i["title"] == "Feed the cat" and i["status"] == "open"]
+    assert len(nxt) == 1 and nxt[0]["id"] != mine

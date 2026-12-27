@@ -60,6 +60,8 @@ class HistoryPart:
         """Put one task's saved columns (and streams) back."""
         before = dict(data["before"])
         current = self._raw(data["item_id"])
+        if current["status"] != "open" and before.get("status") == "open":
+            self._take_back_copy(current)  # a repeating task's next one goes with the undo
         if current["source"] == "ha_todo":
             # put the to-do list back in step too
             now_extra = json.loads(current["extra"] or "{}")

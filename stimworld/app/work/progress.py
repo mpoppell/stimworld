@@ -30,6 +30,7 @@ class ProgressPart:
             self.links.after_complete(item_id)
             if getattr(self, "rules", None):
                 self.rules.on_task_done(item_id)
+            self._repeat_after_complete(item_id)  # a repeating task: its copy for the next date
         return self.item(item_id)
 
     def reopen(self, item_id: int, by: str = "app") -> dict:
@@ -44,6 +45,8 @@ class ProgressPart:
             extra.pop("deleted", None)
         today = self.today().isoformat()
         with self.db.tx():
+            self._take_back_copy(row)  # its next one, if repeating and unchanged
+            extra.pop("repeat_next", None)
             self.db.run(
                 "UPDATE items SET status = 'open', completed_at = NULL, completed_by = NULL, "
                 "focus_day = :focus, in_progress = :ip, waiting = :w, watching = :wa, ongoing = :o, extra = :extra, "
