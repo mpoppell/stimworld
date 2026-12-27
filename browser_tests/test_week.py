@@ -5,11 +5,11 @@ from datetime import date, timedelta
 import pytest
 from playwright.sync_api import expect
 
-from conftest import APP_DIR, eventually, seed, settle, start_server
+from conftest import APP_DIR, check_page, eventually, seed, settle, start_server
 from test_actions import add, drag, item_now, today
 from test_lists import ids_in, task_row
 
-COVERS = {"Week", "WeekDay", "DayColumn", "DayTimeline", "AddOnDay", "AnyDay"}  # what this file checks, for affected.py
+COVERS = {"Week", "Day", "Today", "WeekDay", "DayColumn", "DayTimeline", "AddOnDay", "AnyDay"}  # what this file checks, for affected.py
 
 ALL_DAYS = {"sw.weekdays.both": "all"}
 
@@ -29,9 +29,8 @@ def monday_of(iso: str) -> date:
 
 
 def neighbour(iso: str) -> str:
-    """Another day of the same week: tomorrow, or on a Sunday yesterday."""
-    day = date.fromisoformat(iso)
-    return str(day + timedelta(days=-1 if day.weekday() == 6 else 1))
+    """A later day: tomorrow, which on a Sunday is next week. (A day gone by would carry its tasks to today.)"""
+    return str(date.fromisoformat(iso) + timedelta(days=1))
 
 
 def open_week(page, server, day: str = "") -> None:
@@ -67,11 +66,12 @@ def test_moving_between_weeks(server, page_at):
     open_week(page, server)
     title = page.locator("#view h2")
     expect(title).to_have_text("This week")
-    expect(page.get_by_role("button", name="This week", exact=True)).to_have_count(0)
+    expect(page.locator("#view").get_by_role("button", name="Today", exact=True)).to_have_count(0)
     page.get_by_role("button", name="Next week").click()
     expect(title).to_have_text("Next week")
     assert day_zones(page)[0] == str(monday + timedelta(days=7))
-    page.get_by_role("button", name="This week", exact=True).click()
+    page.locator("#view").get_by_role("button", name="Today", exact=True).click()
+    expect(title).to_have_text("This week")
     page.get_by_role("button", name="Previous week").click()
     expect(title).to_have_text("Last week")
     expect(page.locator("#view").get_by_role("button", name="Add", exact=True)).to_have_count(0)  # days gone by
@@ -121,7 +121,8 @@ def test_one_day(server, page_at):
     here, other = today(server), neighbour(today(server))
     task = add(server, "Only that day", planned_day=other)
     page = page_at("desktop", ALL_DAYS)
-    open_week(page, server)
+    page.goto(f"{server['base']}#/v/calendar/week/{monday_of(other)}")
+    settle(page)
     page.locator(f'#view [data-zone="day:{other}"] button[title^="Open "]').click()
     page.wait_for_url(f"**/#/v/calendar/day/{other}")
     settle(page)
@@ -142,8 +143,34 @@ def test_one_day(server, page_at):
     assert page.errors == []
 
 
+@pytest.mark.parametrize("width", ["desktop", "phone"])
+def test_one_day_page_for_every_day(server, page_at, width):
+    here = today(server)
+    page = page_at(width)
+    page.goto(f"{server['base']}#/v/calendar/day/{here}")
+    settle(page)
+    view = page.locator("#view")
+    expect(view.get_by_role("heading", name="Focus")).to_be_visible()
+    expect(view.get_by_role("button", name="Today", exact=True)).to_have_count(0)
+    check_page(page, "day-today", width=True)
+    view.get_by_role("button", name="Next day").click()
+    page.wait_for_url(f"**/#/v/calendar/day/{date.fromisoformat(here) + timedelta(days=1)}")
+    expect(view.get_by_role("heading", name=re.compile(r"^Planned"))).to_be_visible()
+    expect(view.get_by_role("heading", name="Focus")).to_have_count(0)
+    expect(page.get_by_role("radiogroup", name="Calendar shows").get_by_role("radio", name="Day")).to_be_checked()
+    check_page(page, "day-tomorrow", width=True)
+    view.get_by_role("button", name="Today", exact=True).click()
+    page.wait_for_url(f"**/#/v/calendar/day/{here}")
+    expect(view.get_by_role("heading", name="Focus")).to_be_visible()
+    view.get_by_role("button", name="Previous day").click()
+    expect(view.get_by_role("heading", name=re.compile(r"^Planned"))).to_be_visible()
+    assert page.errors == []
+
+
 def test_a_phone_shows_a_day_at_a_time(server, page_at):
     here, other = today(server), neighbour(today(server))
+    if monday_of(other) != monday_of(here):
+        pytest.skip("on a Sunday no later day is in this week")
     task = add(server, "Another day", planned_day=other)
     page = page_at("phone", ALL_DAYS)
     open_week(page, server)
