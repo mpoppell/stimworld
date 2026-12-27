@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.49.0
+
+**Month in the Calendar.** The Calendar's switch is now **Day / Week / Month**.
+
+- A grid of weeks from Monday, with week numbers down the left and each day's task names.
+- **Click** a name to open it. **Drag** it to another day to change its planned day (the due date stays).
+- **+2 more** opens a crowded day in place. **+** on a day (or double-click it) adds a task there.
+- Days of the months either side show greyed: they take drops, and pressing the date opens their month.
+- **Work days / All week** is shared with Week. **Colour by** Stream or Home/Work is saved with the view.
+- **Unplanned** opens a panel of tasks with no day, with a search box, to drag onto days. On a phone it's a sheet.
+- Each day shows its total estimate: amber past your working hours, red past one and a half times them.
+- All-day events by name, a count of meetings, and a flag on a task's due day.
+
 ## 0.48.0
 
 **One Day in the Calendar.** Today and the one-day page are now one **Day**, for any day.
