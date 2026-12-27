@@ -1,5 +1,5 @@
 """Views list
-For: the tab row's views: four built-ins, the views you make, and your order, kept for every device.
+For: the tab row's views: five built-ins (Calendar, Board, Table, Blueprint, Inbox), the views you make, and your order, kept for every device.
 Remember: a built-in is never deleted; what's saved over it is kept as an item with its id, and deleting that resets it.
 The old saved views (task_views, register_views) move in once, marked by views_moved."""
 
@@ -11,13 +11,14 @@ from .db import NotFound
 from .saved_views import SavedViews
 from .work import ValidationError
 
-TYPES = {"calendar": ("tasks", "Calendar"), "board": ("tasks", "Board"), "list": ("tasks", "List"), "table": ("tasks", "Table"),
+TYPES = {"calendar": ("tasks", "Calendar"), "board": ("tasks", "Board"), "list": ("tasks", "List"), "table": ("tasks", "Table"), "inbox": ("tasks", "Inbox"),
          "tree": ("things", "Tree"), "things-table": ("things", "Table"), "map": ("things", "Map")}
 BUILT_IN = [
     {"id": "calendar", "name": "Calendar", "type": "calendar", "setup": {"sub": "day"}},
     {"id": "board", "name": "Board", "type": "board", "setup": {}},
     {"id": "table", "name": "Table", "type": "table", "setup": {}},
     {"id": "blueprint", "name": "Blueprint", "type": "tree", "setup": {"mode": "tree"}},
+    {"id": "inbox", "name": "Inbox", "type": "inbox", "setup": {}},
 ]
 BUILT_IN_IDS = [b["id"] for b in BUILT_IN]
 THINGS_MODES = {"tree": "tree", "things-table": "table", "map": "map"}

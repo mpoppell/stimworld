@@ -50,9 +50,10 @@ class TasksPart:
                 return await self.item_update(existing[0], changes), False
             extra["ha_key"] = key
         title = str(payload.get("title") or "").strip()
-        if payload.get("parse", True):
-            return await self.quick_add(title, ctx, extra), True
-        return await self.item_create({"title": title, "context": ctx, **extra}), True
+        item = await (self.quick_add(title, ctx, extra) if payload.get("parse", True) else self.item_create({"title": title, "context": ctx, **extra}))
+        self.work.mark_new(item["id"])  # from outside: new, unless it came planned
+        await self.changed("item")
+        return self.work.item(item["id"]), True
 
     async def complete_by_key(self, key: str) -> int:
         """Tick off the open tasks an automation added with this key; how many."""

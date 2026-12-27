@@ -51,7 +51,7 @@ class ViewsPart:
                 "focus": r["focus_day"] == today.isoformat(),
                 **{m: bool(r[m]) for m in FLAG_MARKERS},
                 "weight": r["weight"], "status": r["status"], "completed_at": r["completed_at"],
-                "completed_by": r["completed_by"], "created_at": r["created_at"], "updated_at": r["updated_at"],
+                "completed_by": r["completed_by"], "inbox": r["inbox"], "inbox_after": r["inbox_after"], "created_at": r["created_at"], "updated_at": r["updated_at"],
                 "carried": carried,
                 "today": open_ and (
                     (planned is not None and planned <= today) or r["focus_day"] == today.isoformat()
