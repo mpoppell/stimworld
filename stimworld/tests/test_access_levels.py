@@ -97,6 +97,9 @@ def test_assigned_outline_shows_only_what_it_may_see(house):
     ("DELETE", "/api/views/calendar", None),
     ("PUT", "/api/views/order", {"ids": ["calendar"]}),
     ("POST", "/api/items/{mine}/inbox", {"seen": True}),  # the inbox is for Everything accounts
+    ("POST", "/api/items/bulk", {"ids": ["{mine}", "{near}"], "change": {"complete": True}}),  # a task that isn't theirs
+    ("POST", "/api/items/bulk", {"ids": ["{mine}"], "change": {"importance": "high"}}),  # a change they can't make to one
+    ("POST", "/api/items/bulk", {"ids": ["{mine}"], "change": {"archive": True}}),
     ("POST", "/api/items/{near}/inbox", {"later": True}),
     ("PATCH", "/api/items/{mine}", {"title": "Renamed"}),
     ("PATCH", "/api/items/{secret}", {"planned_day": "2026-12-08"}),
@@ -127,6 +130,8 @@ def test_assigned_can_plan_complete_and_reopen_its_own_task(house):
     assert em.post("/api/plan", json={"day": "2026-12-08", "slots": [{"item": mine, "time": "10:00"}]}).status_code == 200
     assert em.post(f"/api/items/{mine}/complete").status_code == 200
     assert em.post(f"/api/items/{mine}/reopen").status_code == 200
+    for change in ({"planned_day": "2026-12-09"}, {"unplan": True}, {"focus": True}, {"complete": True}):
+        assert em.post("/api/items/bulk", json={"ids": [mine], "change": change}).status_code == 200, change
 
 
 def test_the_valley_shows_an_assigned_account_only_its_tasks(house):

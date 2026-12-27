@@ -15,6 +15,7 @@ from .current import VIEWER
 from .viewer import Viewer
 
 PRESENCE_SECONDS = 300
+BULK_BY_ASSIGNED = {"planned_day", "planned_week", "unplan", "focus", "complete"}
 EDITABLE_BY_ASSIGNED = {"planned_day", "planned_week", "planned_time", "description", "remind_at", "estimate"}
 
 # (method, path, what the id must be): "mine" = assigned to this account, "seen" = visible to it
@@ -27,6 +28,7 @@ ASSIGNED = [
     ("POST", r"/api/items/(\d+)/markers", "mine"),
     ("POST", r"/api/items/(\d+)/(complete|reopen)", "mine"),
     ("POST", r"/api/plan", "plan"),
+    ("POST", r"/api/items/bulk", "bulk"),  # its own tasks, and only what it may do to one
     ("POST", r"/api/undo", None),
     ("POST", r"/api/items", "add"), ("POST", r"/api/quick-add", "add"), ("POST", r"/api/quick-add/preview", None),  # a task of its own, with the plain fields
     ("POST", r"/api/connections", "connect"), ("GET", r"/api/connect/search", "search"),  # only between what it sees
@@ -99,6 +101,12 @@ async def check(request: Request, engine) -> None:
                 return
         elif rule == "search":
             if may_search(engine, v, request.query_params.get("from") or ""):
+                return
+        elif rule == "bulk":
+            body = await request.json()
+            ids, change = (body.get("ids"), body.get("change")) if isinstance(body, dict) else (None, None)
+            if (isinstance(change, dict) and set(change) <= BULK_BY_ASSIGNED and isinstance(ids, list) and ids
+                    and all(isinstance(i, int) and _mine(engine, v, i) for i in ids)):
                 return
         elif rule == "plan":
             body = await request.json()
