@@ -9,6 +9,7 @@
 - Rename, change or delete a field from its column's menu. A deleted field's values are kept, hidden.
 - Kept in Stimworld only: nothing goes to Asana. A repeating task's next one keeps the values.
 - Everything accounts make the fields; Assigned accounts fill them in on their own tasks.
+- Checklists: ticking or rewording a step you've only just added no longer changes other new steps too, and a tick no longer flickers back while it saves.
 
 ## 0.53.0
 
