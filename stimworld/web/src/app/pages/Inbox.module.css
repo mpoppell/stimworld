@@ -1,0 +1,2 @@
+.page { display: grid; gap: 16px; }
+.empty { max-width: 560px; color: var(--md-sys-color-on-surface-variant); font: 400 16px/24px var(--md-ref-typeface); }

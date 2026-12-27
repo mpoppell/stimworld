@@ -13,6 +13,7 @@ import { ViewFilter } from "../organisms/ViewFilter";
 import { DaySwitch, type Sub } from "../molecules/DaySwitch";
 import { full, level } from "../state/access";
 import { mondayOf, todayIso } from "../state/dates";
+import { inboxTasks } from "../state/inbox";
 import { currentTab, TAB_PAGES, tabDirty, tabs } from "../state/tabs";
 import { blueprintMode } from "../state/blueprint";
 import { useStore } from "../state/store";
@@ -32,7 +33,7 @@ function ViewTabs() {
   };
   const filter = tab.source === "tasks" && tab.type !== "table" && <ViewFilter />;
   const extra = tab.type === "calendar" ? <>{filter}<DaySwitch value={day} onPick={pickDay} /></> : filter;
-  return <TabBar tabs={tabs()} current={tab.id} changed={tabDirty} canChange={full()} extra={extra || undefined} />;
+  return <TabBar tabs={tabs()} current={tab.id} changed={tabDirty} canChange={full()} counts={{ inbox: inboxTasks().length }} extra={extra || undefined} />;
 }
 
 export function App() {
