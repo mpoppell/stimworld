@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.50.0
+
+**An Inbox for new work.** Tasks that arrive from Asana, starred Gmail, Home Assistant to-do lists and automations now wait in a new **Inbox** tab, with a count, until you decide them.
+
+- **One at a time**: **Today**, **This week**, **Pick a day** or **Someday**; set the stream, importance or focus as you go; or **Done**, **Not mine** (archived here only) or **Later** (back tomorrow). It moves on by itself.
+- **List** shows them all; opening one counts as seen.
+- Tasks you add yourself, Blueprint rules, medicine, and anything already planned don't go through it. Nothing from before this release is in it.
+- Assigned accounts don't have it.
+
 ## 0.49.1
 
 Newer versions of the packages Stimworld runs on (FastAPI, Uvicorn, httpx, websockets, tzdata). Nothing changes for you.
