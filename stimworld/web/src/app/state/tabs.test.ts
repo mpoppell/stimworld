@@ -92,3 +92,14 @@ test("a redraw while a tab is being shown keeps its draft", () => {
   off();
   expect(taskTable.look().group).toBe("col:importance");
 });
+
+test("the colour choice is saved with a calendar view", async () => {
+  openTab("calendar");
+  ui.monthColour = "context";
+  expect(tabDirty("calendar")).toBe(true);
+  await saveTab();
+  expect(sent[0][2].setup.colour).toBe("context");
+  ui.monthColour = "stream";
+  openTab("board");
+  expect(ui.monthColour).toBe("stream");
+});
