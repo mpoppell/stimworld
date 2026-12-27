@@ -90,7 +90,7 @@ def test_sort_group_and_fields(server, page_at):
     page.get_by_role("button", name="Fields").click()
     dlg = page.get_by_role("dialog", name="Fields")
     expect(dlg.get_by_text("Priority score")).to_be_visible()
-    expect(dlg.get_by_role("button", name="Add field")).to_have_count(0)  # tasks have no fields of your own yet
+    expect(dlg.get_by_role("button", name="Add field")).to_be_visible()  # tasks can have fields of your own
     dlg.get_by_text("Home/Work").click()
     page.keyboard.press("Escape")
     expect(page.get_by_role("table", name="Tasks").locator("thead")).to_contain_text("Home/Work")

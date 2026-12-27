@@ -1,8 +1,8 @@
 /* checklist (state)
    For: a task's checklist: how far along it is ("2 of 5"), and ticking, adding, rewording and removing steps.
-   Remember: each change sends the whole list, which the server keeps with the task (not in Asana). Ticking the last step offers to complete the task. */
+   Remember: each change sends the whole list, which the server keeps with the task (not in Asana). A new step's id is made here. Ticking the last step offers to complete the task. */
 import { act } from "./api";
-import { changed, S } from "./store";
+import { holdItem, releaseItem } from "./store";
 import { completeTask } from "./tasks";
 import { toast } from "./toast";
 import type { Item } from "./types";
@@ -10,11 +10,16 @@ import type { Item } from "./types";
 export type Step = { id: string; text: string; done: boolean };
 
 const stepsOf = (item: Item): Step[] => item.checklist ?? [];
-/** Show the change at once, then save it; the server's answer replaces it. */
-function save(item: Item, checklist: Step[]): Promise<unknown> {
-  const shown = S.items.find((i) => i.id === item.id);
-  if (shown) { shown.checklist = checklist; changed(); }
-  return act("PATCH", `api/items/${item.id}`, { checklist });
+/** A step's id, made here so a step can be ticked before it's saved. The server keeps it. */
+const newId = () => Math.random().toString(16).slice(2, 10);
+/** Show the change at once and keep it on screen through any fresh data, then save it; the server's answer replaces it. */
+async function save(item: Item, checklist: Step[]): Promise<unknown> {
+  const held = holdItem(item.id, { checklist });
+  try {
+    return await act("PATCH", `api/items/${item.id}`, { checklist });
+  } finally {
+    releaseItem(held);
+  }
 }
 
 /** "2 of 5", or "" with no steps. */
@@ -34,7 +39,7 @@ export async function tickStep(item: Item, id: string): Promise<void> {
 
 export function addStep(item: Item, text: string): Promise<unknown> {
   const words = text.trim();
-  return words ? save(item, [...stepsOf(item), { id: "", text: words, done: false }]) : Promise.resolve();
+  return words ? save(item, [...stepsOf(item), { id: newId(), text: words, done: false }]) : Promise.resolve();
 }
 
 export const rewordStep = (item: Item, id: string, text: string) => save(item, stepsOf(item).map((s) => (s.id === id ? { ...s, text } : s)));

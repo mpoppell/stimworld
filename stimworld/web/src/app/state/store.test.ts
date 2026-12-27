@@ -1,8 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { act } from "./api";
-import { beforeNextDraw, changed, onChange, S, setState, ui } from "./store";
+import { sample } from "../../gallery/sample";
+import { beforeNextDraw, changed, holdItem, onChange, releaseItem, S, setState, ui } from "./store";
 import { getToast } from "./toast";
-import type { State } from "./types";
+import type { Item, State } from "./types";
 
 const state = (more = {}) => ({ now: new Date().toISOString(), items: [], ...more }) as unknown as State;
 const reply = (body: unknown, status = 200) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
@@ -62,4 +63,20 @@ test("what a drag moved by hand is put back just before the next draw, once", ()
   changed();
   changed();
   expect(order).toEqual(["put back", "draw", "draw"]);
+});
+
+test("a change waiting to be saved stays on screen whatever fresh data comes, until it's saved", () => {
+  const task = { ...sample.items[0], id: 5, title: "Pack", checklist: [] } as Item;
+  setState({ ...sample, items: [task] } as State);
+  const held = holdItem(5, { checklist: [{ id: "a", text: "Passport", done: true }] });
+  expect(S.items[0].checklist).toEqual([{ id: "a", text: "Passport", done: true }]);
+  setState({ ...sample, items: [{ ...task, title: "Pack for Bali" }] } as State);  // fresh data from elsewhere, without the change yet
+  expect([S.items[0].title, S.items[0].checklist?.[0]?.done]).toEqual(["Pack for Bali", true]);
+  const later = holdItem(5, { checklist: [] });
+  releaseItem(held);  // the earlier one saved: the later one still holds
+  setState({ ...sample, items: [task] } as State);
+  expect(S.items[0].checklist).toEqual([]);
+  releaseItem(later);
+  setState({ ...sample, items: [{ ...task, checklist: [{ id: "z", text: "From the server", done: false }] }] } as State);
+  expect(S.items[0].checklist?.[0]?.text).toBe("From the server");
 });
