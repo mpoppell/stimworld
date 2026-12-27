@@ -2,7 +2,7 @@
    For: the Calendar's Month: which month is shown, its grid of weeks, the tasks on each day, a day's load and its meetings.
    Remember: weeks start on Monday and are numbered as ISO weeks. A task sits on a day as on Week (sitsOn), so one still open from a day gone by sits on today. */
 import { eventsOn } from "./agenda";
-import { addDays, mondayOf, todayIso } from "./dates";
+import { addDays, dueDay, mondayOf, todayIso } from "./dates";
 import { estimateOf, minuteOf } from "./estimates";
 import { visibleItems } from "./filters";
 import { isWorkDay } from "./plan";
@@ -49,6 +49,16 @@ export function monthTasks(first: string, last: string): (day: string) => Item[]
     if (day && day >= first && day <= last) on.set(day, [...(on.get(day) ?? []), item]);
   }
   return (day) => on.get(day) ?? [];
+}
+
+/** The open tasks due on each day from `first` to `last` that sit on another day (planned elsewhere, or not at all). */
+export function monthDue(first: string, last: string): (day: string) => Item[] {
+  const due = new Map<string, Item[]>();
+  for (const item of visibleItems()) {
+    const day = item.status === "open" && item.due ? dueDay(item.due) : null;
+    if (day && day >= first && day <= last && sitsOn(item) !== day) due.set(day, [...(due.get(day) ?? []), item]);
+  }
+  return (day) => due.get(day) ?? [];
 }
 
 /** Minutes of work on a day: none on a day off, or when only Home is shown. */

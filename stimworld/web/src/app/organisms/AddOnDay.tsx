@@ -3,14 +3,24 @@
    Remember: Escape or clicking elsewhere puts the box away, but switching to another window doesn't. A task that couldn't be added stays in it. */
 import { useRef, useState } from "react";
 import { Button } from "../atoms/Button";
+import { IconButton } from "../atoms/IconButton";
 import { dayName } from "../state/dates";
 import { addOnDay } from "../state/week";
 import styles from "./AddOnDay.module.css";
 
-export function AddOnDay({ day }: { day: string }) {
-  const [text, setText] = useState<string | null>(null);
+export type AddOnDayProps = {
+  day: string;
+  /** An icon button in place of the word Add, as in a Month day. */
+  small?: boolean;
+  /** Open with the box ready, as when a Month day is double-clicked. */
+  startOpen?: boolean;
+};
+
+export function AddOnDay({ day, small, startOpen }: AddOnDayProps) {
+  const [text, setText] = useState<string | null>(startOpen ? "" : null);
   const [adding, setAdding] = useState(false);
   const box = useRef<HTMLInputElement>(null), left = () => document.activeElement !== box.current;
+  if (text === null && small) return <span className={styles.add}><IconButton icon="add" label={`Add on ${dayName(day)}`} size={28} iconSize={18} onClick={() => setText("")} /></span>;
   if (text === null) return <span className={styles.add}><Button kind="text" size="small" icon="add" onClick={() => setText("")}>Add</Button></span>;
   const add = async () => {
     if (!text.trim() || adding) return;
