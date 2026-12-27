@@ -24,6 +24,8 @@ export type Item = {
   /** When it arrived from outside, while it's in the inbox; the day Later brings it back. */
   /** Steps inside it (state/checklist). */
   checklist?: import("./checklist").Step[];
+  /** Values of your own fields, by key (state/task-cells). */
+  fields?: Dict<string | number>;
   /** How it repeats, for a task made in Stimworld (state/repeat). */
   repeat?: import("./repeat").Repeat | null;
   inbox?: string | null; inbox_after?: string | null;
@@ -56,10 +58,15 @@ export type Thing = {
 export type Timer = { status: string; phase: string | null; mode: string | null } & Dict<any>;
 export type AppStatus = { ok: boolean; at?: string; error?: string | null } & Dict<unknown>;
 
+/** A field someone added: its key never changes, its label can. */
+export type OwnField = { key: string; label: string; type: string; choices?: string[] };
+
 export type State = {
   version: string; change: number; now: string; today: string; connected: boolean;
   context: { context: Context; label: string; manual: boolean; reason: string; auto: Context; auto_reason: string } & Dict<unknown>;
   streams: Stream[]; items: Item[]; timer: Timer;
+  /** Fields of your own on tasks. */
+  task_fields?: OwnField[];
   undo: { label: string; expires_at: string } | null;
   settings: Dict<any>;
   todo_status: Dict<AppStatus>; email_status: Dict<Dict<any>>; asana_status: Dict<any>;

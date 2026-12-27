@@ -77,3 +77,13 @@ test("a planned day's group is named once, as the rest of Stimworld names days",
   look({ group: "col:planned" });
   expect(taskGroups(taskRows()).map((g) => g.name)).toEqual([dayName("2026-12-28"), "Not planned", `Week of ${shortDate("2026-12-28")}`]);
 });
+
+test("your own fields are columns too, which you can sort and filter by, and their names are shared", () => {
+  setState({ ...sample, streams: [], items: [task(1, "Deck", { fields: { x_cost: 900 } }), task(2, "Gate", { fields: { x_cost: 120 } }), task(3, "Shed")],
+    task_fields: [{ key: "x_cost", label: "Cost", type: "number" }, { key: "x_stage", label: "Stage", type: "select", choices: ["Asked", "Quoted"] }] } as State);
+  look({ sort: { key: "x_cost", dir: 1 } });
+  expect(taskColumns().filter((c) => c.own).map((c) => [c.key, c.label, c.type, c.choices])).toEqual([["x_cost", "Cost", "number", []], ["x_stage", "Stage", "choice", ["Asked", "Quoted"]]]);
+  expect(titles()).toEqual(["Gate", "Deck", "Shed"]);
+  expect(taskValue(task(1, "Deck", { fields: { x_cost: 900 } }), "x_cost")).toBe(900);
+  expect(taskTable.ownFields).toBe("api/task-fields");
+});

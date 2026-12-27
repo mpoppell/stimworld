@@ -25,7 +25,7 @@ export function TableFields({ table: which = "blueprint" }: DialogProps["table-f
   const { hidden } = table.look();
   const add = async () => {
     if (!name.trim()) { toast("Give the field a name"); return; }
-    await addField(name.trim(), type, choices);
+    await addField(table, name.trim(), type, choices);
     setName(""); setType("text"); setChoices("");
   };
   return (
@@ -35,7 +35,7 @@ export function TableFields({ table: which = "blueprint" }: DialogProps["table-f
         {table.columns().filter((c) => !c.fixed).map((c) => (
           <li key={c.key}>
             <CheckLine text={c.label} note={c.own ? "your field" : undefined} checked={!hidden.includes(c.key)} onChange={(show) => hideIn(table, c.key, !show)} />
-            {c.own && <IconButton icon="delete" label={`Remove ${c.label}`} onClick={() => removeField(c)} />}
+            {c.own && <IconButton icon="delete" label={`Remove ${c.label}`} onClick={() => removeField(table, c)} />}
           </li>
         ))}
       </ul>

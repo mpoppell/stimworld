@@ -1,6 +1,7 @@
 /* task-table (state)
    For: the table of tasks on the Streams page: its columns, a task's value in each, its rows and groups, and where a task dropped on a group goes.
    Remember: the shared parts (layout, filters, the column menu) are in state/table. A group's `zone` is a drop zone of state/drop; a group with none takes no drop. */
+import { act } from "./api";
 import { dayName, mondayOf, shortDate } from "./dates";
 import { inContext, matchesSearch, streamById } from "./filters";
 import { IMPORTANCE, label, SOURCE_NAMES } from "./names";
@@ -8,6 +9,7 @@ import { S } from "./store";
 import { type Column, compare, inOrder, keptLook, renameHere, type TableLook, type TableModel } from "./table";
 import { passes } from "./table-filters";
 import { repeatText } from "./repeat";
+import { ownColumn } from "./table-fields";
 import type { Item } from "./types";
 
 const STATUS = { open: "Open", done: "Done", archived: "Archived" } as const;
@@ -30,12 +32,13 @@ const HIDDEN = ["repeat", "context", "in_progress", "waiting", "score", "time", 
 export const TASK_LOOK: Omit<TableLook, "filters"> = { order: [], hidden: HIDDEN, sort: { key: "order", dir: 1 }, group: "col:streams", labels: {} };
 const kept = keptLook("taskTable", "sw-task-table", TASK_LOOK);
 
-export function taskColumns(): Column[] { return inOrder(ALL, kept.look()); }
+export function taskColumns(): Column[] { return inOrder([...ALL, ...(S?.task_fields ?? []).map(ownColumn)], kept.look()); }
 
-/** The tasks' table, for the parts every table shares. Its column names are kept on this device. */
+/** The tasks' table, for the parts every table shares. Built-in column names are kept on this device; fields of your own are shared. */
 export const taskTable: TableModel = {
   name: "tasks", columns: taskColumns, look: kept.look, setLook: kept.setLook, grouped: () => kept.look().group,
-  groupable: (c) => !c.fixed, rename: (c, name) => renameHere(taskTable, c, name), ownFields: false,
+  groupable: (c) => !c.fixed, ownFields: "api/task-fields",
+  rename: (c, name) => (c.own ? name.trim() && name.trim() !== c.label && act("PATCH", `api/task-fields/${c.key}`, { label: name.trim() }, `Renamed to ${name.trim()}`) : renameHere(taskTable, c, name)),
 };
 
 /** Where a task came from, by name. */
@@ -63,7 +66,7 @@ export function taskValue(i: Item, key: string): unknown {
     case "connections": return i.connections?.length || "";
     case "updated": return (i.source_updated_at || i.updated_at || "").slice(0, 10);
     case "status": return STATUS[i.status] ?? i.status;
-    default: return "";
+    default: return i.fields?.[key] ?? "";  // a field of your own
   }
 }
 

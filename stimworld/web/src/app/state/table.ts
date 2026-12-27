@@ -36,8 +36,8 @@ export type TableModel = {
   groupable(c: Column): boolean;
   /** Give a column a new name, or its first name back with "". */
   rename(c: Column, name: string): unknown;
-  /** Whether fields of your own can be added, and so changed and removed. */
-  ownFields: boolean;
+  /** Where its fields of your own are kept on the server, when it can have them. */
+  ownFields: string | null;
 };
 
 /** A layout kept in `ui[key]` and on this device under `savedAs`. */

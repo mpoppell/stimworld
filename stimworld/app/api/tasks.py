@@ -143,6 +143,24 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
         item = await engine.item_update(item_id, payload)
         return fresh(item=item)
 
+    @r.post("/task-fields")
+    async def task_field_add(payload: dict = Body(...)) -> dict:
+        field = engine.work.add_task_field(payload)
+        await engine.changed("item")
+        return fresh(field=field)
+
+    @r.patch("/task-fields/{key}")
+    async def task_field_update(key: str, payload: dict = Body(...)) -> dict:
+        engine.work.update_task_field(key, payload)
+        await engine.changed("item")
+        return fresh()
+
+    @r.delete("/task-fields/{key}")
+    async def task_field_remove(key: str) -> dict:
+        engine.work.remove_task_field(key)
+        await engine.changed("item")
+        return fresh()
+
     @r.post("/items/{item_id}/markers")
     async def markers(item_id: int, payload: dict = Body(...)) -> dict:
         item = await engine.item_markers(item_id, payload)

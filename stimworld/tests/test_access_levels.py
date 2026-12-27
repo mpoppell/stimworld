@@ -101,7 +101,10 @@ def test_assigned_outline_shows_only_what_it_may_see(house):
     ("POST", "/api/items/bulk", {"ids": ["{mine}"], "change": {"importance": "high"}}),  # a change they can't make to one
     ("POST", "/api/items/bulk", {"ids": ["{mine}"], "change": {"archive": True}}),
     ("PATCH", "/api/items/{mine}", {"repeat": {"every": 1, "unit": "week"}}),
-    ("PATCH", "/api/items/{near}", {"checklist": [{"text": "Not theirs"}]}),  # Repeat is Everything's to set
+    ("PATCH", "/api/items/{near}", {"checklist": [{"text": "Not theirs"}]}),
+    ("POST", "/api/task-fields", {"label": "Cost", "type": "number"}),  # fields are Everything's to make
+    ("PATCH", "/api/task-fields/x_cost", {"label": "Price"}),
+    ("DELETE", "/api/task-fields/x_cost", None),  # Repeat is Everything's to set
     ("POST", "/api/items/{near}/inbox", {"later": True}),
     ("PATCH", "/api/items/{mine}", {"title": "Renamed"}),
     ("PATCH", "/api/items/{secret}", {"planned_day": "2026-12-08"}),
@@ -274,3 +277,11 @@ def test_assigned_completing_a_repeating_task_makes_the_next_one_theirs(house):
     assert em.post(f"/api/items/{mine}/complete").status_code == 200
     nxt = [i for i in em.get("/api/state").json()["items"] if i["title"] == "Feed the cat" and i["status"] == "open"]
     assert len(nxt) == 1 and nxt[0]["id"] != mine
+
+
+def test_assigned_fill_in_fields_on_their_own_tasks(house):
+    pops, em, mine, near = house["pops"], house["em"], house["mine"]["id"], house["near"]["id"]
+    assert pops.post("/api/task-fields", json={"label": "Cost", "type": "number"}).status_code == 200
+    assert [f["key"] for f in em.get("/api/state").json()["task_fields"]] == ["x_cost"]  # they see which fields there are
+    assert em.patch(f"/api/items/{mine}", json={"fields": {"x_cost": 12}}).status_code == 200
+    assert em.patch(f"/api/items/{near}", json={"fields": {"x_cost": 12}}).status_code in (403, 404)

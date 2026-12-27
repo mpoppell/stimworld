@@ -29,6 +29,8 @@ import { canRepeat } from "../state/repeat";
 import type { Item } from "../state/types";
 import { AccessFields } from "./AccessFields";
 import { Checklist } from "./Checklist";
+import { TaskFields } from "./TaskFields";
+import { taskFieldDefs } from "../state/task-fields";
 import { RepeatField } from "./RepeatField";
 import { AsanaNote } from "./AsanaNote";
 import { Files } from "./Files";
@@ -55,6 +57,7 @@ export function TaskSheet({ item }: { item: Item }) {
         {phone && buttons}
         {mine && <Notes item={item} />}
         {mine && <div className={styles.group}><Checklist item={item} /></div>}
+        {mine && (all || taskFieldDefs().length > 0) && <div className={styles.group}><TaskFields item={item} manage={all} /></div>}
         {!all && <Planned item={item} />}
         {!all && <TaskConnections item={item} readOnly connect={mine} />}
         {all && <>
