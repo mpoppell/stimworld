@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.49.1
+
+Newer versions of the packages Stimworld runs on (FastAPI, Uvicorn, httpx, websockets, tzdata). Nothing changes for you.
+
 ## 0.49.0
 
 **Month in the Calendar.** The Calendar's switch is now **Day / Week / Month**.
