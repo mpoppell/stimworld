@@ -100,7 +100,8 @@ def test_assigned_outline_shows_only_what_it_may_see(house):
     ("POST", "/api/items/bulk", {"ids": ["{mine}", "{near}"], "change": {"complete": True}}),  # a task that isn't theirs
     ("POST", "/api/items/bulk", {"ids": ["{mine}"], "change": {"importance": "high"}}),  # a change they can't make to one
     ("POST", "/api/items/bulk", {"ids": ["{mine}"], "change": {"archive": True}}),
-    ("PATCH", "/api/items/{mine}", {"repeat": {"every": 1, "unit": "week"}}),  # Repeat is Everything's to set
+    ("PATCH", "/api/items/{mine}", {"repeat": {"every": 1, "unit": "week"}}),
+    ("PATCH", "/api/items/{near}", {"checklist": [{"text": "Not theirs"}]}),  # Repeat is Everything's to set
     ("POST", "/api/items/{near}/inbox", {"later": True}),
     ("PATCH", "/api/items/{mine}", {"title": "Renamed"}),
     ("PATCH", "/api/items/{secret}", {"planned_day": "2026-12-08"}),
@@ -131,6 +132,7 @@ def test_assigned_can_plan_complete_and_reopen_its_own_task(house):
     assert em.post("/api/plan", json={"day": "2026-12-08", "slots": [{"item": mine, "time": "10:00"}]}).status_code == 200
     assert em.post(f"/api/items/{mine}/complete").status_code == 200
     assert em.post(f"/api/items/{mine}/reopen").status_code == 200
+    assert em.patch(f"/api/items/{mine}", json={"checklist": [{"text": "Bowl", "done": True}]}).status_code == 200  # ticking its steps
     for change in ({"planned_day": "2026-12-09"}, {"unplan": True}, {"focus": True}, {"complete": True}):
         assert em.post("/api/items/bulk", json={"ids": [mine], "change": change}).status_code == 200, change
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.53.0
+
+**Checklists inside a task.** The open task has a **Checklist**: steps that don't need to be tasks of their own.
+
+- Tick, reword or remove a step, or type in **Add a step**. Ticking the last one offers **Complete it**.
+- A task's row says how far along it is ("2 of 5").
+- Kept in Stimworld only: nothing goes to Asana. A repeating task's next one gets the steps again, unticked.
+- Assigned accounts can tick the steps of their own tasks.
+- The ↻ icon now shows beside a repeating task's note.
+
 ## 0.52.0
 
 **Repeat on any task.** A task made in Stimworld has a **Repeat** field: **Daily**, **Weekdays**, **Weekly**, **Monthly**, **Yearly**, or **Custom** (every N days, weeks, months or years; on ticked days; the same date or weekday; **On a schedule** or **After it's done**).

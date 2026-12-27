@@ -22,6 +22,8 @@ export type Item = {
   link: string | null; link_app: string | null; syncs: Sync[]; syncing: boolean; todo_entity: string | null;
   status: "open" | "done" | "archived"; completed_at: string | null; completed_by: string | null; created_at: string; updated_at: string;
   /** When it arrived from outside, while it's in the inbox; the day Later brings it back. */
+  /** Steps inside it (state/checklist). */
+  checklist?: import("./checklist").Step[];
   /** How it repeats, for a task made in Stimworld (state/repeat). */
   repeat?: import("./repeat").Repeat | null;
   inbox?: string | null; inbox_after?: string | null;

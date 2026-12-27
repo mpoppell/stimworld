@@ -83,6 +83,9 @@ class ItemsPart:
         if "repeat" in data:
             self.set_repeat(item_id, data.pop("repeat"))  # in extra (work/repeats)
             row = self._raw(item_id)
+        if "checklist" in data:
+            self.set_checklist(item_id, data.pop("checklist"))  # in extra (work/checklist)
+            row = self._raw(item_id)
         changes: dict[str, Any] = {}
         for field in ITEM_EDITABLE:
             if field not in data:

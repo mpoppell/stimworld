@@ -7,6 +7,7 @@ import { estimateOf, minuteOf, timeLabel } from "./estimates";
 import { streamById } from "./filters";
 import { SOURCE_NAMES } from "./names";
 import { thingPath, whereLabel } from "./things";
+import { checklistText } from "./checklist";
 import { repeatText } from "./repeat";
 import type { Dict, Item, Link } from "./types";
 
@@ -80,6 +81,7 @@ export function taskFacts(item: Item, hide: Hide = {}): Fact[] {
   if (item.waiting && !item.connections?.some((c) => c.kind === "depends_on" && c.status === "open")) say("Waiting");
   if (item.ongoing) say("Ongoing");
   if (item.repeat && open) say(repeatText(item.repeat), { icon: "repeat", title: "Repeats" });
+  if (item.checklist?.length) say(checklistText(item), { icon: "checklist", title: "Steps done" });
   if (!hide.place && whereLabel(item)) say(whereLabel(item), { kind: "place", icon: "location_on", title: thingPath(item.thing_id).join(" › ") });
   if (!hide.stream || item.streams.length > 1) {
     for (const stream of item.streams.map(streamById)) if (stream) say(stream.name, { kind: "stream", dot: stream.color });
