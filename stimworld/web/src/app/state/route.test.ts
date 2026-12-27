@@ -18,7 +18,7 @@ const at = (hash: string) => { (globalThis as any).location.hash = hash; route()
 
 beforeEach(() => {
   setState({ ...sample, views: VIEWS } as unknown as State);
-  Object.assign(ui, { tab: undefined, tabDrafts: {}, tabBase: {}, taskTable: undefined, search: "", weekDay: null, weekStart: null });
+  Object.assign(ui, { tab: undefined, tabDrafts: {}, tabBase: {}, taskTable: undefined, search: "", day: null, weekStart: null });
   replaced = [];
   vi.stubGlobal("window", { scrollTo: () => undefined });
   vi.stubGlobal("location", { hash: "" });
@@ -37,11 +37,20 @@ test("the old addresses move on", () => {
 test("the calendar's day and week are pages", () => {
   const today = todayIso(), later = addDays(today, 9);
   at(`#/v/calendar/day/${today}`);
-  expect([ui.tab, ui.view, ui.weekDay]).toEqual(["calendar", "today", null]);
+  expect([ui.tab, ui.view, ui.day]).toEqual(["calendar", "today", null]);
   at(`#/v/calendar/day/${later}`);
-  expect([ui.view, ui.weekDay]).toEqual(["week", later]);
+  expect([ui.view, ui.day]).toEqual(["today", later]);
   at(`#/v/calendar/week/${mondayOf(later)}`);
-  expect([ui.view, ui.weekDay, ui.weekStart]).toEqual(["week", null, mondayOf(later)]);
+  expect([ui.view, ui.day, ui.weekStart]).toEqual(["week", null, mondayOf(later)]);
+  at("#/v/calendar/day/2026-13-45");
+  expect([ui.view, ui.day]).toEqual(["today", null]);
+});
+
+test("the address follows the day shown", () => {
+  const later = addDays(todayIso(), 2);
+  at(`#/v/calendar/day/${later}`);
+  syncAddress();
+  expect(location.hash).toBe(`#/v/calendar/day/${later}`);
 });
 
 test("a tab's type picks its page", () => {

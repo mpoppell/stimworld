@@ -37,9 +37,9 @@ function openView([id, sub, day]: string[], query: string): void {
   ui.medicine = null;
   if (tab.type === "calendar") {
     const date = day && isDay(day) ? day : todayIso();
-    if (sub === "week") Object.assign(ui, { view: "week", weekDay: null, weekStart: mondayOf(date) === mondayOf(todayIso()) ? null : mondayOf(date) });
-    else if (date === todayIso()) Object.assign(ui, { view: "today", weekDay: null });
-    else Object.assign(ui, { view: "week", weekDay: date, weekStart: mondayOf(date) === mondayOf(todayIso()) ? null : mondayOf(date) });
+    const week = mondayOf(date) === mondayOf(todayIso()) ? null : mondayOf(date);
+    if (sub === "week") Object.assign(ui, { view: "week", day: null, weekStart: week });
+    else Object.assign(ui, { view: "today", day: date === todayIso() ? null : date, weekStart: week });  // the Calendar's Day: today's page has the name "today"
   } else {
     const [view, as] = PAGE_OF[tab.type] ?? ["streams", "list"];
     ui.view = view;

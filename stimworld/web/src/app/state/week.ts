@@ -32,7 +32,7 @@ export function onlyWorkDays(): boolean {
 export function showDays(which: string): void { saved.set(`sw.weekdays.${S.context.context}`, which); changed(); }
 
 /** Open one day, on a page of its own. */
-export function openDay(day: string): void { location.hash = `#/week/${day}`; }
+export function openDay(day: string): void { location.hash = `#/v/calendar/day/${day}`; }
 /** The day before or after, passing over days off when only work days show. */
 export function dayBeside(day: string, step: -1 | 1): string {
   let next = addDays(day, step);
