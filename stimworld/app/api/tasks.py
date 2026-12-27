@@ -132,6 +132,12 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
         await engine.changed("item")
         return fresh(meeting=meeting)
 
+    @r.post("/items/bulk")
+    async def items_bulk(payload: dict = Body(...)) -> dict:
+        """One change to many tasks: {"ids": [1, 2], "change": {"planned_day": "2027-01-05"}}; one undo puts them all back."""
+        done = await engine.items_bulk(payload.get("ids"), payload.get("change"))
+        return fresh(**done)
+
     @r.patch("/items/{item_id}")
     async def update(item_id: int, payload: dict = Body(...)) -> dict:
         item = await engine.item_update(item_id, payload)

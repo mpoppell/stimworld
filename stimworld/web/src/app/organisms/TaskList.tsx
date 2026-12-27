@@ -2,6 +2,7 @@
    For: a list of tasks that can be opened, finished, timed, dragged and swiped.
    Remember: to let tasks be dropped here, put it straight inside an element with data-zone, which says where they land. */
 import type { PointerEvent } from "react";
+import { isPicked, pick, picked } from "../state/selection";
 import { openTask } from "../state/sheet";
 import { type RowLook, TaskRow } from "../molecules/TaskRow";
 import { act } from "../state/api";
@@ -9,7 +10,6 @@ import { dragStart, nudge } from "../state/drag";
 import { dueDay } from "../state/dates";
 import { type Fact, type Hide, taskFacts } from "../state/facts";
 import { marker } from "../state/filters";
-import { safeHref } from "../state/links";
 import { touchRow } from "../state/row-swipe";
 import { useStore } from "../state/store";
 import { addToToday, closeTask, completeTask, originalLink, restoreTask } from "../state/tasks";
@@ -50,9 +50,11 @@ export function TaskList({ tasks, look = "list", hide, noTimer, addToday, day, c
           <TaskRow key={item.id} id={item.id} title={item.title} facts={look === "month" ? monthFacts(item, day) : taskFacts(item, hide)} marker={marker(item)} colour={colourOf?.(item)} look={look}
             done={item.status === "done"} selected={ui.openId === item.id} timing={timing} movable={open && ui.sort === "mine"}
             original={originalLink(item)} closeLabel={item.link_app === "Wellbeing" ? `Close ${item.title} (Wellbeing counts a dose as skipped)` : undefined}
+            picked={isPicked(item.id)}
             onOpen={(e) => {
-              const link = "button" in e && (e.ctrlKey || e.metaKey) ? safeHref(item.link) : null;
-              if (link) window.open(link, "_blank", "noopener"); else openTask(item.id);
+              const mouse = "button" in e, shift = mouse && e.shiftKey;
+              if ((mouse && (e.ctrlKey || e.metaKey)) || shift || picked().length) pick(item.id, { shift }, tasks.map((t) => t.id));  // picking several
+              else openTask(item.id);
             }}
             onTick={() => (item.status === "done" ? restoreTask(item) : completeTask(item))}
             onTimer={open && !noTimer ? () => (timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id)) : undefined}

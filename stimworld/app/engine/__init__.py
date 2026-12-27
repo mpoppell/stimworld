@@ -25,6 +25,7 @@ from .focus import FocusPart
 from .syncing import SyncPart
 from .linking import LinkingPart
 from .tasks import TasksPart
+from .bulk import BulkPart
 from .running import RunningPart
 from .health import HealthPart
 from .asking import AskingPart
@@ -32,7 +33,7 @@ from .pausing import PausingPart
 from .basics import ACTION_PREFIX, AGENDA_SECONDS, ASANA_SECONDS, CONTEXT_EVENT, EMAIL_SECONDS, OVERRIDE_KEY, PRESENCE_SECONDS, TICK_SECONDS, TIMER_EVENT, TODO_SECONDS, UPDATED_EVENT, _covers_day, _iso, log  # noqa: F401
 
 
-class Engine(PresencePart, EventsPart, FocusPart, SyncPart, LinkingPart, TasksPart, RunningPart, HealthPart, AskingPart,
+class Engine(PresencePart, EventsPart, FocusPart, SyncPart, LinkingPart, TasksPart, BulkPart, RunningPart, HealthPart, AskingPart,
              PausingPart):
     def __init__(self, db: Database, ha: HomeAssistant, tz: ZoneInfo | None = None,
                  panel_path: str | None = None, clock=None, gmail: GmailMailbox | None = None,

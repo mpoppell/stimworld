@@ -8,6 +8,7 @@ import { FloorMap } from "../organisms/FloorMap";
 import { Navigation } from "../organisms/Navigation";
 import { Sheets } from "../organisms/Sheets";
 import { TabBar } from "../organisms/TabBar";
+import { SelectionBar } from "../organisms/SelectionBar";
 import { Toolbar } from "../organisms/Toolbar";
 import { ViewFilter } from "../organisms/ViewFilter";
 import { DaySwitch, type Sub } from "../molecules/DaySwitch";
@@ -50,6 +51,7 @@ export function App() {
         {S && level() !== "nothing" && TAB_PAGES.includes(ui.view) && <div className={styles.tabs}><ViewTabs /></div>}
         {S && level() !== "nothing" && WITH_TOOLS.includes(ui.view) && <Toolbar />}
         <main id="view" className={styles.view} tabIndex={-1}><CurrentPage /></main>
+        {S && level() !== "nothing" && <SelectionBar everything={full()} />}
         <FloorMap shown={ui.view === "blueprint" && blueprintMode() === "map"} />
       </div>
       {S && <Sheets />}

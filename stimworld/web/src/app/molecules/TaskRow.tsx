@@ -25,6 +25,8 @@ export type TaskRowProps = {
   done?: boolean;
   /** Its sheet is open. */
   selected?: boolean;
+  /** Picked, with others, to change together. */
+  picked?: boolean;
   /** The timer is running on it. */
   timing?: boolean;
   /** Show the handle for dragging. */
@@ -52,7 +54,7 @@ function FactText({ kind, icon, dot, title, text }: Fact) {
 }
 
 export function TaskRow({
-  id, title, facts = [], marker, colour, look = "list", done = false, selected, timing = false, movable, original, closeLabel, onOpen, onTick, onTimer,
+  id, title, facts = [], marker, colour, look = "list", done = false, selected, picked, timing = false, movable, original, closeLabel, onOpen, onTick, onTimer,
   onAddToday, onClose, onMove, onPointerDown,
 }: TaskRowProps) {
   const size = look === "day" || look === "wideDay" ? 28 : 40;
@@ -66,7 +68,8 @@ export function TaskRow({
     if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); onMove?.(e.key === "ArrowUp" ? -1 : 1, e.currentTarget); }
   };
   return (
-    <li className={[styles.row, styles[look], done && styles.done, selected && styles.selected, timing && styles.timing].filter(Boolean).join(" ")}
+    <li className={[styles.row, styles[look], done && styles.done, selected && styles.selected, picked && styles.picked, timing && styles.timing].filter(Boolean).join(" ")}
+      data-picked={picked || undefined} aria-label={picked ? `${title} (picked)` : undefined}
       data-id={id} data-done={done || undefined} tabIndex={0} onClick={click} onKeyDown={key} onPointerDown={onPointerDown}>
       <span className={`${styles.edge} ${marker ? styles[marker] ?? "" : ""}`} style={colour ? { background: colour } : undefined} />
       {look !== "month" && <Tick done={done} label={done ? `Restore ${title}` : `Complete ${title}`} onClick={onTick}

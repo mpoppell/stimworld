@@ -1,0 +1,17 @@
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 24px; z-index: 20; width: fit-content; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 8px 8px 8px 20px;
+  border-radius: var(--md-shape-lg, 16px); background: var(--md-sys-color-surface-container-highest); box-shadow: var(--md-elev-4);
+}
+.count { flex: none; font: 500 14px/20px var(--md-ref-typeface); }
+.buttons { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-width: 0; }
+.day {
+  height: 32px; padding: 0 10px; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-shape-full);
+  background: transparent; color: var(--md-sys-color-on-surface); font: 400 13px/20px var(--md-ref-typeface);
+}
+@media (max-width: 599px) {
+  .bar { left: 8px; right: 8px; bottom: 80px; width: auto; max-width: none; align-items: flex-start; padding: 8px 4px 8px 12px; }
+  .count { padding-top: 6px; }
+  .buttons { flex: 1; max-height: 40vh; overflow: auto; }
+}
+:global(body:has([aria-label="Picked tasks"]) #view) { padding-bottom: 200px; }  /* room to reach the rows under the bar */

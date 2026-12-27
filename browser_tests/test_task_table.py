@@ -42,8 +42,8 @@ def test_the_table_tab_shows_every_task(server, page_at):
     settle(page)
     page.get_by_role("tablist", name="View tabs").get_by_role("tab", name="Table").click()
     table = page.get_by_role("table", name="Tasks")
-    expect(table.locator("thead th").first).to_have_text("Task")
-    heads = [h.inner_text().strip() for h in table.locator("thead th").all()]
+    expect(table.locator("thead th").nth(1)).to_have_text("Task")  # after the tick-box column
+    heads = [h.inner_text().strip() for h in table.locator("thead th").all()][1:]
     assert heads[:7] == ["Task", "Stream", "Planned", "Due", "Importance", "Estimate", "From"], heads
     expect(table).to_contain_text("Order the tiles")
     expect(table).to_contain_text("Fix checkout bug")
@@ -100,7 +100,7 @@ def test_sort_group_and_fields(server, page_at):
 def test_the_table_on_a_phone(server, page_at):
     page = as_table(page_at, server, "phone")
     expect(page.get_by_role("toolbar", name="Table tools").get_by_role("combobox", name="Group by")).to_be_visible()
-    assert page.locator("tbody select, tbody input").count() == 0
+    assert page.locator("tbody select, tbody input:not([type=checkbox])").count() == 0  # only the boxes that pick rows
     page.get_by_role("button", name="Change Importance of Order the tiles").click()
     card = page.get_by_role("dialog", name="Importance")
     settle(page)

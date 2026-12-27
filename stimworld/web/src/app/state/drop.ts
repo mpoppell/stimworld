@@ -2,6 +2,7 @@
    For: what dropping a task on a list does to it. The list's data-zone picks the entry in ZONES.
    Remember: dropping within the same list only changes the order. A new kind of list needs an entry here. */
 import { act } from "./api";
+import { changeMany } from "./selection";
 import { addDays, dayName, mondayOf, shortDate, todayIso } from "./dates";
 import { streamById } from "./filters";
 import { IMPORTANCE } from "./names";
@@ -73,6 +74,31 @@ const ZONES: Dict<(item: Item, rest: string, drop: Drop) => Promise<string>> = {
     return `Moved ${item.title} to ${streamById(to)?.name ?? "that stream"}`;
   },
 };
+
+/** The one change dropping on a zone makes to every task, where there is one. */
+function oneChange(to: string): Dict<unknown> | null {
+  const [kind, rest = ""] = to.split(":");
+  if (to === "done") return { complete: true };
+  if (kind === "today") return { planned_day: todayIso() };
+  if (kind === "day") return { planned_day: rest };
+  if (kind === "week") return { planned_week: rest };
+  if (kind === "unplanned") return { unplan: true };
+  if (kind === "focus") return { focus: true };
+  if (kind === "importance") return { importance: rest };
+  if (kind === "stream") return { streams: [Number(rest)] };
+  return null;
+}
+
+/** Several picked tasks dropped together: one change to them all where the zone has one (one undo), else one by one in their order. */
+export async function dropMany(items: Item[], drop: Drop): Promise<void> {
+  const change = drop.sameList ? null : oneChange(drop.to);
+  if (change) return changeMany(change, items.map((i) => i.id));
+  let after = drop.after;
+  for (const item of items) {
+    await dropInto(item, { ...drop, after, before: after === null ? drop.before : null });
+    after = item.id;
+  }
+}
 
 export async function dropInto(item: Item, drop: Drop): Promise<void> {
   const { to, after, before, sameList } = drop;

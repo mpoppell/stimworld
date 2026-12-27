@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.51.0
+
+**Change many tasks at once.**
+
+- **Pick** tasks with **Ctrl/⌘-click**, or **Shift-click** for a run. The Table has tick boxes, with one to pick every task shown. On a phone, **hold** a task, then tap others. While picking, a click picks; **Esc** or **×** stops.
+- A bar along the bottom: **Today**, **This week**, **Pick a day**, **Unplan**, **Stream**, **Importance**, **Focus**, **Complete**, **Archive**. One **Undo** puts them all back.
+- **Drag** one picked task and the rest come with it.
+- Assigned accounts can do this to their own tasks: plan, unplan, focus and complete.
+- Ctrl/⌘-click no longer opens a task's original; use its link button. On a phone, drag a task by its handle.
+
 ## 0.50.0
 
 **An Inbox for new work.** Tasks that arrive from Asana, starred Gmail, Home Assistant to-do lists and automations now wait in a new **Inbox** tab, with a count, until you decide them.
