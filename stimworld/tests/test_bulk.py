@@ -72,3 +72,10 @@ def test_what_isnt_a_change_is_refused(client):
     assert bulk(client, [], {"complete": True}).status_code == 422
     assert bulk(client, list(range(1, 300)), {"complete": True}).status_code == 422
     assert bulk(client, [999999], {"complete": True}).status_code == 404
+
+
+def test_planning_a_week_clears_the_day(client):
+    ids = make(client, "Thirteen")
+    bulk(client, ids, {"planned_day": "2027-01-05"})
+    bulk(client, ids, {"planned_week": "2027-01-11"})
+    assert [(i["planned_day"], i["planned_week"]) for i in items(client, ids)] == [(None, "2027-01-11")]

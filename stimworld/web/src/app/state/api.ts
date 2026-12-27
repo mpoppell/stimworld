@@ -36,7 +36,7 @@ export async function act(method: string, path: string, body?: unknown, ok?: str
   if (data?.items) setState(data);
   if (ok) {
     const text = typeof ok === "function" ? ok(data) : ok;
-    toast(text, { undo: Boolean(data?.undo) && /^(Completed|Archived|Deleted)/.test(text) });
+    toast(text, { undo: Boolean(data?.undo) && /^(Completed|Archived|Deleted)|\d+ tasks?$/.test(text) });  // the changes the server can undo, a change to many tasks too
   }
   return data;
 }

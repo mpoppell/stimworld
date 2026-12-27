@@ -2,6 +2,7 @@
    For: the keyboard shortcuts that work on every page. Settings lists them under More.
    Remember: while a window is open it handles its own keys, and while they're typing only Escape, Ctrl+K and Ctrl+S do anything. */
 import { mondayOf } from "./dates";
+import { clearPicks, picked } from "./selection";
 import { tabs } from "./tabs";
 import { act } from "./api";
 import { closeDialog, openDialog } from "./dialogs";
@@ -30,6 +31,7 @@ export function pressed(e: KeyboardEvent): void {
   else if (e.key === "Escape") {
     if (typing) target!.blur();
     else if (ui.openId || ui.openThingId) closeSheet();
+    else if (picked().length) clearPicks();  // stop picking
     else if (ui.view === "display") location.hash = "#/today";
     else if (ui.view === "today" && ui.day) location.hash = `#/v/calendar/week/${mondayOf(ui.day)}`;  // a day other than today: back to its week
   } else if (typing || !S) return;

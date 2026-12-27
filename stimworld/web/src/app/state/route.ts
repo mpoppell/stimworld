@@ -29,6 +29,7 @@ export function route(): void {
     ui.medicine = ui.view === "health" && rest[0] === "medicine" && /^\d+$/.test(rest[1] || "") ? Number(rest[1]) : null;
   }
   window.scrollTo({ top: 0 });
+  ui.picked = [];  // picks belong to the page they were made on
   changed();
 }
 

@@ -39,6 +39,8 @@ class BulkPart:
                 await self.item_action(item_id, what)
         elif what == "unplan":
             await self.item_update(item_id, {"planned_day": None, "planned_week": None})
+        elif what == "planned_week":
+            await self.item_update(item_id, {"planned_day": None, "planned_week": value})
         elif what == "focus":
             await self.item_markers(item_id, {"focus": bool(value)})
         else:

@@ -1,8 +1,9 @@
 /* row-swipe (state)
-   For: a finger on a task: swipe right to finish it (or bring it back), left to plan it, or hold still to pick it up.
+   For: a finger on a task: swipe right to finish it (or bring it back), left to plan it, or hold still to pick it (to change several together; dragging is on the handle).
    Remember: a short swipe springs back. Up and down still scrolls the page. The coloured strip's looks are in styles/drag.css. */
 import { openDialog } from "./dialogs";
-import { isHeld, pickUp } from "./drag";
+import { isHeld } from "./drag";
+import { pick } from "./selection";
 import { completeTask, restoreTask } from "./tasks";
 import type { Item } from "./types";
 
@@ -36,7 +37,10 @@ export function touchRow(e: PointerEvent, row: HTMLElement, item: Item): void {
   const hold = setTimeout(() => {
     if (item.status !== "open") return;
     stop();
-    pickUp(row, item, pointerId, x, y);
+    pick(item.id, {});  // a held finger picks it; dragging is on the handle
+    row.dataset.dragged = "1";  // so letting go doesn't open it too
+    setTimeout(() => { delete row.dataset.dragged; }, 400);
+    navigator.vibrate?.(12);
   }, HOLD_MS);
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== pointerId) return;

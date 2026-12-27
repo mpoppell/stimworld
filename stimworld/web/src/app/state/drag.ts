@@ -4,7 +4,8 @@
    Drawing waits while a task is held (see changed), and the row is put back where React left it before the next draw. */
 import { openDialog } from "./dialogs";
 import { act } from "./api";
-import { dropInto } from "./drop";
+import { dropInto, dropMany } from "./drop";
+import { isPicked, picked } from "./selection";
 import { beforeNextDraw, changed, S, ui } from "./store";
 import { toast } from "./toast";
 import type { Item } from "./types";
@@ -82,6 +83,7 @@ function lift(d: Drag): Held {
   // out of the page's flow, so it floats free of its list but keeps its looks
   Object.assign(row.style, { position: "fixed", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, margin: "0" });
   row.dataset.drag = "held";
+  if (isPicked(d.item.id) && picked().length > 1) row.dataset.count = `${picked().length} tasks`;  // they all go together
   document.body.classList.add("is-dragging");
   d.held = {
     gap, home, zone: home, grabX: d.startX - box.left, grabY: d.startY - box.top, frame: requestAnimationFrame(scroll),
@@ -177,6 +179,7 @@ function finish(d: Drag, keep: boolean): void {
   cancelAnimationFrame(held.frame);
   row.removeAttribute("style");
   delete row.dataset.drag;
+  delete row.dataset.count;
   document.body.classList.remove("is-dragging");
   if (keep) {
     const list = row.parentElement!, next = row.nextSibling === held.gap ? held.gap.nextSibling : row.nextSibling;
@@ -207,7 +210,9 @@ function end(e: PointerEvent): void {
   const unmoved = sameList && (gap.nextSibling === d.row || d.row.nextSibling === gap);
   finish(d, true);
   if (unmoved || !zone) { catchUp(); return; }
-  dropInto(d.item, { from: home?.name, to: zone.name, after, before, sameList }).catch(changed);
+  const drop = { from: home?.name, to: zone.name, after, before, sameList };
+  const many = isPicked(d.item.id) && picked().length > 1 ? picked().map((id) => S.items.find((i) => i.id === id)).filter((i): i is Item => Boolean(i)) : null;
+  (many ? dropMany(many, drop) : dropInto(d.item, drop)).catch(changed);  // picked tasks go together
 }
 
 function cancel(): void {

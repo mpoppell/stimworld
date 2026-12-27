@@ -37,6 +37,8 @@
 .facts { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: var(--md-sys-color-on-surface-variant); font: 400 14px/20px var(--md-ref-typeface); letter-spacing: 0.25px; }
 .day .facts, .wideDay .facts { font-size: 11px; }
 .selected .facts { color: inherit; }
+.row.picked { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.picked .facts { color: inherit; }
 .urgent { color: var(--md-sys-color-error); font-weight: 500; }
 .high { color: var(--sw-high); font-weight: 500; }
 .accent { color: var(--md-sys-color-primary); font-weight: 500; }

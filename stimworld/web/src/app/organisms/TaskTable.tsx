@@ -1,5 +1,5 @@
 /* TaskTable (organism)
-   For: every open task as a table on the Streams page: sort, filter, group and move the columns, change tasks in place, and drag a task to another group to change that field.
+   For: every open task as a table on the Streams page: sort, filter, group and move the columns, change tasks in place, and drag a task to another group to change that field, and tick rows to change them together.
    Remember: the rows, columns and groups are in state/task-table, a cell is TaskCell, and the column menu and Fields are shared with the Blueprint's table.
    On a phone it's one row of tools and plain cells, each opening a card; dragging is for a mouse. */
 import { type DragEvent, type ReactNode, useCallback, useRef, useState } from "react";
@@ -8,7 +8,8 @@ import { Chip } from "../atoms/Chip";
 import { SelectField } from "../atoms/SelectField";
 import { ColumnHead } from "../molecules/ColumnHead";
 import { openDialog } from "../state/dialogs";
-import { dropInto } from "../state/drop";
+import { dropInto, dropMany } from "../state/drop";
+import { isPicked, pick, pickAll, picked } from "../state/selection";
 import { useIsPhone } from "../state/screen";
 import { S, useStore } from "../state/store";
 import { filterBy, moveIn } from "../state/table";
@@ -50,7 +51,9 @@ export function TaskTable({ lead }: TaskTableProps) {
     if (!item || !zone) return;
     e.preventDefault();
     const from = dropZoneOf(group, item);
-    if (from !== zone) void dropInto(item, { from, to: zone, after: null, before: null });
+    const many = isPicked(item.id) && picked().length > 1 ? S.items.filter((i) => isPicked(i.id)) : null;  // picked rows go together
+    if (many) void dropMany(many, { from, to: zone, after: null, before: null });
+    else if (from !== zone) void dropInto(item, { from, to: zone, after: null, before: null });
   };
   return (
     <div className={styles.view}>
@@ -68,6 +71,9 @@ export function TaskTable({ lead }: TaskTableProps) {
       <div className={styles.scroll}>
         <table className={styles.table} aria-label="Tasks">
           <thead><tr>
+            <th className={styles.tick}>
+              <input type="checkbox" aria-label="Pick every task shown" checked={rows.length > 0 && rows.every((i) => isPicked(i.id))} onChange={() => pickAll(rows.map((i) => i.id))} />
+            </th>
             {columns.map((c) => (
               <ColumnHead key={c.key} id={c.key} label={c.label} sorted={sort.key === c.key ? sort.dir : undefined} filtered={Boolean(filters[c.key])}
                 onMenu={(at) => setMenu({ key: c.key, at })} onDropped={c.fixed ? undefined : (key) => moveIn(taskTable, key, c.key)} />
@@ -76,17 +82,21 @@ export function TaskTable({ lead }: TaskTableProps) {
           {taskGroups(rows).map((g) => (
             <tbody key={g.name} className={over && over === g.zone ? styles.drop : undefined}
               onDragOver={takes(g.zone)} onDragLeave={() => setOver(null)} onDrop={dropped(g.zone)}>
-              {group !== "none" && <tr className={styles.heading}><th colSpan={columns.length} scope="rowgroup"><span className={styles.label}>{g.name}<small> {g.tasks.length}</small></span></th></tr>}
+              {group !== "none" && <tr className={styles.heading}><th colSpan={columns.length + 1} scope="rowgroup"><span className={styles.label}>{g.name}<small> {g.tasks.length}</small></span></th></tr>}
               {g.tasks.map((i) => (
-                <tr key={i.id} className={`${i.status === "open" ? "" : styles.quiet} ${held === i.id ? styles.dragging : ""}`} draggable={!phone && Boolean(g.zone)}
+                <tr key={i.id} className={`${i.status === "open" ? "" : styles.quiet} ${held === i.id ? styles.dragging : ""} ${isPicked(i.id) ? styles.picked : ""}`} draggable={!phone && Boolean(g.zone)}
                     onDragStart={(e) => { hold(i.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i.id)); }}
                     onDragEnd={() => { hold(null); setOver(null); }}>
+                  <td className={styles.tick}>
+                    <input type="checkbox" aria-label={`Pick ${i.title}`} checked={isPicked(i.id)}
+                      onClick={(e) => pick(i.id, { shift: e.shiftKey }, rows.map((r) => r.id))} onChange={() => undefined} />
+                  </td>
                   {columns.map((c) => <TaskCell key={c.key} item={i} column={c} still={phone} />)}
                 </tr>
               ))}
             </tbody>
           ))}
-          {!rows.length && <tbody><tr><td colSpan={columns.length} className={styles.empty}>Nothing matches.</td></tr></tbody>}
+          {!rows.length && <tbody><tr><td colSpan={columns.length + 1} className={styles.empty}>Nothing matches.</td></tr></tbody>}
         </table>
       </div>
       {open && <ColumnMenu key={open.key} table={taskTable} column={open} at={menu.at} onClose={close} />}

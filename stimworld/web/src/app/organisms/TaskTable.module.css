@@ -8,7 +8,11 @@
   text-align: left; vertical-align: middle; background: var(--md-sys-color-surface); }
 .table thead th { position: sticky; top: 0; z-index: 2; background: var(--md-sys-color-surface-container); font-weight: 500; }
 .table th:first-child, .table td:first-child { position: sticky; left: 0; z-index: 1; }
-.table thead th:first-child { z-index: 3; }
+.table th:nth-child(2), .table td:nth-child(2) { position: sticky; left: 40px; z-index: 1; }  /* the name, beside the tick boxes */
+.table .tick { width: 40px; min-width: 40px; text-align: center; }
+.tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--md-sys-color-primary); cursor: pointer; }
+.picked > td { background: var(--md-sys-color-primary-container); }
+.table thead th:first-child, .table thead th:nth-child(2) { z-index: 3; }
 .table .heading > th { padding: 6px 10px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 600; }
 .heading small { font-weight: 400; opacity: 0.8; }
 .label { position: sticky; left: 10px; }  /* stays in view when the table scrolls sideways */

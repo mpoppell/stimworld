@@ -27,6 +27,11 @@ body.is-dragging, body.is-dragging * { user-select: none; cursor: grabbing !impo
   background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font: 500 12px/20px var(--md-ref-typeface);
 }
 
+[data-drag="held"][data-count]::after {
+  content: attr(data-count); position: absolute; right: 12px; top: -12px; padding: 2px 10px; border-radius: var(--md-shape-full);
+  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font: 500 12px/20px var(--md-ref-typeface);
+}
+
 /* swiping: the row slides over a coloured strip that says what letting go will do */
 [data-drag="swiped"] { position: relative; z-index: 2; touch-action: pan-y; }
 [data-swipe] {
