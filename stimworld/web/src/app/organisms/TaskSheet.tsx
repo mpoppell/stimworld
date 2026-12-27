@@ -28,6 +28,7 @@ import { holdEdit, sendEdits, sendsTo, timesSent, TITLE, waitingFor, waitingText
 import { canRepeat } from "../state/repeat";
 import type { Item } from "../state/types";
 import { AccessFields } from "./AccessFields";
+import { Checklist } from "./Checklist";
 import { RepeatField } from "./RepeatField";
 import { AsanaNote } from "./AsanaNote";
 import { Files } from "./Files";
@@ -53,6 +54,7 @@ export function TaskSheet({ item }: { item: Item }) {
         {all ? <Title item={item} /> : <h2 className={styles.plain}>{item.title}</h2>}
         {phone && buttons}
         {mine && <Notes item={item} />}
+        {mine && <div className={styles.group}><Checklist item={item} /></div>}
         {!all && <Planned item={item} />}
         {!all && <TaskConnections item={item} readOnly connect={mine} />}
         {all && <>
