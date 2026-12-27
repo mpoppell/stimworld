@@ -48,6 +48,8 @@ class UpsertPart:
             if stream:
                 self.db.run("INSERT INTO item_streams (item_id, stream_id) VALUES (?, ?)", (cur.lastrowid, stream["id"]))
             self.work.log("baseline" if baseline else "appeared", cur.lastrowid, {"source": "asana"})
+            if not baseline and not t.get("completed"):
+                self.work.mark_new(cur.lastrowid)
             if t.get("completed"):  # a subtask already done: here as done, for its parent's progress
                 self.db.run("UPDATE items SET status = 'done', completed_at = ?, completed_by = 'source', in_progress = 0, "
                             "waiting = 0, watching = 0, ongoing = 0 WHERE id = ?",

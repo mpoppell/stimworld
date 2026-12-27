@@ -14,10 +14,11 @@ from .items import ItemsPart
 from .progress import ProgressPart
 from .views import ViewsPart
 from .quick import QuickPart
+from .inbox import InboxPart
 from .basics import APP_LINE, DEFAULT_SETTINGS, DEFAULT_STREAMS, ESTIMATES, FLAG_MARKERS, FROM_APP, IMPORTANCE, IMPORTANCE_RANK, ITEM_EDITABLE, MARKERS, REMOVE_THERE, SAFE_SCHEME, SETTINGS_KEY, TWO_WAY, UNDO_COLUMNS, ValidationError, WEEKDAYS, _colour, _date, _datetime, _epoch, _hhmm, _iso, _list_name, _minutes, _one_line, _order_key, _todo_entity, app_link, due_day, monday_of, safe_link, slug, syncs, working_days_between  # noqa: F401
 
 
-class Work(SettingsPart, HistoryPart, StreamsPart, ItemsPart, ProgressPart, ViewsPart, QuickPart):
+class Work(SettingsPart, HistoryPart, StreamsPart, ItemsPart, ProgressPart, ViewsPart, QuickPart, InboxPart):
     def __init__(self, db: Database, clock: Callable[[], datetime]) -> None:
         from ..links import Links
         self.db = db

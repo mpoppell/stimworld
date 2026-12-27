@@ -139,6 +139,7 @@ class EmailSync:
             if stream:
                 self.db.run("INSERT INTO item_streams (item_id, stream_id) VALUES (?, ?)", (cur.lastrowid, stream["id"]))
             self.work.log("appeared", cur.lastrowid, {"source": source, "from": sender})
+            self.work.mark_new(cur.lastrowid)
             return True
         extra = json.loads(row["extra"] or "{}")
         if extra.get("push"):

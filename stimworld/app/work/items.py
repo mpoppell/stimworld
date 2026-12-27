@@ -112,6 +112,8 @@ class ItemsPart:
                 changes[field] = value
         if "planned_day" in changes and changes["planned_day"]:
             changes["planned_week"] = None
+        if changes.get("planned_day") or changes.get("planned_week"):
+            changes["inbox"], changes["inbox_after"] = None, None  # decided: out of the inbox
         if "planned_day" in changes and "planned_time" not in data:
             changes["planned_time"] = None  # moved to another day: its time there isn't planned yet
         if changes.get("planned_time") and not (changes.get("planned_day") or row["planned_day"]):

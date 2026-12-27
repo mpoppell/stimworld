@@ -148,6 +148,13 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
         await engine.changed("item")
         return fresh(item=item)
 
+    @r.post("/items/{item_id}/inbox")
+    async def item_inbox(item_id: int, payload: dict = Body(...)) -> dict:
+        """Seen (decided: Someday, or opened) or Later (back tomorrow)."""
+        item = engine.work.inbox_later(item_id) if payload.get("later") else engine.work.inbox_seen(item_id)
+        await engine.changed("item")
+        return fresh(item=item)
+
     @r.post("/items/{item_id}/{action}")
     async def item_action(item_id: int, action: str) -> dict:
         if action not in ("complete", "reopen", "archive", "delete"):

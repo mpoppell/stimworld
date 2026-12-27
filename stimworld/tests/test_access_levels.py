@@ -96,6 +96,8 @@ def test_assigned_outline_shows_only_what_it_may_see(house):
     ("PATCH", "/api/views/calendar", {"name": "Mine"}),
     ("DELETE", "/api/views/calendar", None),
     ("PUT", "/api/views/order", {"ids": ["calendar"]}),
+    ("POST", "/api/items/{mine}/inbox", {"seen": True}),  # the inbox is for Everything accounts
+    ("POST", "/api/items/{near}/inbox", {"later": True}),
     ("PATCH", "/api/items/{mine}", {"title": "Renamed"}),
     ("PATCH", "/api/items/{secret}", {"planned_day": "2026-12-08"}),
     ("PATCH", "/api/items/{near}", {"planned_day": "2026-12-08"}),
