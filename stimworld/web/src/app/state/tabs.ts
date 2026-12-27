@@ -20,6 +20,7 @@ export const TYPES = [
   { type: "board", source: "tasks", label: "Board", icon: "view_kanban" },
   { type: "list", source: "tasks", label: "List", icon: "list" },
   { type: "table", source: "tasks", label: "Table", icon: "table" },
+  { type: "inbox", source: "tasks", label: "Inbox", icon: "inbox" },
   { type: "tree", source: "things", label: "Tree", icon: "account_tree" },
   { type: "things-table", source: "things", label: "Table", icon: "table" },
   { type: "map", source: "things", label: "Map", icon: "map" },
@@ -27,7 +28,7 @@ export const TYPES = [
 const ASSIGNED_TABS = ["calendar", "blueprint"];
 const DRAFTS = "sw-tab-drafts";
 /** The pages a tab shows, and so the pages with the tab row. */
-export const TAB_PAGES = ["today", "week", "month", "streams", "list", "blueprint"];
+export const TAB_PAGES = ["today", "week", "month", "streams", "list", "blueprint", "inbox"];
 const CALENDAR: TabView = { id: "calendar", name: "Calendar", type: "calendar", source: "tasks", setup: { sub: "day" }, built_in: true };
 
 const drafts = (): Dict<Setup> => {

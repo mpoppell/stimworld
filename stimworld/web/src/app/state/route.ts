@@ -10,7 +10,7 @@ import { changed, ui } from "./store";
 import { currentTab, keepDraft, openTab, showSetup, snapshot } from "./tabs";
 
 const PAGE_OF: Record<string, [view: string, streamsAs?: string]> = {
-  board: ["streams", "list"], table: ["streams", "table"], list: ["list"], tree: ["blueprint"], "things-table": ["blueprint"], map: ["blueprint"],
+  board: ["streams", "list"], table: ["streams", "table"], list: ["list"], inbox: ["inbox"], tree: ["blueprint"], "things-table": ["blueprint"], map: ["blueprint"],
 };
 const OLD: Record<string, (day?: string) => string> = {
   today: () => `#/v/calendar/day/${todayIso()}`,

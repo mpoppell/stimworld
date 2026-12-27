@@ -7,6 +7,7 @@ import { useStore } from "../state/store";
 import type { Dict } from "../state/types";
 import { Blueprint } from "./Blueprint";
 import { Health } from "./Health";
+import { Inbox } from "./Inbox";
 import { List } from "./List";
 import { Month } from "./Month";
 import { NoAccess } from "./NoAccess";
@@ -16,7 +17,7 @@ import { Day } from "./Day";
 import { Wall } from "./Wall";
 import { Week } from "./Week";
 
-export const PAGES: Dict<ComponentType> = { today: Day, week: Week, month: Month, streams: Streams, list: List, blueprint: Blueprint, health: Health, settings: Settings, display: Wall };
+export const PAGES: Dict<ComponentType> = { today: Day, week: Week, month: Month, streams: Streams, list: List, inbox: Inbox, blueprint: Blueprint, health: Health, settings: Settings, display: Wall };
 
 export function CurrentPage() {
   const { S, ui } = useStore();

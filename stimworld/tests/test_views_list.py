@@ -12,11 +12,12 @@ def views(client):
     return client.get("/api/state").json()["views"]
 
 
-def test_the_four_built_ins_come_first(client):
+def test_the_five_built_ins_come_first(client):
     built = views(client)
     assert [(v["id"], v["name"], v["type"], v["source"], v["built_in"]) for v in built] == [
         ("calendar", "Calendar", "calendar", "tasks", True), ("board", "Board", "board", "tasks", True),
-        ("table", "Table", "table", "tasks", True), ("blueprint", "Blueprint", "tree", "things", True)]
+        ("table", "Table", "table", "tasks", True), ("blueprint", "Blueprint", "tree", "things", True),
+        ("inbox", "Inbox", "inbox", "tasks", True)]
 
 
 def test_make_rename_save_and_delete(client):
@@ -46,7 +47,7 @@ def test_a_built_in_is_reset_not_deleted(client):
 def test_order(client):
     a = client.post("/api/views", json={"type": "list"}).json()["view"]["id"]
     assert client.put("/api/views/order", json={"ids": [a, "table", "calendar"]}).status_code == 200
-    assert [v["id"] for v in views(client)] == [a, "table", "calendar", "board", "blueprint"]
+    assert [v["id"] for v in views(client)] == [a, "table", "calendar", "board", "blueprint", "inbox"]
 
 
 def test_a_bad_type_or_huge_setup_is_refused(client):

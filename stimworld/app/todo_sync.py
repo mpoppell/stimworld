@@ -142,6 +142,8 @@ class TodoSync:
              summary, description, status, due, now, json.dumps({"todo_entity": entity})))
         self.db.run("INSERT INTO item_streams (item_id, stream_id) VALUES (?, ?)", (cur.lastrowid, stream["id"]))
         self.work.log("baseline" if not baselined else "appeared", cur.lastrowid, {"list": entity})
+        if baselined and not done:
+            self.work.mark_new(cur.lastrowid)
 
     def _update(self, row, summary, description, status, due, now) -> bool:
         extra = json.loads(row["extra"] or "{}")

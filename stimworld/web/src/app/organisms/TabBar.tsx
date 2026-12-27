@@ -21,6 +21,8 @@ export type TabBarProps = {
   changed: (id: string) => boolean;
   /** Whether this account may make and change views. */
   canChange: boolean;
+  /** A count beside a tab of each type, such as the Inbox's new tasks. */
+  counts?: Record<string, number>;
   extra?: ReactNode;
 };
 type Open = { what: "new" | "menu"; at: DOMRect } | null;
@@ -28,7 +30,7 @@ type Open = { what: "new" | "menu"; at: DOMRect } | null;
 const go = (view?: TabView) => { if (view) location.hash = `#/v/${view.id}`; };
 const ICONS: Record<string, string> = Object.fromEntries(TYPES.map((t) => [t.type, t.icon]));
 
-export function TabBar({ tabs, current, changed, canChange, extra }: TabBarProps) {
+export function TabBar({ tabs, current, changed, canChange, counts = {}, extra }: TabBarProps) {
   const [open, setOpen] = useState<Open>(null), [held, setHeld] = useState<string | null>(null);
   const row = useRef<HTMLDivElement>(null);
   const tab = tabs.find((t) => t.id === current), dirty = Boolean(tab && canChange && changed(current));
@@ -51,6 +53,7 @@ export function TabBar({ tabs, current, changed, canChange, extra }: TabBarProps
           <a key={t.id} href={`#/v/${t.id}`} role="tab" aria-selected={t.id === current} aria-current={t.id === current ? "page" : undefined}
             className={styles.tab} draggable={canChange} onDragStart={() => setHeld(t.id)} onDragOver={(e) => held && e.preventDefault()} onDrop={(e) => drop(e, t.id)}>
             <Icon name={ICONS[t.type] ?? "view_list"} size={18} /><span>{t.name}</span>
+            {counts[t.type] > 0 && <span className={styles.count} aria-label={`${counts[t.type]} new`}>{counts[t.type]}</span>}
             {canChange && changed(t.id) && <span className={styles.dot} title="Changed, not saved"><Dot colour="var(--md-sys-color-primary)" /></span>}
           </a>
         ))}

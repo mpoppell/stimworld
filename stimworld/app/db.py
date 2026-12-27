@@ -248,6 +248,11 @@ MIGRATIONS: list[str | Callable[[sqlite3.Connection], None]] = [
     ALTER TABLE connections ADD COLUMN asked TEXT;
     ALTER TABLE items ADD COLUMN shared_by_connections INTEGER NOT NULL DEFAULT 0;
     """,
+    # 13: the new-work inbox: when a task arrived from outside, and the day Later brings it back
+    """
+    ALTER TABLE items ADD COLUMN inbox TEXT;
+    ALTER TABLE items ADD COLUMN inbox_after TEXT;
+    """,
 ]
 
 _CONNECTIONS_SCHEMA = """
