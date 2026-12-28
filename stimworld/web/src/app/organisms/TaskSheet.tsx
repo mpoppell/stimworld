@@ -1,6 +1,8 @@
 /* TaskSheet (organism)
    For: the open task: everything about it, and changing it.
-   Remember: edits save by themselves (state/edits), except the ones for Asana, which wait for Sync (state/to-send). An Assigned account gets only what it may change: finishing, planning, markers and notes. */
+   Remember: edits save by themselves (state/edits), except the ones for Asana, which wait for Sync (state/to-send). An Assigned account gets only what it may change: finishing, planning, markers and notes.
+   The sections' order and when each shows come from the layout (state/task-layout); Arrange (the view_agenda button) changes it. */
+import { Fragment, type ReactNode, useState } from "react";
 import { Button } from "../atoms/Button";
 import { Chip } from "../atoms/Chip";
 import { Help } from "../atoms/Help";
@@ -9,6 +11,7 @@ import { Label } from "../atoms/Label";
 import { Segments } from "../atoms/Segments";
 import { SyncLabel } from "../atoms/SyncLabel";
 import { TextField } from "../atoms/TextField";
+import { Fold } from "../molecules/Fold";
 import { SideSheet } from "../molecules/SideSheet";
 import { SyncsLine } from "../molecules/SyncsLine";
 import { canChange, full } from "../state/access";
@@ -26,8 +29,10 @@ import { completeTask, restoreTask } from "../state/tasks";
 import { isTiming, startTimer } from "../state/timer";
 import { holdEdit, sendEdits, sendsTo, timesSent, TITLE, waitingFor, waitingText } from "../state/to-send";
 import { canRepeat } from "../state/repeat";
+import { hasOwnLayout, layoutNow, placeSections, SECTION_NAMES, type SectionKey, startArranging } from "../state/task-layout";
 import type { Item } from "../state/types";
 import { AccessFields } from "./AccessFields";
+import { ArrangeSections } from "./ArrangeSections";
 import { Checklist } from "./Checklist";
 import { TaskFields } from "./TaskFields";
 import { taskFieldDefs } from "../state/task-fields";
@@ -49,33 +54,43 @@ export function TaskSheet({ item }: { item: Item }) {
   );
   const all = full(), mine = canChange(item);
   const buttons = <TaskButtons item={item} phone={phone} mine={mine} all={all} />;
+  const [more, setMore] = useState(false);
+  // Each section this account has, by its key; the layout says their order and when each shows (state/task-layout).
+  const parts: Partial<Record<SectionKey, ReactNode>> = {
+    ...(mine && { notes: <>{<Notes item={item} />}{all && item.source_notes?.map((note) => <AsanaNote key={`${note.name} ${timesSent(item.id)}`} item={item} note={note} />)}</> }),
+    ...(mine && { checklist: <div className={styles.group}><Checklist item={item} /></div> }),
+    ...(mine && (all || taskFieldDefs().length > 0) && { fields: <div className={styles.group}><TaskFields item={item} manage={all} /></div> }),
+    ...(all && { streams: <StreamPicker item={item} /> }),
+    ...(all && { importance: (
+      <div className={styles.group}>
+        <Label>Importance</Label>
+        <span className={styles.importance}>
+          <Segments label="Importance" choices={IMPORTANCE.map(([value, text]) => ({ value, text }))} value={valueOf(item, "importance")}
+            onPick={(value) => edit(item, { importance: value as Item["importance"] })} />
+        </span>
+      </div>) }),
+    planned: <Planned item={item} />,
+    ...(all && canRepeat(item) && { repeat: <div className={styles.group}><RepeatField item={item} /></div> }),
+    connections: all ? <TaskConnections item={item} /> : <TaskConnections item={item} readOnly connect={mine} />,
+    ...(all && (S.register.files_ready || filesFor(`task:${item.id}`).length > 0) && { files: <div className={styles.group}><Label>Files</Label><Files owner={`task:${item.id}`} title={item.title} /></div> }),
+    ...(all && { access: <AccessFields kind="task" id={item.id} title={item.title} assigned={item.assigned ?? []} health={Boolean(item.health)} /> }),
+    ...(all && { more: <TaskMore item={item} /> }),
+  };
+  const { shown, tucked } = placeSections(item, layoutNow(), Object.keys(parts) as SectionKey[]);
+  const arrange = mine && !ui.arranging && <IconButton icon="view_agenda" label="Arrange the task view" onClick={startArranging} />;
   return (
-    <SideSheet title={open ? "Task" : "Completed task"} of={`task:${item.id}`} actions={original} full={Boolean(ui.sheetFull)} onFull={setSheetFull} onClose={closeSheet}>
+    <SideSheet title={open ? "Task" : "Completed task"} of={`task:${item.id}`} actions={<>{arrange}{original}</>} full={Boolean(ui.sheetFull)} onFull={setSheetFull} onClose={closeSheet}>
       {!phone && buttons}
       <div key={item.id} className={styles.body}>
         {all ? <Title item={item} /> : <h2 className={styles.plain}>{item.title}</h2>}
         {phone && buttons}
-        {mine && <Notes item={item} />}
-        {mine && <div className={styles.group}><Checklist item={item} /></div>}
-        {mine && (all || taskFieldDefs().length > 0) && <div className={styles.group}><TaskFields item={item} manage={all} /></div>}
-        {!all && <Planned item={item} />}
-        {!all && <TaskConnections item={item} readOnly connect={mine} />}
-        {all && <>
-        {item.source_notes?.map((note) => <AsanaNote key={`${note.name} ${timesSent(item.id)}`} item={item} note={note} />)}
-        <StreamPicker item={item} />
-        <div className={styles.group}>
-          <Label>Importance</Label>
-          <span className={styles.importance}>
-            <Segments label="Importance" choices={IMPORTANCE.map(([value, text]) => ({ value, text }))} value={valueOf(item, "importance")}
-              onPick={(value) => edit(item, { importance: value as Item["importance"] })} />
-          </span>
-        </div>
-        <Planned item={item} />
-        {canRepeat(item) && <div className={styles.group}><RepeatField item={item} /></div>}
-        <TaskConnections item={item} />
-        {(S.register.files_ready || filesFor(`task:${item.id}`).length > 0) && <div className={styles.group}><Label>Files</Label><Files owner={`task:${item.id}`} title={item.title} /></div>}
-        <AccessFields kind="task" id={item.id} title={item.title} assigned={item.assigned ?? []} health={Boolean(item.health)} />
-        <TaskMore item={item} />
+        {ui.arranging ? <ArrangeSections forEveryone={all} ownLayout={hasOwnLayout()} /> : <>
+        {shown.map((key) => <Fragment key={key}>{parts[key]}</Fragment>)}
+        {tucked.length > 0 && (
+          <Fold title="More sections" hint={tucked.map((key) => SECTION_NAMES[key].replace(/ \(.*\)$/, "")).join(", ")} open={more} onToggle={setMore}>
+            <div className={styles.body}>{tucked.map((key) => <Fragment key={key}>{parts[key]}</Fragment>)}</div>
+          </Fold>
+        )}
         </>}
         <SaveLine item={item} />
         {all && <div className={styles.foot}>

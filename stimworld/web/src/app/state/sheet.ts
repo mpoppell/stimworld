@@ -19,7 +19,7 @@ function leave(): boolean {
 function show(task: number | null, thing: number | null): void {
   ui.openId = task;
   ui.openThingId = thing;
-  if (!task && !thing) ui.sheetFull = false;
+  if (!task && !thing) { ui.sheetFull = false; ui.arranging = false; } // closing the sheet drops an unsaved arrangement too
   changed();
 }
 export function openTask(id: number): void {

@@ -2,6 +2,15 @@
 
 ## 0.57.0
 
+**Arrange the open task.** Put its sections in the order that suits you, and choose when each shows.
+
+- Press the Arrange button at the top of an open task. Drag sections, or move them up and down, and set each to **Always**, **When filled** or **Tucked away**.
+- When filled: a section shows once it has something in it. Tucked-away sections, and empty "when filled" ones, wait under **More sections** at the bottom.
+- **Save for me** keeps it for your account on every device. **Save for everyone** (Everything accounts) sets the layout each account starts from. **Use everyone's** drops your own.
+- Assigned accounts arrange the sections they have, for themselves.
+
+## 0.57.0
+
 **Reclaim ruins with supplies, and Edit has its own place.**
 
 - **Reclaim** is back for real. A ruin's card offers **Reclaim it for N supplies**: 80 a floor (up to 240), 120 for a farm. The colony clears the overgrowth and rebuilds it in timber, the ground around it turns green, and two colonists move in. It's saved with your town, so it shows on every device. If you're short, the card says how many supplies you still need. **Let it go wild again** undoes it and gives the supplies back, like anything you build.

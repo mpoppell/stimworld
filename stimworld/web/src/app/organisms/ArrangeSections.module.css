@@ -1,0 +1,10 @@
+.arrange { display: grid; gap: 12px; }
+.list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+/* two lines: the handle, name and moves, then when it shows; the side sheet is narrow even on a desktop */
+.row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; padding: 6px 8px; border-radius: 12px; background: var(--md-sys-color-surface-container); cursor: grab; }
+.row > :nth-child(3) { grid-column: 1 / -1; order: 4; }
+.lifted { outline: 2px solid var(--md-sys-color-primary); }
+.handle { display: flex; color: var(--md-sys-color-on-surface-variant); }
+.name { font-weight: 600; min-width: 0; }
+.moves { display: flex; }
+.foot { display: flex; flex-wrap: wrap; gap: 8px; }
