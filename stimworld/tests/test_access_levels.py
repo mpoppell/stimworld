@@ -50,7 +50,7 @@ def test_nothing_gets_an_empty_state_and_no_other_door(house):
     assert s["viewer"]["level"] == "nothing" and s["items"] == [] and s["register"]["things"] == []
     for method, path, body in [("POST", "/api/items", {"title": "x"}), ("GET", f"/api/outline/task/{house['mine']['id']}", None),
                                ("GET", f"/api/connect/search?from=task:{house['mine']['id']}", None),
-                               ("PATCH", "/api/settings", {"work_start": "08:00"}), ("GET", "/api/game", None),
+                               ("PATCH", "/api/settings", {"work_start": "08:00"}), ("GET", "/api/game", None), ("GET", "/api/game/replay", None),
                                ("POST", f"/api/items/{house['mine']['id']}/complete", None)]:
         assert new.request(method, path, json=body).status_code == 403, path
 
@@ -148,6 +148,19 @@ def test_the_valley_shows_an_assigned_account_only_its_tasks(house):
     assert "Pops's secret" not in shown and g["wellbeing"] is None and g["meetings"] == []
     assert "Pops's secret" in str(house["pops"].get("/api/game").json()["tasks"])
 
+
+
+def test_the_weeks_replay_shows_an_assigned_account_only_its_tasks(house):
+    pops, em = house["pops"], house["em"]
+    for t in ("mine", "secret", "vet"):
+        pops.post(f"/api/items/{house[t]['id']}/complete")
+    pops.put("/api/game/doc/layout/valley", json={"city": {"roads": [], "zones": [], "props": [{"id": 1, "kind": "lamp"}]}})
+    replay = em.get("/api/game/replay").json()
+    shown = str(replay["events"]) + str(replay["summary"])
+    assert "Feed the cat" in shown and "Pops's secret" not in shown and "Book the vet" not in shown  # not theirs; Health
+    assert not [e for e in replay["events"] if e["kind"] == "built"] and all(d["supplies"] == 0 for d in replay["days"])
+    everything = str(pops.get("/api/game/replay").json())
+    assert "Pops's secret" in everything and "Book the vet" in everything and "'built'" in everything
 
 # ----- undo -----
 

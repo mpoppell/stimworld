@@ -40,6 +40,14 @@ class SettingsPart:
             if key == "working_days":
                 days = sorted({int(d) for d in value if 0 <= int(d) <= 6})
                 clean[key] = days
+            elif key == "capacity_hours":
+                try:
+                    hours = [round(float(h), 2) for h in value]
+                except (TypeError, ValueError):
+                    raise ValidationError("Capacity is hours a day, such as 7.6") from None
+                if len(hours) != 7 or not all(0 <= h <= 24 for h in hours):
+                    raise ValidationError("Capacity is 0 to 24 hours for each day of the week")
+                clean[key] = hours
             elif key in ("work_start", "work_end"):
                 if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(value or "")):
                     raise ValidationError("Times look like 09:00")
