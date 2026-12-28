@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.59.0
+
+**The Board by importance or status, with quick chips.**
+
+- **Columns** on the Board: by Stream (as before), Importance (Critical, High, Normal, Low) or Status (To do, In progress, Waiting).
+- Drag a task to another column to change its importance or status. In progress and Waiting are the markers of those names; To do is neither. Picking many tasks and dropping them changes them all, with one Undo.
+- **Chips** above the columns show only what matches: Focus, In progress, Waiting, Watching, Ongoing, High and above, Due this week, Planned today. Turn on several to narrow it further.
+- Both are saved with the view, so a Board tab can open by status with its chips already on.
+
 ## 0.58.0
 
 **Templates.** Save a task and its subtasks, and make them again for jobs that come round, like a move, a trip or a quarterly report.

@@ -79,3 +79,15 @@ def test_planning_a_week_clears_the_day(client):
     bulk(client, ids, {"planned_day": "2027-01-05"})
     bulk(client, ids, {"planned_week": "2027-01-11"})
     assert [(i["planned_day"], i["planned_week"]) for i in items(client, ids)] == [(None, "2027-01-11")]
+
+
+def test_a_status_for_many_sets_in_progress_or_waiting_and_clears_the_other(client):
+    a, b = (client.post("/api/items", json={"title": t}).json()["item"] for t in ("Draft", "Chase"))
+    client.post(f"/api/items/{b['id']}/markers", json={"waiting": True})
+    assert client.post("/api/items/bulk", json={"ids": [a["id"], b["id"]], "change": {"status": "in_progress"}}).status_code == 200
+    got = {i["id"]: i for i in client.get("/api/state").json()["items"]}
+    assert [(got[x]["in_progress"], got[x]["waiting"]) for x in (a["id"], b["id"])] == [(True, False), (True, False)]
+    client.post("/api/items/bulk", json={"ids": [a["id"]], "change": {"status": "todo"}})
+    got = {i["id"]: i for i in client.get("/api/state").json()["items"]}
+    assert (got[a["id"]]["in_progress"], got[a["id"]]["waiting"]) == (False, False)
+    assert client.post("/api/items/bulk", json={"ids": [a["id"]], "change": {"status": "maybe"}}).status_code == 422

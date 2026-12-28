@@ -2,6 +2,7 @@
    For: what dropping a task on a list does to it. The list's data-zone picks the entry in ZONES.
    Remember: dropping within the same list only changes the order. A new kind of list needs an entry here. */
 import { act } from "./api";
+import { STATUSES } from "./board";
 import { changeMany } from "./selection";
 import { addDays, dayName, mondayOf, shortDate, todayIso } from "./dates";
 import { streamById } from "./filters";
@@ -61,6 +62,11 @@ const ZONES: Dict<(item: Item, rest: string, drop: Drop) => Promise<string>> = {
     await change(item, { planned_day: null, planned_week: null });
     return `${item.title} isn't planned now`;
   },
+  /** The Board's Status: In progress or Waiting, or neither for To do. */
+  async status(item, value) {
+    await act("POST", `api/items/${item.id}/markers`, { in_progress: value === "in_progress", waiting: value === "waiting" });
+    return `${item.title} is ${STATUSES.find(([v]) => v === value)?.[1].toLowerCase() ?? value} now`;
+  },
   async importance(item, value) {
     await change(item, { importance: value });
     return `${item.title} is ${IMPORTANCE.find(([v]) => v === value)?.[1].toLowerCase() ?? value} importance now`;
@@ -85,6 +91,7 @@ function oneChange(to: string): Dict<unknown> | null {
   if (kind === "unplanned") return { unplan: true };
   if (kind === "focus") return { focus: true };
   if (kind === "importance") return { importance: rest };
+  if (kind === "status") return { status: rest };
   if (kind === "stream") return { streams: [Number(rest)] };
   return null;
 }

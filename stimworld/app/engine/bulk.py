@@ -6,10 +6,11 @@ from __future__ import annotations
 
 from ..work import ValidationError
 
-CHANGES = ("planned_day", "planned_week", "unplan", "streams", "importance", "focus", "complete", "archive")
+CHANGES = ("planned_day", "planned_week", "unplan", "streams", "importance", "focus", "status", "complete", "archive")
+STATUSES = ("todo", "in_progress", "waiting")  # the Board's Status columns: In progress and Waiting are markers, To do is neither
 MOST = 200
 SAYS = {"planned_day": "Planned", "planned_week": "Planned", "unplan": "Unplanned", "streams": "Moved", "importance": "Changed",
-        "focus": "Changed focus on", "complete": "Completed", "archive": "Archived"}
+        "focus": "Changed focus on", "status": "Changed", "complete": "Completed", "archive": "Archived"}
 
 
 class BulkPart:
@@ -20,6 +21,8 @@ class BulkPart:
             raise ValidationError(f"Give between 1 and {MOST} tasks")
         ids = list(dict.fromkeys(int(i) for i in ids))
         (what, value), = change.items()
+        if what == "status" and value not in STATUSES:
+            raise ValidationError("A status is To do, In progress or Waiting")
         befores = [{**self.work._raw(i), "streams": self.work.stream_ids(i)} for i in ids]  # missing → 404 before anything changes
         done: list[dict] = []
         try:
@@ -43,5 +46,7 @@ class BulkPart:
             await self.item_update(item_id, {"planned_day": None, "planned_week": value})
         elif what == "focus":
             await self.item_markers(item_id, {"focus": bool(value)})
+        elif what == "status":
+            await self.item_markers(item_id, {"in_progress": value == "in_progress", "waiting": value == "waiting"})
         else:
             await self.item_update(item_id, {what: value})

@@ -57,6 +57,7 @@ export function snapshot(tab: TabView): Setup {
   }
   const { order, hidden, sort, group, filters, labels = {} } = taskTable.look();
   const tasks = { search: ui.search ?? "", table: { order, hidden, sort, group, filters, labels } };
+  if (tab.type === "board") return { by: ui.boardBy ?? "stream", chips: ui.boardChips ?? [], ...tasks };  // the Board's columns and chips
   return tab.type === "calendar" ? { sub: (tab.setup as Setup).sub ?? "day", colour: ui.monthColour ?? "stream", ...tasks } : tasks;  // Day or Week lives in the address
 }
 
@@ -69,6 +70,8 @@ export function apply(source: string, setup: Setup): void {
   } else {
     ui.search = setup.search ?? "";
     ui.monthColour = setup.colour ?? "stream";  // the Calendar's Month: colour by stream or Home/Work
+    ui.boardBy = (setup.by as string) ?? "stream";  // the Board: columns by stream, importance or status
+    ui.boardChips = Array.isArray(setup.chips) ? (setup.chips as string[]) : [];
     taskTable.setLook({ ...TASK_LOOK, filters: {}, ...setup.table });
   }
 }
