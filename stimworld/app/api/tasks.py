@@ -143,6 +143,32 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
         item = await engine.item_update(item_id, payload)
         return fresh(item=item)
 
+    # ----- templates: a task and its subtasks, made again (Everything accounts only: not in ASSIGNED) -----
+
+    @r.post("/templates")
+    async def template_save(payload: dict = Body(...)) -> dict:
+        t = engine.work.save_template(int(payload.get("from") or 0), payload.get("name"))
+        await engine.changed("item")
+        return fresh(template=t)
+
+    @r.patch("/templates/{template_id}")
+    async def template_change(template_id: str, payload: dict = Body(...)) -> dict:
+        t = engine.work.update_template(template_id, payload)
+        await engine.changed("item")
+        return fresh(template=t)
+
+    @r.delete("/templates/{template_id}")
+    async def template_remove(template_id: str) -> dict:
+        engine.work.remove_template(template_id)
+        await engine.changed("item")
+        return fresh()
+
+    @r.post("/templates/{template_id}/use")
+    async def template_use(template_id: str, payload: dict = Body(default={})) -> dict:
+        item = engine.work.use_template(template_id, payload.get("start"))
+        await engine.changed("item")
+        return fresh(item=item)
+
     @r.post("/task-fields")
     async def task_field_add(payload: dict = Body(...)) -> dict:
         field = engine.work.add_task_field(payload)
