@@ -108,6 +108,7 @@ class FocusPart:
         changed = await self.check_reminders() or changed
         changed = await self.check_meeting_asks() or changed
         changed = await self.check_meeting_pause() or changed
+        changed = await self.check_blocks() or changed
         if changed:
             await self.changed("tick")
         else:

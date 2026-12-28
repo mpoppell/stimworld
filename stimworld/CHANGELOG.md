@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.61.0
+
+- **Time blocks that track themselves.** When a planned task's time comes, your phone and Today ask: Start or Skip. Start times it with a pomodoro from that moment; nothing is timed until you say so.
+- While a task is still being timed, the rest of the day's blocks quietly move back, past your meetings. A work block that no longer fits before the end of work moves to the start of the next work day.
+- Skip sends a block to the end of the day. Finish early and Stimworld offers the next one: Start now or Wait.
+- At the end of working hours a work task stops being timed and is first up the next work day.
+- Only Everything accounts get these questions, and a Health task is just "A task" on your phone.
+
 ## 0.60.0
 
 **Hours on the Calendar.** A day's schedule can show its hours to scale, and tasks are dragged straight onto a time. This is the first part of time blocks that track themselves; the second (asking at each block, timing it with a pomodoro and moving the rest of the day along) comes next.

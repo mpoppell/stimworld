@@ -3,6 +3,7 @@
    Remember: every section is a place to drop a task. Focus comes first, because it's what the day is for. The page Day draws it, under its head. */
 import { Button } from "../atoms/Button";
 import { WaterMeter } from "../molecules/WaterMeter";
+import { BlockAsk } from "../organisms/BlockAsk";
 import { MeetingAsks } from "../organisms/MeetingAsks";
 import { Schedule } from "../organisms/Schedule";
 import { SetupCard } from "../organisms/SetupCard";
@@ -54,6 +55,7 @@ export function Today() {
   const weekEnd = addDays(iso, 6);
   const upcoming = open.filter((i) => !i.today && (i.planned_day ? i.planned_day <= weekEnd : i.due && dueDay(i.due)! <= weekEnd));
   const unplanned = open.filter((i) => !i.today && !i.planned_day && !i.planned_week && !upcoming.includes(i));
+  const block = S.block_ask ? S.items.find((i) => i.id === S.block_ask!.id) : undefined;
   const count = (importance: string) => today.filter((i) => i.importance === importance).length;
   const counts = ([[today.length, "to do", true], [count("critical"), "critical"], [count("high"), "high"], [done.length, "done"]] as const)
     .filter(([n, , always]) => n || always).map(([n, what]) => `${n} ${what}`);
@@ -67,6 +69,8 @@ export function Today() {
       </div>
       {water && <WaterMeter {...water} onAdd={addWater} />}
       {everything && <SetupCard />}
+      {!ui.search && block && <BlockAsk kind={S.block_ask!.kind} title={block.title} at={block.planned_time}
+        onAnswer={(answer) => act("POST", `/api/blocks/${block.id}/${answer}`, undefined, answer === "start" || answer === "now" ? "Started" : answer === "skip" ? "Moved to the end of the day" : "")} />}
       {!ui.search && <MeetingAsks asks={S.meeting_asks ?? []} onAnswer={(id, ready) => act("POST", `/api/connections/${id}/met`, { ready }, ready ? "Ready to start" : "Still waiting")} />}
       {ui.filter === "done" ? <TaskSection title="Completed in the last week" tasks={done} empty="Nothing completed in the last week yet." /> : (
         <>

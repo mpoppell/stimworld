@@ -14,6 +14,17 @@ from ..engine import Engine
 def add(r: APIRouter, engine: Engine, fresh) -> None:
     # ----- timer -----
 
+    @r.post("/blocks/{item_id}/{answer}")
+    async def blocks(item_id: int, answer: str) -> dict:
+        """A time block's question answered on screen: start, skip, now (start early) or wait."""
+        if answer not in ("start", "skip", "now", "wait"):
+            raise HTTPException(400, "Unknown answer")
+        try:
+            await engine.block_action(f"BLOCK_{answer.upper()}_{item_id}")
+        except LookupError as e:
+            raise HTTPException(404, str(e))
+        return {"ok": True}
+
     @r.post("/timer/{action}")
     async def timer(action: str, payload: dict | None = Body(None)) -> dict:
         await engine.timer_action(action, payload or {})
