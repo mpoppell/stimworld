@@ -59,3 +59,13 @@ def test_assigned_and_timeless_tasks_stay_put(engine, clock, house):
 
 
 from .test_access_levels import house  # noqa: E402,F401  (the accounts fixture)
+
+
+def test_a_task_just_placed_by_hand_on_a_past_time_stays_for_an_hour(engine, clock):
+    setup(engine)
+    clock.set(2026, 12, 7, 11, 0)
+    a = block(engine, "Done earlier, logging it", "09:30")  # placed at 11:00 onto a time that has passed
+    at(engine, clock, "11:30")
+    assert when(engine, a) == ("2026-12-07", "09:30")
+    at(engine, clock, "12:00")
+    assert when(engine, a)[1] >= "12:00"

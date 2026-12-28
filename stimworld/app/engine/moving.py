@@ -2,13 +2,14 @@
 For: moving the rest. Missed blocks (15 minutes past with no Start) and earlier days' timed leftovers go into the next free time:
 no meeting, no other block, and work hours for a work task. The Move the rest button does it at once, without the wait.
 Remember: called by BlocksPart on the minute tick, with the queue's memory `st` (kv "blocks"), which the caller saves.
-A block missed twice in a day goes to the next day. The task being timed, timeless tasks and assigned tasks never move."""
+A block missed twice in a day goes to the next day, and one you placed on a past time is left for an hour. The task being timed, timeless tasks and assigned tasks never move."""
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 GRACE = 15
+HELD = 60  # minutes a task placed by hand on a past time is left alone
 DAY_END = 24 * 60
 HOME_START = 8 * 60
 
@@ -56,6 +57,13 @@ class MovingPart:
         passed = [b for b in self._blocks(now.date().isoformat()) if b["start"] < minute and b["id"] != timing]
         return len(passed) + len(self._leftovers(now.date().isoformat()))
 
+    def _placed_late(self, b: dict, now: datetime) -> bool:
+        """Placed by hand onto a time that had already passed, within the last hour: it stays, as you put it."""
+        row = self.db.one("SELECT updated_at FROM items WHERE id = ?", (b["id"],))
+        changed = datetime.fromisoformat(row["updated_at"]).astimezone(self.tz) if row and row["updated_at"] else None
+        start = now.replace(hour=b["start"] // 60, minute=b["start"] % 60, second=0, microsecond=0)
+        return bool(changed and changed > start and changed > now - timedelta(minutes=HELD))
+
     async def move_rest(self, st: dict, grace: int = GRACE, earlier: bool = False) -> int:
         """Move today's missed blocks, and with `earlier` the leftovers of earlier days, into free time from now. Returns how many moved."""
         now = self.clock().astimezone(self.tz)
@@ -65,7 +73,7 @@ class MovingPart:
         for b in self._blocks(today.isoformat()):
             if b["id"] == timing:
                 busy.append((b["start"], max(minute, b["start"] + b["length"])))
-            elif b["start"] < minute and b["start"] + grace <= minute:
+            elif b["start"] < minute and b["start"] + grace <= minute and not (grace and self._placed_late(b, now)):
                 missed.append(b)
             else:
                 busy.append((b["start"], b["start"] + b["length"]))

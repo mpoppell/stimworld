@@ -16,4 +16,4 @@
 
 **Approaches considered:** (1) the server does the moving on its minute tick, as the queue already does (picked: works with the app closed, and the phone sees the same plan); (2) the screen re-packs when opened (misses ignored blocks while the app is closed); (3) only a button (Pops chose automatic).
 
-**Claude's calls:** a block missed twice in a day goes to the next day, so an ignored task doesn't ask all day. Home tasks fit from 8:00 at the earliest. Blocks are placed on 5-minute marks.
+**Claude's calls:** a task placed by hand on a time that has already passed is left for an hour. A block missed twice in a day goes to the next day, so an ignored task doesn't ask all day. Home tasks fit from 8:00 at the earliest. Blocks are placed on 5-minute marks.
