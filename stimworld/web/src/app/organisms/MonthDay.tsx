@@ -36,7 +36,7 @@ export function MonthDay({ day, out, tasks, due = [], load, meetings, colourOf, 
   return (
     <section role="gridcell" className={look} data-zone={`day:${day}`} data-out={out || undefined} aria-label={longDay(day)} onDoubleClick={startAdding}>
       <div className={styles.head}>
-        <button type="button" className={styles.date} title={`Open ${longDay(day)}`} onClick={onOpen}>{Number(day.slice(8))}</button>
+        <button type="button" className={styles.date} title={`Open ${longDay(day)}`} onClick={onOpen}>{day.endsWith("-01") ? new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : Number(day.slice(8))}</button>
         {load.minutes > 0 && <span className={`${styles.load} ${styles[load.level] ?? ""}`} data-load={load.level || undefined} title={`${minutes(load.minutes)} ${LOAD_SAYS[load.level]}`}>{minutes(load.minutes)}</span>}
         {!past && <span className={styles.add}><AddOnDay key={adding} day={day} small startOpen={adding > 0} /></span>}
       </div>
