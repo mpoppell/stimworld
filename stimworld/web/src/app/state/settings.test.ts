@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dayRange, phoneName, toggled } from "./settings";
+import { capacityLine, dayRange, phoneName, toggled, withCapacity } from "./settings";
 
 test("work days are said the way people say them", () => {
   expect(dayRange([4, 0, 1, 2, 3])).toBe("Mon to Fri");
@@ -12,4 +12,9 @@ test("a phone's name comes from its notify service", () => expect(phoneName("not
 test("choosing twice puts it back", () => {
   expect(toggled([1, 2], 3)).toEqual([1, 2, 3]);
   expect(toggled([1, 2, 3], 2)).toEqual([1, 3]);
+});
+test("capacity changes one day at a time, and a blank day is none", () => {
+  expect(withCapacity(undefined, 4, "6")).toEqual([7.6, 7.6, 7.6, 7.6, 6, 0, 0]);
+  expect(withCapacity([8, 8, 8, 8, 8, 2, 0], 5, "")).toEqual([8, 8, 8, 8, 8, 0, 0]);
+  expect(capacityLine([7.6, 7.6, 7.6, 7.6, 7.6, 0, 0])).toBe("38h a week");
 });

@@ -25,6 +25,7 @@ import { lanterns, launch } from "../organisms/lanterns";
 import { ruins } from "../organisms/ruins/list";
 import { stopShift } from "../panels/act";
 import { placeClinicNote } from "../panels/noteSpot";
+import { tickReplay } from "./replay";
 import { adapt, perf, QUALITY } from "./setLook";
 
 const SPINNERS: any[] = [];
@@ -41,7 +42,7 @@ function hideFarDetail() {
 export function frame(now: number) {
   const ms = now - last;
   const dt = Math.min(0.05, ms / 1000); setLast(now); setClock(clock + dt);
-  adapt(ms); skyMat.uniforms.time.value = clock;
+  adapt(ms); skyMat.uniforms.time.value = clock; tickReplay(dt);
   { const nt = skyMat.uniforms.night.value, pulse = reduce ? 0.6 : 0.55 + 0.3 * Math.sin(clock * 0.21) * Math.sin(clock * 0.067 + 1.3);
     AURORA.intensity = Math.PI * nt * 0.42 * pulse; AURORA.color.setHSL(0.42 - 0.12 * Math.max(0, Math.sin(clock * 0.05)), 0.7, 0.62); } if (DETAIL.t % 8 === 0 || !DETAIL.list) hideFarDetail(); else DETAIL.t++;
   const ease = reduce ? 1 : 1 - Math.pow(0.002, dt);

@@ -1,11 +1,12 @@
 /* Hud (panel)
-   For: the top of the screen: the date, a few readings, the water meter, and the buttons for Build and the settings.
+   For: the top of the screen: the date, a few readings, the water meter, and the buttons for Build, Replay and the settings.
    Remember: `children` is the settings. Each reading is one string, because words in pieces are spaced slightly differently. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useValley } from "../world/changes";
 import { shift } from "../world/chosen";
 import { DATA, SUPPLY } from "../world/day";
 import { LIVE, SERVED } from "../world/live";
+import { REPLAY } from "../world/replay";
 import { d } from "../world/page";
 import { EDIT } from "../world/view";
 import { HudChip } from "../atoms/HudChip";
@@ -26,14 +27,14 @@ function ShiftChip({ end }: { end: number }) {
   return <HudChip id="shift" about="shift">{`Shift ${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}`}</HudChip>;
 }
 
-export function Hud({ onBuild, children }: { onBuild: () => void; children: ReactNode }) {
+export function Hud({ onBuild, onReplay, children }: { onBuild: () => void; /** Replays the week, when given. */ onReplay?: () => void; children: ReactNode }) {
   useValley();
   const build = useRef<HTMLButtonElement>(null), building = EDIT.cityOn, was = useRef(false);
   useEffect(() => { if (was.current && !building) build.current?.focus(); was.current = building; }, [building]); // back where you opened Build from
   const next = DATA.doses.find((x) => !x.taken), today = LIVE?.today_points?.total;
   return (
     <div id="hud" className={styles.hud}>
-      <Panel id="day" className={styles.day} hidden={EDIT.on}>
+      <Panel id="day" className={styles.day} hidden={EDIT.on || REPLAY.on}>
         <h1 id="dayTitle">{d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</h1>
         <p id="dayLine">{`Day ${DATA.day} in the valley`}</p>
         <div className={styles.chips} id="chips">
@@ -44,7 +45,8 @@ export function Hud({ onBuild, children }: { onBuild: () => void; children: Reac
         </div>
         {DATA.water && <div className={styles.water}><GlassMeter water={DATA.water} onAdd={addWater} /></div>}
       </Panel>
-      {!EDIT.on && !building && <PanelTab ref={build} id="buildBtn" onClick={onBuild}>Build</PanelTab>}
+      {!EDIT.on && !building && !REPLAY.on && <PanelTab ref={build} id="buildBtn" onClick={onBuild}>Build</PanelTab>}
+      {!EDIT.on && !building && !REPLAY.on && onReplay && <PanelTab id="replayBtn" onClick={onReplay} title="Play your week back in the valley">Replay</PanelTab>}
       {children}
     </div>
   );

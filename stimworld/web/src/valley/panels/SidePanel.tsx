@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { changed, useValley } from "../world/changes";
 import { selected, setSheet, sheet } from "../world/chosen";
+import { REPLAY } from "../world/replay";
 import { places, taskOf } from "../world/places";
 import { narrow, select } from "../world/select";
 import { EDIT } from "../world/view";
@@ -47,6 +48,7 @@ export function SidePanel() {
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [sheet, away]);
+  if (REPLAY.on) return null; // a replay is of another time: today's list waits
   return (
     <>
       <aside id="side" className={styles.side} hidden={away}>

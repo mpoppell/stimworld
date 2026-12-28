@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.55.0
+
+**Replay your week in Landfall.** The weekly review is a time-lapse in the valley.
+
+- **Replay** in the valley plays the week back: each day and night turns in about 10 seconds, at 1×, 2× or 4×. Pause it, scrub along the days, or step to the week before.
+- A lantern rises where each task was finished, on its stream's plot and bank, at the hour it was done; taller for more important work. Districts glow while you were in focus there. Tasks that slipped show and fade. The supplies count ticks up, and builds show as notes.
+- At the end: what got done by stream, hours logged against your capacity, what carried over (plan it, send it back to the Inbox, or drop it), and the following week's load against capacity, day by day.
+- **Capacity**: the hours you can work each day, in Settings → Home and Work. It starts at 7.6 hours, Monday to Friday.
+- From now on Stimworld records when a task's planned day changes, and what you build in the valley, so later replays show more.
+- Assigned accounts replay only their own tasks, without supplies, builds or anything marked Health.
+
 ## 0.54.0
 
 **Your own fields on tasks.** Add fields such as Cost, Supplier or Stage, and fill them in on any task.

@@ -59,3 +59,12 @@ export function showCard(name: CardName): void {
     card?.animate([{ outline: "2px solid var(--md-sys-color-primary)", outlineOffset: "2px" }, { outline: "2px solid transparent", outlineOffset: "2px" }], { duration: 1600, easing: "ease-in" });
   }, 80);
 }
+
+/** Hours you can work each day, Monday first: the week's replay weighs your time and next week's plans against it. */
+export const CAPACITY = [7.6, 7.6, 7.6, 7.6, 7.6, 0, 0];
+export function withCapacity(hours: number[] | undefined, day: number, value: string): number[] {
+  const next = [...(hours ?? CAPACITY)];
+  next[day] = Math.max(0, Math.min(24, Number(value) || 0));
+  return next;
+}
+export const capacityLine = (hours: number[] | undefined) => `${Math.round((hours ?? CAPACITY).reduce((a, b) => a + b, 0) * 10) / 10}h a week`;

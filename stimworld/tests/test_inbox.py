@@ -81,3 +81,11 @@ def test_asana_tasks_after_the_first_pull_are_new(tmp_path, clock, ha):
 def test_inbox_is_a_built_in_view(client):
     ids = [v["id"] for v in client.get("/api/state").json()["views"]]
     assert ids[-1] == "inbox"
+
+
+def test_back_to_the_inbox_unplans_it(client, engine):
+    task = client.post("/api/items", json={"title": "Quote the deck", "planned_day": "2026-12-07"}).json()["item"]
+    got = client.post(f"/api/items/{task['id']}/inbox", json={"back": True}).json()["item"]
+    assert got["planned_day"] is None and got["inbox"]
+    row = engine.db.one("SELECT inbox, inbox_after FROM items WHERE id = ?", (task["id"],))
+    assert row["inbox"] and row["inbox_after"] is None
