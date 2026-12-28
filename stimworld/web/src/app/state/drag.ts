@@ -10,7 +10,8 @@ import { beforeNextDraw, changed, S, ui } from "./store";
 import { toast } from "./toast";
 import type { Item } from "./types";
 
-type Zone = { el: HTMLElement; name: string; list: HTMLElement | null };
+/** A zone is a list of tasks, or an hours grid (data-time) where the height of the drop is the time. */
+type Zone = { el: HTMLElement; name: string; list: HTMLElement | null; time: boolean };
 type Drag = { row: HTMLElement; item: Item; pointer: number; startX: number; startY: number; x: number; y: number; threshold: number; touch?: boolean; held?: Held };
 /** What there is to know once the task has lifted off. */
 type Held = { gap: HTMLElement; home: Zone | null; zone: Zone | null; grabX: number; grabY: number; frame: number; still: { x: number; y: number; timer: number }; target: HTMLElement | null };
@@ -28,7 +29,7 @@ const idOf = (row: HTMLElement | undefined) => (row ? Number(row.dataset.id) : n
 
 function zoneOf(under: Element | null): Zone | null {
   const el = under?.closest<HTMLElement>("[data-zone]");
-  return el ? { el, name: el.dataset.zone!, list: el.querySelector<HTMLElement>("ul[data-tasks]") } : null;
+  return el ? { el, name: el.dataset.zone!, list: el.querySelector<HTMLElement>("ul[data-tasks]"), time: el.hasAttribute("data-time") } : null;
 }
 
 function listen(on: boolean): void {
@@ -107,9 +108,10 @@ function layout(d: Drag, held: Held): void {
   d.row.style.top = `${d.y - held.grabY}px`;
   if (overAnother(d, held)) return;
   const under = zoneOf(document.elementFromPoint(d.x, d.y));
-  if (under?.list) held.zone = under;
-  const { gap, zone } = held, list = zone?.list;
-  if (!list) return;
+  if (under?.list || under?.time) held.zone = under;
+  showTime(held.zone?.time ? held.zone.el : null, d.y);
+  const { gap, zone } = held, list = zone?.time ? null : zone?.list;
+  if (!list || !zone) return;
   const putBefore = (next: Element | null) => { if (gap.parentElement !== list || gap.nextSibling !== next) list.insertBefore(gap, next); };
   if (zone.name === "done") { if (list.firstChild !== gap) list.prepend(gap); return; }  // finishing it: the order doesn't matter
   const rows = rowsOf(list).filter((r) => isOpenRow(r) && r !== d.row);
@@ -170,7 +172,16 @@ function scroll(): void {
 }
 
 /** Stop dragging. With `keep` the task stays where it was dropped until the next draw, and otherwise it goes back. */
+/** Over an hours grid: a line where the task would start (the grid draws it from data-dropping and --drop). */
+function showTime(grid: HTMLElement | null, y: number): void {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-time][data-dropping]")) if (el !== grid) delete el.dataset.dropping;
+  if (!grid) return;
+  grid.dataset.dropping = "";
+  grid.style.setProperty("--drop", `${y - grid.getBoundingClientRect().top}px`);
+}
+
 function finish(d: Drag, keep: boolean): void {
+  showTime(null, 0);
   listen(false);
   drag = null;
   const { row, held } = d;
@@ -206,11 +217,12 @@ function end(e: PointerEvent): void {
   const { gap, zone, home } = held;
   const rows = zone?.list ? rowsOf(zone.list).filter((r) => r === gap || (isOpenRow(r) && r !== d.row)) : [];
   const at = rows.indexOf(gap), after = idOf(rows[at - 1]), before = at < 0 ? null : idOf(rows[at + 1]);
-  const sameList = zone?.el === home?.el;
+  const sameList = zone?.el === home?.el && !zone?.time;
   const unmoved = sameList && (gap.nextSibling === d.row || d.row.nextSibling === gap);
+  const point = { x: d.x, y: d.y };
   finish(d, true);
   if (unmoved || !zone) { catchUp(); return; }
-  const drop = { from: home?.name, to: zone.name, after, before, sameList };
+  const drop = zone.time ? { from: home?.name, to: zone.name, after: null, before: null, point } : { from: home?.name, to: zone.name, after, before, sameList, point };
   const many = isPicked(d.item.id) && picked().length > 1 ? picked().map((id) => S.items.find((i) => i.id === id)).filter((i): i is Item => Boolean(i)) : null;
   (many ? dropMany(many, drop) : dropInto(d.item, drop)).catch(changed);  // picked tasks go together
 }

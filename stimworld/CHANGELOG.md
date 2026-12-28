@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.60.0
+
+**Hours on the Calendar.** A day's schedule can show its hours to scale, and tasks are dragged straight onto a time. This is the first part of time blocks that track themselves; the second (asking at each block, timing it with a pomodoro and moving the rest of the day along) comes next.
+
+- **List / Hours** on the Day's schedule and on the Week. Hours draws meetings on the left and planned tasks on the right, hour by hour. The choice is remembered on each device.
+- Drag any task from the page's lists onto a time, with or without a time or estimate before. One with no estimate gets 30 minutes.
+- Drag a block to move it, drag its bottom edge to make it longer or shorter, tap it to open the task, or take its time off with ×. Tap free time to open the planner.
+- On the Week every day shares the same hours, so they line up, and a task dragged onto another day's hours moves day and time together.
+- On a phone, a page's buttons now wrap onto a second line instead of running off the screen.
+
 ## 0.59.0
 
 **The Board by importance or status, with quick chips.**

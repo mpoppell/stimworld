@@ -11,11 +11,12 @@ import { DayPill } from "../molecules/DayPill";
 import { PageHead } from "../molecules/PageHead";
 import { AnyDay } from "../organisms/AnyDay";
 import { DayColumn } from "../organisms/DayColumn";
+import { hoursShown, showHours } from "../state/timegrid";
 import { Unplanned } from "../organisms/Unplanned";
 import { calendarCovers, eventsOn } from "../state/agenda";
 import { addDays, longDay, mondayOf, shortDate, todayIso, weekday } from "../state/dates";
 import { label } from "../state/names";
-import { isWorkDay } from "../state/plan";
+import { dayPlan, isWorkDay } from "../state/plan";
 import { useIsPhone } from "../state/screen";
 import { useStore } from "../state/store";
 import { goToWeek, onlyWorkDays, phoneDay, pickPhoneDay, shownWeek, showDays, weekName, weekTasks } from "../state/week";
@@ -52,11 +53,15 @@ function Board() {
     if (next) pickPhoneDay(next); else goToWeek(addDays(monday, 7 * step));
   };
   const anyCalendar = Object.values(S.settings.calendars || {}).some((v) => v !== "off");
+  const plans = days.map((d) => dayPlan(d));  // every day's hours, so the days line up with Hours on
+  const hoursRange: [number, number] = [Math.min(...plans.map((p) => p.from)), Math.max(...plans.map((p) => p.to))];
   return (
     <div className={styles.week}>
       <PageHead title={name || range} note={name && range}>
         <Segments label="Days to show" size="small" value={workOnly ? "work" : "all"} onPick={showDays}
           choices={[{ value: "work", text: "Work days" }, { value: "all", text: "All week" }]} />
+        <Segments label="Show each day as" size="small" value={hoursShown() ? "hours" : "list"} onPick={(v) => showHours(v === "hours")}
+          choices={[{ value: "list", text: "List" }, { value: "hours", text: "Hours" }]} />
         <IconButton icon="chevron_left" label="Previous week" onClick={() => goToWeek(addDays(monday, -7))} />
         {monday !== thisWeek && <Button kind="text" onClick={() => goToWeek(thisWeek)}>Today</Button>}
         <IconButton icon="chevron_right" label="Next week" onClick={() => goToWeek(addDays(monday, 7))} />
@@ -81,7 +86,7 @@ function Board() {
         </p>
       )}
       <div className={styles.board} data-board style={{ "--cols": days.length + 1 } as CSSProperties}>
-        {(phone ? [picked] : days).map((day) => <DayColumn key={day} day={day} tasks={onDay(day)} onSwipe={phone ? swipe : undefined} />)}
+        {(phone ? [picked] : days).map((day) => <DayColumn key={day} day={day} tasks={onDay(day)} onSwipe={phone ? swipe : undefined} range={hoursRange} />)}
         <AnyDay monday={monday} tasks={anyDay} />
       </div>
       <Unplanned tasks={unplanned} />

@@ -1,0 +1,74 @@
+"""Hours on the Calendar's Day and Week: drag a task onto a time, stretch its block, move it to another day's hours, and go back to a list."""
+from datetime import date, timedelta
+
+from playwright.sync_api import expect
+
+from conftest import api, eventually, settle
+from test_actions import add, drag, item_now, today
+
+COVERS = {"DayHours", "DayTimeline", "Schedule", "DayColumn", "Week", "drag", "drop", "timegrid"}
+
+
+def grid(page, day):
+    return page.locator(f'[data-zone="time:{day}"]')
+
+
+def y_of(box, start, end, minute):
+    return box["y"] + (minute - start) / (end - start) * box["height"]
+
+
+def drop_at(page, row, target, minute):
+    """Drag a row onto an hours grid, let go at that minute."""
+    box = target.bounding_box()
+    start, end = int(target.get_attribute("data-from")), int(target.get_attribute("data-to"))
+    drag(page, row, target, at=(y_of(box, start, end, minute) - box["y"] + 2) / box["height"])
+
+
+def test_drag_onto_a_time_and_stretch(server, page_at):
+    day = today(server)
+    task = add(server, "Write the UAT plan", planned_day=day)
+    page = page_at("desktop")
+    page.set_viewport_size({"width": 1400, "height": 1300})
+    page.goto(f"{server['base']}#/v/calendar/day/{day}")
+    settle(page)
+    expect(page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List")).to_be_checked()  # a list at first
+    page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours").click()
+    hours = grid(page, day)
+    at = int(hours.get_attribute("data-to")) - 180  # near the bottom, close to the task list below it
+    drop_at(page, page.locator(f'#view li[data-id="{task["id"]}"]').first, hours, at)
+    want = f"{at // 60:02d}:{at % 60:02d}"
+    eventually(lambda: item_now(server, task["id"])["planned_time"] == want, what="the task to get that time")
+
+    block = hours.locator(f'[data-block][data-id="{task["id"]}"]')
+    expect(block).to_contain_text("30 min")
+    edge = block.get_by_role("separator")
+    b = edge.bounding_box()
+    page.mouse.move(b["x"] + b["width"] / 2, b["y"] + 3)
+    page.mouse.down()
+    page.mouse.move(b["x"] + b["width"] / 2, b["y"] + 3 + 30 * 1.3, steps=8)  # 30 minutes more, at 1.3 px a minute
+    page.mouse.up()
+    eventually(lambda: item_now(server, task["id"])["estimate"] == 60, what="the block stretched to an hour")
+
+    page.reload()
+    settle(page)
+    expect(grid(page, day)).to_be_visible()  # Hours is remembered
+    page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List").click()
+    expect(grid(page, day)).to_have_count(0)
+    assert page.errors == []
+
+
+def test_on_the_week_a_task_moves_to_another_days_hours(server, page_at):
+    now = date.fromisoformat(today(server))
+    monday = now - timedelta(days=now.weekday())
+    a, b = str(monday + timedelta(days=1)), str(monday + timedelta(days=2))
+    task = add(server, "Prep the board pack", planned_day=a)
+    page = page_at("desktop")
+    page.set_viewport_size({"width": 1700, "height": 1300})
+    page.goto(f"{server['base']}#/v/calendar/week/{monday}")
+    settle(page)
+    page.get_by_role("radiogroup", name="Show each day as").get_by_role("radio", name="Hours").click()
+    target = grid(page, b)
+    drop_at(page, page.locator(f'#view li[data-id="{task["id"]}"]').first, target, int(target.get_attribute("data-to")) - 120)
+    eventually(lambda: item_now(server, task["id"])["planned_day"] == b and item_now(server, task["id"])["planned_time"] is not None,
+               what="the task to move to Wednesday at a time")
+    assert page.errors == []

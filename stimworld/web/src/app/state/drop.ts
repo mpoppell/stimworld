@@ -8,6 +8,8 @@ import { addDays, dayName, mondayOf, shortDate, todayIso } from "./dates";
 import { streamById } from "./filters";
 import { IMPORTANCE } from "./names";
 import { changed, S, ui } from "./store";
+import { placeTask } from "./planner";
+import { minuteAt } from "./timegrid";
 import { toast } from "./toast";
 import type { Dict, Item } from "./types";
 
@@ -19,6 +21,8 @@ export type Drop = {
   after: number | null;
   before: number | null;
   sameList?: boolean;
+  /** Where it was let go, for a drop on an hours grid. */
+  point?: { x: number; y: number };
 };
 
 const change = (item: Item, details: Dict<unknown>) => act("PATCH", `api/items/${item.id}`, details);
@@ -28,6 +32,15 @@ const unfocus = async (item: Item) => { if (item.focus) await setFocus(item, fal
 
 /** Each does the change and says what happened. `rest` is what follows the colon in the zone's name. */
 const ZONES: Dict<(item: Item, rest: string, drop: Drop) => Promise<string>> = {
+  /** An hours grid (organisms/DayTimeline with zone): the height of the drop is its start time on that day. */
+  async time(item, day, drop) {
+    const grid = document.querySelector<HTMLElement>(`[data-zone="time:${day}"]`);
+    if (!grid || !drop.point) return "";
+    const r = grid.getBoundingClientRect();
+    const minute = minuteAt(r.top, r.height, Number(grid.dataset.from), Number(grid.dataset.to), drop.point.y);
+    await placeTask(day, item, minute);
+    return "";  // placeTask says where it went
+  },
   async focus(item) {
     await setFocus(item, true);
     return `${item.title} is a focus task today`;

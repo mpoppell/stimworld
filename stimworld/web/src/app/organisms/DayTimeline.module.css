@@ -34,3 +34,18 @@
   .hour { left: -56px; }
   .hour > span { width: 50px; white-space: nowrap; font-size: 10px; letter-spacing: -0.2px; }
 }
+/* a task dragged from a list: a line where it would start */
+.day[data-dropping]::before { content: ""; position: absolute; z-index: 2; left: 50%; right: 0; top: var(--drop); height: 0; pointer-events: none;
+  border-top: 3px solid var(--md-sys-color-primary); }
+.day[data-dropping] { outline: 2px dashed color-mix(in srgb, var(--md-sys-color-primary) 50%, transparent); outline-offset: 4px; }
+.stretch { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; cursor: ns-resize; touch-action: none; }
+.stretch::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 24px; height: 3px; margin-left: -12px; border-radius: 2px;
+  background: color-mix(in srgb, var(--md-sys-color-on-primary-container) 40%, transparent); }
+/* compact: in a column of the Week */
+.compact { margin: 12px 0 8px 30px; }
+.compact .hour { left: -30px; }
+.compact .hour > span { width: 26px; font-size: 10px; }
+.compact .meeting { right: 70%; padding: 2px 4px; }
+.compact .meeting > b, .compact .meeting > small { display: none; }
+.compact .task, .compact .preview, .compact[data-dropping]::before { left: 32%; }
+.compact .gap > span { display: none; }

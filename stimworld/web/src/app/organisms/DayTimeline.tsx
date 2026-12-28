@@ -1,13 +1,15 @@
 /* DayTimeline (organism)
    For: a day drawn to scale in the planner: meetings on the left, tasks with a time on the right, and the free gaps.
-   Remember: `at` turns a place on the screen into a time. Times are minutes since midnight. */
+   Remember: `at` turns a place on the screen into a time. Times are minutes since midnight.
+   With `zone` it also takes tasks dragged from the page's lists (state/drag, zone time:<day>); with `onStretch` a block's bottom edge changes its length. */
 import type { PointerEvent, Ref } from "react";
-import { useImperativeHandle, useRef } from "react";
+import { useImperativeHandle, useRef, useState } from "react";
 import { IconButton } from "../atoms/IconButton";
 import { minutes } from "../state/dates";
 import { estimateOf, timeLabel } from "../state/estimates";
 import { type DayPlan, SNAP } from "../state/plan";
 import { useIsPhone } from "../state/screen";
+import { stretchTo } from "../state/timegrid";
 import type { Item } from "../state/types";
 import styles from "./DayTimeline.module.css";
 
@@ -29,13 +31,22 @@ export type DayTimelineProps = {
   /** Move a task to another time, or take its time off with null. */
   onPlace: (item: Item, minute: number | null) => void;
   onGrab?: (e: PointerEvent, item: Item) => void;
+  /** Take tasks dragged from lists elsewhere on the page (state/drag), at the height they're let go. */
+  zone?: boolean;
+  /** A block's bottom edge can be dragged, to change how long the task takes, in minutes. */
+  onStretch?: (item: Item, minutes: number) => void;
+  /** Narrow: short hour labels, no lane names, meetings in a thin strip. */
+  compact?: boolean;
+  /** The hours to draw, in minutes, when days side by side must line up. */
+  range?: [from: number, to: number];
   ref?: Ref<TimelineHandle>;
 };
 
-export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab, ref }: DayTimelineProps) {
+export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab, zone, onStretch, compact = false, range, ref }: DayTimelineProps) {
   const box = useRef<HTMLDivElement>(null);
+  const [stretching, setStretching] = useState<{ id: number; minutes: number } | null>(null);
   const scale = useIsPhone() ? 1.1 : 1.3;  // pixels a minute
-  const first = Math.floor(p.from / 60) * 60, last = Math.ceil(p.to / 60) * 60;
+  const first = Math.floor((range?.[0] ?? p.from) / 60) * 60, last = Math.ceil((range?.[1] ?? p.to) / 60) * 60;
   const place = (start: number, length: number, least = 0) => ({ top: `${(start - first) * scale}px`, height: `${Math.max(length * scale, least)}px` });
   const minuteAt = (y: number) => first + Math.round((y - box.current!.getBoundingClientRect().top) / scale / SNAP) * SNAP;
   useImperativeHandle(ref, () => ({
@@ -47,12 +58,30 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
   }));
   const hours = Array.from({ length: (last - first) / 60 + 1 }, (_, n) => first + n * 60);
   const line = (length: number) => (length * scale < TOO_SHORT_PX ? styles.short : "");
+  /** Drag a block's bottom edge: its length follows the pointer, and is saved when let go. */
+  const stretch = (e: PointerEvent, item: Item, start: number) => {
+    if (!onStretch || e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const length = (y: number) => stretchTo(start, first + (y - box.current!.getBoundingClientRect().top) / scale);
+    const move = (ev: globalThis.PointerEvent) => setStretching({ id: item.id, minutes: length(ev.clientY) });
+    const up = (ev: globalThis.PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setStretching(null);
+      const m = length(ev.clientY);
+      if (m !== estimateOf(item).m) onStretch(item, m);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   return (
-    <div ref={box} className={styles.day} aria-label="Your day" style={{ height: `${(last - first) * scale}px` }}
+    <div ref={box} className={`${styles.day} ${compact ? styles.compact : ""}`} aria-label="Your day" style={{ height: `${(last - first) * scale}px` }}
+      {...(zone ? { "data-zone": `time:${p.day}`, "data-time": "", "data-from": first, "data-to": last } : {})}
       onClick={(e) => { if (!(e.target as Element).closest("button, [data-block]")) onTime(minuteAt(e.clientY)); }}>
-      {hours.map((m) => <div key={m} className={styles.hour} style={{ top: place(m, 0).top }}><span>{timeLabel(m)}</span></div>)}
+      {hours.map((m) => <div key={m} className={styles.hour} style={{ top: place(m, 0).top }}><span>{compact ? timeLabel(m).replace(/:00| /g, "") : timeLabel(m)}</span></div>)}
       <div className={styles.hours} data-hours style={place(p.from, p.to - p.from)} />
-      <div className={styles.lanes} aria-hidden="true"><span>Meetings</span><span>Your tasks</span></div>
+      {!compact && <div className={styles.lanes} aria-hidden="true"><span>Meetings</span><span>Your tasks</span></div>}
       {p.gaps.map(([from, to]) => (
         <button key={from} type="button" className={styles.gap} style={place(from, to - from)} aria-label={`${minutes(to - from)} free from ${timeLabel(from)}`} onClick={() => onTime(from)}>
           <span>{minutes(to - from)} free</span>
@@ -64,7 +93,8 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
           <b>{e.title}</b><small>{line(e.end - e.start) ? timeLabel(e.start) : `${timeLabel(e.start)} to ${timeLabel(e.end)}`}</small>
         </div>
       ))}
-      {p.tasks.map(({ item, est, start, end }) => {
+      {p.tasks.map(({ item, est: planned, start, end: plannedEnd }) => {
+        const est = stretching?.id === item.id ? { ...planned, m: stretching.minutes, guess: false } : planned, end = start + est.m || plannedEnd;
         const clash = p.meetings.some((e) => e.start < end && e.end > start);
         return (
           <div key={item.id} data-block data-id={item.id} tabIndex={0} style={place(start, est.m, 22)}
@@ -77,6 +107,7 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
             <b>{item.title}</b>
             <small>{timeLabel(start)}, {minutes(est.m)}{est.guess ? " (a guess)" : ""}{clash ? ". Overlaps a meeting" : ""}</small>
             <span className={styles.off}><IconButton icon="close" size={32} label={`Take the time off ${item.title}`} onClick={() => onPlace(item, null)} /></span>
+            {onStretch && <span className={styles.stretch} role="separator" aria-label={`Make ${item.title} longer or shorter`} onPointerDown={(e) => stretch(e, item, start)} />}
           </div>
         );
       })}
