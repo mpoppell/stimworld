@@ -162,6 +162,18 @@ def test_the_weeks_replay_shows_an_assigned_account_only_its_tasks(house):
     everything = str(pops.get("/api/game/replay").json())
     assert "Pops's secret" in everything and "Book the vet" in everything and "'built'" in everything
 
+
+def test_each_account_arranges_its_own_task_layout_and_only_everything_sets_everyones(house):
+    pops, em, new = house["pops"], house["em"], house["new"]
+    assert em.put("/api/task-layout", json={"layout": [{"key": "checklist", "show": "always"}]}).status_code == 200
+    assert em.put("/api/task-layout", json={"layout": [{"key": "checklist", "show": "always"}], "everyone": True}).status_code == 403
+    assert new.put("/api/task-layout", json={"layout": []}).status_code == 403
+    assert pops.put("/api/task-layout", json={"layout": [{"key": "planned", "show": "always"}], "everyone": True}).status_code == 200
+    ems, popss = em.get("/api/state").json()["task_layout"], pops.get("/api/state").json()["task_layout"]
+    assert ems["mine"][0]["key"] == "checklist" and ems["everyone"][0]["key"] == "planned"
+    assert popss["mine"] is None  # Em's own stays hers
+    assert em.delete("/api/task-layout").status_code == 200 and em.get("/api/state").json()["task_layout"]["mine"] is None
+
 # ----- undo -----
 
 def test_each_account_undoes_only_its_own_actions(house):

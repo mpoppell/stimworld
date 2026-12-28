@@ -1,11 +1,13 @@
 """Timer and settings routes (api)
-For: the API for the focus timer, streams and settings.
+For: the API for the focus timer, streams, settings and the open task's layout.
 Remember: settings are checked by Work.update_settings; a wrong value answers 422."""
 
 from __future__ import annotations
 
-from fastapi import Body
+from fastapi import Body, HTTPException
 from fastapi import APIRouter
+from .. import task_layout
+from ..access.current import user_id, viewer
 from ..engine import Engine
 
 
@@ -38,6 +40,22 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
     async def stream_order(payload: dict = Body(...)) -> dict:
         engine.work.order_streams([int(i) for i in payload.get("ids") or []])
         await engine.changed("streams")
+        return fresh()
+
+    # ----- the open task's layout: your own, or everyone's (Everything accounts only) -----
+
+    @r.put("/task-layout")
+    def task_layout_set(payload: dict = Body(...)) -> dict:
+        v = viewer()
+        if payload.get("everyone") and v is not None and not v.everything:
+            raise HTTPException(status_code=403, detail="Only an Everything account changes everyone's layout")
+        task_layout.save(engine.db, user_id(), payload.get("layout"), bool(payload.get("everyone")))
+        return fresh()
+
+    @r.delete("/task-layout")
+    def task_layout_reset() -> dict:
+        """Back to everyone's layout."""
+        task_layout.reset_mine(engine.db, user_id())
         return fresh()
 
     @r.patch("/settings")

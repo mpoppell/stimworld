@@ -22,6 +22,7 @@ EDITABLE_BY_ASSIGNED = {"checklist", "fields", "planned_day", "planned_week", "p
 ASSIGNED = [
     ("GET", r"/api/state", None), ("GET", r"/api/stream", None), ("GET", r"/api/game", None),
     ("GET", r"/api/game/doc/.+", None), ("GET", r"/api/game/replay", None),  # filtered inside (app/replay)
+    ("PUT", r"/api/task-layout", None), ("DELETE", r"/api/task-layout", None),  # their own layout; everyone's is refused inside
     ("GET", r"/api/outline/(task|thing)/(\d+)", "seen"),
     ("GET", r"/api/files/(\d+)/thumb", "file"),
     ("PATCH", r"/api/items/(\d+)", "mine"),
