@@ -2,7 +2,7 @@
    For: what a task's own buttons do: finish it, bring it back, put it on today, or open where it came from.
    Remember: opening a task's sheet isn't here, because that's part of the screen. */
 import { act } from "./api";
-import { todayIso } from "./dates";
+import { todayIso, addDays } from "./dates";
 import { safeHref } from "./links";
 import { S } from "./store";
 import { toast } from "./toast";
@@ -21,6 +21,10 @@ export async function completeTask(item: Pick<Item, "id" | "title"> & Partial<Pi
 }
 export function restoreTask(item: Pick<Item, "id" | "title">): Promise<void> { return act("POST", `api/items/${item.id}/reopen`, undefined, `Restored ${item.title}`); }
 export function addToToday(item: Item): Promise<void> { return act("PATCH", `api/items/${item.id}`, { planned_day: todayIso() }, `Added ${item.title} to today`); }
+/** Move a task on Today to tomorrow, at the same time of day, and out of today's focus. */
+export function moveToTomorrow(item: Item): Promise<void> {
+  return act("PATCH", `api/items/${item.id}`, { planned_day: addDays(todayIso(), 1), ...(item.focus ? { focus: false } : {}) }, `Moved ${item.title} to tomorrow`);
+}
 /** Close a task another Home Assistant app sent. */
 export function closeTask(item: Item): Promise<void> { return act("POST", `api/items/${item.id}/delete`, undefined, `Closed ${item.title}`); }
 

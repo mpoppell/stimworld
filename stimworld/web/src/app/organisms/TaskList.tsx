@@ -12,7 +12,7 @@ import { type Fact, type Hide, taskFacts } from "../state/facts";
 import { marker } from "../state/filters";
 import { touchRow } from "../state/row-swipe";
 import { useStore } from "../state/store";
-import { addToToday, closeTask, completeTask, originalLink, restoreTask } from "../state/tasks";
+import { addToToday, closeTask, completeTask, moveToTomorrow, originalLink, restoreTask } from "../state/tasks";
 import { isTiming, startTimer } from "../state/timer";
 import type { Item } from "../state/types";
 import styles from "./TaskList.module.css";
@@ -26,6 +26,8 @@ export type TaskListProps = {
   noTimer?: boolean;
   /** Offer to put each task on today. */
   addToday?: boolean;
+  /** Offer to move each open task to tomorrow, as on Today. */
+  tomorrow?: boolean;
   /** The day the list is on, in Month: tasks due then get a flag. */
   day?: string;
   /** A colour for each task's edge, such as its stream's. */
@@ -35,7 +37,7 @@ export type TaskListProps = {
 /** In Month, only a flag for a task due on that day. */
 const monthFacts = (item: Item, day?: string): Fact[] => (day && item.due && dueDay(item.due) === day ? [{ text: "", icon: "flag", kind: "urgent", title: `Due: ${item.title}` }] : []);
 
-export function TaskList({ tasks, look = "list", hide, noTimer, addToday, day, colourOf }: TaskListProps) {
+export function TaskList({ tasks, look = "list", hide, noTimer, addToday, tomorrow, day, colourOf }: TaskListProps) {
   const { ui } = useStore();
   const press = (item: Item) => (e: PointerEvent<HTMLLIElement>) => {
     const onHandle = (e.target as Element).closest("[data-handle]");
@@ -59,6 +61,7 @@ export function TaskList({ tasks, look = "list", hide, noTimer, addToday, day, c
             onTick={() => (item.status === "done" ? restoreTask(item) : completeTask(item))}
             onTimer={open && !noTimer ? () => (timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id)) : undefined}
             onAddToday={addToday ? () => addToToday(item) : undefined}
+            onTomorrow={tomorrow && open ? () => moveToTomorrow(item) : undefined}
             onClose={item.link_app && open ? () => closeTask(item) : undefined}
             onMove={(direction, row) => nudge(item, direction, row)} onPointerDown={press(item)} />
         );

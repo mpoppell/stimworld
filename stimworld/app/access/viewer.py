@@ -104,6 +104,7 @@ class Viewer:
             return s
         s["meeting_asks"] = []  # the questions name tasks and meetings: Everything only
         s["block_ask"] = None  # the time-block queue runs for Everything accounts only
+        s["to_move"] = 0
         s["templates"] = []  # templates are Everything accounts' own plans, and never go to Home Assistant
         s["views"] = ViewsList(engine.db).built_ins(["calendar", "blueprint"]) if self.level == "assigned" else []  # as they came
         tasks, things, near = self.visible(engine)

@@ -136,6 +136,10 @@ class BlocksPart:
             return changed
         finished = st.get("timing")
         st["timing"] = None
+        carry = minute >= 6 * 60 and not st.get("carried")
+        if await self.move_rest(st, earlier=carry):
+            changed, blocks = True, self._blocks(day)
+        st["carried"] = st.get("carried") or carry
         due = next((b for b in blocks if b["start"] <= minute and b["id"] not in st["asked"]), None)
         if due:
             st["asked"].append(due["id"])
@@ -155,6 +159,12 @@ class BlocksPart:
                 changed = True
         self.db.kv_set("blocks", st)
         return changed
+
+    async def move_rest_now(self) -> int:
+        st = self._blocks_memory(self.clock().astimezone(self.tz).date().isoformat())
+        n = await self.move_rest(st, grace=0, earlier=True)
+        self.db.kv_set("blocks", st)
+        return n
 
     def block_ask(self) -> dict | None:
         """The question on screen: {kind: ask|offer, id}, while its task is still open and today's."""

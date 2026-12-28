@@ -14,6 +14,11 @@ from ..engine import Engine
 def add(r: APIRouter, engine: Engine, fresh) -> None:
     # ----- timer -----
 
+    @r.post("/blocks/move-rest")
+    async def move_rest() -> dict:
+        """The Move the rest button: today's missed blocks and earlier days' leftovers into free time from now, without the wait."""
+        return {"moved": await engine.move_rest_now()}
+
     @r.post("/blocks/{item_id}/{answer}")
     async def blocks(item_id: int, answer: str) -> dict:
         """A time block's question answered on screen: start, skip, now (start early) or wait."""

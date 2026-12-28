@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.62.0
+
+- **Move the rest.** If a timed task's time passes and you haven't pressed Start after 15 minutes, it moves itself to the next free time: no meeting, no other task, and work hours for a work task. It asks again then. Miss it twice and it goes to the next day.
+- Timed tasks left over from earlier days come into today's free time at 6:00.
+- Today has a **Move the rest** button whenever tasks' times have passed, to do it straight away. Each batch can be undone.
+- Each task on Today has a **Move to tomorrow** button. It keeps the time of day and takes the task out of today's focus.
+
 ## 0.61.0
 
 - **Time blocks that track themselves.** When a planned task's time comes, your phone and Today ask: Start or Skip. Start times it with a pomodoro from that moment; nothing is timed until you say so.
