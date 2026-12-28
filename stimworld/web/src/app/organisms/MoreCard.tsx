@@ -19,7 +19,7 @@ const HAPPENED: Dict<string> = {
   created: "Added", changed: "Changed", completed: "Completed", restored: "Restored", archived: "Archived", deleted: "Deleted", undone: "Undid", markers: "Marked",
   moved: "Reordered", baseline: "Found on a list", appeared: "New on a list", left: "Left its list", back: "Back on its list", linked: "Linked to its list",
   source_changed: "Changed in Home Assistant", reminded: "Reminded", context: "Switched context", settings_changed: "Changed settings",
-  stream_created: "Added a stream", stream_changed: "Changed a stream",
+  stream_created: "Added a stream", stream_changed: "Changed a stream", replanned: "Changed its day", valley_built: "Built in the valley",
 };
 type Happening = { at: string; kind: string; title?: string; data: Dict<string> };
 

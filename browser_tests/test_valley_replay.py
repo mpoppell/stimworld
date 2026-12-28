@@ -8,7 +8,7 @@ from conftest import api, eventually
 from test_actions import add, item_now, today
 from test_valley_actions import open_valley
 
-COVERS = {"valley/", "ReplayBar", "ReplayCard", "HomeWorkCard", "settings"}
+COVERS = {"valley/", "HomeWorkCard", "settings"}
 
 
 @pytest.mark.parametrize("width", ["desktop", "phone"])
