@@ -104,7 +104,11 @@ def test_assigned_outline_shows_only_what_it_may_see(house):
     ("PATCH", "/api/items/{near}", {"checklist": [{"text": "Not theirs"}]}),
     ("POST", "/api/task-fields", {"label": "Cost", "type": "number"}),  # fields are Everything's to make
     ("PATCH", "/api/task-fields/x_cost", {"label": "Price"}),
-    ("DELETE", "/api/task-fields/x_cost", None),  # Repeat is Everything's to set
+    ("DELETE", "/api/task-fields/x_cost", None),
+    ("POST", "/api/templates", {"from": 1}),  # templates are Everything accounts' own
+    ("PATCH", "/api/templates/abc", {"name": "x"}),
+    ("DELETE", "/api/templates/abc", None),
+    ("POST", "/api/templates/abc/use", {}),  # Repeat is Everything's to set
     ("POST", "/api/items/{near}/inbox", {"later": True}),
     ("PATCH", "/api/items/{mine}", {"title": "Renamed"}),
     ("PATCH", "/api/items/{secret}", {"planned_day": "2026-12-08"}),
@@ -173,6 +177,13 @@ def test_each_account_arranges_its_own_task_layout_and_only_everything_sets_ever
     assert ems["mine"][0]["key"] == "checklist" and ems["everyone"][0]["key"] == "planned"
     assert popss["mine"] is None  # Em's own stays hers
     assert em.delete("/api/task-layout").status_code == 200 and em.get("/api/state").json()["task_layout"]["mine"] is None
+
+
+def test_templates_stay_with_everything_accounts(house):
+    pops, em = house["pops"], house["em"]
+    assert pops.post("/api/templates", json={"from": house["secret"]["id"]}).status_code == 200
+    assert pops.get("/api/state").json()["templates"]
+    assert em.get("/api/state").json()["templates"] == []
 
 # ----- undo -----
 

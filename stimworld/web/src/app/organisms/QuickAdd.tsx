@@ -6,7 +6,10 @@ import { Icon } from "../atoms/Icon";
 import { IconButton } from "../atoms/IconButton";
 import { Segments } from "../atoms/Segments";
 import { Tag } from "../atoms/Tag";
+import { full } from "../state/access";
 import { api } from "../state/api";
+import { openDialog } from "../state/dialogs";
+import { templates } from "../state/templates";
 import { dayName } from "../state/dates";
 import { IMPORTANCE } from "../state/names";
 import { addQuick, boxes, quickContext, setQuick, useQuick } from "../state/quick";
@@ -62,7 +65,10 @@ export function QuickAdd() {
         <input id="quick-input" ref={(input) => { boxes.add = input; }} value={text} onChange={(e) => setQuick({ text: e.target.value })}
           placeholder=" " maxLength={300} aria-describedby="quick-help" />
         <label htmlFor="quick-input">Add a task</label>
-        <span className={styles.trail}><IconButton type="submit" icon="arrow_upward" label="Add" /></span>
+        <span className={styles.trail}>
+          {full() && templates().length > 0 && <IconButton icon="content_copy" label="Make from a template" onClick={() => openDialog("use-template", {})} />}
+          <IconButton type="submit" icon="arrow_upward" label="Add" />
+        </span>
       </div>
       <div className={styles.preview} aria-live="polite">{preview.map((p) => <Tag key={p.text} colour={p.colour}>{p.text}</Tag>)}</div>
       <div id="quick-help" className="sr">

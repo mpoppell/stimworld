@@ -15,7 +15,9 @@ import { MoreCard } from "../organisms/MoreCard";
 import { NotificationsCard } from "../organisms/NotificationsCard";
 import { PomodoroCard } from "../organisms/PomodoroCard";
 import { StreamsCard } from "../organisms/StreamsCard";
+import { TemplatesCard } from "../organisms/TemplatesCard";
 import { act } from "../state/api";
+import { full } from "../state/access";
 import { canChange, health } from "../state/health";
 import { useStore } from "../state/store";
 import styles from "./Settings.module.css";
@@ -25,7 +27,7 @@ export function Settings() {
   const h = health();
   return (
     <div className={styles.page}>
-      <AccountsCard /><ConnectionsCard /><AppearanceCard /><HomeWorkCard /><CalendarsCard /><PomodoroCard /><NotificationsCard /><HealthCard />{h?.settings && canChange(h) && <HealthReminders settings={h.settings} onSave={(changes) => act("PUT", "/api/health/settings", changes)} />}<EmailCard /><AsanaCard /><StreamsCard /><MoreCard />
+      <AccountsCard /><ConnectionsCard /><AppearanceCard /><HomeWorkCard /><CalendarsCard /><PomodoroCard /><NotificationsCard /><HealthCard />{h?.settings && canChange(h) && <HealthReminders settings={h.settings} onSave={(changes) => act("PUT", "/api/health/settings", changes)} />}<EmailCard /><AsanaCard /><StreamsCard />{full() && <TemplatesCard />}<MoreCard />
     </div>
   );
 }

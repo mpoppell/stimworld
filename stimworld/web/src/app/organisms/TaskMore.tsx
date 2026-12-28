@@ -1,12 +1,14 @@
 /* TaskMore (organism)
    For: the folded end of a task's sheet: its reminder, link, what Asana says, and where it came from.
    Remember: it stays open from one task to the next, until it's folded away. */
+import { Button } from "../atoms/Button";
 import { TextField } from "../atoms/TextField";
 import { Fold } from "../molecules/Fold";
 import { duration } from "../state/dates";
 import { edit, saveNow, valueOf } from "../state/edits";
 import { changed, useStore } from "../state/store";
 import { asanaFields, taskStory } from "../state/task-story";
+import { saveAsTemplate } from "../state/templates";
 import type { Item } from "../state/types";
 import styles from "./TaskMore.module.css";
 
@@ -25,6 +27,7 @@ export function TaskMore({ item }: { item: Item }) {
       {fields.length > 0 && (
         <dl className={styles.fields} aria-label="From Asana">{fields.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       )}
+      <div><Button kind="text" icon="content_copy" onClick={() => saveAsTemplate(item)}>Save as template</Button></div>
       <div className={styles.story}>{taskStory(item).map((line) => <div key={line}>{line}</div>)}</div>
     </Fold>
   );

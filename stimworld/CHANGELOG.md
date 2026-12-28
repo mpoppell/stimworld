@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.58.0
+
+**Templates.** Save a task and its subtasks, and make them again for jobs that come round, like a move, a trip or a quarterly report.
+
+- **Save as template** under an open task's More details keeps the task and every subtask below it: titles, notes, streams, importance, estimates, checklist steps and your own fields. Dates done and assignments aren't kept.
+- Each task's day is kept as days from the top task's, such as "14 days before".
+- **Make from a template** (the copy button beside Add a task) asks for the template and a start day, shows each task's day, then makes them all and opens the top one. Leave the start day blank to plan them yourself.
+- **Settings → Templates**: rename one, change any task's days, make tasks from it, or delete it.
+- Templates belong to Everything accounts; Assigned accounts don't see them, and nothing goes to Asana or Home Assistant.
+
 ## 0.57.0
 
 **Arrange the open task.** Put its sections in the order that suits you, and choose when each shows.
