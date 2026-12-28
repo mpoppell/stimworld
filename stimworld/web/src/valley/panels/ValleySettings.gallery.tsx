@@ -3,5 +3,5 @@ import { Screen } from "../../gallery/Screen";
 import { ValleySettings } from "./ValleySettings";
 
 export default {
-  "Press to open": <Screen tall={360}><ValleySettings onLook={() => {}} /></Screen>,
+  "Press to open": <Screen tall={360}><ValleySettings onLook={() => {}} onEdit={() => {}} /></Screen>,
 } satisfies Examples;
