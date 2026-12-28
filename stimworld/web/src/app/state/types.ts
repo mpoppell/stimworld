@@ -75,6 +75,7 @@ export type State = {
   register: { things: Thing[]; ties: Dict<any>[]; fields: Dict<any>[]; labels: Dict<any>; files: Dict<any>[]; files_ready: boolean };
   rules: Dict<any>[];
   meeting_asks?: MeetingAsk[];
+  block_ask?: { kind: "ask" | "offer"; id: number } | null;
   views?: { id: string; name: string; type: string; source: "tasks" | "things"; setup: Dict<unknown>; built_in: boolean }[];  // the tab row (an Assigned account gets Calendar and Blueprint)  // tasks waiting on a meeting that has ended (Everything accounts only)
   viewer?: Viewer; accounts?: Account[];  // who's looking, and (for Everything accounts) every account
   health?: Health | null;  // only for Everything accounts, once copied from Wellbeing

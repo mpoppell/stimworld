@@ -124,6 +124,7 @@ def test_assigned_outline_shows_only_what_it_may_see(house):
     ("GET", "/api/activity", None), ("GET", "/api/archive", None),
     ("PUT", "/api/game/doc/layout/valley", {"x": 1}),
     ("POST", "/api/timer/start", {"mode": "timer"}),
+    ("POST", "/api/blocks/{mine}/start", None), ("POST", "/api/blocks/{mine}/skip", None),
     ("POST", "/api/asana/refresh", None), ("POST", "/api/email/sync", None),
 ])
 def test_assigned_is_refused_everything_else(house, method, path, body):

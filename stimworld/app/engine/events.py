@@ -66,6 +66,8 @@ class EventsPart:
                 await self.timer_action("skip")
             elif verb == "STOP":
                 await self.timer_action("stop")
+            elif await self.block_action(verb):
+                pass
             elif await self.meeting_action(verb):
                 pass
             elif verb.startswith("DONE_"):
