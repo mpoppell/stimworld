@@ -23,7 +23,7 @@ import { setLook } from "./valley/tools/setLook";
 
 const panels = (
   <>
-    <Hud onBuild={enterBuild} onEdit={() => openEditor()} onReplay={() => openReplay()}><ValleySettings onLook={setLook} /></Hud>
+    <Hud onBuild={enterBuild} onReplay={() => openReplay()}><ValleySettings onLook={setLook} onEdit={() => openEditor()} /></Hud>
     <CameraTools />
     <SampleNote />
     <SidePanel />

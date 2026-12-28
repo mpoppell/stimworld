@@ -20,6 +20,7 @@ def open_valley(page, server) -> None:
 def test_editor_finds_and_shows_a_model(server, page_at):
     page = page_at("desktop")
     open_valley(page, server)
+    page.click("#setBtn")
     page.click("#editBtn")
     expect(page.locator("#editor")).to_be_visible()
     page.click("#edBack")  # it opens on what you looked at last

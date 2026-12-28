@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.63.0
+
+- **Edit the valley is back in Settings.** The Edit button beside Build and Replay is gone; open Settings in the valley and choose **Edit the valley**. Links such as `#edit/clinic` still open it on one model.
+
 ## 0.62.0
 
 - **Move the rest.** If a timed task's time passes and you haven't pressed Start after 15 minutes, it moves itself to the next free time: no meeting, no other task, and work hours for a work task. It asks again then. Miss it twice and it goes to the next day.

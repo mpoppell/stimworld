@@ -64,13 +64,14 @@ def test_the_list_of_models(valley):
     expect(page.locator('#edBar [data-mode="valley"]')).to_have_attribute("aria-pressed", "true")
     page.locator("canvas").first.press("Escape")
     expect(page.locator("#editor")).to_be_hidden()
-    expect(page.locator("#editBtn")).to_be_focused()
+    expect(page.locator("#setBtn")).to_be_focused()  # Edit lives in Settings
     assert page.evaluate("location.hash") == ""
 
 
 def test_notes_verdicts_and_pictures(valley):
     v = valley()
     page = v.open()
+    page.click("#setBtn")
     page.click("#editBtn")
     pick(page, "clinic")
     page.fill("#edNotes", "Make the door <wider>")
@@ -192,6 +193,7 @@ def test_a_saved_layout_opens_the_same(valley):
     v = valley(docs={"layout/valley": json.loads(json.dumps(SAVED))})
     page = v.open()
     v.until(lambda: v.supplies == 202, what="the layout to load")
+    page.click("#setBtn")
     page.click("#editBtn")
     pick(page, "add:4")
     expect(page.locator("#edSwap")).to_have_value("earthship")
@@ -244,3 +246,11 @@ def test_previewing_a_ruin_reclaimed_is_in_edit(valley):
     page.get_by_role("button", name="Preview it reclaimed").click()
     expect(page.get_by_role("button", name="Preview it abandoned")).to_be_visible()
     assert not (v.docs.get("layout/valley", {}).get("city") or {}).get("reclaimed")  # a preview reclaims nothing
+
+
+def test_edit_is_in_settings_not_the_top_bar(valley):
+    page = valley().open()
+    expect(page.get_by_role("button", name="Edit", exact=True)).to_have_count(0)  # no Edit tab beside Build
+    expect(page.locator("#editBtn")).to_be_hidden()
+    page.click("#setBtn")
+    expect(page.get_by_role("button", name="Edit the valley")).to_be_visible()

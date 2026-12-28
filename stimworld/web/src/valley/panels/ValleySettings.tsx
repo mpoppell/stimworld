@@ -28,7 +28,7 @@ async function connect() {
   catch (e: any) { setLink(e.code === "offline" ? "sample" : "offline", e.code); toast(e.code === "offline" ? "The Home Assistant connector isn't available here" : "Stimworld didn't answer: check Home Assistant is up"); }
 }
 
-export function ValleySettings({ onLook }: { onLook: (look: string) => void }) {
+export function ValleySettings({ onLook, onEdit }: { onLook: (look: string) => void; onEdit: () => void }) {
   useValley();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
@@ -40,7 +40,8 @@ export function ValleySettings({ onLook }: { onLook: (look: string) => void }) {
     document.addEventListener("keydown", key); document.addEventListener("pointerdown", press);
     return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", press); };
   }, [open]);
-  const editing = EDIT.on;
+  const editing = EDIT.on, was = useRef(false);
+  useEffect(() => { if (was.current && !editing) button.current?.focus(); was.current = editing; }, [editing]); // back where you opened Edit from
   if (EDIT.cityOn) return null;
 
   const at = LINK.at && (LINK.state === "live" || LINK.state === "served") ? `, updated ${LINK.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(" ", "")}` : "";
@@ -51,6 +52,7 @@ export function ValleySettings({ onLook }: { onLook: (look: string) => void }) {
         <h2>Settings</h2>
         <label className={styles.row}><span>Look</span><PanelSelect id="look" choices={LOOKS} value={LOOK} onPick={onLook} /></label>
         {!editing && <label className={styles.row}><span>Time of day</span><PanelSelect id="timeSel" choices={TIMES} value={timeOfDay} onPick={(v) => { setTimeOfDay(v); lightChosenTime(); changed(); }} /></label>}
+        {!editing && <PanelButton id="editBtn" onClick={() => { setOpen(false); onEdit(); }}>Edit the valley</PanelButton>}
         <p id="dataLine" className={styles.data}><b>Data:</b> {LINK_TEXT[LINK.state] || ""}{at}.</p>
         {!SERVED && (LINK.state === "sample" || LINK.state === "offline") && <PanelButton id="connectBtn" onClick={connect}>Connect to Stimworld</PanelButton>}
       </Panel>
