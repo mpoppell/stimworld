@@ -1,11 +1,15 @@
 /* Streams (page)
    For: every stream side by side, with its tasks.
-   Remember: a stream with nothing open shrinks to a line underneath, and can still take a task. The Table tab shows them all as TaskTable instead (ui.streamsAs, set by the tab). */
+   Remember: Columns puts them by stream, importance or status, and the chips show only what matches them all (state/board). A stream with nothing open shrinks to a line underneath, and can still take a task. The Table tab shows them all as TaskTable instead (ui.streamsAs, set by the tab). */
+import { Chip } from "../atoms/Chip";
 import { Icon } from "../atoms/Icon";
+import { Segments } from "../atoms/Segments";
+import { BoardColumn } from "../organisms/BoardColumn";
 import { TaskTable } from "../organisms/TaskTable";
 import { StreamColumn } from "../organisms/StreamColumn";
 import { StreamPill } from "../organisms/StreamPill";
 import { TaskSection } from "../organisms/TaskSection";
+import { BOARD_BY, BOARD_CHIPS, type BoardBy, boardBy, boardColumns, chipsMatch, chipsOn, setBoardBy, toggleChip } from "../state/board";
 import { visibleItems } from "../state/filters";
 import { label } from "../state/names";
 import { ui, useStore } from "../state/store";
@@ -16,9 +20,26 @@ export function Streams() {
   const { S } = useStore();
   const { context } = S.context;
   if (ui.streamsAs === "table") return <div className={styles.page}><TaskTable /></div>;
-  const items = visibleItems(), loose = items.filter((i) => !i.streams.length);
+  const items = visibleItems().filter(chipsMatch), loose = items.filter((i) => !i.streams.length), by = boardBy(), on = chipsOn();
+  const tools = (
+    <div className={styles.tools}>
+      <Segments label="Columns" size="small" value={by} onPick={(v) => setBoardBy(v as BoardBy)} choices={BOARD_BY.map(([value, text]) => ({ value, text }))} />
+      <div className={styles.chips} role="group" aria-label="Show only">
+        {BOARD_CHIPS.map(([key, text]) => <Chip key={key} pressed={on.includes(key)} onClick={() => toggleChip(key)}>{text}</Chip>)}
+      </div>
+    </div>
+  );
+  if (by !== "stream") {
+    return (
+      <div>
+        {tools}
+        <div className={styles.board}>{boardColumns(by, items.filter((i) => i.status === "open")).map((c) => <BoardColumn key={c.key} column={c} />)}</div>
+      </div>
+    );
+  }
   return (
     <div>
+      {tools}
       {(context === "both" ? ["home", "work"] as const : [context]).map((side) => {
         const streams = S.streams.filter((s) => s.context === side && !s.archived);
         const tasksIn = new Map(streams.map((s) => [s, items.filter((i) => i.streams.includes(s.id))]));

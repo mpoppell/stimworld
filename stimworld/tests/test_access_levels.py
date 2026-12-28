@@ -140,7 +140,7 @@ def test_assigned_can_plan_complete_and_reopen_its_own_task(house):
     assert em.post(f"/api/items/{mine}/complete").status_code == 200
     assert em.post(f"/api/items/{mine}/reopen").status_code == 200
     assert em.patch(f"/api/items/{mine}", json={"checklist": [{"text": "Bowl", "done": True}]}).status_code == 200  # ticking its steps
-    for change in ({"planned_day": "2026-12-09"}, {"unplan": True}, {"focus": True}, {"complete": True}):
+    for change in ({"planned_day": "2026-12-09"}, {"unplan": True}, {"focus": True}, {"status": "waiting"}, {"complete": True}):
         assert em.post("/api/items/bulk", json={"ids": [mine], "change": change}).status_code == 200, change
 
 
