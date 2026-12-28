@@ -7,7 +7,7 @@ from __future__ import annotations
 from fastapi import Body
 from fastapi import HTTPException
 from fastapi import APIRouter
-from .. import game
+from .. import replay, game
 from ..access.current import viewer
 from ..access.doors import filter_game
 from ..engine import Engine
@@ -61,7 +61,16 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
 
     @r.put("/game/doc/{path:path}")
     def game_doc_set(path: str, payload: dict = Body(...)) -> dict:
-        return game.set_doc(engine.db, path, payload)
+        before = game.get_doc(engine.db, path)["data"] if path.strip("/") == "layout/valley" else None
+        saved = game.set_doc(engine.db, path, payload)
+        if path.strip("/") == "layout/valley" and (added := replay.built_between(before, payload)):
+            engine.work.log("valley_built", None, added)  # replayed in the week's review
+        return saved
+
+    @r.get("/game/replay")
+    def game_replay(week: str | None = None) -> dict:
+        """A week replayed in the valley: what was finished and when, focus, slips, builds, and the summary."""
+        return replay.week_replay(engine, viewer(), week)
 
     @r.get("/ha/options")
     async def ha_options() -> dict:

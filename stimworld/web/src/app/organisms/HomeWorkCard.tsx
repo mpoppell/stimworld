@@ -1,5 +1,5 @@
 /* HomeWorkCard (organism)
-   For: what makes Stimworld switch between Home and Work by itself: hours, days, where you are and holidays.
+   For: what makes Stimworld switch between Home and Work by itself (hours, days, where you are and holidays), and the hours you can work each day.
    Remember: the server does the switching (app/context.py). This only sets what it goes by. */
 import { Help } from "../atoms/Help";
 import { SelectField } from "../atoms/SelectField";
@@ -7,7 +7,7 @@ import { TextField } from "../atoms/TextField";
 import { ChipGroup } from "../molecules/ChipGroup";
 import { FormGrid } from "../molecules/FormGrid";
 import { DAYS } from "../state/names";
-import { dayRange, entityOptions, haOptions, saveSettings, toggled } from "../state/settings";
+import { CAPACITY, capacityLine, dayRange, entityOptions, haOptions, saveSettings, toggled, withCapacity } from "../state/settings";
 import { useStore } from "../state/store";
 import { SettingsCard } from "./SettingsCard";
 
@@ -20,6 +20,13 @@ export function HomeWorkCard() {
         Right now: {S.context.auto_reason.toLowerCase()}.</Help>
       <ChipGroup title="Working days" choices={DAYS.map((text, n) => ({ value: String(n), text }))} chosen={st.working_days.map(String)}
         onPick={(day) => saveSettings({ working_days: toggled(st.working_days, Number(day)) })} />
+      <FormGrid>
+        {DAYS.map((day, n) => (
+          <TextField key={day} label={`Hours you can work on ${day}`} type="number" value={String((st.capacity_hours ?? CAPACITY)[n])}
+            onDone={(v) => saveSettings({ capacity_hours: withCapacity(st.capacity_hours, n, v) })} />
+        ))}
+      </FormGrid>
+      <Help>{capacityLine(st.capacity_hours)}. The week's replay in the valley weighs the time you logged, and next week's plans, against these.</Help>
       <FormGrid>
         <TextField label="Work starts" type="time" value={st.work_start} onDone={(work_start) => saveSettings({ work_start })} />
         <TextField label="Work ends" type="time" value={st.work_end} onDone={(work_end) => saveSettings({ work_end })} />

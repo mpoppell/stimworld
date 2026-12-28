@@ -29,6 +29,7 @@ SETTINGS_KEY = "settings"
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "working_days": [0, 1, 2, 3, 4],
+    "capacity_hours": [7.6, 7.6, 7.6, 7.6, 7.6, 0, 0],  # hours you can work each day, Monday first (the week's replay)
     "work_start": "09:00",
     "work_end": "17:00",
     "holiday_calendar": "calendar.holidays_in_australia",

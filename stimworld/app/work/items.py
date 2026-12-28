@@ -118,6 +118,8 @@ class ItemsPart:
                 value = _minutes(value)
             if value != row[field]:
                 changes[field] = value
+        if "planned_day" in changes:
+            self.log("replanned", item_id, {"from": row["planned_day"], "to": changes["planned_day"]})  # for the week's replay (app/replay)
         if "planned_day" in changes and changes["planned_day"]:
             changes["planned_week"] = None
         if changes.get("planned_day") or changes.get("planned_week"):

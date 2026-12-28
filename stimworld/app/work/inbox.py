@@ -20,6 +20,13 @@ class InboxPart:
         self.db.run("UPDATE items SET inbox = NULL, inbox_after = NULL WHERE id = ?", (item_id,))
         return self.item(item_id)
 
+    def inbox_back(self, item_id: int) -> dict:
+        """Back to the Inbox, to decide again: its plan comes off (from the week's replay)."""
+        self._raw(item_id)
+        self.update_item(item_id, {"planned_day": None, "planned_week": None, "planned_time": None})
+        self.db.run("UPDATE items SET inbox = ?, inbox_after = NULL WHERE id = ?", (_iso(self.clock()), item_id))
+        return self.item(item_id)
+
     def inbox_later(self, item_id: int) -> dict:
         self._raw(item_id)
         self.db.run("UPDATE items SET inbox_after = ? WHERE id = ? AND inbox IS NOT NULL",

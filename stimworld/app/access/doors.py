@@ -21,7 +21,7 @@ EDITABLE_BY_ASSIGNED = {"checklist", "fields", "planned_day", "planned_week", "p
 # (method, path, what the id must be): "mine" = assigned to this account, "seen" = visible to it
 ASSIGNED = [
     ("GET", r"/api/state", None), ("GET", r"/api/stream", None), ("GET", r"/api/game", None),
-    ("GET", r"/api/game/doc/.+", None),
+    ("GET", r"/api/game/doc/.+", None), ("GET", r"/api/game/replay", None),  # filtered inside (app/replay)
     ("GET", r"/api/outline/(task|thing)/(\d+)", "seen"),
     ("GET", r"/api/files/(\d+)/thumb", "file"),
     ("PATCH", r"/api/items/(\d+)", "mine"),
