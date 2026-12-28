@@ -24,3 +24,4 @@ def test_today_asks_at_a_blocks_time_and_start_times_it(server, page_at):
     expect(card).to_have_count(0)
     timer = api(base, "GET", "state")["timer"]
     assert timer and timer.get("item_id") == task["id"]
+    api(base, "POST", "timer/stop", {})  # leave no timer running, or the queue would move other checks' tasks
