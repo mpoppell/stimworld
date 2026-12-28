@@ -7,6 +7,7 @@ import { canvas } from "../../world/renderer";
 import { EDIT } from "../../world/view";
 import { select } from "../../world/select";
 import { toast } from "../../world/toast";
+import { RECLAIM } from "../../world/reclaim";
 import { city, DAY_OF_WORK, PLAN, supplies } from "./city";
 import { buildClick } from "./click";
 import { drawCity } from "./draw";
@@ -25,6 +26,7 @@ EDIT.build = enterBuild;
 EDIT.cityHover = buildHover;
  EDIT.cityClick = buildClick;
  EDIT.refreshSupplies = () => { SUPPLY.n = supplies(); drawCity(); };
+RECLAIM.save = (keys) => { city().reclaimed = keys; saveLayout(); EDIT.refreshSupplies!(); };
 EDIT.cityKey = (k: any, shift: any) => { if (k === "Escape") { if (PLAN.start || PLAN.kind || PLAN.tool) { PLAN.start ? ((PLAN.start = null), (PLAN.bend = null)) : chooseTool(null); clearGhost(); ghostFor(); changed(); } else exitBuild(); return true; }
   if ((k === "Delete" || k === "Backspace") && PLAN.sel) { removeKey(PLAN.sel); return true; }
   if (k === "r" || k === "R") { turnGhost(shift ? -1 : 1); return true; } return false; };

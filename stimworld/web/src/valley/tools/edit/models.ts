@@ -56,8 +56,8 @@ export function fillCatalogue() {
   const ruinKeys = Object.keys(places).filter((k) => k.startsWith("ruin:") && places[k].ruin).sort((a, b) => { const A = places[a].ruin!.R, B = places[b].ruin!.R; return (B.farm ? 9 : B.floors) - (A.farm ? 9 : A.floors) || A.name.localeCompare(B.name); });
   ruinKeys.forEach((k) => { const P = places[k], r = P.ruin!, R = r.R, n = k.slice(5), objs = [P.group, r.fWild, r.fKept];
     const force = (v: any) => () => { r.force = v; r.k = v ? 1 : 0; renderer.shadowMap.needsUpdate = true; }, unforce = () => { delete r.force; };
-    add("abandoned", "aban:" + n, R.label, objs, { group: R.type.name, place: k, bkey: k, swap: true, sub: R.variant, enter: force(false), leave: unforce, shown: () => r.k < 0.5, twin: "recl:" + n, twinLabel: "See it reclaimed" });
-    add("reclaimed", "recl:" + n, R.label, objs, { group: R.type.name, place: k, bkey: k, swap: true, sub: R.farm ? "Farm" : `${R.size}, ${R.floors >= 2 ? "vertical forest" : "timber rebuild"}`, enter: force(true), leave: unforce, shown: () => r.k >= 0.5, twin: "aban:" + n, twinLabel: "See it abandoned" }); });
+    add("abandoned", "aban:" + n, R.label, objs, { group: R.type.name, place: k, bkey: k, swap: true, sub: R.variant, enter: force(false), leave: unforce, shown: () => r.k < 0.5, twin: "recl:" + n, twinLabel: "Preview it reclaimed" });
+    add("reclaimed", "recl:" + n, R.label, objs, { group: R.type.name, place: k, bkey: k, swap: true, sub: R.farm ? "Farm" : `${R.size}, ${R.floors >= 2 ? "vertical forest" : "timber rebuild"}`, enter: force(true), leave: unforce, shown: () => r.k >= 0.5, twin: "aban:" + n, twinLabel: "Preview it abandoned" }); });
   YARD_ITEMS.ruins.forEach(({ T, wild, kept }) => { // one of each type, abandoned and reclaimed, in the showcase yard
     add("abandoned", "showruin:" + T.id, T.name + ", showcase", [wild], { group: T.name, sub: "The model every " + T.name.toLowerCase() + " is built from", note: T.note, yard: true });
     add("reclaimed", "showrecl:" + T.id, T.name + ", showcase", [kept], { group: T.name, sub: "Reclaimed, in the showcase yard", note: T.note, yard: true }); });

@@ -3,6 +3,8 @@
    Remember: supplies are earned by finishing tasks. */
 import * as THREE from "three";
 import { DATA } from "../../world/day";
+import { places } from "../../world/places";
+import { RECLAIMED, reclaimCost } from "../../world/reclaim";
 import { riverDist } from "../../world/hills";
 import { roadDist } from "../../world/streets";
 import type { City, CityRoad } from "../../world/types";
@@ -23,7 +25,10 @@ export const PLAN: any = { on: false, tool: null, kind: null, a: 0, start: null,
 export const city = (): City => (LAY.city = LAY.city || { roads: [], zones: [], props: [], extra: 0, nid: 1 });
 export const ROAD_COST = (L: number) => Math.max(1, Math.round((L / 100) * 3)), PLOT_COST = 4;
 export const earned = () => (DATA.points || 0) + city().extra; // extra: sample days here; in Stimworld, the grant that paid for the layout you brought
-function spent() { const c = city(); return c.roads.reduce((s, r) => s + ROAD_COST(lenOf(pathOf(r))), 0) + c.zones.reduce((s, z) => s + z.plots.length * PLOT_COST, 0) + c.props.reduce((s, p) => s + PROPS[p.kind][1], 0); }
+const reclaimSpent = () => (city().reclaimed || []).reduce((s, k) => { const R = places[k]?.ruin?.R; return s + (R ? reclaimCost(R) : 0); }, 0);
+/** The ruins you've reclaimed, as saved with your town. */
+export function syncReclaimed() { RECLAIMED.clear(); (city().reclaimed || []).forEach((k) => RECLAIMED.add(k)); }
+function spent() { const c = city(); return reclaimSpent() + c.roads.reduce((s, r) => s + ROAD_COST(lenOf(pathOf(r))), 0) + c.zones.reduce((s, z) => s + z.plots.length * PLOT_COST, 0) + c.props.reduce((s, p) => s + PROPS[p.kind][1], 0); }
 export const supplies = () => earned() - spent();
 
 function obstacles() { // ruins and walls where they stand now: moved ones where they went, cleared ones gone
