@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { sample } from "../../gallery/sample";
-import { dayLoad, isoWeek, monthDue, monthGrid } from "./month";
+import { arrowTo, dayLoad, isoWeek, monthDue, monthGrid, rollingTitle, weeksFromThisWeek } from "./month";
 import { setState } from "./store";
 import type { Item, State } from "./types";
 
@@ -42,4 +42,14 @@ test("a task due on a day it isn't planned for is flagged there", () => {
   setState({ ...sample, context: { context: "both" }, items: [item] } as unknown as State);
   const due = monthDue("2027-03-01", "2027-04-04");
   expect([due("2027-03-12").map((i) => i.id), due("2027-03-02")]).toEqual([[9], []]);
+});
+
+test("from this week: five weeks from this Monday, every day in play, and the arrows go to whole months", () => {
+  const weeks = weeksFromThisWeek("2026-12-30", true);
+  expect(weeks.map((w) => w.days[0].day)).toEqual(["2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"]);
+  expect(weeks.flatMap((w) => w.days).every((d) => d.inMonth)).toBe(true);
+  expect(weeks[4].days[6].day).toBe("2027-01-31");
+  expect(rollingTitle(weeks)).toBe("December 2026 to January 2027");
+  expect([arrowTo(null, -1, "2026-12-30"), arrowTo(null, 1, "2026-12-30")]).toEqual(["2026-12", "2027-01"]);  // this month in full, the next in full
+  expect([arrowTo("2027-01", -1, "2026-12-30"), arrowTo("2027-01", 1, "2026-12-30")]).toEqual(["2026-12", "2027-02"]);
 });

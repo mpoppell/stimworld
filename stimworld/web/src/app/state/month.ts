@@ -1,5 +1,5 @@
 /* month (state)
-   For: the Calendar's Month: which month is shown, its grid of weeks, the tasks on each day, a day's load and its meetings.
+   For: the Calendar's Month: the weeks from this one (the first look) or a whole month, its grid of weeks, the tasks on each day, a day's load and its meetings.
    Remember: weeks start on Monday and are numbered as ISO weeks. A task sits on a day as on Week (sitsOn), so one still open from a day gone by sits on today. */
 import { eventsOn } from "./agenda";
 import { addDays, dueDay, mondayOf, todayIso } from "./dates";
@@ -12,10 +12,32 @@ import { sitsOn } from "./week";
 
 export type MonthWeek = { week: number; days: { day: string; inMonth: boolean }[] };
 
-/** The month shown, such as "2026-12". */
-export const shownMonth = (): string => ui.month ?? todayIso().slice(0, 7);
+/** The whole month shown, such as "2026-12", or null for the weeks from this one (the first look). */
+export const shownMonth = (): string | null => ui.month ?? null;
 export const isMonth = (text: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(text);
-export function goToMonth(month: string): void { location.hash = `#/v/calendar/month/${month}`; }
+/** A whole month, or the weeks from this one with null. */
+export function goToMonth(month: string | null): void { location.hash = `#/v/calendar/month${month ? `/${month}` : ""}`; }
+
+/** Where < and > go: from this week's weeks, to this month or the next in full; from a whole month, the month beside it. */
+export function arrowTo(month: string | null, step: -1 | 1, today = todayIso()): string {
+  const now = today.slice(0, 7);
+  return month ? monthBeside(month, step) : step < 0 ? now : monthBeside(now, 1);
+}
+
+/** The first look at Month: five weeks from this Monday, every day in play, so the end of a month runs on into the next. */
+export function weeksFromThisWeek(today = todayIso(), allWeek = true): MonthWeek[] {
+  const first = mondayOf(today);
+  return [0, 1, 2, 3, 4].map((n) => {
+    const monday = addDays(first, n * 7);
+    const days = [0, 1, 2, 3, 4, 5, 6].map((d) => addDays(monday, d)).filter((day) => allWeek || isWorkDay(day));
+    return { week: isoWeek(monday), days: days.map((day) => ({ day, inMonth: true })) };
+  });
+}
+/** "December 2026 to January 2027", or one month's name when the weeks stay in it. */
+export function rollingTitle(weeks: MonthWeek[]): string {
+  const all = weeks.flatMap((w) => w.days), a = all[0].day.slice(0, 7), b = all[all.length - 1].day.slice(0, 7);
+  return a === b ? monthName(a) : `${monthName(a)} to ${monthName(b)}`;
+}
 
 /** The month before or after. */
 export function monthBeside(month: string, step: -1 | 1): string {

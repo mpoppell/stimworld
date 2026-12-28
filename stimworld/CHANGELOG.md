@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.56.0
+
+**Month opens on this week.** The Calendar's Month now starts with this week and shows the four after it, so at the end of a month you can drag straight into the next.
+
+- **<** shows this month in full, and **>** next month in full. From a whole month the arrows move a month at a time, and **This week** comes back.
+- The first of each month shows its month, such as "1 Jan".
+- The address for the first look is #/v/calendar/month; a whole month keeps its own, such as #/v/calendar/month/2027-01.
+
 ## 0.55.0
 
 **Replay your week in Landfall.** The weekly review is a time-lapse in the valley.

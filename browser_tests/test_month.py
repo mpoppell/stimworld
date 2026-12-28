@@ -156,3 +156,31 @@ def test_on_a_phone(server, page_at):
     expect(page.locator('#view [data-zone="unplanned"]').get_by_role("searchbox")).to_be_in_viewport()
     check_page(page, "month-phone-unplanned")
     assert page.errors == []
+
+
+def test_it_opens_on_this_week_and_runs_on_into_next_month(server, page_at):
+    now = date.fromisoformat(today(server))
+    monday = now - timedelta(days=now.weekday())
+    on, to = str(monday + timedelta(days=1)), str(monday + timedelta(days=22))  # three weeks on, often in another month
+    task = add(server, "Roll it on", planned_day=on)
+    page = page_at("desktop", ALL_DAYS)
+    page.set_viewport_size({"width": 1500, "height": 1300})
+    page.goto(f"{server['base']}#/v/calendar/month")
+    settle(page)
+    expect(page.locator(f'#view [data-zone="day:{monday}"]')).to_be_visible()
+    expect(page.locator(f'#view [data-zone="day:{monday + timedelta(days=34)}"]')).to_be_visible()  # five weeks
+    expect(page.locator(f'#view [data-zone="day:{monday - timedelta(days=1)}"]')).to_have_count(0)  # nothing before this week
+    drag(page, cell(page, on).locator(f'li[data-id="{task["id"]}"]'), cell(page, to))
+    eventually(lambda: item_now(server, task["id"])["planned_day"] == to, what="the task to move three weeks on")
+
+    page.get_by_role("button", name="Next month").click()  # the whole of next month
+    nxt = (now.replace(day=1) + timedelta(days=32)).replace(day=1)
+    expect(page.locator("#view h2")).to_have_text(nxt.strftime("%B %Y"))
+    assert page.url.endswith(f"/month/{nxt:%Y-%m}")
+    page.get_by_role("button", name="This week").click()
+    expect(page.locator("#view h2")).to_contain_text(now.strftime("%B %Y"))
+    assert page.url.endswith("/month")
+    page.get_by_role("button", name="This month").click()  # the whole of this month
+    expect(page.locator("#view h2")).to_have_text(now.strftime("%B %Y"))
+    assert page.url.endswith(f"/month/{now:%Y-%m}")
+    assert page.errors == []

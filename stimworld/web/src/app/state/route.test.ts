@@ -58,10 +58,17 @@ test("the calendar's month", () => {
   expect([ui.view, ui.month]).toEqual(["month", "2027-02"]);
   syncAddress();
   expect(location.hash).toBe("#/v/calendar/month/2027-02");
-  at(`#/v/calendar/month/${todayIso().slice(0, 7)}`);
-  expect([ui.view, ui.month]).toEqual(["month", null]);
+  at(`#/v/calendar/month/${todayIso().slice(0, 7)}`);  // this month in full is a month like any other
+  expect([ui.view, ui.month]).toEqual(["month", todayIso().slice(0, 7)]);
   at("#/v/calendar/month/2027-13");
   expect([ui.view, ui.month]).toEqual(["month", null]);
+});
+
+test("the month from this week has no date in its address", () => {
+  at("#/v/calendar/month");
+  expect([ui.view, ui.month]).toEqual(["month", null]);
+  syncAddress();
+  expect(location.hash).toBe("#/v/calendar/month");
 });
 
 test("a tab's type picks its page", () => {

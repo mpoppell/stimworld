@@ -1,6 +1,7 @@
 /* Month (page)
    For: the Calendar's Month: a grid of weeks with each day's tasks, to open, drag to another day, or add on a day, and Unplanned tasks to drag in.
-   Remember: dragging changes the planned day only. Work days / All week is Week's choice, and Colour by is saved with the view. Its address is #/v/calendar/month/2026-12. */
+   Remember: it opens on five weeks from this one (#/v/calendar/month), so the end of a month runs on into the next; < and > show whole months (#/v/calendar/month/2026-12).
+   Dragging changes the planned day only. Work days / All week is Week's choice, and Colour by is saved with the view. */
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { Button } from "../atoms/Button";
@@ -11,7 +12,7 @@ import { MonthDay } from "../organisms/MonthDay";
 import { TaskList } from "../organisms/TaskList";
 import { todayIso, weekday } from "../state/dates";
 import { streamById, visibleItems } from "../state/filters";
-import { dayLoad, goToMonth, monthDue, monthBeside, monthGrid, monthMeetings, monthName, monthTasks, setMonthColour, shownMonth } from "../state/month";
+import { arrowTo, dayLoad, goToMonth, monthDue, monthGrid, monthMeetings, monthName, monthTasks, rollingTitle, setMonthColour, shownMonth, weeksFromThisWeek } from "../state/month";
 import { useStore } from "../state/store";
 import type { Item } from "../state/types";
 import { onlyWorkDays, openDay, showDays } from "../state/week";
@@ -37,17 +38,18 @@ function UnplannedPanel() {
 export function Month() {
   const { ui } = useStore();
   const [panel, setPanel] = useState(false);
-  const month = shownMonth(), thisMonth = todayIso().slice(0, 7), allWeek = !onlyWorkDays();
-  const weeks = monthGrid(month, allWeek), days = weeks.flatMap((w) => w.days);
+  const month = shownMonth(), allWeek = !onlyWorkDays();
+  const weeks = month ? monthGrid(month, allWeek) : weeksFromThisWeek(todayIso(), allWeek), days = weeks.flatMap((w) => w.days);
+  const title = month ? monthName(month) : rollingTitle(weeks);
   const onDay = monthTasks(days[0].day, days[days.length - 1].day), dueOn = monthDue(days[0].day, days[days.length - 1].day);
   const colourOf = ui.monthColour === "context" ? byContext : byStream;
   const names = weeks[0].days.map(({ day }) => weekday(day));
   return (
     <div className={`${styles.page} ${panel ? styles.withPanel : ""}`}>
-      <PageHead title={monthName(month)}>
-        <IconButton icon="chevron_left" label="Previous month" onClick={() => goToMonth(monthBeside(month, -1))} />
-        {month !== thisMonth && <Button kind="text" onClick={() => goToMonth(thisMonth)}>Today</Button>}
-        <IconButton icon="chevron_right" label="Next month" onClick={() => goToMonth(monthBeside(month, 1))} />
+      <PageHead title={title}>
+        <IconButton icon="chevron_left" label={month ? "Previous month" : "This month"} onClick={() => goToMonth(arrowTo(month, -1))} />
+        {month && <Button kind="text" onClick={() => goToMonth(null)}>This week</Button>}
+        <IconButton icon="chevron_right" label="Next month" onClick={() => goToMonth(arrowTo(month, 1))} />
       </PageHead>
       <div className={styles.tools}>
         <Segments label="Days to show" size="small" value={allWeek ? "all" : "work"} onPick={showDays}
@@ -57,7 +59,7 @@ export function Month() {
         <Button kind={panel ? "tonal" : "text"} size="small" icon="inbox" onClick={() => setPanel(!panel)}>Unplanned</Button>
       </div>
       <div className={styles.body}>
-        <div className={styles.grid} role="grid" aria-label={monthName(month)} style={{ "--days": names.length } as CSSProperties}>
+        <div className={styles.grid} role="grid" aria-label={title} style={{ "--days": names.length } as CSSProperties}>
           <div role="row" className={styles.row}>
             <span role="columnheader" className={styles.weekNo} aria-label="Week" />
             {names.map((name) => <span key={name} role="columnheader" className={styles.name}>{name}</span>)}

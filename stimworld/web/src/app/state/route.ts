@@ -40,7 +40,7 @@ function openView([id, sub, day]: string[], query: string): void {
   if (tab.type === "calendar") {
     const date = day && isDay(day) ? day : todayIso();
     const week = mondayOf(date) === mondayOf(todayIso()) ? null : mondayOf(date);
-    if (sub === "month") Object.assign(ui, { view: "month", day: null, month: day && isMonth(day) && day !== todayIso().slice(0, 7) ? day : null });
+    if (sub === "month") Object.assign(ui, { view: "month", day: null, month: day && isMonth(day) ? day : null });
     else if (sub === "week") Object.assign(ui, { view: "week", day: null, weekStart: week });
     else Object.assign(ui, { view: "today", day: date === todayIso() ? null : date, weekStart: week });  // the Calendar's Day: today's page has the name "today"
   } else {
