@@ -7,7 +7,8 @@ import { S } from "./store";
 import type { Item } from "./types";
 
 export function startTimer(mode: "pomodoro" | "timer", itemId: number | null = null): Promise<unknown> {
-  return act("POST", "api/timer/start", { mode, item_id: itemId }, mode === "pomodoro" ? "Pomodoro started" : "Timer started");
+  const said = mode === "pomodoro" ? "Pomodoro started" : "Timer started";
+  return act("POST", "api/timer/start", { mode, item_id: itemId }, (data) => data?.note ?? said);  // the note says when Focus was full
 }
 export function onBreak(): boolean {
   return S.timer.status === "running" && (S.timer.phase === "short_break" || S.timer.phase === "long_break");
