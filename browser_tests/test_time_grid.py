@@ -31,7 +31,8 @@ def test_drag_onto_a_time_and_stretch(server, page_at):
     page.set_viewport_size({"width": 1400, "height": 1300})
     page.goto(f"{server['base']}#/v/calendar/day/{day}")
     settle(page)
-    expect(page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours")).to_be_checked()
+    expect(page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List")).to_be_checked()  # a list at first
+    page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours").click()
     hours = grid(page, day)
     at = int(hours.get_attribute("data-to")) - 180  # near the bottom, close to the task list below it
     drop_at(page, page.locator(f'#view li[data-id="{task["id"]}"]').first, hours, at)
@@ -48,9 +49,11 @@ def test_drag_onto_a_time_and_stretch(server, page_at):
     page.mouse.up()
     eventually(lambda: item_now(server, task["id"])["estimate"] == 60, what="the block stretched to an hour")
 
+    page.reload()
+    settle(page)
+    expect(grid(page, day)).to_be_visible()  # Hours is remembered
     page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List").click()
-    expect(hours).to_have_count(0)
-    page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours").click()
+    expect(grid(page, day)).to_have_count(0)
     assert page.errors == []
 
 

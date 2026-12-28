@@ -9,10 +9,10 @@ test("stretching a block: at least 15 minutes, in 15s", () => {
   expect([stretchTo(600, 640), stretchTo(600, 605), stretchTo(600, 600), stretchTo(600, 560)]).toEqual([45, 15, 15, 15]);
 });
 
-test("hours are shown at first, and the choice is kept", () => {
-  expect(hoursShown()).toBe(true);
-  showHours(false);
+test("a list at first, and the choice is kept", () => {
   expect(hoursShown()).toBe(false);
   showHours(true);
   expect(hoursShown()).toBe(true);
+  showHours(false);
+  expect(hoursShown()).toBe(false);
 });

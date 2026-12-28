@@ -19,8 +19,8 @@ export function stretchTo(start: number, pointer: number): number {
 }
 
 let hours: boolean | null = null;
-/** Whether a day's schedule shows its hours (the grid) or a list. Kept on this device; hours at first. */
-export const hoursShown = (): boolean => hours ?? saved.get("sw-hours", "1") !== "0";
+/** Whether a day's schedule shows its hours (the grid) or a list. Kept on this device; a list at first, so Today's sections stay near the top. */
+export const hoursShown = (): boolean => hours ?? saved.get("sw-hours", "0") === "1";
 export function showHours(on: boolean): void {
   hours = on;
   saved.set("sw-hours", on ? "1" : "0");

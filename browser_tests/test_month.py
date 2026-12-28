@@ -161,7 +161,7 @@ def test_on_a_phone(server, page_at):
 def test_it_opens_on_this_week_and_runs_on_into_next_month(server, page_at):
     now = date.fromisoformat(today(server))
     monday = now - timedelta(days=now.weekday())
-    on, to = str(monday + timedelta(days=1)), str(monday + timedelta(days=22))  # three weeks on, often in another month
+    on, to = str(monday + timedelta(days=6)), str(monday + timedelta(days=27))  # a quiet Sunday, and three weeks on, often in another month
     task = add(server, "Roll it on", planned_day=on)
     page = page_at("desktop", ALL_DAYS)
     page.set_viewport_size({"width": 1500, "height": 1300})

@@ -50,6 +50,7 @@ def test_arrange_save_and_go_back(server, page_at, width):
     panel.get_by_role("button", name="Arrange the task view").click()
     panel.get_by_role("button", name="Use everyone's").click()
     eventually(lambda: api(server["base"], "GET", "state")["task_layout"]["mine"] is None, what="back to everyone's")
+    expect(panel.get_by_role("region", name="Arrange the task view")).to_have_count(0)  # closes once it's back
     expect(panel.locator("details", has_text="More sections")).to_have_count(0)
     assert top(panel.get_by_label("Notes")) < top(panel.get_by_label("Planned for"))
     assert page.errors == []
