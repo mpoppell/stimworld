@@ -36,6 +36,8 @@ export type TaskRowProps = {
   onTick?: () => void;
   onTimer?: () => void;
   onAddToday?: () => void;
+  /** On Today: move it to tomorrow. */
+  onTomorrow?: () => void;
   /** For a task another app sent: closes it there too. */
   onClose?: () => void;
   closeLabel?: string;
@@ -55,7 +57,7 @@ function FactText({ kind, icon, dot, title, text }: Fact) {
 
 export function TaskRow({
   id, title, facts = [], marker, colour, look = "list", done = false, selected, picked, timing = false, movable, original, closeLabel, onOpen, onTick, onTimer,
-  onAddToday, onClose, onMove, onPointerDown,
+  onAddToday, onTomorrow, onClose, onMove, onPointerDown,
 }: TaskRowProps) {
   const size = look === "day" || look === "wideDay" ? 28 : 40;
   const click = (e: MouseEvent<HTMLLIElement>) => {
@@ -83,6 +85,7 @@ export function TaskRow({
           {onAddToday && <IconButton icon="playlist_add" label={`Add ${title} to today`} kind="accent" size={size} onClick={onAddToday} />}
           {original && <IconButton icon="open_in_new" label={original.label} aria-label={`${original.label}: ${title}`} kind="accent" size={size} iconSize={20}
             href={original.href} target={original.target} />}
+          {onTomorrow && <IconButton icon="event_upcoming" label={`Move ${title} to tomorrow`} size={size} onClick={onTomorrow} />}
           {onClose && <IconButton icon="close" label={closeLabel ?? `Close ${title}`} size={size} onClick={onClose} />}
           {onTimer && <IconButton icon={timing ? "pause" : "play_arrow"} label={timing ? "Pause the timer" : "Start a pomodoro on this"}
             kind={timing ? "on" : "plain"} size={size} shy onClick={onTimer} />}

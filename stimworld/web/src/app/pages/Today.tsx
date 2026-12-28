@@ -55,6 +55,7 @@ export function Today() {
   const weekEnd = addDays(iso, 6);
   const upcoming = open.filter((i) => !i.today && (i.planned_day ? i.planned_day <= weekEnd : i.due && dueDay(i.due)! <= weekEnd));
   const unplanned = open.filter((i) => !i.today && !i.planned_day && !i.planned_week && !upcoming.includes(i));
+  const missed = S.to_move ?? 0;
   const block = S.block_ask ? S.items.find((i) => i.id === S.block_ask!.id) : undefined;
   const count = (importance: string) => today.filter((i) => i.importance === importance).length;
   const counts = ([[today.length, "to do", true], [count("critical"), "critical"], [count("high"), "high"], [done.length, "done"]] as const)
@@ -66,6 +67,7 @@ export function Today() {
       <div className={styles.head}>
         <span>{`${label(S.context.context)}: ${counts.join(", ")}`}</span>
         <NextUp />
+        {missed > 0 && !ui.search && <Button kind="text" onClick={() => act("POST", "api/blocks/move-rest", undefined, (r) => `Moved ${r.moved} to free time`)}>{`Move the rest (${missed})`}</Button>}
       </div>
       {water && <WaterMeter {...water} onAdd={addWater} />}
       {everything && <SetupCard />}
@@ -74,10 +76,10 @@ export function Today() {
       {!ui.search && <MeetingAsks asks={S.meeting_asks ?? []} onAnswer={(id, ready) => act("POST", `/api/connections/${id}/met`, { ready }, ready ? "Ready to start" : "Still waiting")} />}
       {ui.filter === "done" ? <TaskSection title="Completed in the last week" tasks={done} empty="Nothing completed in the last week yet." /> : (
         <>
-          <TaskSection title="Focus" zone="focus" tasks={focus} empty="Drag a task here to make it one of today's focus tasks." />
+          <TaskSection title="Focus" zone="focus" tomorrow tasks={focus} empty="Drag a task here to make it one of today's focus tasks." />
           {(everything || (ui.filter === "today" && !ui.search)) && <Schedule />}
-          {carried.length > 0 && <TaskSection title="Carried over" zone="carried" tasks={carried} />}
-          <TaskSection title={focus.length ? "Also today" : "Today"} zone="today" tasks={rest}
+          {carried.length > 0 && <TaskSection title="Carried over" zone="carried" tomorrow tasks={carried} />}
+          <TaskSection title={focus.length ? "Also today" : "Today"} zone="today" tomorrow tasks={rest}
             empty={today.length ? "Drag a task here to plan it for today." : "Nothing else planned for today. Add a task above, or pick one below."}>
             {unplanned.length > 0 && !ui.search && <Unplanned tasks={unplanned} />}
           </TaskSection>
