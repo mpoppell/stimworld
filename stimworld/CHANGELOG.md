@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.57.0
+
+**Reclaim ruins with supplies, and Edit has its own place.**
+
+- **Reclaim** is back for real. A ruin's card offers **Reclaim it for N supplies**: 80 a floor (up to 240), 120 for a farm. The colony clears the overgrowth and rebuilds it in timber, the ground around it turns green, and two colonists move in. It's saved with your town, so it shows on every device. If you're short, the card says how many supplies you still need. **Let it go wild again** undoes it and gives the supplies back, like anything you build.
+- **Previewing a ruin reclaimed** moved to Edit: open the ruin there and use **Preview it reclaimed** (or **Preview it abandoned**). A preview changes nothing.
+- **Edit** is now its own button in the valley's top bar, beside Build and Replay, instead of being tucked inside Settings. It opens the Edit view, where you review and arrange the models; links such as `#edit/clinic` still open it on one model.
+
 ## 0.56.0
 
 **Month opens on this week.** The Calendar's Month now starts with this week and shows the four after it, so at the end of a month you can drag straight into the next.

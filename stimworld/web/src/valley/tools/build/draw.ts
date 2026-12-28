@@ -9,7 +9,7 @@ import { CLAIMS } from "../../world/streets";
 import { NET } from "../../atoms/stone";
 import { FACES, paintGround } from "../../land/ground";
 import { buildNetwork } from "../../land/network";
-import { city, supplies } from "./city";
+import { city, supplies, syncReclaimed } from "./city";
 import { distanceToRoad, pathOf, stepsAlong } from "./roads";
 
 // painting the ground: like the town's streets, your roads colour the ground beneath them (tarmac, then a pavement
@@ -31,7 +31,7 @@ function paintCity() {
 }
 /** Brings the ground, the streets and the supplies in line with the saved city. Town shows the rest. */
 export function drawCity() {
-  paintCity();
+  syncReclaimed(); paintCity();
   const c = city(), sig = c.roads.map((r) => r.a + "" + r.b + r.c).join("|"); // your roads are part of the street network: any change redraws it
   if (sig !== NET.sig) { NET.sig = sig; NET.player = c.roads.map((r) => pathOf(r)); buildNetwork(); }
   SUPPLY.n = supplies(); STORES.update(SUPPLY.n); changed(); renderer.shadowMap.needsUpdate = true;

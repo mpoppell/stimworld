@@ -222,9 +222,15 @@ def test_places_and_their_previews(valley):
     side.locator("#close").click()
 
     side.locator('[data-key^="ruin:"]').click()
-    side.get_by_role("button", name="Preview it reclaimed").click()
+    expect(side.get_by_role("button", name="Preview it reclaimed")).to_have_count(0)  # previewing is in Edit
+    chip = page.locator("#chips").get_by_text(re.compile(r"^Supplies")); supplies = chip.inner_text()
+    side.get_by_role("button", name=re.compile(r"^Reclaim it for \d+ supplies$")).click()
     expect(side.locator("[data-part=kind]")).to_have_text("Reclaimed")
-    side.get_by_role("button", name="Back to real progress").click()
+    expect(chip).not_to_have_text(supplies)  # it cost supplies
+    assert page.evaluate("JSON.parse(localStorage['landfall-layout-live'] || localStorage['landfall-layout']).city.reclaimed")[0].startswith("ruin:")
+    side.get_by_role("button", name=re.compile(r"^Let it go wild again")).click()
+    expect(side.locator("[data-part=kind]")).to_have_text("Abandoned, overgrown")
+    expect(chip).to_have_text(supplies)  # and they come back
     side.get_by_role("button", name="Demolish").click()
     expect(side.locator("[data-part=kind]")).to_have_text("Cleared")
     side.locator("#buildSel").select_option("cabin")

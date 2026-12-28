@@ -37,7 +37,7 @@ export interface Preview { label: string; min: number; max: number; step: number
 /** A spot that can be cleared and built on: a ruin, a broken wall or a crossing. */
 export interface Struct { key: string; x: number; z: number; ry: number; size?: number; original: (Model | null | undefined)[]; bridge?: { w: number }; ruin?: BuiltRuin; state: string; built: Model | null; lot: THREE.Mesh | null }
 export interface RuinType { id: string; name: string; note: string; test?: (R: any) => boolean }
-export interface RuinSpot { x: number; z: number; w: number; d: number; r: number; floors: number; face: Spot; label: string; type: RuinType; collapsed?: boolean; farm?: any; model?: boolean; [more: string]: any }
+export interface RuinSpot { x: number; z: number; w: number; d: number; r: number; floors: number; face: Spot; label: string; type: RuinType; /** Its place key, such as "ruin:12". */ key?: string; collapsed?: boolean; farm?: any; model?: boolean; [more: string]: any }
 /** A ruin as it stands in the valley: `wild` is it abandoned, `kept` is it reclaimed. */
 export interface BuiltRuin { root: THREE.Group; wild: THREE.Group; kept: THREE.Group; R: RuinSpot; k: number; cleared?: boolean; force?: boolean; claim: Spot3; was?: boolean; [more: string]: any }
 export interface View { target: THREE.Vector3; yaw: number; pitch: number; dist: number }
@@ -51,7 +51,7 @@ export interface Added { id: number; kind: string; x: number; z: number }
 export interface CityRoad { id?: number; a: Spot; b: Spot; c?: Spot }
 export interface Zone { id: number; road: number; at: number; plots: { x: number; z: number; a: number }[] }
 export interface CityProp { id: number; kind: string; x: number; z: number; a: number }
-export interface City { roads: CityRoad[]; zones: Zone[]; props: CityProp[]; extra: number; nid: number }
+export interface City { roads: CityRoad[]; zones: Zone[]; props: CityProp[]; extra: number; nid: number; /** Ruins reclaimed with supplies, by place key. */ reclaimed?: string[] }
 /** What you've changed: buildings moved, swapped or added, and the town you've built. */
 export interface Layout { moves: Record<string, Move>; swaps: Record<string, string>; added: Added[]; savedAt: number; city?: City }
 /** The middle of a pavement, for people to walk along. */

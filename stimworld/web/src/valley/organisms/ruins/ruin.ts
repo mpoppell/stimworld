@@ -22,6 +22,7 @@ export function ruin(R: RuinSpot, k: number) {
   if (R.model) return { root, wild, kept }; // a showcase copy (see the editor): just the model
   root.rotation.y = Math.atan2(R.face[0], R.face[1]); // the front faces the street
   at(root, R.x, R.z, -2);
+  R.key = "ruin:" + k;
   const rec: any = { R, root, wild, kept, k: isReclaimed(R) ? 1 : 0, claim: [R.x, R.z, 190] as Spot3 };
   rec.was = rec.k === 1;
   if (rec.was) CLAIMS.push(rec.claim);

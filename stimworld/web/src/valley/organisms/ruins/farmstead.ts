@@ -79,6 +79,7 @@ export function farmstead(R: RuinSpot, k: number) {
     [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([a, b]) => { const along = a === 0, L = along ? w : d; for (let t = -L / 2 + 23; t < L / 2; t += 46) put(fKept, along ? 46 : 3, 3, along ? 3 : 46, PAL.dullOrange, along ? t : (a * w) / 2, along ? (b * d) / 2 : t, 733); });
   });
   flatten(fWild); flatten(fKept); scene.add(fWild, fKept);
+  R.key = "ruin:" + k;
   const rec: BuiltRuin = { R, root, wild, kept, fWild, fKept, k: isReclaimed(R) ? 1 : 0, claim: [R.x - Math.sign(R.x) * -260, R.z, 420] as Spot3 };
   rec.was = rec.k === 1;
   if (rec.was) CLAIMS.push(rec.claim);
