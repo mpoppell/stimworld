@@ -21,7 +21,7 @@ from fastapi import Body, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, companion
+from . import __version__, companion, voice
 from .airtable import Airtable, AirtableError
 from .access.current import VIEWER
 from .access.doors import who
@@ -216,6 +216,7 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
 
     health_from_ha.add_routes(app, engine)  # the Health card, logging a dose and the next dose
     health_from_ha.add_awake_routes(app, engine)  # the Awake switch, once Stimworld's integration has it
+    voice.add_routes(app, engine)  # Assist: what's next, complete, plan, start timing, move the rest
 
     @app.post("/api/integration/context")
     async def integration_context(payload: dict = Body(...)) -> dict:
