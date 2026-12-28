@@ -1,0 +1,37 @@
+# Stimworld's task commands for Assist. Stimworld copies this to custom_sentences/en/stimworld.yaml when it starts.
+# What each one does is decided by the app (app/voice.py); anything said another way goes to the AI assistant.
+language: en
+intents:
+  StimworldWhatsNext:
+    data:
+      - sentences:
+          - "(what's|whats|what is) next [on my list|for me]"
+          - "what should I do [next|now]"
+          - "(what's|whats|what is) my next task"
+          - "what do I do next"
+  StimworldCompleteTask:
+    data:
+      - sentences:
+          - "(complete|finish|tick off|check off) [the] {task}"
+          - "mark [the] {task} [as] (done|complete|finished)"
+          - "(I've|Ive|I have) (done|finished|completed) [the] {task}"
+          - "[the] {task} (is|are) done"
+  StimworldPlanTask:
+    data:
+      - sentences:
+          - "(plan|move|put|push|schedule) [the] {task} (for|to|on) {when}"
+  StimworldStartTask:
+    data:
+      - sentences:
+          - "start timing [the] {task}"
+          - "work on [the] {task} [now]"
+  StimworldMoveRest:
+    data:
+      - sentences:
+          - "move the rest"
+          - "(reshuffle|replan|re-plan) my day"
+lists:
+  task:
+    wildcard: true
+  when:
+    wildcard: true

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.63.0
+
+- **Talk to Stimworld through Assist.** "What's next?", "Complete the bins", "Plan the gutters for Saturday at 10", "Start timing the gutters" and "Move the rest" work as fixed sentences, so they're quick and work without AI. An AI assistant gets the same five as tools, plus a read-only list of a day's tasks, for anything said another way.
+- A task is found by its name, loosely ("the bins" finds Put the bins out). If two fit, Assist asks which one. Plans are read back with the date ("Planned Clean the gutters for Saturday 12 December at 10 am").
+- Anyone in the house can ask, as with the to-do lists, so a Health task never comes up.
+- The companion integration is now 0.8.0: restart Home Assistant after updating.
+
 ## 0.62.0
 
 - **Move the rest.** If a timed task's time passes and you haven't pressed Start after 15 minutes, it moves itself to the next free time: no meeting, no other task, and work hours for a work task. It asks again then. Miss it twice and it goes to the next day.

@@ -194,6 +194,18 @@ Beside the filters: **My order** (drag tasks to arrange them), **Priority** (the
 
 Assist can use the to-do lists: "Add call the plumber to Home tasks". Give them shorter aliases in the entity settings if you like.
 
+### Talking to Stimworld
+
+Say these to Assist, with or without an AI assistant:
+
+- "What's next?" / "What should I do now?"
+- "Complete the bins" / "Tick off the bins" / "I've finished the bins" / "The bins are done"
+- "Plan the gutters for Saturday" / "Move the gutters to tomorrow at 10" / "Put the gutters on 4 January"
+- "Start timing the gutters" / "Work on the gutters"
+- "Move the rest" / "Reshuffle my day"
+
+A task is found by its name, loosely: "the bins" finds *Put the bins out*. If two tasks fit, Assist asks which. An AI assistant also gets these as tools, plus a read-only list of a day's tasks, so it understands other ways of saying them. Anyone in the house can ask, the same as with the to-do lists, so a task marked Health never comes up. Stimworld puts its sentences in `custom_sentences/en/stimworld.yaml` itself; restart Home Assistant after an update so it reads them.
+
 Actions: `stimworld.add_task`, `stimworld.complete_task`, `stimworld.set_context`, `stimworld.timer` and `stimworld.import_email`.
 
 ### Chores from your appliances
