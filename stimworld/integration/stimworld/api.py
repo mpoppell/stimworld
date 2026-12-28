@@ -79,6 +79,13 @@ class StimworldApi:
     async def health_next(self, user_id: str) -> dict:
         return await self._request("GET", f"health/next?user_id={quote(user_id)}")
 
+    async def voice(self, what: str, body: dict | None = None) -> dict:
+        """A task command from Assist: what's next and list are read, the rest change tasks. Returns {"speech": ...}."""
+        if what in ("next", "list"):
+            query = "&".join(f"{k}={quote(str(v))}" for k, v in (body or {}).items())
+            return await self._request("GET", f"voice/{what}{'?' + query if query else ''}")
+        return await self._request("POST", f"voice/{what}", body or {})
+
     # ----- the Awake switch (once Wellbeing is switched off) -----
 
     async def health_people(self) -> dict:
