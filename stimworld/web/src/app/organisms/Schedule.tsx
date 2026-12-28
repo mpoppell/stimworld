@@ -1,11 +1,13 @@
 /* Schedule (organism)
    For: a day's events and the tasks with a time, in order, with a line at now.
-   Remember: it draws itself again every half a minute, so the line and "in 5 min" stay right. */
+   Remember: it draws itself again every half a minute, so the line and "in 5 min" stay right.
+   Hours (kept on this device) draws the day to scale, and tasks dragged from the page's lists onto it get that time (state/drag, zone time:<day>). */
 import { openTask } from "../state/sheet";
 import { Button } from "../atoms/Button";
 import { Hint } from "../atoms/Hint";
 import { Icon } from "../atoms/Icon";
 import { IconButton } from "../atoms/IconButton";
+import { Segments } from "../atoms/Segments";
 import { SectionTitle } from "../atoms/SectionTitle";
 import { Tag } from "../atoms/Tag";
 import { ScheduleRow } from "../molecules/ScheduleRow";
@@ -15,9 +17,11 @@ import { openDialog, openPlanner } from "../state/dialogs";
 import { windowFor } from "../state/links";
 import { label } from "../state/names";
 import { dayPlan, planSummary } from "../state/plan";
+import { hoursShown, showHours } from "../state/timegrid";
 import { changed, useStore } from "../state/store";
 import { useEvery } from "../state/ticks";
 import { startTimer } from "../state/timer";
+import { DayHours } from "./DayHours";
 import styles from "./Schedule.module.css";
 
 function AllDay({ events }: { events: DayEvent[] }) {
@@ -59,6 +63,7 @@ function Line({ entry: e, at }: { entry: Entry; at: Date }) {
 
 export function Schedule({ day = todayIso() }: { day?: string }) {
   const { S, ui } = useStore();
+  const hours = hoursShown();
   useEvery(30_000);
   const { allDay, list } = dayAgenda(day);
   const isToday = day === todayIso(), plan = dayPlan(day), at = now();
@@ -79,10 +84,12 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
       <div className={styles.head}>
         <SectionTitle>Schedule</SectionTitle>
         {(plan.free || plan.planned) > 0 && <span className={styles.summary}>{planSummary(plan)}</span>}
+        <Segments label="Show the schedule as" size="small" value={hours ? "hours" : "list"} onPick={(v) => showHours(v === "hours")}
+          choices={[{ value: "list", text: "List" }, { value: "hours", text: "Hours" }]} />
         <span className={styles.plan}><Button kind="text" icon="schedule" onClick={() => openPlanner(day)}>{isToday ? "Plan the day" : "Plan this day"}</Button></span>
       </div>
       {allDay.length > 0 && <AllDay events={allDay} />}
-      {list.length === 0 ? <Hint>{empty}</Hint> : (
+      {hours ? <DayHours day={day} /> : list.length === 0 ? <Hint>{empty}</Hint> : (
         <ul className={styles.agenda}>
           {over.length > 1 && (
             <li>
