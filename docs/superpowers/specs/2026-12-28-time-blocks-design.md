@@ -8,7 +8,7 @@ Plan the day by dragging tasks onto times, then let the plan run: Stimworld asks
 ## Goals
 - Drag any task (with or without a time or estimate) onto a time in Calendar Day or Week. It gets that start time; a task with no estimate gets a 30-minute block. Stretch a block by its bottom edge to change the estimate.
 - When a block's time comes, ask first: a notification on the phone and in the open app, "<task> starts now", with **Start** and **Skip**.
-- **Start** times the task with the existing count-up timer (mode "timer", on that task). Timing doesn't stop at the block's end: it runs until the task is completed.
+- **Start** times the task with a pomodoro on that task (Pops's choice, 28 Dec): rounds and breaks as in the pomodoro settings, round after round, until the task is completed. Timing doesn't stop at the block's end.
 - Timing pauses for a meeting and resumes when the meeting ends (the existing meeting pause, check_meeting_pause). For a work task it stops at the end of working hours (settings work_end on a working day); the next work day, the same Start · Skip question comes again at the start of the day.
 - While a task is still being timed, later blocks that day move back as a group, keeping order and lengths, so the next one starts when you finish. A block pushed into a meeting jumps past it. A work block pushed past the end of working hours moves to the start of the next work day, ahead of what's planned there (Claude's call, not objected to); a home block pushed past midnight moves to the next day.
 - Completing the timed task brings the next block's question straight away if its time has come; if you finished early, the question offers "Next: <task> at <time>: Start now · Wait" and blocks don't pull earlier.
@@ -38,6 +38,12 @@ Plan the day by dragging tasks onto times, then let the plan run: Stimworld asks
 ## Releases
 1. **The grid.** Calendar Day and Week show hours down the side with meetings drawn in, and tasks with a time as blocks. Drag a task onto a time (from the day's list, Unplanned, or another block); 30 minutes when it has no estimate; drag the bottom edge to stretch. Phone: tap a task, then tap a time (the planner's tap-to-place).
 2. **The queue.** Asking (notification + in-app banner with Start · Skip), timing with the existing timer, shifting later blocks, Skip to the end, rolling over past work hours, and "Next: … Start now · Wait" on finishing early.
+
+## Calls made by Claude (for Pops to check)
+- One queue for the day, home and work blocks together in time order; a block asks whatever Home/Work mode you're in.
+- The queue runs for the household's notify targets; an Assigned account's tasks don't start a queue of their own.
+- The end of work hours stops only work tasks; home blocks after it carry on.
+- On a phone, Week shows one day's grid at a time, swiping between days.
 
 ## Left to the builder
 The grid's hour range and zoom (the planner's range is a good start), how blocks look (follow the theme and the planner), the exact notification wording, where the queue's code lives (a new engine part, one job), and how a moved block is recorded (planned_time and planned_day changes, so the replay counts the slip).
