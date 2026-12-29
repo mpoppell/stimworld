@@ -64,3 +64,4 @@
 .moment::before { content: ""; position: absolute; left: 50%; top: var(--sp-6); width: var(--sp-12); height: var(--sp-12); transform: translate(-50%, -50%);
   border-radius: var(--md-shape-full); background: var(--md-sys-color-tertiary); outline: var(--sp-2) solid var(--md-sys-color-surface); }
 .dose::before { background: var(--md-sys-color-secondary); }
+.extra { position: absolute; z-index: var(--layer-menu); left: var(--sp-8); }

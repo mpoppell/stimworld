@@ -2,7 +2,7 @@
    For: a day drawn to scale in the planner: meetings on the left, tasks with a time on the right, and the free gaps.
    Remember: `at` turns a place on the screen into a time. Times are minutes since midnight.
    With `zone` it also takes tasks dragged from the page's lists (state/drag, zone time:<day>); with `onStretch` a block's bottom edge changes its length. */
-import type { PointerEvent, Ref } from "react";
+import type { PointerEvent, ReactNode, Ref } from "react";
 import { useImperativeHandle, useRef, useState } from "react";
 import { IconButton } from "../atoms/IconButton";
 import { minutes } from "../state/dates";
@@ -31,6 +31,8 @@ export type DayTimelineProps = {
   onTime: (minute: number) => void;
   /** Move a task to another time, or take its time off with null. */
   onPlace: (item: Item, minute: number | null) => void;
+  /** Something to show at a time, over the hours, such as the + box after a tap. */
+  extra?: { minute: number; node: ReactNode };
   onGrab?: (e: PointerEvent, item: Item) => void;
   /** Take tasks dragged from lists elsewhere on the page (state/drag), at the height they're let go. */
   zone?: boolean;
@@ -43,7 +45,7 @@ export type DayTimelineProps = {
   ref?: Ref<TimelineHandle>;
 };
 
-export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab, zone, onStretch, compact = false, range, ref }: DayTimelineProps) {
+export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab, zone, onStretch, compact = false, range, extra, ref }: DayTimelineProps) {
   const box = useRef<HTMLDivElement>(null);
   const [stretching, setStretching] = useState<{ id: number; minutes: number } | null>(null);
   const scale = useIsPhone() ? 1.1 : 1.3;  // pixels a minute
@@ -85,7 +87,7 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
       <div className={styles.hours} data-hours style={place(p.from, p.to - p.from)} />
       {!compact && <div className={styles.lanes} aria-hidden="true"><span>Meetings</span><span>Your tasks</span></div>}
       {p.gaps.map(([from, to]) => (
-        <button key={from} type="button" className={styles.gap} style={place(from, to - from)} aria-label={`${minutes(to - from)} free from ${timeLabel(from)}`} onClick={() => onTime(from)}>
+        <button key={from} type="button" className={styles.gap} style={place(from, to - from)} aria-label={`${minutes(to - from)} free from ${timeLabel(from)}`} onClick={(e) => onTime(Math.max(from, minuteAt(e.clientY)))}>
           <span>{minutes(to - from)} free</span>
         </button>
       ))}
@@ -134,6 +136,7 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
             height: `calc(${Math.max(0, ((m.until ?? m.minute) - m.minute) * scale)}px + var(--sp-12))` }} title={`${m.title}, ${m.note}`}
           aria-label={`${m.title}, ${m.note}`} onClick={() => (m.kind === "dose" ? (location.hash = `#/health/medicine/${m.id}`) : openTask(m.id))} />
       ))}
+      {extra && <div className={styles.extra} style={{ top: place(extra.minute, 0).top }} onClick={(e) => e.stopPropagation()}>{extra.node}</div>}
       {preview && (
         <div data-preview className={`${styles.block} ${styles.preview}`} style={place(preview.minute, estimateOf(preview.item).m)}>
           {timeLabel(preview.minute)}, {minutes(estimateOf(preview.item).m)}

@@ -8,6 +8,7 @@ import { Hint } from "../atoms/Hint";
 import { Icon } from "../atoms/Icon";
 import { IconButton } from "../atoms/IconButton";
 import { Tick } from "../atoms/Tick";
+import { AddHere } from "./AddHere";
 import { Segments } from "../atoms/Segments";
 import { SectionTitle } from "../atoms/SectionTitle";
 import { Tag } from "../atoms/Tag";
@@ -157,6 +158,7 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
           {split >= 0 && lines(shown.slice(split))}
         </ul>
         )}
+        <AddHere zone={`time:${day}`} label="Add at a time" minute={plan.gaps[0]?.[0] ?? earliest} askTime />
         </div>
       )}
     </section>
