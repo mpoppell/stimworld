@@ -29,6 +29,8 @@ export type TaskListProps = {
   addToday?: boolean;
   /** Offer to move each open task to tomorrow, as on Today. */
   tomorrow?: boolean;
+  /** Rows show their buttons only on hover or focus (molecules/TaskRow). */
+  calm?: boolean;
   /** The day the list is on, in Month: tasks due then get a flag. */
   day?: string;
   /** A colour for each task's edge, such as its stream's. */
@@ -38,7 +40,7 @@ export type TaskListProps = {
 /** In Month, only a flag for a task due on that day. */
 const monthFacts = (item: Item, day?: string): Fact[] => (day && item.due && dueDay(item.due) === day ? [{ text: "", icon: "flag", kind: "urgent", title: `Due: ${item.title}` }] : []);
 
-export function TaskList({ tasks, look = "list", hide, noTimer, addToday, tomorrow, day, colourOf }: TaskListProps) {
+export function TaskList({ tasks, look = "list", hide, noTimer, addToday, tomorrow, calm, day, colourOf }: TaskListProps) {
   const { ui } = useStore();
   const press = (item: Item) => (e: PointerEvent<HTMLLIElement>) => {
     const onHandle = (e.target as Element).closest("[data-handle]");
@@ -63,7 +65,7 @@ export function TaskList({ tasks, look = "list", hide, noTimer, addToday, tomorr
             onTick={() => (item.status === "done" ? restoreTask(item) : completeTask(item))}
             onTimer={open && !noTimer ? () => (timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id)) : undefined}
             onAddToday={addToday ? () => addToToday(item) : undefined}
-            onTomorrow={tomorrow && open ? () => moveToTomorrow(item) : undefined}
+            onTomorrow={tomorrow && open ? () => moveToTomorrow(item) : undefined} calm={calm}
             onClose={item.link_app && open ? () => closeTask(item) : undefined}
             onMove={(direction, row) => nudge(item, direction, row)} onPointerDown={press(item)} />
         );

@@ -8,7 +8,7 @@ from playwright.sync_api import expect
 from conftest import APP_DIR, api, check_page, eventually, seed, settle, start_server
 from test_actions import add, drag, item_now, today
 
-COVERS = {"Month", "MonthDay", "TaskList", "TaskRow", "AddOnDay", "DaySwitch", "month"}
+COVERS = {"Month", "MonthDay", "TaskList", "TaskRow", "AddHere", "DaySwitch", "month"}
 ALL_DAYS = {"sw.weekdays.both": "all"}
 
 
@@ -91,7 +91,7 @@ def test_add_on_a_day(server, page_at):
     page = page_at("desktop", ALL_DAYS)
     open_month(page, server, first)
     cell(page, day).dblclick(position={"x": 60, "y": 60})
-    box = cell(page, day).get_by_role("textbox")
+    box = cell(page, day).get_by_role("combobox")
     box.fill("Born in the month")
     box.press("Enter")
     eventually(lambda: any(i["title"] == "Born in the month" and i["planned_day"] == day for i in api(server["base"], "GET", "state")["items"]),

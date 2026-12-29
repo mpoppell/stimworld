@@ -65,3 +65,6 @@
   .row { touch-action: pan-y; }     /* sideways is for swiping */
   .handle { display: none; }        /* hold a row to drag it */
 }
+/* calm: the buttons wait for a hover or focus, as while planning; a touch screen has no hover, so they show */
+.calm .buttons { visibility: var(--shy, hidden); }
+@media (hover: none) { .calm .buttons { visibility: visible; } }

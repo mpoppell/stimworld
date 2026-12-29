@@ -1,9 +1,6 @@
-.board { display: flex; flex-direction: column; gap: var(--sp-12); }
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8) var(--sp-16); }
-.actions { display: flex; flex-wrap: wrap; gap: var(--sp-8); margin-inline-start: auto; }
-.halves { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-24); align-items: start; }
+.halves { display: grid; grid-template-columns: minmax(0, 880px) minmax(0, 720px); justify-content: start; gap: var(--sp-24); align-items: start; }
 .schedule { min-width: 0; }
 .lists { display: flex; flex-direction: column; gap: var(--sp-16); min-width: 0; }
-@media (max-width: 599px) {
+@media (max-width: 839px) {
   .halves { grid-template-columns: minmax(0, 1fr); }
 }

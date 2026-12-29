@@ -43,6 +43,8 @@ export type TaskRowProps = {
   closeLabel?: string;
   onMove?: (direction: -1 | 1, row: HTMLElement) => void;
   onPointerDown?: (e: PointerEvent<HTMLLIElement>) => void;
+  /** Its buttons show only on hover or focus, as while planning; on touch screens they always show. */
+  calm?: boolean;
 };
 
 function FactText({ kind, icon, dot, title, text }: Fact) {
@@ -57,7 +59,7 @@ function FactText({ kind, icon, dot, title, text }: Fact) {
 
 export function TaskRow({
   id, title, facts = [], marker, colour, look = "list", done = false, selected, picked, timing = false, movable, original, closeLabel, onOpen, onTick, onTimer,
-  onAddToday, onTomorrow, onClose, onMove, onPointerDown,
+  onAddToday, onTomorrow, onClose, onMove, onPointerDown, calm,
 }: TaskRowProps) {
   const size = look === "day" || look === "wideDay" ? 28 : 40;
   const click = (e: MouseEvent<HTMLLIElement>) => {
@@ -70,7 +72,7 @@ export function TaskRow({
     if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); onMove?.(e.key === "ArrowUp" ? -1 : 1, e.currentTarget); }
   };
   return (
-    <li className={[styles.row, styles[look], done && styles.done, selected && styles.selected, picked && styles.picked, timing && styles.timing].filter(Boolean).join(" ")}
+    <li className={[styles.row, styles[look], done && styles.done, selected && styles.selected, picked && styles.picked, timing && styles.timing, calm && styles.calm].filter(Boolean).join(" ")}
       data-picked={picked || undefined} aria-label={picked ? `${title} (picked)` : undefined}
       data-id={id} data-done={done || undefined} tabIndex={0} onClick={click} onKeyDown={key} onPointerDown={onPointerDown}>
       <span className={`${styles.edge} ${marker ? styles[marker] ?? "" : ""}`} style={colour ? { background: colour } : undefined} />

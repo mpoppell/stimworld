@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.76.0
+
+- **A + to add a task right where you want it,** new or one you already have. Tap it, start typing: it lists your open tasks that match and aren't there yet, and "New task" last. It's beside Focus and Today on Today, in each day of the Week and Month, on a Week day's Planned list and on each stream on the Board. In the Schedule's Hours, tap any free time for the same box at that time; at the end of the Schedule's List there's a + that asks for a time.
+- **A tidier planning view.** The task lists sit right beside the Schedule, with no empty middle. Fill the gaps and Clear the plan are on one row with the Day | Plan switch. List rows show their buttons when you point at them, so the lists read as tasks, not icons.
+- **Hours** give a meeting or a task the whole width when nothing sits beside it, without the "Meetings / Your tasks" labels. A planned block's ✕ appears when you point at it, so it isn't hit by chance (on touch screens it stays).
+
 ## 0.75.0
 
 - **No more "starts now" banner on Today.** When a planned task's time comes, Stimworld still asks by notification (Start · Skip). On screen, the task's own Schedule row has Start.

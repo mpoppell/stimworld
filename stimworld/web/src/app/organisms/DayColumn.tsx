@@ -5,14 +5,14 @@ import { Icon } from "../atoms/Icon";
 import { Tag } from "../atoms/Tag";
 import { DayEvents } from "../molecules/DayEvents";
 import { eventsOn } from "../state/agenda";
-import { longDay, todayIso, weekday } from "../state/dates";
+import { dayName, longDay, todayIso, weekday } from "../state/dates";
 import { minuteOf } from "../state/estimates";
 import { isWorkDay } from "../state/plan";
 import { useStore } from "../state/store";
 import { swipeAcross } from "../state/swipe";
 import type { Item } from "../state/types";
 import { openDay } from "../state/week";
-import { AddOnDay } from "./AddOnDay";
+import { AddHere } from "./AddHere";
 import { hoursShown } from "../state/timegrid";
 import { DayHours } from "./DayHours";
 import styles from "./DayColumn.module.css";
@@ -47,7 +47,7 @@ export function DayColumn({ day, tasks, onSwipe, range }: DayColumnProps) {
         meetings={events.filter((e) => !e.all_day && (context === "both" || e.context === context))}
         workday={Math.max(minuteOf(work_end || "17:00") - minuteOf(work_start || "09:00"), 60)} onMore={() => openDay(day)} />}
       <TaskList look="day" tasks={hours ? tasks.filter((i) => !i.planned_time) : tasks} noTimer hide={{ day: true }} />
-      {!past && <AddOnDay day={day} />}
+      {!past && <AddHere zone={`day:${day}`} label={`Add on ${dayName(day)}`} />}
     </section>
   );
 }
