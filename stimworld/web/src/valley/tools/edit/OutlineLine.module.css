@@ -3,7 +3,7 @@
 .line small { display: block; color: var(--v-soft); font: 600 var(--type-label-md-size) var(--v-read); }
 .opens { display: flex; align-items: center; margin-top: var(--sp-4); }
 .opens .line { font-family: var(--v-name); font-size: var(--type-body-lg-size); font-weight: 600; }
-.group { margin-left: calc(-1 * var(--sp-32)); }
+.group { margin-left: calc(-1 * calc(var(--sp-10) * 3)); }
 .group .line { font-size: var(--type-title-sm-size); }
 .open { flex: none; width: 36px; min-height: 40px; border: 0; background: transparent; color: var(--v-soft); font-size: var(--type-label-sm-size); cursor: pointer; transition: transform var(--dur-short); }
 .open[aria-expanded="true"] { transform: rotate(90deg); }

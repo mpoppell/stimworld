@@ -4,7 +4,7 @@
 }
 .letter { font: 500 var(--type-label-sm); color: var(--md-sys-color-on-surface-variant); }
 .number { font: 500 var(--type-body-lg); }
-.count { min-width: 18px; height: 16px; padding: 0 var(--sp-6); border-radius: var(--md-shape-sm); font: 500 var(--type-label-sm); text-align: center;
+.count { min-width: 18px; height: 16px; padding: 0 calc(var(--sp-4) + 1px); border-radius: var(--md-shape-sm); font: 500 var(--type-label-sm); text-align: center;
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .count:empty { visibility: hidden; }
 .pill > ul { display: none; }  /* only so a dragged task has somewhere to go */

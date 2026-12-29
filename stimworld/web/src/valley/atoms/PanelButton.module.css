@@ -4,7 +4,7 @@
 .main { background: var(--v-accent); border-color: var(--v-accent); color: var(--v-on-accent); }
 .normal { font-size: inherit; }
 .narrow { padding: 0 var(--sp-12); font-size: var(--type-body-md-size); }
-.compact { min-height: 40px; padding: 0 var(--sp-12); font-size: var(--type-body-md-size); }
+.compact { min-height: 40px; padding: 0 calc(var(--sp-10) + 1px); font-size: var(--type-body-md-size); }
 .small { min-height: 38px; padding: 0 var(--sp-12); font-size: var(--type-body-md-size); }
 .tiny { min-height: 36px; padding: 0 var(--sp-12); font-size: var(--type-body-md-size); }
 .link { display: inline-flex; align-items: center; text-decoration: none; }

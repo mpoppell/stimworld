@@ -1,2 +1,2 @@
-.details { flex-basis: 100%; display: grid; gap: var(--sp-8); margin: 0 var(--sp-8) var(--sp-8) var(--sp-48); padding: var(--sp-10) var(--sp-14); border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container); }
+.details { flex-basis: 100%; display: grid; gap: var(--sp-8); margin: 0 var(--sp-8) var(--sp-8) calc(var(--sp-40) + var(--sp-4)); padding: var(--sp-10) var(--sp-14); border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container); }
 .details p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

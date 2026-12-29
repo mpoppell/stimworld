@@ -1,5 +1,5 @@
 .tree { flex: 1 1 50%; padding: 0 var(--sp-6) var(--sp-8); border-top: 1px solid var(--v-line); overflow: auto; }
-.tree ul { margin: 0; padding: 0 0 0 var(--sp-32); list-style: none; }
+.tree ul { margin: 0; padding: 0 0 0 calc(var(--sp-10) * 3); list-style: none; }
 @media (max-width: 839px) {
   .tree { flex: 1 0 auto; overflow: visible; }
 }

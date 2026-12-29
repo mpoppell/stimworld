@@ -4,6 +4,6 @@
   color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .name > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .name small { color: var(--md-sys-color-on-surface-variant); }
-.under { margin-left: var(--sp-20); padding-left: var(--sp-20); border-left: 2px solid var(--md-sys-color-outline-variant); }
+.under { margin-left: calc(var(--sp-16) + 3px); padding-left: var(--sp-20); border-left: 2px solid var(--md-sys-color-outline-variant); }
 .step { min-height: 56px; padding-left: var(--sp-4); }
 .step .name { min-height: 56px; gap: var(--sp-14); font-size: var(--type-body-lg-size); }

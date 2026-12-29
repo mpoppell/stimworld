@@ -1,1 +1,1 @@
-.steps { display: grid; gap: var(--sp-10); margin: 0; padding-left: var(--sp-24); }
+.steps { display: grid; gap: var(--sp-10); margin: 0; padding-left: calc(var(--sp-20) + var(--sp-2)); }

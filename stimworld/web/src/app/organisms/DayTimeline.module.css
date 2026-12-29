@@ -1,4 +1,4 @@
-.day { position: relative; margin: var(--sp-32) 0 var(--sp-8) var(--sp-64); touch-action: pan-y; }
+.day { position: relative; margin: calc(var(--sp-10) * 3) 0 var(--sp-8) var(--sp-64); touch-action: pan-y; }
 .hour { position: absolute; left: -64px; right: 0; border-top: 1px solid var(--md-sys-color-outline-variant); }
 .hour > span { position: absolute; left: 0; top: -9px; width: 56px; padding-right: var(--sp-6); text-align: right; font: 400 var(--type-label-sm);
   color: var(--md-sys-color-on-surface-variant); background: var(--field-bg); }
@@ -30,7 +30,7 @@
 .now { position: absolute; left: -8px; right: 0; border-top: 2px solid var(--md-sys-color-error); pointer-events: none; }
 .now > span { position: absolute; left: -54px; top: -9px; font: 500 var(--type-label-sm); color: var(--md-sys-color-error); }
 @media (max-width: 599px) {
-  .day { margin-left: var(--sp-64); }
+  .day { margin-left: calc(var(--sp-14) * 4); }
   .hour { left: -56px; }
   .hour > span { width: 50px; white-space: nowrap; font-size: var(--type-label-sm-size); letter-spacing: -0.2px; }
 }
@@ -42,7 +42,7 @@
 .stretch::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 24px; height: 3px; margin-left: calc(-1 * var(--sp-12)); border-radius: 2px;
   background: color-mix(in srgb, var(--md-sys-color-on-primary-container) 40%, transparent); }
 /* compact: in a column of the Week */
-.compact { margin: var(--sp-12) 0 var(--sp-8) var(--sp-32); }
+.compact { margin: var(--sp-12) 0 var(--sp-8) calc(var(--sp-10) * 3); }
 .compact .hour { left: -30px; }
 .compact .hour > span { width: 26px; font-size: var(--type-label-sm-size); }
 .compact .meeting { right: 70%; padding: 2px var(--sp-4); }

@@ -5,7 +5,7 @@
   color: var(--md-sys-color-on-surface); font: 400 var(--type-body-lg); letter-spacing: 0.5px;
 }
 .field > textarea { resize: vertical; min-height: 112px; }
-.field > select { appearance: none; padding-right: var(--sp-48); cursor: pointer; }
+.field > select { appearance: none; padding-right: calc(var(--sp-40) + var(--sp-4)); cursor: pointer; }
 .field option { background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }
 .field > svg { position: absolute; right: 12px; top: 16px; pointer-events: none; color: var(--md-sys-color-on-surface-variant); }
 .label {  /* over the edge, on whatever colour is behind it: whoever holds the field sets --field-bg */

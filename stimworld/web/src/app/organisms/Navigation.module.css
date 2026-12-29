@@ -1,9 +1,9 @@
 .side {
   position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; align-items: center; gap: var(--sp-12);
-  padding: var(--sp-48) 0 var(--sp-16); background: var(--md-sys-color-surface);
+  padding: calc(var(--sp-40) + var(--sp-4)) 0 var(--sp-16); background: var(--md-sys-color-surface);
 }
 .side > a { width: 56px; }
-.add { margin-bottom: var(--sp-32); }
+.add { margin-bottom: calc(var(--sp-14) * 2); }
 .bottom { display: none; }
 .float { position: fixed; right: 16px; bottom: 96px; z-index: calc(var(--layer-raised) + 5); display: none; }
 @media (max-width: 599px) {

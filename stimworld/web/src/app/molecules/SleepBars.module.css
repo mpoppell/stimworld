@@ -1,5 +1,5 @@
-.chart { position: relative; display: flex; align-items: stretch; gap: var(--sp-6); height: 180px; padding-bottom: var(--sp-40); }
-.goal { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--md-sys-color-outline); margin-bottom: var(--sp-40); pointer-events: none; }
+.chart { position: relative; display: flex; align-items: stretch; gap: var(--sp-6); height: 180px; padding-bottom: calc(var(--sp-12) * 3); }
+.goal { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--md-sys-color-outline); margin-bottom: calc(var(--sp-12) * 3); pointer-events: none; }
 .goal > span { position: absolute; right: 0; bottom: 2px; font: 500 var(--type-label-sm); color: var(--md-sys-color-on-surface-variant); }
 .night { flex: 1; min-width: 0; position: relative; display: flex; align-items: flex-end; justify-content: center; border: 0; padding: 0; background: none; border-radius: var(--md-shape-sm); cursor: pointer; }
 .night:hover, .chosen { background: var(--md-sys-color-surface-container-high); }

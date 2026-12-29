@@ -10,5 +10,5 @@
 }
 .text:focus, .add:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; background: var(--md-sys-color-surface-container-lowest); }
 .done .text { color: var(--md-sys-color-on-surface-variant); text-decoration: line-through; }
-.add { margin-left: var(--sp-40); }
+.add { margin-left: calc(var(--sp-12) * 3); }
 .add::placeholder { color: var(--md-sys-color-on-surface-variant); }

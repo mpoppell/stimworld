@@ -13,7 +13,7 @@
 .buttons { display: flex; align-items: center; }
 .place { margin-right: var(--sp-4); padding: 2px var(--sp-8); border-radius: var(--md-shape-sm); white-space: nowrap; font: 500 var(--type-body-sm);
   background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
-.body { display: grid; gap: var(--sp-8); padding: 0 var(--sp-12) var(--sp-12) var(--sp-48); }
+.body { display: grid; gap: var(--sp-8); padding: 0 var(--sp-12) var(--sp-12) calc(var(--sp-40) + var(--sp-4)); }
 .limit { max-width: 260px; padding-top: var(--sp-6); }
 .summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-8); }
 .add { max-width: 360px; }
