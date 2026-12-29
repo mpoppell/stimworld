@@ -1,12 +1,12 @@
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-16); }
 .field { position: relative; min-width: 0; }
 .buttons { position: absolute; top: -10px; right: 4px; display: flex; gap: 2px; }
 .button { display: flex; border-radius: 50%; background: var(--md-sys-color-surface-container-highest); }
-.shy { opacity: 0; transition: opacity 0.12s; }
+.shy { opacity: 0; transition: opacity var(--dur-short); }
 .field:hover > .shy, .shy:focus-within { opacity: 1; }
 @media (hover: none) { .shy { opacity: 1; } }
-.pinned { display: grid; gap: 16px; }
-.pinned > h3 { display: flex; align-items: center; gap: 4px; margin-bottom: -8px; font: 500 14px/20px var(--md-ref-typeface); letter-spacing: 0.1px;
+.pinned { display: grid; gap: var(--sp-16); }
+.pinned > h3 { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: calc(-1 * var(--sp-8)); font: 500 var(--type-body-md); letter-spacing: 0.1px;
   color: var(--md-sys-color-on-surface-variant); }
-.hidden { display: grid; gap: 6px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hidden { display: grid; gap: var(--sp-6); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-8); }

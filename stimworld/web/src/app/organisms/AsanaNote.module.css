@@ -1,6 +1,6 @@
-.note { --field-bg: var(--md-sys-color-surface-container); display: grid; gap: 4px; padding: 12px 16px; border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container); }
+.note { --field-bg: var(--md-sys-color-surface-container); display: grid; gap: var(--sp-4); padding: var(--sp-12) var(--sp-16); border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container); }
 .note > p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .waiting { box-shadow: inset 3px 0 0 var(--md-sys-color-tertiary); }
-.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
-.add { justify-self: start; margin-left: -12px; }
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); min-height: 32px; }
+.add { justify-self: start; margin-left: calc(-1 * var(--sp-12)); }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }

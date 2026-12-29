@@ -1,6 +1,6 @@
 .button {
   composes: state from "../../styles/state.module.css";
-  width: 40px; height: 40px; padding: 8px; border: 0; border-radius: var(--md-shape-full);
+  width: 40px; height: 40px; padding: var(--sp-8); border: 0; border-radius: var(--md-shape-full);
   background: transparent; color: var(--md-sys-color-on-surface-variant); cursor: pointer; text-decoration: none;
   display: inline-grid; place-items: center; flex: none;
 }
@@ -11,7 +11,7 @@
 .s28 { width: 28px; height: 28px; }
 .s32 { width: 32px; height: 32px; }
 .s36 { width: 36px; height: 36px; }
-.onColour.s36 { padding: 6px; }
+.onColour.s36 { padding: var(--sp-6); }
 .shy { visibility: var(--shy, visible); }
 .button:disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); cursor: default; }
 @media (max-width: 599px) { .shy { display: none; } }  /* no room, and nothing to hover with */

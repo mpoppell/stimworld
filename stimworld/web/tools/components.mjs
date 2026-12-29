@@ -75,12 +75,12 @@ function findColour({ type, text }) {
   return strings.join(";").match(COLOUR_CODE)?.[0] ?? code.match(/\b0x[\da-f]{6}\b/i)?.[0] ?? code.match(COLOUR_SET)?.[1];
 }
 
-const WIDTHS = { max: [599, 839], min: [600, 840] }; // the only screen widths (styles/tokens.css)
+const WIDTHS = { max: [599, 839, 1179, 1499], min: [600, 840, 1180, 1500] }; // the only screen widths (styles/tokens.css)
 const SPACING = /^(?:padding|margin|gap|row-gap|column-gap|inset)(?:-[a-z]+)*$/;
 const INLINE = { padding: "spacing", margin: "spacing", gap: "spacing", fontSize: "text", lineHeight: "text", borderRadius: "corner", zIndex: "layer" };
 const USE = {
   text: "a text style, such as var(--type-body-md)", spacing: "a space, such as var(--sp-8)", corner: "a corner, such as var(--md-shape-sm)",
-  layer: "a layer, such as var(--layer-menu)", speed: "a speed, such as var(--dur-short)", width: "max-width 599px or 839px (min-width 600px or 840px)",
+  layer: "a layer, such as var(--layer-menu)", speed: "a speed, such as var(--dur-short)", width: "max-width 599px, 839px, 1179px or 1499px (min-width 600px, 840px, 1180px or 1500px)",
 };
 const big = (px) => Math.abs(parseFloat(px)) > 3; // hairlines of 3px and less stay as they are
 

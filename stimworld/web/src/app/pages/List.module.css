@@ -1,1 +1,1 @@
-.page { display: grid; gap: 8px; max-width: 880px; }
+.page { display: grid; gap: var(--sp-8); max-width: 880px; }

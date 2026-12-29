@@ -1,7 +1,7 @@
-.toolbar, .find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
-.toolbar { padding: 4px 24px 8px; }
+.toolbar, .find { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-12); min-width: 0; }
+.toolbar { padding: var(--sp-4) var(--sp-24) var(--sp-8); }
 @media (max-width: 599px) {
-  .toolbar { padding: 4px 16px 8px; display: none; }
+  .toolbar { padding: var(--sp-4) var(--sp-16) var(--sp-8); display: none; }
   .adding, .finding { display: grid; }
   .toolbar:not(.adding) > .add, .toolbar:not(.finding) > .find { display: none; }
 }

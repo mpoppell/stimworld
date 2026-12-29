@@ -1,2 +1,2 @@
-.title { font: 500 14px/20px var(--md-ref-typeface); letter-spacing: 0.1px; color: var(--md-sys-color-primary); margin: 24px 0 8px 16px; }
-.inCard { padding: 0; margin: 8px 0 0; }
+.title { font: 500 var(--type-body-md); letter-spacing: 0.1px; color: var(--md-sys-color-primary); margin: var(--sp-24) 0 var(--sp-8) var(--sp-16); }
+.inCard { padding: 0; margin: var(--sp-8) 0 0; }

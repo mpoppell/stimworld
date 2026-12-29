@@ -1,19 +1,19 @@
-.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--md-sys-color-outline-variant); margin-bottom: 8px; }
+.bar { display: flex; align-items: center; gap: var(--sp-8); flex-wrap: wrap; border-bottom: 1px solid var(--md-sys-color-outline-variant); margin-bottom: var(--sp-8); }
 .tabs { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
 .tab {
-  display: inline-flex; align-items: center; gap: 6px; position: relative; flex: none; padding: 10px 12px 9px;
-  color: var(--md-sys-color-on-surface-variant); text-decoration: none; font: 500 14px/20px var(--md-ref-typeface);
-  border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--sp-6); position: relative; flex: none; padding: var(--sp-10) var(--sp-12) var(--sp-10);
+  color: var(--md-sys-color-on-surface-variant); text-decoration: none; font: 500 var(--type-body-md);
+  border-bottom: 3px solid transparent; border-radius: var(--md-shape-sm) var(--md-shape-sm) 0 0; white-space: nowrap;
 }
 .tab:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
 .tab:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
 .tab[aria-current] { color: var(--md-sys-color-primary); border-bottom-color: var(--md-sys-color-primary); }
 .dot { display: inline-flex; }
 .count {
-  min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--md-shape-full); text-align: center;
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font: 500 11px/18px var(--md-ref-typeface);
+  min-width: 18px; height: 18px; padding: 0 var(--sp-6); border-radius: var(--md-shape-full); text-align: center;
+  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font: 500 var(--type-label-sm);
 }
-.save, .extra { display: flex; align-items: center; gap: 4px; flex: none; }
+.save, .extra { display: flex; align-items: center; gap: var(--sp-4); flex: none; }
 @media (max-width: 599px) {
   .tabs { flex-basis: 100%; }   /* the tabs scroll sideways; Save and Day / Week go underneath */
   .extra { margin-left: auto; }

@@ -22,7 +22,7 @@ export function TemplatesCard() {
           <TextField label="Name" value={t.name} onDone={(name) => { if (name.trim() && name !== t.name) renameTemplate(t, name); }} />
           <ul className={styles.rows}>
             {templateRows(t, "").map((r) => (
-              <li key={r.key} style={{ paddingInlineStart: `${r.depth * 20}px` }}>
+              <li key={r.key} style={{ paddingInlineStart: `calc(var(--sp-20) * ${r.depth})` }}>
                 <span className={styles.title}>{r.title}</span>
                 <span className={styles.days}>
                   <TextField label={`Days from the start for ${r.title}`} size="dense" type="number" value={r.offset === null ? "" : String(r.offset)}

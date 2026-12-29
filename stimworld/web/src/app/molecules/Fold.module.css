@@ -1,9 +1,9 @@
-.fold { border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: 4px; }
-.fold > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 4px; border-radius: var(--md-shape-sm); cursor: pointer;
-  font: 500 14px/20px var(--md-ref-typeface); color: var(--md-sys-color-on-surface); }
+.fold { border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: var(--sp-4); }
+.fold > summary { list-style: none; display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-10) var(--sp-4); border-radius: var(--md-shape-sm); cursor: pointer;
+  font: 500 var(--type-body-md); color: var(--md-sys-color-on-surface); }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary:hover { background: var(--md-sys-color-surface-container-high); }
-.fold > summary > svg { transition: transform 0.15s; color: var(--md-sys-color-on-surface-variant); }
+.fold > summary > svg { transition: transform var(--dur-short); color: var(--md-sys-color-on-surface-variant); }
 .fold[open] > summary > svg { transform: rotate(180deg); }
 .fold > summary > small { min-width: 0; color: var(--md-sys-color-on-surface-variant); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inside { display: grid; gap: 16px; padding: 8px 0 4px; }
+.inside { display: grid; gap: var(--sp-16); padding: var(--sp-8) 0 var(--sp-4); }

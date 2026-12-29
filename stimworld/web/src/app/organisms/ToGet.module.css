@@ -1,2 +1,2 @@
-.done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 8px 12px; border-radius: var(--md-shape-md);
+.done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-8); margin: var(--sp-8) 0; padding: var(--sp-8) var(--sp-12); border-radius: var(--md-shape-md);
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }

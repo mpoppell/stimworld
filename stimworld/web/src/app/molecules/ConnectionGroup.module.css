@@ -1,1 +1,1 @@
-.group { display: grid; gap: 4px; padding-top: 8px; }
+.group { display: grid; gap: var(--sp-4); padding-top: var(--sp-8); }

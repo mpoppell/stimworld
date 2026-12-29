@@ -1,4 +1,4 @@
-.picker, .side { display: grid; gap: 8px; }
-.side { padding-top: 4px; }
-.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.picker, .side { display: grid; gap: var(--sp-8); }
+.side { padding-top: var(--sp-4); }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8); }
 .main { display: flex; color: var(--md-sys-color-primary); }

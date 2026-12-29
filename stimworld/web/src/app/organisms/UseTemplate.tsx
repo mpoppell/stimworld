@@ -38,7 +38,7 @@ export function UseTemplate({ id }: DialogProps["use-template"]) {
         {t && (
           <ul className={styles.rows} aria-label="Tasks it makes">
             {templateRows(t, start).map((r) => (
-              <li key={r.key} style={{ paddingInlineStart: `${r.depth * 20}px` }}>
+              <li key={r.key} style={{ paddingInlineStart: `calc(var(--sp-20) * ${r.depth})` }}>
                 <span>{r.title}</span><small>{r.day ? longDay(r.day) : "Not planned"}</small>
               </li>
             ))}

@@ -1,6 +1,6 @@
 .title.title { min-width: 220px; max-width: 320px; font-weight: 400; }
 .title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quiet { padding: 4px 10px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; }
+.quiet { padding: var(--sp-4) var(--sp-10); color: var(--md-sys-color-on-surface-variant); white-space: nowrap; }
 .still.still { padding: 0; max-width: 200px; }
 @media (max-width: 599px) {
   .title.title { min-width: 0; width: 140px; max-width: 140px; }
