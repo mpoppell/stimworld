@@ -27,3 +27,6 @@
 
 .small { height: 32px; padding: 0 var(--sp-12); }
 .large { height: 56px; padding: 0 var(--sp-32); font-size: var(--type-body-lg-size); }
+
+/* on a touch screen, a finger can always hit var(--touch), 40px, whatever its size; it doesn't move */
+@media (pointer: coarse) { .button { position: relative; } .button::after { content: ""; position: absolute; inset: min(0px, calc((100% - var(--touch)) / 2)); } }

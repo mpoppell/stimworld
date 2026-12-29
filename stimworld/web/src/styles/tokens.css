@@ -104,6 +104,8 @@
   --layer-menu: 40;
   --layer-dialog: 50;
   --layer-toast: 60;
+  /* the smallest a finger can reliably hit, on a touch screen */
+  --touch: 40px;
   /* how long movement takes */
   --dur-short: 120ms;
   --dur-medium: 200ms;

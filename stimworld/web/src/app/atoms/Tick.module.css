@@ -10,3 +10,6 @@
 .tick > svg + svg { display: none; color: var(--md-sys-color-primary); }
 .tick:hover > svg, .done > svg { display: none; }
 .tick:hover > svg + svg, .done > svg + svg { display: block; }
+
+/* on a touch screen, a finger can always hit var(--touch), 40px, whatever its size; it doesn't move */
+@media (pointer: coarse) { .tick { position: relative; } .tick::after { content: ""; position: absolute; inset: min(0px, calc((100% - var(--touch)) / 2)); } }

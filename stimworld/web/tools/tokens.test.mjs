@@ -37,6 +37,7 @@ test("each space is its pixels, times the spacing", () => {
 test("icons follow the text size; layers and speeds are named", () => {
   for (const [name, px] of Object.entries(ICONS)) assert.equal(value(`--icon-${name}`), `calc(${px}px * var(--sw-text))`);
   for (const [name, z] of Object.entries(LAYERS)) assert.equal(value(`--layer-${name}`), String(z));
+  assert.equal(value("--touch"), "40px");
   assert.equal(value("--dur-short"), "120ms");
   assert.equal(value("--dur-medium"), "200ms");
 });
