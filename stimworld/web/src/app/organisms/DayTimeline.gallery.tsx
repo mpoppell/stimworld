@@ -17,7 +17,7 @@ export default {
     <DayTimeline plan={{ ...plan, tasks: [{ ...plan.tasks[0], start: 630, end: 675 }] }} preview={{ item: tasks[1], minute: 720 }} onTime={nothing} onPlace={nothing} />
   ),
   "Time worked this morning, and a task being worked on now": (
-    <DayTimeline plan={{ ...plan, worked: [{ item: tasks[1], start: 545, end: 580, running: false }, { item: tasks[2], start: 590, end: 600, running: true }] }}
+    <DayTimeline plan={{ ...plan, worked: [{ item: tasks[1], start: 540, end: 615, running: false, worked: 65 }, { item: tasks[2], start: 620, end: 630, running: true, worked: 10 }] }}
       onTime={nothing} onPlace={nothing} />
   ),
 } satisfies Examples;

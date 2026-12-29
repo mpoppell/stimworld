@@ -16,6 +16,11 @@ DAY_END = 24 * 60
 HOME_START = 8 * 60
 
 
+def _minute_of(hhmm: str) -> int:
+    h, m = hhmm.split(":")
+    return int(h) * 60 + int(m)
+
+
 def _up5(m: int) -> int:
     return -(-m // 5) * 5
 
@@ -64,8 +69,58 @@ class MovingPart:
         day, start = self._fit(b, _up5(minute), today, busy, today)
         if day != today:
             return False
-        self.work.update_item(item_id, {"planned_day": today.isoformat(), "planned_time": f"{start // 60:02d}:{start % 60:02d}"})
+        at = f"{start // 60:02d}:{start % 60:02d}"
+        self.work.update_item(item_id, {"planned_day": today.isoformat(), "planned_time": at})
+        self._placed_by_us(item_id, at)
         return True
+
+    # ----- Focus tasks stay in the next free gap -----
+
+    def _focus_auto(self) -> dict:
+        """The Focus tasks Stimworld placed today, and the time it gave each (None: waiting for room)."""
+        st = self.db.kv_get("focus_auto") or {}
+        today = self.clock().astimezone(self.tz).date().isoformat()
+        return st if st.get("day") == today else {"day": today, "ids": {}}
+
+    def _placed_by_us(self, item_id: int, at: str | None) -> None:
+        st = self._focus_auto()
+        st["ids"][str(item_id)] = at
+        self.db.kv_set("focus_auto", st)
+
+    def refocus(self, item_id: int) -> None:
+        """A Focus task stopped before it's done goes straight back into the next free gap, or waits for one."""
+        today = self.clock().astimezone(self.tz).date().isoformat()
+        if self.db.one("SELECT 1 FROM items WHERE id = ? AND status = 'open' AND focus_day = ? AND planned_time IS NULL", (item_id, today)) \
+                and not self.place_in_focus(item_id):
+            self._placed_by_us(item_id, None)
+
+    def roll_focus(self) -> bool:
+        """Each minute: a Focus task Stimworld placed whose time has passed unstarted moves to the next free gap. One moved or
+        unplanned by hand, finished, or out of Focus is left alone from then on. The timed task is never moved."""
+        st = self._focus_auto()
+        if not st["ids"]:
+            return False
+        now = self.clock().astimezone(self.tz)
+        minute, timing, changed = now.hour * 60 + now.minute, self._timing(), False
+        for key, given in list(st["ids"].items()):
+            row = self.db.one("SELECT status, focus_day, planned_day, planned_time FROM items WHERE id = ?", (int(key),))
+            ours = row and row["status"] == "open" and row["focus_day"] == st["day"] and row["planned_time"] == given \
+                and (given is None or row["planned_day"] == st["day"])
+            if not ours:
+                del st["ids"][key]
+                continue
+            if int(key) == timing or (given and _minute_of(given) >= minute):
+                continue
+            if given:
+                self.work.update_item(int(key), {"planned_time": None})
+            self.db.kv_set("focus_auto", st)
+            placed = self.place_in_focus(int(key))
+            st = self._focus_auto()
+            if not placed:
+                st["ids"][key] = None
+            changed = changed or placed or bool(given)
+        self.db.kv_set("focus_auto", st)
+        return changed
 
     def _worked_today(self) -> set[int]:
         """Tasks timed today: Move the rest leaves them where they are."""

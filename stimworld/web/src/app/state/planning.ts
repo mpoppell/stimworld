@@ -1,6 +1,6 @@
 /* planning (state)
    For: planning a day in the Day view: the Schedule's hours with the task lists beside them, until Done. Also the task tapped to be given a time.
-   Remember: it belongs to one day's page. Going anywhere else ends it (route calls endPlanningAway), so the Day view is clean when you come back. */
+   Remember: it belongs to the Day page: the arrows keep it on for the next day, and going to any other page ends it (route calls endPlanningAway). */
 import { todayIso } from "./dates";
 import { dayPlan } from "./plan";
 import { fillGaps, placeTask, savePlan, toFitIn } from "./planner";
@@ -61,5 +61,7 @@ export function clearDay(day: string): Promise<any> {
 
 /** After the address changes: planning ends unless it's still that day's page. */
 export function endPlanningAway(): void {
-  if (ui.planning && !(ui.view === "today" && (ui.day ?? todayIso()) === ui.planning.day)) end();
+  if (!ui.planning) return;
+  if (ui.view !== "today") end();
+  else Object.assign(ui.planning, { day: ui.day ?? todayIso(), pick: null });  // another day on the Day page: Plan stays on, for that day
 }

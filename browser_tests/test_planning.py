@@ -20,8 +20,13 @@ def open_today(server, page):
     settle(page)
 
 
-def plan(page, name="Plan the day"):
-    page.get_by_role("region", name="Schedule").get_by_role("button", name=name).click()
+def switch(page):
+    return page.get_by_role("radiogroup", name="Show the day as")
+
+
+def plan(page):
+    switch(page).get_by_role("radio", name="Plan").click()
+    expect(switch(page).get_by_role("radio", name="Plan")).to_be_checked()
     return page.get_by_role("region", name="Planning")
 
 
@@ -62,7 +67,7 @@ def test_fill_and_clear_from_the_header(server, page_at):
     wide(page)
     page.goto(f"{server['base']}#/v/calendar/day/{day}")
     settle(page)
-    board = plan(page, "Plan this day")
+    board = plan(page)
     expect(board.locator("section[data-zone='focus']")).to_have_count(0)  # Focus is today's only
     board.get_by_role("button", name="Fill the gaps").click()
     eventually(lambda: item_now(server, one["id"])["planned_time"] and item_now(server, two["id"])["planned_time"], what="both to get a time")
@@ -81,8 +86,11 @@ def test_done_leaves_the_day_view_as_it_was(server, page_at):
     before = sections(page)
     board = plan(page)
     expect(grid(page, today(server))).to_be_visible()  # planning shows the hours
-    board.get_by_role("button", name="Done").click()
+    expect(board.get_by_role("button", name="Done")).to_have_count(0)  # the switch does it
+    expect(page.get_by_role("region", name="Schedule").get_by_role("button", name="Plan the day")).to_have_count(0)
+    switch(page).get_by_role("radio", name="Day").click()
     expect(page.get_by_role("region", name="Planning")).to_have_count(0)
+    expect(switch(page).get_by_role("radio", name="Day")).to_be_checked()
     assert sections(page) == before
     expect(page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List")).to_be_checked()  # and puts List back
     page.reload()
@@ -129,6 +137,18 @@ def test_phone_stacks_the_lists_under_the_schedule(server, page_at):
     open_today(server, page)
     page.get_by_role("link", name="Plan").last.click()  # on a phone the tab bar plans the day
     board = page.get_by_role("region", name="Planning")
+    expect(switch(page).get_by_role("radio", name="Plan")).to_be_checked()
     hours, focus = grid(page, today(server)), board.locator("section[data-zone='focus']")
     assert focus.bounding_box()["y"] >= hours.bounding_box()["y"] + hours.bounding_box()["height"]
+    assert page.errors == []
+
+
+def test_the_switch_stays_on_plan_going_to_the_next_day(server, page_at):
+    page = page_at("desktop")
+    wide(page)
+    open_today(server, page)
+    plan(page)
+    page.get_by_role("button", name="Next day").click()
+    expect(switch(page).get_by_role("radio", name="Plan")).to_be_checked()
+    expect(page.get_by_role("region", name="Planning")).to_contain_text("Plan Tomorrow")
     assert page.errors == []

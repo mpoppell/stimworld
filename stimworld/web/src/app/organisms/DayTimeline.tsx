@@ -119,12 +119,12 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
           </div>
         );
       })}
-      {p.worked.map(({ item, start, end, running }) => (  // worked time: fixed where it happened, opens the task
+      {p.worked.map(({ item, start, end, running, worked }) => (  // worked time: fixed where it happened, opens the task
         <div key={`worked-${item.id}-${start}`} data-block data-worked data-id={item.id} tabIndex={0} role="button" style={place(start, end - start, 22)}
-          className={`${styles.block} ${styles.task} ${styles.done} ${styles.worked} ${line(end - start)}`} title={`${item.title}, worked ${minutes(end - start)}`}
+          className={`${styles.block} ${styles.task} ${styles.done} ${styles.worked} ${line(end - start)}`} title={`${item.title}, worked ${minutes(worked)}`}
           onClick={() => openTask(item.id)} onKeyDown={(e) => { if (e.key === "Enter") openTask(item.id); }}>
           <b>{item.title}</b>
-          <small>{timeLabel(start)}, {running ? "working now" : `worked ${minutes(end - start)}`}</small>
+          <small>{timeLabel(start)}, {running ? `working now, ${minutes(worked)} so far` : `worked ${minutes(worked)}`}</small>
         </div>
       ))}
       {preview && (

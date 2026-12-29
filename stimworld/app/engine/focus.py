@@ -72,18 +72,21 @@ class FocusPart:
                 self.work.item(int(item_id))  # must exist
             ctx = self.context_info()["context"]
             before = (self.timer.state or {}).get("item_id")
-            if before is not None and item_id is not None and int(before) != int(item_id):
+            switching = before is not None and item_id is not None and int(before) != int(item_id)
+            if switching:
                 self._off_schedule(int(before))  # switching tasks: the first one's time comes off, what was worked on it stays
             events = self.timer.start(data.get("mode") or "pomodoro", int(item_id) if item_id is not None else None,
                                       data.get("intent"), ctx)
             self._skip_meeting_now()
             note = self._focus_on_start(int(item_id)) if item_id is not None else None
+            if switching:
+                self.refocus(int(before))  # then back into the next free gap, after the new one
         elif action == "pause":
             events = self._and_off(self.timer.pause)
         elif action == "resume":
             events = self._and_back(self.timer.resume)
         elif action == "stop":
-            events = self._and_off(self.timer.stop)
+            events = self._and_off(self.timer.stop, again=True)
         elif action == "skip":
             events = self.timer.skip()
         elif action == "next":
@@ -122,11 +125,14 @@ class FocusPart:
         if row and row["status"] == "open" and row["planned_time"]:
             self.work.update_item(item_id, {"planned_time": None})
 
-    def _and_off(self, action) -> list[dict]:
+    def _and_off(self, action, again: bool = False) -> list[dict]:
+        """Pause or stop: the task's time comes off. Stopped (`again`), a Focus task goes back into the next free gap."""
         item_id = (self.timer.state or {}).get("item_id")
         events = action()
         if item_id is not None:
             self._off_schedule(int(item_id))
+            if again:
+                self.refocus(int(item_id))
         return events
 
     def _and_back(self, action) -> list[dict]:
@@ -144,6 +150,7 @@ class FocusPart:
         changed = await self.check_reminders() or changed
         changed = await self.check_meeting_asks() or changed
         changed = await self.check_meeting_pause() or changed
+        changed = self.roll_focus() or changed
         changed = await self.check_blocks() or changed
         if changed:
             await self.changed("tick")

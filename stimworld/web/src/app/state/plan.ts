@@ -18,7 +18,7 @@ export type DayPlan = {
   meetings: (Block & { title: string; join: string | null; context: Context })[];
   tasks: (Block & { item: Item; est: Estimate })[];
   /** Each stretch of a timer on a task that started this day: fixed, drawn like a done task. One still running ends now. */
-  worked: (Block & { item: Item; running: boolean })[];
+  worked: (Block & { item: Item; running: boolean; worked: number })[];  // worked: minutes actually worked, without breaks
   /** The task the timer is on, through its breaks too: its worked time takes the place of its planned block. */
   timing: number | null;
   free: number; planned: number; gaps: Span[];
@@ -54,7 +54,9 @@ export function dayPlan(day = todayIso()): DayPlan {
   const worked = (S.worked ?? []).flatMap((w) => {
     const item = byId.get(w.item_id), start = minute(w.start);
     if (!item || !inContext(item) || start < 0 || start >= 24 * 60) return [];  // on the day it started
-    return [{ item, start, end: Math.max(start, Math.min(24 * 60, minute(w.end ?? now()))), running: !w.end }];
+    const end = Math.max(start, Math.min(24 * 60, minute(w.end ?? now())));
+    const since = w.end ? 0 : Math.max(0, (+now() - +new Date(S.now)) / 1000);  // a running one keeps counting between updates
+    return [{ item, start, end, running: !w.end, worked: w.seconds === undefined ? end - start : Math.round((w.seconds + since) / 60) }];
   });
   const onTimer = S.timer?.status && S.timer.status !== "idle" ? (S.timer.item_id as number | null) ?? null : null;
   const timing = onTimer !== null && worked.some((w) => w.item.id === onTimer) ? onTimer : null;  // its records take the place of its planned block

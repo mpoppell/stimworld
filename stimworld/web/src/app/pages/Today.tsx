@@ -7,7 +7,7 @@ import { BlockAsk } from "../organisms/BlockAsk";
 import { MeetingAsks } from "../organisms/MeetingAsks";
 import { PlanningBoard } from "../organisms/PlanningBoard";
 import { Schedule } from "../organisms/Schedule";
-import { clearDay, fillDay, planningDay, stopPlanning, toFill } from "../state/planning";
+import { clearDay, fillDay, planningDay, toFill } from "../state/planning";
 import { SetupCard } from "../organisms/SetupCard";
 import { TaskList } from "../organisms/TaskList";
 import { TaskSection } from "../organisms/TaskSection";
@@ -79,7 +79,7 @@ export function Today() {
       {!ui.search && <MeetingAsks asks={S.meeting_asks ?? []} onAnswer={(id, ready) => act("POST", `/api/connections/${id}/met`, { ready }, ready ? "Ready to start" : "Still waiting")} />}
       {planning ? (
         <PlanningBoard title="Plan today" toFill={toFill(day).length} picking={Boolean(ui.planning?.pick)} schedule={<Schedule />}
-          onFill={() => fillDay(day)} onClear={() => clearDay(day)} onDone={stopPlanning}>
+          onFill={() => fillDay(day)} onClear={() => clearDay(day)}>
           <TaskSection title="Focus" zone="focus" tomorrow tasks={focus} empty="Drag a task here to make it one of today's focus tasks." />
           {carried.length > 0 && <TaskSection title="Carried over" zone="carried" tomorrow tasks={carried} />}
           <TaskSection title={focus.length ? "Also today" : "Today"} zone="today" tomorrow tasks={rest} empty="Nothing else planned for today.">

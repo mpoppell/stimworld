@@ -15,7 +15,6 @@ import { ScheduleRow } from "../molecules/ScheduleRow";
 import { calendarCovers, dayAgenda, type DayEvent, type Entry } from "../state/agenda";
 import { minutes, now, shortDate, timeOfDay, todayIso } from "../state/dates";
 import { openDialog } from "../state/dialogs";
-import { planningDay, startPlanning } from "../state/planning";
 import { windowFor } from "../state/links";
 import { label } from "../state/names";
 import { type DayPlan, dayPlan, planSummary } from "../state/plan";
@@ -84,10 +83,9 @@ function TaskButtons({ item }: { item: Item }) {
 }
 
 /** A stretch of worked time: fixed, opens the task. */
-function Worked({ item, start, end, running, midnight, latest }: { item: Item; start: Date; end: Date; running: boolean; midnight: number; latest?: boolean }) {
-  const length = Math.round((+end - +start) / 60_000);
+function Worked({ item, start, end, running, worked, midnight, latest }: { item: Item; start: Date; end: Date; running: boolean; worked: number; midnight: number; latest?: boolean }) {
   return (
-    <ScheduleRow title={item.title} when={timeOfDay(start)} length={running ? "now" : `worked ${minutes(length)}`} note={running ? "Working on it now" : ""}
+    <ScheduleRow title={item.title} when={timeOfDay(start)} length={`worked ${minutes(worked)}`} note={running ? "Working on it now" : `${timeOfDay(start)} to ${timeOfDay(end)}`}
       context={item.contexts.length === 1 ? item.contexts[0] : undefined} task worked onOpen={() => openTask(item.id)} span={[inDay(start, midnight), inDay(end, midnight)]}>
       {latest && <TaskButtons item={item} />}
     </ScheduleRow>
@@ -113,7 +111,7 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
   const split = !isToday ? -1 : next < 0 ? shown.length : next;  // where the line at now goes
   const last = new Map(worked.map((w) => ["worked" in w ? w.worked.item.id : 0, w]));  // each task's latest worked row: the timer's task keeps its buttons there
   const lines = (from: Row[]) => from.map((e) => ("worked" in e
-    ? <Worked key={`worked-${e.worked.item.id}-${e.start}`} item={e.worked.item} start={new Date(e.start)} end={new Date(e.end)} running={e.worked.running} midnight={midnight}
+    ? <Worked key={`worked-${e.worked.item.id}-${e.start}`} item={e.worked.item} start={new Date(e.start)} end={new Date(e.end)} running={e.worked.running} worked={e.worked.worked} midnight={midnight}
       latest={e.worked.item.id === plan.timing && e === last.get(e.worked.item.id)} />
     : <Line key={e.task ? `task-${e.task.id}-${e.planned}` : e.id} entry={e} at={at} midnight={midnight} />));
   const when = isToday ? "today" : "this day";
@@ -129,7 +127,6 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
         {(plan.free || plan.planned) > 0 && <span className={styles.summary}>{planSummary(plan)}</span>}
         <Segments label="Show the schedule as" size="small" value={hours ? "hours" : "list"} onPick={(v) => showHours(v === "hours")}
           choices={[{ value: "list", text: "List" }, { value: "hours", text: "Hours" }]} />
-        {!planningDay(day) && <span className={styles.plan}><Button kind="text" icon="schedule" data-plan onClick={() => startPlanning(day)}>{isToday ? "Plan the day" : "Plan this day"}</Button></span>}
       </div>
       {allDay.length > 0 && <AllDay events={allDay} />}
       {hours ? <DayHours day={day} /> : (

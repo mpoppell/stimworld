@@ -58,3 +58,9 @@ Planning a day happens in a pop-up (Planner) with its own task cards and its own
 - Where Done and the planning header sit, as long as the Day view outside planning is unchanged.
 - How the List ghost reads time when both neighbours have no length.
 - Gallery examples and test file split.
+
+## Changes after the first build (Pops, 29 December, evening)
+
+1. **A Day | Plan switch replaces Plan the day and Done.** It sits in the day's heading, beside the arrows, on Today and every other day (under the date on a phone). Plan is planning mode; Day is the Day view as before. Planning's header keeps Fill the gaps and Clear the plan. The phone's Plan tab lands on Plan.
+2. **Focus tasks stay in the next free gap until completed or moved.** Each minute, a Focus task that Stimworld placed itself, and whose time has passed without being started, moves to the next free gap after now. A task placed by hand stays where it was put. The task being timed is left alone. A Focus task stopped before it's finished goes straight back into the next free gap (this replaces "a stopped task doesn't jump"). If nothing fits today, it stays untimed. Stimworld remembers which tasks it placed (and at what time) for the day; a different time means it was moved by hand, so it's left alone from then on.
+3. **One worked block per session.** Worked stretches of the same task join into one record when the gap between them is no longer than the pomodoro's long break. A meeting pause or a stop longer than that starts a new record. A joined record runs from the first start to the last end and says how long was actually worked (breaks left out).

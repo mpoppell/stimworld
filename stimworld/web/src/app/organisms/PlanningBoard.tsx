@@ -1,6 +1,6 @@
 /* PlanningBoard (organism)
-   For: planning a day in place: a header with Fill the gaps, Clear the plan and Done, the day's schedule on the left and the task lists on the right.
-   Remember: the page decides what goes in each side. On a phone the lists go under the schedule. */
+   For: planning a day in place: a header with Fill the gaps and Clear the plan, the day's schedule on the left and the task lists on the right.
+   Remember: the Day | Plan switch in the page's heading opens and closes it. The page decides what goes in each side. On a phone the lists go under the schedule. */
 import type { ReactNode } from "react";
 import { Button } from "../atoms/Button";
 import { Help } from "../atoms/Help";
@@ -19,10 +19,9 @@ export type PlanningBoardProps = {
   children: ReactNode;
   onFill: () => void;
   onClear: () => void;
-  onDone: () => void;
 };
 
-export function PlanningBoard({ title, toFill, picking, schedule, children, onFill, onClear, onDone }: PlanningBoardProps) {
+export function PlanningBoard({ title, toFill, picking, schedule, children, onFill, onClear }: PlanningBoardProps) {
   return (
     <section className={styles.board} aria-label="Planning">
       <div className={styles.head}>
@@ -31,7 +30,6 @@ export function PlanningBoard({ title, toFill, picking, schedule, children, onFi
         <span className={styles.actions}>
           <Button kind="tonal" icon="bolt" disabled={!toFill} onClick={onFill}>{`Fill the gaps (${toFill})`}</Button>
           <Button kind="text" onClick={onClear}>Clear the plan</Button>
-          <Button kind="filled" onClick={onDone}>Done</Button>
         </span>
       </div>
       <div className={styles.halves}>

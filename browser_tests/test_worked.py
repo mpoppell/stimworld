@@ -27,7 +27,10 @@ def test_worked_time_stays_after_stopping(server, page_at):
     schedule_as(page, "Hours")
     block = page.locator(f'[data-block][data-worked][data-id="{task["id"]}"]')
     expect(block).to_have_attribute("title", "UAT, worked 0 min")
-    assert item_now(server, task["id"])["focus"] and not item_now(server, task["id"])["planned_time"]
+    now = item_now(server, task["id"])
+    assert now["focus"]  # still in Focus
+    if now["planned_time"]:  # and back in the next free gap, if one is left today
+        expect(page.locator(f'[data-block][data-id="{task["id"]}"]:not([data-worked])')).to_have_count(1)
     block.click()
     expect(page.locator("#panel").get_by_role("textbox", name="Title")).to_have_value("UAT")
     assert page.errors == []

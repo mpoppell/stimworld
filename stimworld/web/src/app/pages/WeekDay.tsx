@@ -8,7 +8,7 @@ import { TaskSection } from "../organisms/TaskSection";
 import { Unplanned } from "../organisms/Unplanned";
 import { PlanningBoard } from "../organisms/PlanningBoard";
 import { dayName, mondayOf, todayIso } from "../state/dates";
-import { clearDay, fillDay, planningDay, stopPlanning, toFill } from "../state/planning";
+import { clearDay, fillDay, planningDay, toFill } from "../state/planning";
 import { useStore } from "../state/store";
 import { weekTasks } from "../state/week";
 import styles from "./WeekDay.module.css";
@@ -29,7 +29,7 @@ export function WeekDay({ day }: { day: string }) {
   if (planningDay(day)) return (
     <div className={styles.page}>
       <PlanningBoard title={`Plan ${dayName(day)}`} toFill={toFill(day).length} picking={Boolean(ui.planning?.pick)} schedule={<Schedule day={day} />}
-        onFill={() => fillDay(day)} onClear={() => clearDay(day)} onDone={stopPlanning}>{lists}</PlanningBoard>
+        onFill={() => fillDay(day)} onClear={() => clearDay(day)}>{lists}</PlanningBoard>
     </div>
   );
   return (

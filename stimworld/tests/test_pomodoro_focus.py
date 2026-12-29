@@ -42,12 +42,12 @@ def test_a_timer_with_no_task_changes_nothing(engine, client):
     assert [view(engine, i["id"]) for i in engine.work.items_for_state({}, {})] == before
 
 
-def test_stop_takes_the_time_off_and_keeps_focus(engine, clock, client):
+def test_stop_keeps_focus_and_puts_it_in_the_next_free_gap(engine, clock, client):
     t = engine.work.create_item({"title": "UAT", "streams": ["chores"]})["id"]
     start(client, t)
     clock.advance(minutes=20)
     assert client.post("/api/timer/stop").status_code == 200
-    assert view(engine, t) == (True, "2026-12-07", None)
+    assert view(engine, t) == (True, "2026-12-07", "10:20")  # its planned block goes; the next free gap is now
 
 
 def test_pause_takes_the_time_off_and_resume_puts_it_back_from_now(engine, clock, client):
@@ -85,8 +85,8 @@ def test_switching_to_another_task_takes_the_first_ones_time_off(engine, clock, 
     start(client, a)
     clock.set(2026, 12, 7, 10, 20)
     start(client, b)
-    assert view(engine, a) == (True, "2026-12-07", None)
     assert view(engine, b) == (True, "2026-12-07", "10:20")
+    assert view(engine, a) == (True, "2026-12-07", "10:50")  # off its old time, into the next free gap after B
 
 
 def test_the_tick_leaves_a_task_worked_today_alone(engine, clock, client):
