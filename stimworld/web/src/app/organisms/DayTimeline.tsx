@@ -127,6 +127,11 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
           <small>{timeLabel(start)}, {running ? `working now, ${minutes(worked)} so far` : `worked ${minutes(worked)}`}</small>
         </div>
       ))}
+      {p.moments.map((m) => (  // a dose or a reminder: a mark at its time, with a thin line to when a reminder was done
+        <button key={`${m.kind}-${m.id}-${m.minute}`} type="button" data-moment={m.kind} className={`${styles.moment} ${styles[m.kind]}`}
+          style={{ top: place(m.minute, 0).top, height: `${Math.max(0, ((m.until ?? m.minute) - m.minute) * scale)}px` }} title={`${m.title}, ${m.note}`}
+          aria-label={`${m.title}, ${m.note}`} onClick={() => (m.kind === "dose" ? (location.hash = `#/health/medicine/${m.id}`) : openTask(m.id))} />
+      ))}
       {preview && (
         <div data-preview className={`${styles.block} ${styles.preview}`} style={place(preview.minute, estimateOf(preview.item).m)}>
           {timeLabel(preview.minute)}, {minutes(estimateOf(preview.item).m)}

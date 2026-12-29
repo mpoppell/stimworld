@@ -97,3 +97,37 @@ test("while a task's pomodoro is on a break its planned block stays hidden behin
   expect(p.tasks).toEqual([]);
   expect(p.timing).toBe(1);
 });
+
+test("moments for a day: doses with what happened, and each task's first reminder with when it was done", () => {
+  const at = (hm: string, day = "07") => new Date(`2026-12-${day}T${hm}:00`).toISOString();
+  setState({
+    now: at("16:00"), today: "2026-12-07", context: { context: "both" },
+    items: [item(1, { title: "Unload the laundry", status: "done" }), item(2, { title: "Unload the dishwasher" }), item(3, { title: "Bins out", status: "done" })],
+    settings: { work_start: "09:00", work_end: "17:00", working_days: [0, 1, 2, 3, 4] },
+    agenda: { first: "2026-12-07", last: "2026-12-20", events: [] },
+    health: { medicines: [{ id: 9, name: "Morning tablet" }], dose_days: [
+      { medicine_id: 9, day: "2026-12-07", time: "08:00", status: "taken", taken_at: at("08:12") },
+      { medicine_id: 9, day: "2026-12-07", time: "20:00", status: "later", taken_at: null },
+      { medicine_id: 9, day: "2026-12-06", time: "20:00", status: "missed", taken_at: null }] },
+    reminders: [
+      { item_id: 1, at: at("14:14"), done: at("15:02"), later: false },
+      { item_id: 2, at: at("15:40"), done: null, later: false },
+      { item_id: 3, at: at("21:00", "06"), done: at("07:30"), later: false }],
+  } as unknown as State);
+  const brief = (day: string) => dayPlan(day).moments.map((m) => [m.kind, m.minute, m.until, m.title, m.note]);
+  expect(brief("2026-12-07")).toEqual([
+    ["dose", 480, null, "Morning tablet", "taken 8:12 AM"],
+    ["reminder", 854, 902, "Unload the laundry", "done 3:02 PM"],
+    ["reminder", 940, 960, "Unload the dishwasher", "not done yet"],
+    ["dose", 1200, null, "Morning tablet", "later"],
+  ]);
+  expect(brief("2026-12-06")).toEqual([
+    ["dose", 1200, null, "Morning tablet", "missed"],
+    ["reminder", 1260, 1440, "Bins out", "done Mon"],
+  ]);
+});
+
+test("no Health copy and no reminders: no moments", () => {
+  show([]);
+  expect(dayPlan("2026-12-07").moments).toEqual([]);
+});

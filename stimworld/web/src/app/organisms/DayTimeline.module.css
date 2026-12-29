@@ -56,3 +56,9 @@
 .done > b { text-decoration: line-through; }
 .worked { cursor: pointer; opacity: 0.75; border-inline-start: var(--sp-4) solid var(--md-sys-color-outline); }
 .worked > b { text-decoration: none; }
+/* a dose or a reminder: a small mark at the right of the tasks lane; a reminder's line runs down to when it was done */
+.moment { position: absolute; right: var(--sp-4); width: var(--sp-4); padding: 0; border: 0; border-radius: var(--md-shape-full); cursor: pointer;
+  z-index: var(--layer-raised); background: color-mix(in srgb, var(--md-sys-color-tertiary) 45%, transparent); }
+.moment::before { content: ""; position: absolute; left: 50%; top: 0; width: var(--sp-12); height: var(--sp-12); transform: translate(-50%, -50%);
+  border-radius: var(--md-shape-full); background: var(--md-sys-color-tertiary); box-shadow: 0 0 0 2px var(--md-sys-color-surface); }
+.dose::before { background: var(--md-sys-color-secondary); }

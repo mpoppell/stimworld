@@ -17,7 +17,7 @@ import { minutes, now, shortDate, timeOfDay, todayIso } from "../state/dates";
 import { openDialog } from "../state/dialogs";
 import { windowFor } from "../state/links";
 import { label } from "../state/names";
-import { type DayPlan, dayPlan, planSummary } from "../state/plan";
+import { type DayPlan, dayPlan, type Moment, planSummary } from "../state/plan";
 import { hoursShown, showHours } from "../state/timegrid";
 import { changed, useStore } from "../state/store";
 import { useEvery } from "../state/ticks";
@@ -28,7 +28,16 @@ import type { Item } from "../state/types";
 import { DayHours } from "./DayHours";
 import styles from "./Schedule.module.css";
 
-type Row = Entry | { worked: DayPlan["worked"][number]; start: string; end: string };
+type Row = Entry | { worked: DayPlan["worked"][number]; start: string; end: string } | { moment: Moment; start: string; end: string };
+
+/** A dose or a reminder: a moment, with what happened. Opens the medicine or the task. */
+function MomentRow({ moment: m, start, midnight }: { moment: Moment; start: Date; midnight: number }) {
+  const open = () => (m.kind === "dose" ? (location.hash = `#/health/medicine/${m.id}`) : openTask(m.id));
+  return (
+    <ScheduleRow title={m.title} when={timeOfDay(start)} note={m.note} icon={m.kind === "dose" ? "medication" : "notifications"}
+      past={m.note !== "later" && m.note !== "due"} onOpen={open} span={[inDay(start, midnight), inDay(start, midnight)]} />
+  );
+}
 
 function AllDay({ events }: { events: DayEvent[] }) {
   return (
@@ -101,16 +110,19 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
   const timed = new Set(plan.timing === null ? [] : [plan.timing]);  // the timer's task: its worked rows take the place of its planned row
   const midnight = +new Date(`${day}T00:00:00`), at_ = (m: number) => new Date(midnight + m * 60_000);
   const worked: Row[] = plan.worked.map((w) => ({ worked: w, start: at_(w.start).toISOString(), end: at_(w.end).toISOString() }));
-  const list: Row[] = [...agenda.filter((e) => !(e.task && e.planned && timed.has(e.task.id))), ...worked]
+  const moments: Row[] = plan.moments.map((m) => ({ moment: m, start: at_(m.minute).toISOString(), end: at_(m.minute).toISOString() }));
+  const list: Row[] = [...agenda.filter((e) => !(e.task && e.planned && timed.has(e.task.id))), ...worked, ...moments]
     .sort((a, b) => +new Date(a.start) - +new Date(b.start));
   // meetings already over fold into one line, until you ask for them
-  const over = isToday ? list.filter((e) => !("worked" in e) && !e.task && new Date(e.end) <= at) : [];
+  const over = isToday ? list.filter((e) => !("worked" in e) && !("moment" in e) && !e.task && new Date(e.end) <= at) : [];
   const folded = over.length > 1 && !ui.showAll.earlier;
   const shown = folded ? list.filter((e) => !over.includes(e)) : list;
   const next = shown.findIndex((e) => new Date(e.start) > at);
   const split = !isToday ? -1 : next < 0 ? shown.length : next;  // where the line at now goes
   const last = new Map(worked.map((w) => ["worked" in w ? w.worked.item.id : 0, w]));  // each task's latest worked row: the timer's task keeps its buttons there
-  const lines = (from: Row[]) => from.map((e) => ("worked" in e
+  const lines = (from: Row[]) => from.map((e) => ("moment" in e
+    ? <MomentRow key={`${e.moment.kind}-${e.moment.id}-${e.moment.minute}`} moment={e.moment} start={new Date(e.start)} midnight={midnight} />
+    : "worked" in e
     ? <Worked key={`worked-${e.worked.item.id}-${e.start}`} item={e.worked.item} start={new Date(e.start)} end={new Date(e.end)} running={e.worked.running} worked={e.worked.worked} midnight={midnight}
       latest={e.worked.item.id === plan.timing && e === last.get(e.worked.item.id)} />
     : <Line key={e.task ? `task-${e.task.id}-${e.planned}` : e.id} entry={e} at={at} midnight={midnight} />));

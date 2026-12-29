@@ -2,11 +2,11 @@
    For: how full a day is: its working hours, meetings, tasks with a time, and what's still free.
    Remember: everything here is in minutes since midnight. For today, time already gone isn't free. */
 import { dayAgenda } from "./agenda";
-import { minutes, now, todayIso } from "./dates";
+import { minutes, now, timeOfDay, todayIso } from "./dates";
 import { type Estimate, estimateOf, minuteOf } from "./estimates";
 import { inContext } from "./filters";
 import { S } from "./store";
-import type { Context, Item } from "./types";
+import type { Context, Dict, Item } from "./types";
 
 /** Times snap to a quarter of an hour, and a shorter gap isn't worth offering. */
 export const SNAP = 15;
@@ -21,8 +21,32 @@ export type DayPlan = {
   worked: (Block & { item: Item; running: boolean; worked: number })[];  // worked: minutes actually worked, without breaks
   /** The task the timer is on, through its breaks too: its worked time takes the place of its planned block. */
   timing: number | null;
+  /** Doses and each reminded task's first reminder: moments, not blocks. `until` is where its line ends in Hours (a reminder: when it was done). */
+  moments: Moment[];
   free: number; planned: number; gaps: Span[];
 };
+
+export type Moment = { kind: "dose" | "reminder"; id: number; minute: number; until: number | null; title: string; note: string };
+
+const DOSE_NOTE: Dict<string> = { skipped: "skipped", missed: "missed", due: "due", later: "later" };
+
+/** The day's doses (Everything accounts only get Health) and the tasks first reminded that day, in time order. */
+function momentsOn(day: string, minute: (when: string | Date) => number, nowM: number): Moment[] {
+  const names = new Map((S.health?.medicines ?? []).map((m) => [m.id, m.name]));
+  const doses = (S.health?.dose_days ?? []).filter((d) => d.day === day).map((d): Moment => ({
+    kind: "dose", id: d.medicine_id, minute: minuteOf(d.time), until: null, title: names.get(d.medicine_id) ?? "A medicine",
+    note: d.status === "taken" ? `taken ${d.taken_at ? timeOfDay(new Date(d.taken_at)) : ""}`.trim() : DOSE_NOTE[d.status] ?? d.status }));
+  const byId = new Map(S.items.map((i) => [i.id, i]));
+  const reminders = (S.reminders ?? []).flatMap((r): Moment[] => {
+    const item = byId.get(r.item_id), at = minute(r.at);
+    if (!item || at < 0 || at >= 24 * 60) return [];
+    const done = r.done ? minute(r.done) : null, doneToday = done !== null && done < 24 * 60;
+    const note = r.later ? "later" : r.done ? `done ${doneToday ? timeOfDay(new Date(r.done)) : new Date(r.done).toLocaleDateString(undefined, { weekday: "short" })}` : "not done yet";
+    const until = r.later ? null : r.done ? (doneToday ? done : 24 * 60) : nowM >= 0 ? nowM : 24 * 60;
+    return [{ kind: "reminder", id: item.id, minute: at, until, title: item.title, note }];
+  });
+  return [...doses, ...reminders].sort((a, b) => a.minute - b.minute);
+}
 
 export function isWorkDay(day: string): boolean {
   const weekday = (new Date(`${day}T12:00:00`).getDay() + 6) % 7;  // Monday is 0, as in Home Assistant's settings
@@ -72,7 +96,7 @@ export function dayPlan(day = todayIso()): DayPlan {
   const busy = [...tasks.filter((t) => t.item.status === "open"), ...others];
   const planned = tasks.filter((t) => t.item.status === "open").reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
   const gaps = without(spans, [...busy, ...worked]).filter(([a, z]) => z - a >= SNAP);
-  return { day, isToday, from, to, nowM, open, meetings, tasks, worked, timing, free, planned, gaps };
+  return { day, isToday, from, to, nowM, open, meetings, tasks, worked, timing, moments: momentsOn(day, minute, nowM), free, planned, gaps };
 }
 
 export function planSummary(p: DayPlan): string {

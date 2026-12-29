@@ -20,3 +20,5 @@
 .done .title { text-decoration: line-through; }
 .done { opacity: 0.6; }
 .worked { opacity: 0.75; }
+.moment .title { font-weight: 400; }
+.moment .when b { font-weight: 400; }
