@@ -76,11 +76,11 @@ class FocusPart:
             self._skip_meeting_now()
             note = self._focus_on_start(int(item_id)) if item_id is not None else None
         elif action == "pause":
-            events = self.timer.pause()
+            events = self._and_off(self.timer.pause)
         elif action == "resume":
-            events = self.timer.resume()
+            events = self._and_back(self.timer.resume)
         elif action == "stop":
-            events = self.timer.stop()
+            events = self._and_off(self.timer.stop)
         elif action == "skip":
             events = self.timer.skip()
         elif action == "next":
@@ -91,9 +91,9 @@ class FocusPart:
                 events = self.timer.start("pomodoro", None, None, self.context_info()["context"])
                 self._skip_meeting_now()
             elif state["status"] == "running":
-                events = self.timer.pause()
+                events = self._and_off(self.timer.pause)
             elif state["status"] == "paused":
-                events = self.timer.resume()
+                events = self._and_back(self.timer.resume)
             else:
                 events = self.timer.start_next()
         else:
@@ -112,6 +112,26 @@ class FocusPart:
         except ValidationError:
             return f"Focus is full, so {self.work.item(item_id)['title']} is on today's schedule but not in Focus."
         return None
+
+    def _off_schedule(self, item_id: int) -> None:
+        """Stopped or paused before it's done: its time comes off (what was worked stays, from the timer's entries), and it stays in Focus."""
+        row = self.db.one("SELECT status, planned_time FROM items WHERE id = ?", (item_id,))
+        if row and row["status"] == "open" and row["planned_time"]:
+            self.work.update_item(item_id, {"planned_time": None})
+
+    def _and_off(self, action) -> list[dict]:
+        item_id = (self.timer.state or {}).get("item_id")
+        events = action()
+        if item_id is not None:
+            self._off_schedule(int(item_id))
+        return events
+
+    def _and_back(self, action) -> list[dict]:
+        events = action()
+        item_id = (self.timer.state or {}).get("item_id")
+        if item_id is not None and self.db.one("SELECT 1 FROM items WHERE id = ? AND status = 'open'", (item_id,)):
+            self._focus_on_start(int(item_id))
+        return events
 
     async def tick(self) -> None:
         events = self.timer.tick()

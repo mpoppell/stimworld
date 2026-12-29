@@ -78,3 +78,13 @@ def test_a_task_placed_by_hand_on_a_past_time_stays_while_a_timer_runs(engine, c
     a = block(engine, "Logged after the fact", "09:30")
     at(engine, clock, "11:05")
     assert when(engine, a) == ("2026-12-07", "09:30")
+
+
+def test_worked_today_is_not_moved(engine, clock):
+    setup(engine)
+    a = block(engine, "Worked", "10:00")
+    engine.db.run("INSERT INTO time_entries (item_id, kind, started_at, ended_at) VALUES (?, 'pomodoro', ?, ?)",
+                  (a, "2026-12-07T09:00:00+11:00", "2026-12-07T09:20:00+11:00"))
+    at(engine, clock, "10:20")
+    assert when(engine, a) == ("2026-12-07", "10:00")
+    assert engine.to_move() == 0

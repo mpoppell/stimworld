@@ -40,3 +40,39 @@ def test_a_timer_with_no_task_changes_nothing(engine, client):
     before = [view(engine, i["id"]) for i in engine.work.items_for_state({}, {})]
     assert client.post("/api/timer/start", json={"mode": "timer"}).status_code == 200
     assert [view(engine, i["id"]) for i in engine.work.items_for_state({}, {})] == before
+
+
+def test_stop_takes_the_time_off_and_keeps_focus(engine, clock, client):
+    t = engine.work.create_item({"title": "UAT", "streams": ["chores"]})["id"]
+    start(client, t)
+    clock.advance(minutes=20)
+    assert client.post("/api/timer/stop").status_code == 200
+    assert view(engine, t) == (True, "2026-12-07", None)
+
+
+def test_pause_takes_the_time_off_and_resume_puts_it_back_from_now(engine, clock, client):
+    t = engine.work.create_item({"title": "UAT", "streams": ["chores"]})["id"]
+    clock.set(2026, 12, 7, 10, 0)
+    start(client, t)
+    clock.set(2026, 12, 7, 10, 12)
+    assert client.post("/api/timer/pause").status_code == 200
+    assert view(engine, t) == (True, "2026-12-07", None)
+    clock.set(2026, 12, 7, 10, 23)
+    assert client.post("/api/timer/resume").status_code == 200
+    assert view(engine, t) == (True, "2026-12-07", "10:20")
+
+
+def test_pausing_for_a_meeting_keeps_the_time(engine, clock, client):
+    t = engine.work.create_item({"title": "UAT", "streams": ["chores"]})["id"]
+    start(client, t)
+    engine.timer.pause_for_meeting({"id": "m1", "title": "Stand-up"})
+    assert view(engine, t) == (True, "2026-12-07", "10:00")
+
+
+def test_finishing_keeps_the_time(engine, clock, client):
+    t = engine.work.create_item({"title": "UAT", "streams": ["chores"]})["id"]
+    start(client, t)
+    clock.advance(minutes=20)
+    assert client.post(f"/api/items/{t}/complete").status_code == 200
+    client.post("/api/timer/stop")
+    assert engine.work.item(t)["planned_time"] == "10:00"
