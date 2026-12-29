@@ -30,6 +30,10 @@ test("line heights on their own follow the text size", () => {
   for (const n of [16, 18, 20, 24, 28, 32, 36, 40, 44, 64, 80]) assert.equal(value(`--line-${n}`), `calc(${n}px * var(--sw-text))`);
 });
 
+test("row heights follow the spacing, but never below a finger", () => {
+  for (const n of [44, 48, 56, 64]) assert.equal(value(`--row-${n}`), `max(var(--touch), calc(${n}px * var(--sw-space)))`);
+});
+
 test("each space is its pixels, times the spacing", () => {
   for (const n of SPACE) assert.equal(value(`--sp-${n}`), `calc(${n}px * var(--sw-space))`);
 });

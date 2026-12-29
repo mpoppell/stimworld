@@ -79,13 +79,16 @@ export type State = {
   /** How many timed tasks Move the rest would move now. */
   to_move?: number;
   views?: { id: string; name: string; type: string; source: "tasks" | "things"; setup: Dict<unknown>; built_in: boolean }[];  // the tab row (an Assigned account gets Calendar and Blueprint)  // tasks waiting on a meeting that has ended (Everything accounts only)
-  viewer?: Viewer; accounts?: Account[];  // who's looking, and (for Everything accounts) every account
+  viewer?: Viewer; accounts?: Account[];
+  appearance?: Appearance;  // this account's own  // who's looking, and (for Everything accounts) every account
   health?: Health | null;  // only for Everything accounts, once copied from Wellbeing
 };
 
 export type MeetingAsk = { connection_id: number; task_id: number; task_title: string; meeting_id: number; meeting_title: string };
 
 export type Level = "everything" | "assigned" | "nothing";
+/** Settings → Appearance, kept with the account. */
+export type Appearance = { text: number; space: number; colours: { home: string | null; work: string | null; both: string | null }; same: boolean };
 export type Viewer = { level: Level; user_id: string | null; name: string };
 export type Account = { user_id: string; name: string; level: Level; first_seen?: string; last_seen?: string };
 

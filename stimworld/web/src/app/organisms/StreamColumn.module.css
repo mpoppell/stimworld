@@ -6,4 +6,4 @@
 .bad { color: var(--md-sys-color-error); }
 .folded { padding-top: 0; padding-bottom: 0; }
 .folded > [data-tasks]:not(:has(> [data-gap])) { display: none; }
-@media (max-width: 599px) { .stream > header { cursor: pointer; min-height: 48px; } }
+@media (max-width: 599px) { .stream > header { cursor: pointer; min-height: var(--row-48); } }

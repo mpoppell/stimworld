@@ -64,8 +64,9 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
 
     @r.put("/appearance")
     def appearance_set(payload: Any = Body(...)) -> dict:
-        """The account's own text size, spacing and colours: a partial change, checked whole."""
-        return appearance.save(engine.db, user_id(), payload)
+        """The account's own text size, spacing and colours: a partial change, checked whole. Answers with the fresh state."""
+        appearance.save(engine.db, user_id(), payload)
+        return fresh()
 
     @r.put("/task-layout")
     def task_layout_set(payload: dict = Body(...)) -> dict:

@@ -1,4 +1,4 @@
-.button { min-height: 44px; padding: 0 var(--sp-16); border: 2px solid var(--v-ink); border-radius: var(--v-round-14); background: transparent; font-weight: 800; cursor: pointer; }
+.button { min-height: var(--row-44); padding: 0 var(--sp-16); border: 2px solid var(--v-ink); border-radius: var(--v-round-14); background: transparent; font-weight: 800; cursor: pointer; }
 .button:disabled { opacity: 0.45; cursor: default; }
 .outline { color: inherit; }
 .main { background: var(--v-accent); border-color: var(--v-accent); color: var(--v-on-accent); }

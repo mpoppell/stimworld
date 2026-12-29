@@ -9,4 +9,4 @@
 .text > small { color: var(--md-sys-color-on-surface-variant); font-size: var(--type-body-sm-size); }
 .empty { padding: var(--sp-10) var(--sp-12); color: var(--md-sys-color-on-surface-variant); }
 .pick { composes: state from "../../styles/state.module.css"; }
-.roomy button { min-height: 56px; font-size: var(--type-body-lg-size); line-height: var(--line-24); }
+.roomy button { min-height: var(--row-56); font-size: var(--type-body-lg-size); line-height: var(--line-24); }

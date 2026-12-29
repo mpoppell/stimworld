@@ -9,3 +9,5 @@
 .segment[aria-checked="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .small > .segment { height: 32px; padding: 0 var(--sp-12); min-width: 0; }
 .wide > .segment { min-width: 108px; padding: 0 var(--sp-20); }
+/* on a touch screen, a finger needs var(--touch), 40px: the small ones grow to it (their outline clips anything outside) */
+@media (pointer: coarse) { .small > .segment { height: var(--touch); } }

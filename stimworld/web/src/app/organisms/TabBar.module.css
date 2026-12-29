@@ -16,5 +16,5 @@
 .save, .extra { display: flex; align-items: center; gap: var(--sp-4); flex: none; }
 @media (max-width: 599px) {
   .tabs { flex-basis: 100%; }   /* the tabs scroll sideways; Save and Day / Week go underneath */
-  .extra { margin-left: auto; }
+  .extra { margin-left: auto; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }  /* wraps at a larger text size */
 }

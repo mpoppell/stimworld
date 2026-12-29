@@ -1,4 +1,4 @@
-.line { display: flex; flex: 1; gap: var(--sp-10); align-items: center; width: 100%; min-height: 44px; padding: var(--sp-6) var(--sp-8); border: 0; border-radius: var(--v-round-12); background: transparent; text-align: left; cursor: pointer; }
+.line { display: flex; flex: 1; gap: var(--sp-10); align-items: center; width: 100%; min-height: var(--row-44); padding: var(--sp-6) var(--sp-8); border: 0; border-radius: var(--v-round-12); background: transparent; text-align: left; cursor: pointer; }
 .line:hover { background: var(--v-accent-12); }
 .words { display: flex; flex-direction: column; line-height: 1.25; }
 .words small { color: var(--v-soft); font-size: var(--v-text-13); }
