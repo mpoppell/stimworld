@@ -1,0 +1,20 @@
+.badge { position: fixed; left: 0; top: 0; z-index: calc(var(--layer-raised) + 2); width: 40px; height: 40px; padding: 0; border: 2px solid var(--v-paper); border-radius: var(--v-round-999); background: var(--v-dose); color: var(--v-ink); cursor: pointer; transform: translate(-50%, calc(-100% - 10px)); box-shadow: 0 4px 10px var(--v-ink-25); animation: bob 2.4s ease-in-out infinite; }
+.badge[data-place="plaza"] { background: var(--v-unsure); }
+.badge::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; border-radius: 0 0 var(--v-round-4) 0; background: inherit; border: inherit; border-width: 0 2px 2px 0; transform: translateX(-50%) rotate(45deg); }
+.badge:focus-visible { outline: 3px solid var(--v-accent); outline-offset: 2px; }
+.badge[aria-expanded="true"] { animation: none; }
+.face { display: block; width: 100%; height: 100%; fill: var(--v-ink); }
+.shine { fill: var(--v-paper); }
+.cheek { fill: color-mix(in srgb, var(--v-fix) 45%, transparent); }
+.smile { fill: none; stroke: var(--v-ink); stroke-width: 2; stroke-linecap: round; }
+.count { position: absolute; top: -6px; right: -7px; min-width: 18px; height: 18px; padding: 0 var(--sp-4); border-radius: var(--v-round-999); background: var(--v-pin); color: var(--v-on-ink); font-size: var(--v-text-11); font-weight: 700; display: grid; place-items: center; }
+@keyframes bob { 0%, 100% { margin-top: 0; } 50% { margin-top: calc(-1 * var(--sp-4)); } }
+@media (prefers-reduced-motion: reduce) { .badge { animation: none; } }
+
+.box { position: fixed; left: 0; top: 0; z-index: calc(var(--layer-raised) + 3); width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: var(--sp-10) var(--sp-12) var(--sp-12); border-radius: var(--v-round-16); transform: translate(-50%, -100%); }
+.box::after { content: ""; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -8px; width: 16px; height: 16px; border-radius: 0 0 var(--v-round-4) 0; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.box ul { margin: 0 0 var(--sp-10); padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
+.box li { padding: var(--sp-8) 0; border-bottom: 1px solid var(--v-line); }
+.box li:first-child { padding-top: 0; }
+.box b { display: block; font-size: var(--v-text-15); }
+.box small { display: block; margin-bottom: var(--sp-6); color: var(--v-soft); font-size: var(--v-text-13); }

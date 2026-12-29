@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.70.0
+
+**A little face over each building with something waiting.** The note that popped up over the clinic is gone. Instead, a small round face with rosy cheeks bobs over any building with notifications, with a count on it. Press it to see them all:
+
+- At the clinic: doses due (**Taken**, **Snooze**), supplies running low, alerts and a doctor's date. At the gazebo: a meeting that's on now.
+- **Clear** tidies one away, and **Clear all** the lot. Clearing only tidies the valley (nothing is logged) and stays cleared for the rest of the day on this device. **Open the clinic** shows its card.
+- Escape or pressing the face again closes the list. The faces hide while you're in Edit.
+
 ## 0.69.0
 
 - **Reclaim is always on a ruin's card.** While you're short of supplies, **Reclaim it for N supplies** shows greyed out with how many more you need beside it, so you can see the option and how close you are. It turns on as soon as you have enough.

@@ -133,7 +133,7 @@ def test_the_camera_answers_keys_and_buttons(server, page_at):
     v = Valley(page_at("desktop"), server["base"])
     page = v.open()
     canvas = page.locator("canvas").first
-    clinic = lambda: page.evaluate("(() => { const s = document.querySelector('#clinicNote').style; return [parseFloat(s.left), parseFloat(s.top)]; })()")
+    clinic = lambda: page.evaluate("(() => { const s = document.querySelector('[data-notices=clinic]').style; return [parseFloat(s.left), parseFloat(s.top)]; })()")
     moves = lambda what, act: (lambda was: (act(), v.until(lambda: abs(clinic()[0] - was[0]) + abs(clinic()[1] - was[1]) > 8, what=what)))(clinic())
     page.wait_for_timeout(1500)
     home = clinic()

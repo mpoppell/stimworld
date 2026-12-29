@@ -12,7 +12,8 @@ import { fly, goal } from "./view";
    (leaving out invisible pick boxes and hidden parts, such as heap pieces not yet earned), aim a little below
    their middle and back off far enough to see the whole thing. */
 const _fb = new THREE.Box3(), _fm = new THREE.Box3();
-function visibleBox(root: Model) {
+/** The box around what is drawn of a model. */
+export function visibleBox(root: Model) {
   _fb.makeEmpty(); root.updateMatrixWorld(true);
   const walk = (o: Model) => { if (!o.visible) return;
     if (o.isMesh && o.material !== PICK_ONLY && o.geometry) { if (!o.geometry.boundingBox!) o.geometry.computeBoundingBox(); _fm.copy(o.geometry.boundingBox!).applyMatrix4(o.matrixWorld); _fb.union(_fm); }

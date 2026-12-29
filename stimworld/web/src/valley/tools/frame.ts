@@ -24,7 +24,7 @@ import { folk, folkCheck, folkTick, setFolkCheck, walkFolk } from "../organisms/
 import { lanterns, launch } from "../organisms/lanterns";
 import { ruins } from "../organisms/ruins/list";
 import { stopShift } from "../panels/act";
-import { placeClinicNote } from "../panels/noteSpot";
+import { placeNotices } from "../panels/noticeSpot";
 import { tickReplay } from "./replay";
 import { adapt, perf, QUALITY } from "./setLook";
 
@@ -78,7 +78,7 @@ export function frame(now: number) {
   const dz = 160 + Math.sin(a) * 300, dx = riverX(dz) - riverW(dz) - 22; dee.position.set(dx, height(dx, dz) + 4, dz);
   waterMat.uniforms.time.value = reduce ? 0 : clock;
   if (shift && now >= shift.end) stopShift();
-  placeClinicNote();
+  placeNotices();
   if (EDIT.always) EDIT.always();
   if (EDIT.on) EDIT.tick(dt);
   setFrameNo(frameNo + 1);
