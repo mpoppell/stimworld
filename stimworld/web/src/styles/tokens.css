@@ -1,4 +1,5 @@
-/* Shared values: lettering, corner sizes, shadows, movement and fixed widths. Colours are in theme.css. */
+/* Shared values: lettering, spacing, corner sizes, icons, layers, shadows, movement and fixed widths. Colours are in theme.css.
+   Screen widths for @media: max-width 599px (phone) and 839px (narrow); min-width 600px and 840px. */
 @font-face { font-family: "Roboto"; src: url("@static/fonts/roboto-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Roboto"; src: url("@static/fonts/roboto-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Roboto"; src: url("@static/fonts/roboto-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
@@ -33,6 +34,63 @@
   /* motion */
   --md-ease: cubic-bezier(0.2, 0, 0, 1);
   --md-ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  /* Text size and spacing, from Settings → Appearance (1 is as designed). Every size below follows one of them. */
+  --sw-text: 1;
+  --sw-space: 1;
+  /* text: font: <weight> var(--type-…); var(--type-…-size) where only a size fits */
+  --type-label-sm: calc(11px * var(--sw-text))/calc(16px * var(--sw-text)) var(--md-ref-typeface);
+  --type-label-sm-size: calc(11px * var(--sw-text));
+  --type-body-sm: calc(12px * var(--sw-text))/calc(16px * var(--sw-text)) var(--md-ref-typeface);
+  --type-body-sm-size: calc(12px * var(--sw-text));
+  --type-body-md: calc(14px * var(--sw-text))/calc(20px * var(--sw-text)) var(--md-ref-typeface);
+  --type-body-md-size: calc(14px * var(--sw-text));
+  --type-body-lg: calc(16px * var(--sw-text))/calc(24px * var(--sw-text)) var(--md-ref-typeface);
+  --type-body-lg-size: calc(16px * var(--sw-text));
+  --type-title-lg: calc(22px * var(--sw-text))/calc(28px * var(--sw-text)) var(--md-ref-typeface);
+  --type-title-lg-size: calc(22px * var(--sw-text));
+  --type-headline-sm: calc(24px * var(--sw-text))/calc(32px * var(--sw-text)) var(--md-ref-typeface);
+  --type-headline-sm-size: calc(24px * var(--sw-text));
+  --type-headline-md: calc(28px * var(--sw-text))/calc(36px * var(--sw-text)) var(--md-ref-typeface);
+  --type-headline-md-size: calc(28px * var(--sw-text));
+  --type-headline-lg: calc(32px * var(--sw-text))/calc(40px * var(--sw-text)) var(--md-ref-typeface);
+  --type-headline-lg-size: calc(32px * var(--sw-text));
+  --type-display-sm: calc(36px * var(--sw-text))/calc(44px * var(--sw-text)) var(--md-ref-typeface);
+  --type-display-sm-size: calc(36px * var(--sw-text));
+  --type-display-md: calc(57px * var(--sw-text))/calc(64px * var(--sw-text)) var(--md-ref-typeface);
+  --type-display-md-size: calc(57px * var(--sw-text));
+  --type-display-lg: calc(72px * var(--sw-text))/calc(80px * var(--sw-text)) var(--md-ref-typeface);
+  --type-display-lg-size: calc(72px * var(--sw-text));
+  /* spacing: padding, margins and gaps (hairlines of 3px and less stay as they are) */
+  --sp-2: calc(2px * var(--sw-space));
+  --sp-4: calc(4px * var(--sw-space));
+  --sp-6: calc(6px * var(--sw-space));
+  --sp-8: calc(8px * var(--sw-space));
+  --sp-10: calc(10px * var(--sw-space));
+  --sp-12: calc(12px * var(--sw-space));
+  --sp-14: calc(14px * var(--sw-space));
+  --sp-16: calc(16px * var(--sw-space));
+  --sp-20: calc(20px * var(--sw-space));
+  --sp-24: calc(24px * var(--sw-space));
+  --sp-32: calc(32px * var(--sw-space));
+  --sp-40: calc(40px * var(--sw-space));
+  --sp-48: calc(48px * var(--sw-space));
+  --sp-64: calc(64px * var(--sw-space));
+  /* icons follow the text size */
+  --icon-sm: calc(16px * var(--sw-text));
+  --icon-md: calc(20px * var(--sw-text));
+  --icon-lg: calc(24px * var(--sw-text));
+  --icon-xl: calc(32px * var(--sw-text));
+  /* what sits on top of what, lowest first */
+  --layer-raised: 1;
+  --layer-sticky: 10;
+  --layer-rail: 20;
+  --layer-sheet: 30;
+  --layer-menu: 40;
+  --layer-dialog: 50;
+  --layer-toast: 60;
+  /* how long movement takes */
+  --dur-short: 120ms;
+  --dur-medium: 200ms;
   --rail-w: 88px;
   --sheet-w: 400px;
 }
