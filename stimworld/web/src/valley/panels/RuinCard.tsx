@@ -1,6 +1,6 @@
 /* RuinCard (panel)
    For: the card for a ruin, or for what stands there since it was cleared.
-   Remember: reclaiming costs supplies and is saved with your town; undoing it gives them back. Previewing is in Edit. */
+   Remember: reclaiming costs supplies and is saved with your town; undoing it gives them back. The button always shows, greyed out while you're short. Previewing is in Edit. */
 import { changed, useValley } from "../world/changes";
 import { SUPPLY } from "../world/day";
 import { isReclaimed, reclaimCost, setReclaimed } from "../world/reclaim";
@@ -36,8 +36,8 @@ export function RuinCard({ place: P }: { place: Place }) {
             : "Cleared, clad in timber and given a garden roof. It's part of the colony now."}
       </CardHead>
       <Actions centred>
-        {!done && short <= 0 && <PanelButton id="reclaim" kind="main" onClick={() => reclaim(true)}>{`Reclaim it for ${cost} supplies`}</PanelButton>}
-        {!done && short > 0 && <span id="reclaimShort">{`You have ${have} supplies. Finish tasks to earn ${short} more.`}</span>}
+        {!done && <PanelButton id="reclaim" kind="main" disabled={short > 0} aria-describedby={short > 0 ? "reclaimShort" : undefined} onClick={() => reclaim(true)}>{`Reclaim it for ${cost} supplies`}</PanelButton>}
+        {!done && short > 0 && <span id="reclaimShort" title={`You have ${have}. Finish tasks to earn the rest.`}>{`${short} more needed`}</span>}
         {done && <PanelButton id="unreclaim" onClick={() => reclaim(false)}>{`Let it go wild again (${cost} back)`}</PanelButton>}
       </Actions>
       {S && <StructControls place={P} />}

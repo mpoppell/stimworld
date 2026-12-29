@@ -343,3 +343,16 @@ def test_blocked_storage_still_opens(server, page_at):
     page.select_option("#look", "pixel")
     page.keyboard.press("Escape")
     assert page.errors == []
+
+
+def test_reclaim_shows_even_when_you_are_short(valley):
+    v = valley()
+    v.live["points"] = 10  # not enough for any ruin
+    page = v.open()
+    side = page.locator("#list")
+    side.get_by_role("tab", name="Colony").click()
+    side.locator('[data-key^="ruin:"]').click()
+    button = side.get_by_role("button", name=re.compile(r"^Reclaim it for \d+ supplies$"))
+    expect(button).to_be_visible()  # the option is always there
+    expect(button).to_be_disabled()
+    expect(side.get_by_text(re.compile(r"^\d+ more needed$"))).to_be_visible()
