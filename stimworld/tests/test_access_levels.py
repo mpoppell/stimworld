@@ -340,3 +340,25 @@ def test_assigned_sees_only_its_tasks_worked_records(house):
     assert {w["item_id"] for w in pops.get("/api/state").json()["worked"]} == {house["mine"]["id"], house["secret"]["id"]}
     assert [w["item_id"] for w in em.get("/api/state").json()["worked"]] == [house["mine"]["id"]]
     assert house["new"].get("/api/state").json().get("worked", []) == []
+
+
+def test_assigned_sees_only_its_tasks_reminders(house):
+    pops, em = house["pops"], house["em"]
+    for task in (house["mine"], house["secret"], house["vet"]):
+        assert pops.patch(f"/api/items/{task['id']}", json={"remind_at": "2099-01-01T09:00:00+11:00"}).status_code == 200
+    engine = house["app"].state.engine
+    for task in (house["mine"], house["secret"], house["vet"]):
+        engine.work.log("reminded", task["id"])  # each has had its first reminder
+    assert {r["item_id"] for r in pops.get("/api/state").json()["reminders"]} == {house["mine"]["id"], house["secret"]["id"], house["vet"]["id"]}
+    assert [r["item_id"] for r in em.get("/api/state").json()["reminders"]] == [house["mine"]["id"]]  # not Pops's own, nor the Health one
+    assert house["new"].get("/api/state").json().get("reminders", []) == []
+
+
+def test_assigned_sees_old_finished_records_of_its_own_tasks_only(house):
+    pops, em, engine = house["pops"], house["em"], house["app"].state.engine
+    for task in (house["mine"], house["secret"]):
+        engine.work.log("reminded", task["id"])
+    assert pops.post(f"/api/items/{house['mine']['id']}/complete").status_code == 200
+    engine.db.run("UPDATE items SET completed_at = '2020-01-01T09:00:00+11:00' WHERE id = ?", (house["mine"]["id"],))  # long done
+    seen = [r["item_id"] for r in em.get("/api/state").json()["reminders"]]
+    assert seen == [house["mine"]["id"]]

@@ -97,3 +97,66 @@ test("while a task's pomodoro is on a break its planned block stays hidden behin
   expect(p.tasks).toEqual([]);
   expect(p.timing).toBe(1);
 });
+
+test("moments for a day: doses with what happened, and each task's first reminder with when it was done", () => {
+  const at = (hm: string, day = "07") => new Date(`2026-12-${day}T${hm}:00`).toISOString();
+  setState({
+    now: at("16:00"), today: "2026-12-07", context: { context: "both" },
+    items: [item(1, { title: "Unload the laundry", status: "done" }), item(2, { title: "Unload the dishwasher" }), item(3, { title: "Bins out", status: "done" })],
+    settings: { work_start: "09:00", work_end: "17:00", working_days: [0, 1, 2, 3, 4] },
+    agenda: { first: "2026-12-07", last: "2026-12-20", events: [] },
+    health: { medicines: [{ id: 9, name: "Morning tablet" }], dose_days: [
+      { medicine_id: 9, day: "2026-12-07", time: "08:00", status: "taken", taken_at: at("08:12") },
+      { medicine_id: 9, day: "2026-12-07", time: "20:00", status: "later", taken_at: null },
+      { medicine_id: 9, day: "2026-12-06", time: "20:00", status: "missed", taken_at: null }] },
+    reminders: [
+      { item_id: 1, at: at("14:14"), done: at("15:02"), later: false },
+      { item_id: 2, at: at("15:40"), done: null, later: false },
+      { item_id: 3, at: at("21:00", "06"), done: at("07:30"), later: false }],
+  } as unknown as State);
+  const brief = (day: string) => dayPlan(day).moments.map((m) => [m.kind, m.minute, m.until, m.title, m.note]);
+  expect(brief("2026-12-07")).toEqual([
+    ["dose", 480, null, "Morning tablet", "taken 8:12 AM"],
+    ["reminder", 854, 902, "Unload the laundry", "done 3:02 PM"],
+    ["reminder", 940, 960, "Unload the dishwasher", "not done yet"],
+    ["dose", 1200, null, "Morning tablet", "later"],
+  ]);
+  expect(brief("2026-12-06")).toEqual([
+    ["dose", 1200, null, "Morning tablet", "missed"],
+    ["reminder", 1260, 1440, "Bins out", "done Mon"],
+  ]);
+});
+
+test("no Health copy and no reminders: no moments", () => {
+  show([]);
+  expect(dayPlan("2026-12-07").moments).toEqual([]);
+});
+
+test("a task finished weeks ago still draws from its record, and Work hides Home reminders", () => {
+  const at = (hm: string) => new Date(`2026-12-07T${hm}:00`).toISOString();
+  const state = (context: string) => setState({
+    now: at("16:00"), today: "2026-12-07", context: { context }, items: [],
+    settings: { work_start: "09:00", work_end: "17:00", working_days: [0, 1, 2, 3, 4] },
+    agenda: { first: "2026-12-07", last: "2026-12-20", events: [] },
+    reminders: [{ item_id: 5, at: at("14:14"), done: at("15:02"), later: false, title: "Old laundry", contexts: ["home"] }],
+    worked: [{ item_id: 5, start: at("10:00"), end: at("10:25"), seconds: 1500, title: "Old laundry", contexts: ["home"] }],
+    health: { medicines: [{ id: 9, name: "Tablet" }], dose_days: [{ medicine_id: 9, day: "2026-12-07", time: "08:00", status: "not answered", taken_at: null }] },
+  } as unknown as State);
+  state("home");
+  const p = dayPlan("2026-12-07");
+  expect(p.moments.map((m) => [m.title, m.note])).toEqual([["Tablet", "not answered"], ["Old laundry", "done 3:02 PM"]]);
+  expect(p.worked.map((w) => w.item.title)).toEqual(["Old laundry"]);
+  state("work");
+  expect(dayPlan("2026-12-07").moments.map((m) => m.title)).toEqual(["Tablet"]);
+});
+
+test("a reminder's time drops its seconds, so it never reads after the time it was done", () => {
+  setState({
+    now: new Date("2026-12-07T23:00:00").toISOString(), today: "2026-12-07", context: { context: "both" },
+    items: [item(1, { title: "Unload the laundry", status: "done" })],
+    settings: { work_start: "09:00", work_end: "17:00", working_days: [0, 1, 2, 3, 4] },
+    agenda: { first: "2026-12-07", last: "2026-12-20", events: [] },
+    reminders: [{ item_id: 1, at: new Date("2026-12-07T22:42:50").toISOString(), done: new Date("2026-12-07T22:42:58").toISOString(), later: false }],
+  } as unknown as State);
+  expect(dayPlan("2026-12-07").moments.map((m) => [m.minute, m.until])).toEqual([[1362, 1362]]);
+});

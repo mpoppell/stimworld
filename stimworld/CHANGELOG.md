@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.73.0
+
+- **Doses and reminders on the calendar.** The day's Schedule now shows moments as well as time:
+  - **Each dose** at its time, with what happened: "taken 8:12 AM", skipped, missed, not answered, due or later. Tap it to open the medicine. Only your Everything account sees doses, and they never go into Home Assistant.
+  - **Each reminded task once,** at its first reminder only, without the repeats and snoozes. It shows when it was done ("done 3:02 PM", or the weekday if it was another day) or "not done yet". A reminder still to come today shows as "later". This covers the laundry and dishwasher tasks your automations add, and any reminder you set yourself.
+  - In List they're quiet rows among the rest. In Hours each is a small mark at its time, and a reminder's thin line runs down to when it was done.
+- Days you look back on keep everything: worked time and reminders from tasks finished weeks ago still show on their day.
+- Reminders follow the Home / Work choice, like your tasks.
+
 ## 0.72.0
 
 - **Plan the day in the Day view.** A **Day | Plan** switch sits in the day's heading, beside the arrows. Plan switches the Schedule to Hours and moves your task lists in beside it: Focus, Carried over, Today and Coming up this week (on another day, that day's lists). Drag a task onto the day, or tap it and then tap a time. Fill the gaps and Clear the plan sit at the top. The arrows keep you on Plan for the next day. Day puts everything back as it was, including List if that's what you use, and going to another page does too. On a phone the lists go under the Schedule, and the Plan tab opens Plan. The old pop-up is gone.

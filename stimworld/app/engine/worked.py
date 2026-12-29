@@ -15,7 +15,7 @@ DAYS_BACK = 35  # about the Month view's reach
 class WorkedPart:
     def worked(self) -> list[dict]:
         since = datetime.combine(self.clock().astimezone(self.tz).date() - timedelta(days=DAYS_BACK), datetime.min.time(), self.tz)
-        rows = self.db.all("SELECT t.item_id, t.started_at, t.ended_at FROM time_entries t JOIN items i ON i.id = t.item_id "
+        rows = self.db.all("SELECT t.item_id, t.started_at, t.ended_at, i.title FROM time_entries t JOIN items i ON i.id = t.item_id "
                            "WHERE i.status != 'gone' AND t.started_at >= ? ORDER BY t.started_at, t.id", (_iso(since),))
         now = self.clock()
         gap = timedelta(minutes=self.timer.pomodoro_settings()["long_break"] + 1)
@@ -28,5 +28,6 @@ class WorkedPart:
             if last and last["item_id"] == r["item_id"] and last["end"] and start - datetime.fromisoformat(last["end"]) <= gap:
                 last.update(end=r["ended_at"], seconds=last["seconds"] + seconds)  # the next round of the same session
             else:
-                out.append({"item_id": r["item_id"], "start": r["started_at"], "end": r["ended_at"], "seconds": seconds})
+                out.append({"item_id": r["item_id"], "start": r["started_at"], "end": r["ended_at"], "seconds": seconds,
+                            "title": r["title"], "contexts": self.work.item(r["item_id"]).get("contexts") or []})
         return out

@@ -87,3 +87,32 @@ def test_the_copy_is_only_read(tmp_path):
     before = sqlite3.connect(tmp_path / "health.db").execute("SELECT COUNT(*) FROM doses").fetchone()
     health_view(tmp_path / "health.db", TZ, NOW)
     assert sqlite3.connect(tmp_path / "health.db").execute("SELECT COUNT(*) FROM doses").fetchone() == before
+
+
+def _dose_row(db, med, day, time, status, resolved=None):
+    with db.connect() as conn:
+        conn.execute("INSERT INTO doses (user_id, tracker_id, due_at, local_day, local_time, status, resolved_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                     ("u-pops", med["id"], f"{day}T{time}:00+11:00", day, time, status, resolved))
+
+
+def test_dose_days_cover_the_past_and_today(tmp_path):
+    db, med = wellbeing(tmp_path)
+    _dose_row(db, med, "2026-12-24", "08:00", "taken", "2026-12-24T08:12:00+11:00")
+    _dose_row(db, med, "2026-12-24", "20:00", "skipped", "2026-12-24T20:30:00+11:00")
+    days = health_view(tmp_path / "health.db", TZ, NOW)["dose_days"]
+    assert [(d["medicine_id"], d["day"], d["time"], d["status"]) for d in days] == [
+        (med["id"], "2026-12-24", "08:00", "taken"), (med["id"], "2026-12-24", "20:00", "skipped"), (med["id"], "2026-12-25", "20:00", "later")]
+    assert days[0]["taken_at"].startswith("2026-12-24T08:12") and days[1]["taken_at"] is None
+
+
+def test_a_cancelled_dose_is_left_out(tmp_path):
+    db, med = wellbeing(tmp_path)
+    _dose_row(db, med, "2026-12-24", "08:00", "cancelled", "2026-12-24T07:00:00+11:00")
+    assert all(d["day"] != "2026-12-24" for d in health_view(tmp_path / "health.db", TZ, NOW)["dose_days"])
+
+
+def test_an_unanswered_dose_from_an_earlier_day_says_so(tmp_path):
+    db, med = wellbeing(tmp_path)
+    _dose_row(db, med, "2026-12-24", "08:00", "due")
+    days = health_view(tmp_path / "health.db", TZ, NOW)["dose_days"]
+    assert next(d for d in days if d["day"] == "2026-12-24")["status"] == "not answered"

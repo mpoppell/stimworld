@@ -253,6 +253,10 @@ MIGRATIONS: list[str | Callable[[sqlite3.Connection], None]] = [
     ALTER TABLE items ADD COLUMN inbox TEXT;
     ALTER TABLE items ADD COLUMN inbox_after TEXT;
     """,
+    # 14: the calendar reads each task's first reminder of the last weeks
+    """
+    CREATE INDEX activity_reminded ON activity (kind, item_id, at);
+    """,
 ]
 
 _CONNECTIONS_SCHEMA = """

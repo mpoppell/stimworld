@@ -1,4 +1,5 @@
 """Plan the day opens in the Day view: the Schedule's hours with your task lists beside them, until Done."""
+import re
 from datetime import date, timedelta
 
 from playwright.sync_api import expect
@@ -69,11 +70,16 @@ def test_fill_and_clear_from_the_header(server, page_at):
     settle(page)
     board = plan(page)
     expect(board.locator("section[data-zone='focus']")).to_have_count(0)  # Focus is today's only
-    board.get_by_role("button", name="Fill the gaps").click()
-    eventually(lambda: item_now(server, one["id"])["planned_time"] and item_now(server, two["id"])["planned_time"], what="both to get a time")
+    fill = board.get_by_role("button", name=re.compile(r"^Fill the gaps \(\d+\)$"))
+    promised = int(re.search(r"\d+", fill.inner_text()).group())
+    assert promised > 0
+    timed = lambda: [i for i in api(server["base"], "GET", "state")["items"] if i["planned_day"] == day and i["planned_time"] and i["status"] == "open"]
+    before = len(timed())
+    fill.click()  # earlier checks' tasks are meant for this day too, so it fills in their order: count what it promised
+    eventually(lambda: len(timed()) == before + promised, what=f"{promised} more tasks to get a time")
     board.get_by_role("button", name="Clear the plan").click()
-    eventually(lambda: not item_now(server, one["id"])["planned_time"] and not item_now(server, two["id"])["planned_time"], what="the times to go")
-    assert item_now(server, one["id"])["planned_day"] == day
+    eventually(lambda: timed() == [], what="the times to go")
+    assert item_now(server, one["id"])["planned_day"] == day and item_now(server, two["id"])["planned_day"] == day
     assert page.errors == []
 
 
@@ -86,7 +92,7 @@ def test_done_leaves_the_day_view_as_it_was(server, page_at):
     before = sections(page)
     board = plan(page)
     expect(grid(page, today(server))).to_be_visible()  # planning shows the hours
-    expect(board.get_by_role("button", name="Done")).to_have_count(0)  # the switch does it
+    expect(board.get_by_role("button", name="Done", exact=True)).to_have_count(0)  # the switch does it
     expect(page.get_by_role("region", name="Schedule").get_by_role("button", name="Plan the day")).to_have_count(0)
     switch(page).get_by_role("radio", name="Day").click()
     expect(page.get_by_role("region", name="Planning")).to_have_count(0)
@@ -120,7 +126,7 @@ def test_at_a_time_today_picks_the_task(server, page_at):
     board = page.get_by_role("region", name="Planning")
     expect(board).to_contain_text("Now tap a time on the day.")
     hours = grid(page, today(server))
-    hours.scroll_into_view_if_needed()
+    hours.evaluate("el => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 300)")  # clear of the bar that stays at the top
     box = hours.bounding_box()
     start, end = int(hours.get_attribute("data-from")), int(hours.get_attribute("data-to"))
     y = box["y"] + 5 / (end - start) * box["height"]  # the grid's first quarter hour: before now, or the first free gap's start
