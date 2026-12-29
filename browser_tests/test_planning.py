@@ -9,7 +9,7 @@ from test_actions import add, item_now, today
 from test_dialogs import swipe_left, task_row
 from test_time_grid import drop_at, grid
 
-COVERS = {"PlanningBoard", "Today", "WeekDay", "Schedule", "DayHours", "When", "Navigation", "planning"}  # what this file checks, for affected.py
+COVERS = {"PlanningBoard", "PlanningTools", "Today", "WeekDay", "Schedule", "DayHours", "When", "Navigation", "planning"}  # what this file checks, for affected.py
 
 
 def wide(page):

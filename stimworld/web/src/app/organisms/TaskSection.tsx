@@ -8,7 +8,6 @@ import { SectionTitle } from "../atoms/SectionTitle";
 import { changed, useStore } from "../state/store";
 import type { Item } from "../state/types";
 import { AddHere } from "./AddHere";
-import styles from "./TaskSection.module.css";
 import { TaskList } from "./TaskList";
 
 export type TaskSectionProps = {
@@ -38,10 +37,7 @@ export function TaskSection({ title, tasks, empty = "Nothing here.", zone, limit
   const long = tasks.length > limit, all = !long || ui.showAll[key];
   return (
     <section data-zone={zone}>
-      <div className={styles.head}>
-        <SectionTitle>{long || (counted && tasks.length) ? `${title} (${tasks.length})` : title}</SectionTitle>
-        {add && <AddHere zone={add.zone} label={add.label} />}
-      </div>
+      <SectionTitle action={add && <AddHere zone={add.zone} label={add.label} />}>{long || (counted && tasks.length) ? `${title} (${tasks.length})` : title}</SectionTitle>
       {(tasks.length > 0 || zone) && <TaskList tasks={all ? tasks : tasks.slice(0, limit)} hide={hide} look={look} tomorrow={tomorrow} calm={calm} />}
       {!tasks.length && <Hint kind={zone ? "drop" : "plain"}>{empty}</Hint>}
       {long && (

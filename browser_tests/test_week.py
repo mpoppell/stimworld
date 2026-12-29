@@ -9,7 +9,7 @@ from conftest import APP_DIR, check_page, eventually, seed, settle, start_server
 from test_actions import add, drag, item_now, today
 from test_lists import ids_in, task_row
 
-COVERS = {"Week", "Day", "Today", "WeekDay", "DayColumn", "DayTimeline", "AddOnDay", "AnyDay"}  # what this file checks, for affected.py
+COVERS = {"Week", "Day", "Today", "WeekDay", "DayColumn", "DayTimeline", "AddHere", "AnyDay"}  # what this file checks, for affected.py
 
 ALL_DAYS = {"sw.weekdays.both": "all"}
 

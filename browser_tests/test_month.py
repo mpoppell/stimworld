@@ -8,7 +8,7 @@ from playwright.sync_api import expect
 from conftest import APP_DIR, api, check_page, eventually, seed, settle, start_server
 from test_actions import add, drag, item_now, today
 
-COVERS = {"Month", "MonthDay", "TaskList", "TaskRow", "AddOnDay", "DaySwitch", "month"}
+COVERS = {"Month", "MonthDay", "TaskList", "TaskRow", "AddHere", "DaySwitch", "month"}
 ALL_DAYS = {"sw.weekdays.both": "all"}
 
 
