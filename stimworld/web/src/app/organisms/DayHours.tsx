@@ -5,7 +5,7 @@
 import { type PointerEvent, useRef, useState } from "react";
 import { act } from "../state/api";
 import { minutes } from "../state/dates";
-import { openPlanner } from "../state/dialogs";
+import { placePicked, startPlanning } from "../state/planning";
 import { dayPlan } from "../state/plan";
 import { placeTask } from "../state/planner";
 import { openTask } from "../state/sheet";
@@ -43,7 +43,7 @@ export function DayHours({ day, compact = false, range }: DayHoursProps) {
   };
   return (
     <div className={compact ? styles.compact : styles.hours}>
-      <DayTimeline ref={timeline} plan={plan} zone compact={compact} range={range} onTime={() => openPlanner(day)} onPlace={place} onGrab={grab}
+      <DayTimeline ref={timeline} plan={plan} zone compact={compact} range={range} onTime={(minute) => { if (!placePicked(day, minute)) startPlanning(day); }} onPlace={place} onGrab={grab}
         onStretch={(item, m) => act("PATCH", `api/items/${item.id}`, { estimate: m }, `${item.title}: ${minutes(m)}`)}
         preview={held && held.minute !== null ? { item: held.item, minute: held.minute } : null} />
     </div>

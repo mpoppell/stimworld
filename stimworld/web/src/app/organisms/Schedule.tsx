@@ -14,7 +14,8 @@ import { Tag } from "../atoms/Tag";
 import { ScheduleRow } from "../molecules/ScheduleRow";
 import { calendarCovers, dayAgenda, type DayEvent, type Entry } from "../state/agenda";
 import { minutes, now, shortDate, timeOfDay, todayIso } from "../state/dates";
-import { openDialog, openPlanner } from "../state/dialogs";
+import { openDialog } from "../state/dialogs";
+import { planningDay, startPlanning } from "../state/planning";
 import { windowFor } from "../state/links";
 import { label } from "../state/names";
 import { type DayPlan, dayPlan, planSummary } from "../state/plan";
@@ -128,7 +129,7 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
         {(plan.free || plan.planned) > 0 && <span className={styles.summary}>{planSummary(plan)}</span>}
         <Segments label="Show the schedule as" size="small" value={hours ? "hours" : "list"} onPick={(v) => showHours(v === "hours")}
           choices={[{ value: "list", text: "List" }, { value: "hours", text: "Hours" }]} />
-        <span className={styles.plan}><Button kind="text" icon="schedule" onClick={() => openPlanner(day)}>{isToday ? "Plan the day" : "Plan this day"}</Button></span>
+        {!planningDay(day) && <span className={styles.plan}><Button kind="text" icon="schedule" data-plan onClick={() => startPlanning(day)}>{isToday ? "Plan the day" : "Plan this day"}</Button></span>}
       </div>
       {allDay.length > 0 && <AllDay events={allDay} />}
       {hours ? <DayHours day={day} /> : (

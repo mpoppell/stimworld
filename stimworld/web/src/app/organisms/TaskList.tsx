@@ -7,6 +7,7 @@ import { openTask } from "../state/sheet";
 import { type RowLook, TaskRow } from "../molecules/TaskRow";
 import { act } from "../state/api";
 import { dragStart, nudge } from "../state/drag";
+import { pickToPlace } from "../state/planning";
 import { dueDay } from "../state/dates";
 import { type Fact, type Hide, taskFacts } from "../state/facts";
 import { marker } from "../state/filters";
@@ -52,8 +53,9 @@ export function TaskList({ tasks, look = "list", hide, noTimer, addToday, tomorr
           <TaskRow key={item.id} id={item.id} title={item.title} facts={look === "month" ? monthFacts(item, day) : taskFacts(item, hide)} marker={marker(item)} colour={colourOf?.(item)} look={look}
             done={item.status === "done"} selected={ui.openId === item.id} timing={timing} movable={open && ui.sort === "mine"}
             original={originalLink(item)} closeLabel={item.link_app === "Wellbeing" ? `Close ${item.title} (Wellbeing counts a dose as skipped)` : undefined}
-            picked={isPicked(item.id)}
+            picked={isPicked(item.id) || ui.planning?.pick === item.id}
             onOpen={(e) => {
+              if (ui.planning && open) { pickToPlace(item.id); return; }  // planning a day: a tap picks it, a tap on the day gives it that time
               const mouse = "button" in e, shift = mouse && e.shiftKey;
               if ((mouse && (e.ctrlKey || e.metaKey)) || shift || picked().length) pick(item.id, { shift }, tasks.map((t) => t.id));  // picking several
               else openTask(item.id);

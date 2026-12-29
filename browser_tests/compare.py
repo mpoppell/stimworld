@@ -89,7 +89,7 @@ def _add_thing(page, _):
 
 def _planner(page, _):
     page.evaluate("document.querySelector('[data-plan]').click()")
-    page.wait_for_selector("dialog[open] >> text=To fit in")
+    page.wait_for_selector("dialog[open], section[aria-label='Planning']")  # the pop-up before 0.72, planning in the Day view since
 
 
 def _outline(page, seeds):

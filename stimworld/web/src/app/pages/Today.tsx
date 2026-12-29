@@ -5,7 +5,9 @@ import { Button } from "../atoms/Button";
 import { WaterMeter } from "../molecules/WaterMeter";
 import { BlockAsk } from "../organisms/BlockAsk";
 import { MeetingAsks } from "../organisms/MeetingAsks";
+import { PlanningBoard } from "../organisms/PlanningBoard";
 import { Schedule } from "../organisms/Schedule";
+import { clearDay, fillDay, planningDay, stopPlanning, toFill } from "../state/planning";
 import { SetupCard } from "../organisms/SetupCard";
 import { TaskList } from "../organisms/TaskList";
 import { TaskSection } from "../organisms/TaskSection";
@@ -61,6 +63,7 @@ export function Today() {
   const counts = ([[today.length, "to do", true], [count("critical"), "critical"], [count("high"), "high"], [done.length, "done"]] as const)
     .filter(([n, , always]) => n || always).map(([n, what]) => `${n} ${what}`);
   const everything = ui.filter === "all" && !ui.search;
+  const day = todayIso(), planning = planningDay(day);
 
   return (
     <div>
@@ -74,7 +77,17 @@ export function Today() {
       {!ui.search && block && <BlockAsk kind={S.block_ask!.kind} title={block.title} at={block.planned_time}
         onAnswer={(answer) => act("POST", `/api/blocks/${block.id}/${answer}`, undefined, answer === "start" || answer === "now" ? "Started" : answer === "skip" ? "Moved to the end of the day" : "")} />}
       {!ui.search && <MeetingAsks asks={S.meeting_asks ?? []} onAnswer={(id, ready) => act("POST", `/api/connections/${id}/met`, { ready }, ready ? "Ready to start" : "Still waiting")} />}
-      {ui.filter === "done" ? <TaskSection title="Completed in the last week" tasks={done} empty="Nothing completed in the last week yet." /> : (
+      {planning ? (
+        <PlanningBoard title="Plan today" toFill={toFill(day).length} picking={Boolean(ui.planning?.pick)} schedule={<Schedule />}
+          onFill={() => fillDay(day)} onClear={() => clearDay(day)} onDone={stopPlanning}>
+          <TaskSection title="Focus" zone="focus" tomorrow tasks={focus} empty="Drag a task here to make it one of today's focus tasks." />
+          {carried.length > 0 && <TaskSection title="Carried over" zone="carried" tomorrow tasks={carried} />}
+          <TaskSection title={focus.length ? "Also today" : "Today"} zone="today" tomorrow tasks={rest} empty="Nothing else planned for today.">
+            {unplanned.length > 0 && <Unplanned tasks={unplanned} />}
+          </TaskSection>
+          <TaskSection title="Coming up this week" zone="upcoming" tasks={upcoming} empty="Nothing else this week." />
+        </PlanningBoard>
+      ) : ui.filter === "done" ? <TaskSection title="Completed in the last week" tasks={done} empty="Nothing completed in the last week yet." /> : (
         <>
           <TaskSection title="Focus" zone="focus" tomorrow tasks={focus} empty="Drag a task here to make it one of today's focus tasks." />
           {(everything || (ui.filter === "today" && !ui.search)) && <Schedule />}

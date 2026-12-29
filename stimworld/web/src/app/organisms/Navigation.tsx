@@ -2,7 +2,7 @@
    For: moving between pages: a side bar, or on a phone a bar along the bottom and a floating +.
    Remember: the phone's bar has Plan instead of Wall, because a phone doesn't hang on a wall. An Assigned account gets only its pages, and no +. Health shows once its data is there (Everything accounts only). Views opens the tab row (Calendar, Board, Table, Blueprint and the views you make), at the tab last open. */
 import type { MouseEvent } from "react";
-import { openPlanner } from "../state/dialogs";
+import { startPlanning } from "../state/planning";
 import { AddButton } from "../atoms/AddButton";
 import { full, level, pageFor } from "../state/access";
 import { PageLink } from "../molecules/PageLink";
@@ -24,8 +24,7 @@ export function Navigation() {
   const views = <PageLink icon="tab" name="Views" href={`#/v/${ui.tab ?? "calendar"}`} current={TAB_PAGES.includes(ui.view)} />;
   const plan = (e: MouseEvent) => {
     e.preventDefault();
-    if (ui.view !== "today") location.hash = "#/today";
-    openPlanner();
+    startPlanning();
   };
   return (
     <>

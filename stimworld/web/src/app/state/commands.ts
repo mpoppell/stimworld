@@ -2,7 +2,7 @@
    For: what the search box over everything (Ctrl+K) can do besides finding a task.
    Remember: `also` holds other words people might type for it. */
 import { act } from "./api";
-import { openPlanner } from "./dialogs";
+import { startPlanning } from "./planning";
 import { focusSearch } from "./quick";
 import { S, ui } from "./store";
 import { setTheme } from "./theme";
@@ -15,7 +15,7 @@ const show = (context: string) => () => { act("POST", "api/context", { context }
 
 export function findCommands(search: string): Command[] {
   const all: Command[] = [
-    { text: "Plan today", icon: "schedule", also: "plan day meetings time", run: () => { go("today")(); openPlanner(); } },
+    { text: "Plan today", icon: "schedule", also: "plan day meetings time", run: () => startPlanning() },
     { text: "Go to Today", icon: "today", also: "today", run: go("today") },
     { text: "Go to Week", icon: "view_week", also: "week board", run: go("week") },
     { text: "Go to Streams", icon: "view_kanban", also: "streams board", run: go("streams") },
