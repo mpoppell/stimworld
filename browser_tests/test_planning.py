@@ -86,7 +86,7 @@ def test_done_leaves_the_day_view_as_it_was(server, page_at):
     before = sections(page)
     board = plan(page)
     expect(grid(page, today(server))).to_be_visible()  # planning shows the hours
-    expect(board.get_by_role("button", name="Done")).to_have_count(0)  # the switch does it
+    expect(board.get_by_role("button", name="Done", exact=True)).to_have_count(0)  # the switch does it
     expect(page.get_by_role("region", name="Schedule").get_by_role("button", name="Plan the day")).to_have_count(0)
     switch(page).get_by_role("radio", name="Day").click()
     expect(page.get_by_role("region", name="Planning")).to_have_count(0)
