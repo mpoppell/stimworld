@@ -20,7 +20,16 @@ class RemindersPart:
     def reminders(self) -> list[dict]:
         now = self.clock().astimezone(self.tz)
         since = _iso(datetime.combine(now.date() - timedelta(days=DAYS_BACK), datetime.min.time(), self.tz))
-        firsts = self.db.all("SELECT item_id, MIN(at) AS at FROM activity WHERE kind = 'reminded' AND at >= ? GROUP BY item_id", (since,))
+        # by real time, not by text: around the daylight-saving change the same hour is written +11:00 then +10:00
+        start = datetime.fromisoformat(since)
+        rows = self.db.all("SELECT item_id, at FROM activity WHERE kind = 'reminded' AND at >= ? ORDER BY item_id",
+                           (_iso(start - timedelta(days=1)),))
+        first: dict[int, str] = {}
+        for r in rows:
+            at = datetime.fromisoformat(r["at"])
+            if at >= start and (r["item_id"] not in first or at < datetime.fromisoformat(first[r["item_id"]])):
+                first[r["item_id"]] = r["at"]
+        firsts = [{"item_id": i, "at": at} for i, at in first.items()]
         out = []
         for f in firsts:  # each task's first reminder in the weeks the calendar shows
             i = self.db.one("SELECT status, completed_at, title, health FROM items WHERE id = ?", (f["item_id"],))

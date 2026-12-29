@@ -45,3 +45,18 @@ def test_hours_marks_a_reminder(server, page_at):
     expect(page.locator("#panel").get_by_role("textbox", name="Title")).to_have_value("Unload the dishwasher")
     api(server["base"], "POST", f"items/{task['id']}/complete")
     assert page.errors == []
+
+
+def test_reminders_at_the_same_time_sit_side_by_side(server, page_at):
+    a, b = reminded(server, "Feed the cat"), reminded(server, "Water the plants")
+    page = page_at("desktop")
+    page.set_viewport_size({"width": 1400, "height": 1300})
+    page.goto(f"{server['base']}#/today")
+    settle(page)
+    page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours").click()
+    one = page.get_by_role("button", name="Feed the cat, not done yet").bounding_box()
+    two = page.get_by_role("button", name="Water the plants, not done yet").bounding_box()
+    assert one["x"] + one["width"] <= two["x"] or two["x"] + two["width"] <= one["x"], (one, two)  # neither covers the other
+    for t in (a, b):
+        api(server["base"], "POST", f"items/{t['id']}/complete")
+    assert page.errors == []

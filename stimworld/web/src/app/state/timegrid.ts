@@ -26,3 +26,14 @@ export function showHours(on: boolean): void {
   saved.set("sw-hours", on ? "1" : "0");
   changed();
 }
+
+/** For marks at these minutes, in time order: which lane each takes, so ones closer than `gap` minutes step aside instead of covering each other. */
+export function lanesFor(minutes: number[], gap: number): number[] {
+  const last: number[] = [];
+  return minutes.map((m) => {
+    let lane = last.findIndex((at) => m - at >= gap);
+    if (lane < 0) lane = last.length;
+    last[lane] = m;
+    return lane;
+  });
+}

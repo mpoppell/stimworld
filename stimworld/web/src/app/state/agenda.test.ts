@@ -160,3 +160,17 @@ test("a reminder's time drops its seconds, so it never reads after the time it w
   } as unknown as State);
   expect(dayPlan("2026-12-07").moments.map((m) => [m.minute, m.until])).toEqual([[1362, 1362]]);
 });
+
+test("done more than six days later says the date, not a weekday that could be any week", () => {
+  setState({
+    now: new Date("2026-12-20T10:00:00").toISOString(), today: "2026-12-20", context: { context: "both" },
+    items: [item(1, { title: "Late one", status: "done" }), item(2, { title: "Next day", status: "done" })],
+    settings: { work_start: "09:00", work_end: "17:00", working_days: [0, 1, 2, 3, 4] },
+    agenda: { first: "2026-12-07", last: "2026-12-20", events: [] },
+    reminders: [
+      { item_id: 1, at: new Date("2026-12-07T14:00:00").toISOString(), done: new Date("2026-12-16T09:00:00").toISOString(), later: false },
+      { item_id: 2, at: new Date("2026-12-07T15:00:00").toISOString(), done: new Date("2026-12-08T09:00:00").toISOString(), later: false }],
+  } as unknown as State);
+  expect(dayPlan("2026-12-07").moments.map((m) => m.note)).toEqual([
+    `done ${new Date("2026-12-16T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}`, "done Tue"]);
+});

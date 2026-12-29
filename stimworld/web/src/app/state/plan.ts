@@ -33,6 +33,12 @@ function taskOf(r: { item_id: number; title?: string; contexts?: string[] }): It
   return { id: r.item_id, title: r.title, contexts: r.contexts ?? [], status: "done" } as unknown as Item;
 }
 
+/** Another day it was done: its weekday within the week, else its date (a weekday further on could be any week). */
+function doneOn(done: Date, day: string): string {
+  const days = (+done - +new Date(`${day}T00:00:00`)) / 86_400_000;
+  return done.toLocaleDateString(undefined, days < 7 ? { weekday: "short" } : { day: "numeric", month: "short" });
+}
+
 export type Moment = { kind: "dose" | "reminder"; id: number; minute: number; until: number | null; title: string; note: string };
 
 const DOSE_NOTE: Dict<string> = { skipped: "skipped", missed: "missed", due: "due", later: "later" };
@@ -48,7 +54,7 @@ function momentsOn(day: string, minute: (when: string | Date) => number, nowM: n
     const item = taskOf(r), at = minute(r.at);
     if (!item || !inContext(item) || at < 0 || at >= 24 * 60) return [];
     const done = r.done ? minute(r.done) : null, doneToday = done !== null && done < 24 * 60;
-    const note = r.later ? "later" : r.done ? `done ${doneToday ? timeOfDay(new Date(r.done)) : new Date(r.done).toLocaleDateString(undefined, { weekday: "short" })}` : "not done yet";
+    const note = r.later ? "later" : r.done ? `done ${doneToday ? timeOfDay(new Date(r.done)) : doneOn(new Date(r.done), day)}` : "not done yet";
     const until = r.later ? null : r.done ? (doneToday ? done : 24 * 60) : nowM >= 0 ? nowM : 24 * 60;
     return [{ kind: "reminder", id: item.id, minute: at, until, title: item.title, note }];
   });
