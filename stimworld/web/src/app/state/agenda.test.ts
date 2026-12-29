@@ -58,3 +58,21 @@ test("a day's plan counts the free time left, less meetings and planned tasks", 
   expect(plan.gaps).toEqual([[600, 720], [840, 900], [960, 1020]]);
   expect(planSummary(plan)).toBe("5 h free, 1 h planned, 4 h to spare");
 });
+
+test("a finished task stays where it was on the calendar, not just while it's open", async () => {
+  const { weekTasks } = await import("./week");
+  const { monthTasks } = await import("./month");
+  show([], [
+    item(1, { planned_day: "2026-12-07", planned_time: "13:00", status: "done", completed_at: "2026-12-07T13:40:00+11:00" }),
+    item(2, { planned_day: "2026-12-04", status: "done", completed_at: "2026-12-04T09:00:00+11:00" }),  // finished on its day, last week
+    item(3, { status: "done", completed_at: "2026-12-05T15:00:00+11:00" }),  // never planned: the day it was finished
+    item(4, { planned_day: "2026-12-04" }),  // still open from before, so it's today's now
+  ], "both");
+  expect(dayAgenda("2026-12-07").list.map((e) => (e as { task?: Item }).task?.id)).toEqual([1]);
+  const week = weekTasks("2026-11-30");
+  expect(week.onDay("2026-12-04").map((i) => i.id)).toEqual([2]);
+  expect(week.onDay("2026-12-05").map((i) => i.id)).toEqual([3]);
+  expect(weekTasks("2026-12-07").onDay("2026-12-07").map((i) => i.id).sort()).toEqual([1, 4]);
+  expect(monthTasks("2026-12-01", "2026-12-31")("2026-12-04").map((i) => i.id)).toEqual([2]);
+  expect(week.unplanned.map((i) => i.id)).toEqual([]);
+});

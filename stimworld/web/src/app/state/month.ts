@@ -4,7 +4,7 @@
 import { eventsOn } from "./agenda";
 import { addDays, dueDay, mondayOf, todayIso } from "./dates";
 import { estimateOf, minuteOf } from "./estimates";
-import { visibleItems } from "./filters";
+import { calendarItems, visibleItems } from "./filters";
 import { isWorkDay } from "./plan";
 import { changed, S, ui } from "./store";
 import type { Item } from "./types";
@@ -63,14 +63,14 @@ export function monthGrid(month: string, allWeek: boolean): MonthWeek[] {
   return weeks;
 }
 
-/** The open tasks on each day from `first` to `last`. */
+/** The tasks on each day from `first` to `last`: open ones, and finished ones where they were. */
 export function monthTasks(first: string, last: string): (day: string) => Item[] {
   const on = new Map<string, Item[]>();
-  for (const item of visibleItems()) {
-    const day = item.status === "open" ? sitsOn(item) : null;
+  for (const item of calendarItems()) {
+    const day = sitsOn(item);
     if (day && day >= first && day <= last) on.set(day, [...(on.get(day) ?? []), item]);
   }
-  return (day) => on.get(day) ?? [];
+  return (day) => [...(on.get(day) ?? [])].sort((a, b) => Number(a.status === "done") - Number(b.status === "done"));  // open first, finished after
 }
 
 /** The open tasks due on each day from `first` to `last` that sit on another day (planned elsewhere, or not at all). */
