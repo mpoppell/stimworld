@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.69.0
+
+- **Reclaim is always on a ruin's card.** While you're short of supplies, **Reclaim it for N supplies** shows greyed out with how many more you need beside it, so you can see the option and how close you are. It turns on as soon as you have enough.
+
 ## 0.68.0
 
 - **Your own colours.** Settings → Appearance has a colour for each of Home, Work and Both. Stimworld builds a whole light and dark palette from each, easy to read either way, with the markers (focus, in progress and the rest) blended in. **Same colour everywhere** gives every mode the Both colour, so the page stops changing colour as you switch. **Back to Stimworld's colours** undoes it. Colours go with your account; a pomodoro break keeps its quiet look.
