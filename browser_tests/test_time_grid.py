@@ -34,10 +34,12 @@ def test_drag_onto_a_time_and_stretch(server, page_at):
     expect(page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List")).to_be_checked()  # a list at first
     page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours").click()
     hours = grid(page, day)
+    tall = page.evaluate("document.documentElement.scrollHeight")  # other checks' tasks can push the grid down
+    page.set_viewport_size({"width": 1400, "height": max(1300, tall + 100)})  # the row and the grid both on screen for the drag
     at = int(hours.get_attribute("data-to")) - 180  # near the bottom, close to the task list below it
     drop_at(page, page.locator(f'#view li[data-id="{task["id"]}"]').first, hours, at)
     want = f"{at // 60:02d}:{at % 60:02d}"
-    eventually(lambda: item_now(server, task["id"])["planned_time"] == want, what="the task to get that time")
+    eventually(lambda: item_now(server, task["id"])["planned_time"] == want, what=f"the task to get that time ({want}, data-from {hours.get_attribute('data-from')}, data-to {hours.get_attribute('data-to')})")
 
     block = hours.locator(f'[data-block][data-id="{task["id"]}"]')
     expect(block).to_contain_text("30 min")

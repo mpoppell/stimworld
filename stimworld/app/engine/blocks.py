@@ -123,7 +123,7 @@ class BlocksPart:
             st["timing"] = timing if timing > 0 else st.get("timing")
             cursor = -(-minute // 5) * 5
             for b in blocks:
-                if b["id"] == timing:
+                if b["id"] == timing or self._placed_late(b, now):  # one you just put on a past time stays, as you put it
                     continue
                 if b["start"] < cursor:
                     d, at = self._place(b, cursor, today, meetings)
