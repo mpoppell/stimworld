@@ -46,7 +46,8 @@ export function dayAgenda(day = todayIso()): { allDay: DayEvent[]; list: Entry[]
     .map((i) => ({ i, at: new Date(i.due!) }))
     .filter(({ at }) => !Number.isNaN(+at) && at.toLocaleDateString("en-CA") === day)
     .map(({ i, at }): TaskEntry => ({ task: i, title: i.title, start: at.toISOString(), end: at.toISOString(), all_day: false, context: i.contexts[0] }));
-  const planned = open.filter((i) => i.planned_day === day && i.planned_time)
+  const timed = S.items.filter((i) => (i.status === "open" || i.status === "done") && inContext(i));  // a finished task stays in its place, ticked
+  const planned = timed.filter((i) => i.planned_day === day && i.planned_time)
     .map((i): TaskEntry => {
       const start = new Date(`${day}T${i.planned_time}:00`);
       return { task: i, planned: true, title: i.title, start: start.toISOString(),

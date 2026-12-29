@@ -49,3 +49,6 @@
 .compact .meeting > b, .compact .meeting > small { display: none; }
 .compact .task, .compact .preview, .compact[data-dropping]::before { left: 32%; }
 .compact .gap > span { display: none; }
+/* a finished task: where it was, greyed and struck through */
+.done { cursor: default; opacity: 0.6; box-shadow: none; }
+.done > b { text-decoration: line-through; }

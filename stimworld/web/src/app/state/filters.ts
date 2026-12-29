@@ -40,6 +40,15 @@ export function visibleItems(): Item[] {
   return by ? items.sort((a, b) => by(b) - by(a) || 0) : items;
 }
 
+/** As visibleItems, for the calendar: finished tasks of any day stay in their place, not only today's. */
+export function calendarItems(): Item[] {
+  const f = ui.filter;
+  const items = S.items.filter((i) => inContext(i) && matchesSearch(i) && matchesView(i)
+    && (i.status === "done" ? f === "all" || f === "today" || f === "done" : i.status === "open" && matchesFilter(i)));
+  const by = ORDERS[ui.sort];
+  return by ? items.sort((a, b) => by(b) - by(a) || 0) : items;
+}
+
 /** The marker that colours the edge of a task: the most pressing one it has. */
 export function marker(item: Item): string {
   if (item.status !== "open") return "";

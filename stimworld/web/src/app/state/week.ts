@@ -3,7 +3,7 @@
    Remember: a week is named by its Monday. ui.weekStart is empty for this week, so the page moves on by itself at midnight on Sunday. */
 import { act } from "./api";
 import { addDays, dayName, dueDay, mondayOf, shortDate, todayIso } from "./dates";
-import { visibleItems } from "./filters";
+import { calendarItems } from "./filters";
 import { isWorkDay } from "./plan";
 import { quickContext } from "./quick";
 import { saved } from "./saved";
@@ -45,16 +45,18 @@ export function pickPhoneDay(day: string): void { ui.phoneDay = day; changed(); 
 
 /** The day a task sits on: the one it's planned for, or the one it's due when it has no plan. */
 export function sitsOn(item: Item): string | null {
+  if (item.status === "done") return item.planned_day ?? (item.completed_at ? new Date(item.completed_at).toLocaleDateString("en-CA") : null);  // stays where it was, ticked
   if (item.planned_day) return item.planned_day < todayIso() ? todayIso() : item.planned_day;  // still open from before, so it's today's now
   return item.due && !item.planned_week ? dueDay(item.due) : null;
 }
 
-/** The open tasks of a week: those on each day, those for any day, and all that aren't planned at all. */
+/** The tasks of a week: those on each day (finished ones stay, ticked), those for any day, and the open ones that aren't planned at all. */
 export function weekTasks(monday: string) {
-  const open = visibleItems().filter((i) => i.status === "open"), sunday = addDays(monday, 6);
+  const shown = calendarItems(), open = shown.filter((i) => i.status === "open");
+  const sunday = addDays(monday, 6);
   const thisWeek = (day: string | null) => Boolean(day && day >= monday && day <= sunday);
   return {
-    onDay: (day: string) => open.filter((i) => sitsOn(i) === day),
+    onDay: (day: string) => shown.filter((i) => sitsOn(i) === day),
     anyDay: open.filter((i) => !i.planned_day && i.planned_week === monday),
     unplanned: open.filter((i) => !i.planned_day && !i.planned_week && !thisWeek(sitsOn(i))),
   };

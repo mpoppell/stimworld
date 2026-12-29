@@ -16,3 +16,6 @@
 .title > svg { color: var(--md-sys-color-primary); }
 .buttons { display: inline-flex; align-items: center; gap: var(--sp-4); justify-self: end; }
 @media (max-width: 599px) { .row { grid-template-columns: 58px 4px minmax(0, 1fr); padding-left: var(--sp-12); } }
+/* a finished task, in its place */
+.done .title { text-decoration: line-through; }
+.done { opacity: 0.6; }

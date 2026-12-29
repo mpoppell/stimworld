@@ -51,9 +51,9 @@ function Line({ entry: e, at }: { entry: Entry; at: Date }) {
   const inGoogle = e.link_app === "Google Calendar" ? "Open in Google Calendar, to change it" : `Open in ${e.link_app}`;
   return (
     <ScheduleRow title={e.title} when={e.began ? "Before" : timeOfDay(start)} length={due ? "due" : length ? minutes(length) : ""} note={note}
-      context={e.context} task={Boolean(e.task)} past={past} current={current} onOpen={() => (e.task ? openTask(e.task.id) : openDialog("event", { event: e }))}>
+      context={e.context} task={Boolean(e.task)} done={e.task?.status === "done"} past={past} current={current} onOpen={() => (e.task ? openTask(e.task.id) : openDialog("event", { event: e }))}>
       {e.join && !past && <span className={styles.join}><Button kind="tonal" size="small" icon="videocam" href={e.join} target="_blank">Join</Button></span>}
-      {e.planned && current && S.timer.status === "idle" && (
+      {e.planned && current && e.task?.status !== "done" && S.timer.status === "idle" && (
         <span className={styles.join}><Button kind="tonal" size="small" icon="play_arrow" onClick={() => startTimer("pomodoro", e.task.id)}>Start</Button></span>
       )}
       {e.link && <IconButton icon="open_in_new" label={inGoogle} aria-label={`${inGoogle}: ${e.title}`} href={e.link} target={windowFor(e.link)} />}

@@ -95,7 +95,14 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
       ))}
       {p.tasks.map(({ item, est: planned, start, end: plannedEnd }) => {
         const est = stretching?.id === item.id ? { ...planned, m: stretching.minutes, guess: false } : planned, end = start + est.m || plannedEnd;
-        const clash = p.meetings.some((e) => e.start < end && e.end > start);
+        const done = item.status === "done", clash = !done && p.meetings.some((e) => e.start < end && e.end > start);
+        if (done) return (  // finished: stays where it was, ticked, and can be opened but not moved
+          <div key={item.id} data-block data-id={item.id} data-done tabIndex={0} style={place(start, est.m, 22)} className={`${styles.block} ${styles.task} ${styles.done} ${line(est.m)}`}
+            title={`${item.title}, done`}>
+            <b>{item.title}</b>
+            <small>{timeLabel(start)}, done</small>
+          </div>
+        );
         return (
           <div key={item.id} data-block data-id={item.id} tabIndex={0} style={place(start, est.m, 22)}
             className={`${styles.block} ${styles.task} ${clash ? styles.clash : ""} ${line(est.m)} ${picked === item.id ? styles.picked : ""}`}

@@ -46,14 +46,15 @@ export function dayPlan(day = todayIso()): DayPlan {
   for (const e of meetings) { from = Math.min(from, e.start); to = Math.max(to, e.end); }
   const isToday = day === todayIso();
   const nowM = isToday ? minute(now()) : -1;
-  const tasks = S.items.filter((i) => i.status === "open" && inContext(i) && i.planned_day === day && i.planned_time)
+  const tasks = S.items.filter((i) => (i.status === "open" || i.status === "done") && inContext(i) && i.planned_day === day && i.planned_time)
     .map((item) => { const est = estimateOf(item), start = minuteOf(item.planned_time!); return { item, start, end: start + est.m, est }; })
     .sort((a, b) => a.start - b.start);
   const open = Math.max(from, isToday ? Math.ceil(nowM / 5) * 5 : from);
   const spans = without(open < to ? [[open, to]] : [], meetings);
   const free = spans.reduce((sum, [a, z]) => sum + z - a, 0);
-  const planned = tasks.reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
-  const gaps = without(spans, tasks).filter(([a, z]) => z - a >= SNAP);
+  const busy = tasks.filter((t) => t.item.status === "open");  // a finished task stays drawn, but its time is free again
+  const planned = busy.reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
+  const gaps = without(spans, busy).filter(([a, z]) => z - a >= SNAP);
   return { day, isToday, from, to, nowM, open, meetings, tasks, free, planned, gaps };
 }
 

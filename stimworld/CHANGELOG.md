@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.71.0
+
+- **Finished tasks stay on the calendar.** A task you complete stays where it was, ticked and greyed: at its time in the Schedule (List and Hours), on its day in the Week and the Month (after the open ones). A task that was never planned shows on the day you finished it. In Hours, its time counts as free again.
+- The Move to tomorrow button now has its icon, and a check makes sure every icon the screens use exists.
+
 ## 0.70.0
 
 **A little face over each building with something waiting.** The note that popped up over the clinic is gone. Instead, a small round face with rosy cheeks bobs over any building with notifications, with a count on it. Press it to see them all:
