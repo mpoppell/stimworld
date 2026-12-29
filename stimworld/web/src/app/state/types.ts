@@ -150,6 +150,9 @@ export type Health = {
   settings?: HealthSettings;
   owner?: "wellbeing" | "stimworld";
   sleep: { goal_min: number; nights: Night[]; usual_bed: string | null; usual_up: string | null };
-  doses: DoseToday[]; medicines: Medicine[]; history: HealthDay[]; records: MedicalRecord[];
+  doses: DoseToday[]; medicines: Medicine[];
+  /** Every dose of the last weeks and today, for the calendar. */
+  dose_days?: { medicine_id: number; day: string; time: string; status: string; taken_at: string | null }[];
+  history: HealthDay[]; records: MedicalRecord[];
   checkin: { questions: Question[] };
 };

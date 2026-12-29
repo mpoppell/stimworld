@@ -45,6 +45,7 @@ def health_view(path: Path, tz: ZoneInfo, now: datetime, owner: str = "wellbeing
         "owner": owner,
         "sleep": _sleep(e.sleep_view(uid, 28), tz),
         "doses": [_dose(d) for d in e.doses_today(uid)],
+        "dose_days": _dose_days(db, uid, now.astimezone(tz).date()),
         "medicines": [_medicine(e, uid, t) for t in meds],
         "checkin": {"questions": _questions(db, uid, trackers, now.astimezone(tz).date().isoformat())},
         "history": _history(db, uid, trackers, now.astimezone(tz).date(), tz),
@@ -179,6 +180,19 @@ def _value_text(t: dict, entry: dict) -> str:
 def _length(minutes: int) -> str:
     h, m = divmod(minutes, 60)
     return f"{h} h {m} min" if h and m else (f"{h} h" if h else f"{m} min")
+
+
+DOSE_DAYS = 35  # as far back as the calendar's worked time
+
+
+def _dose_days(db: Database, uid: str, today) -> list[dict]:
+    """Every dose of the last weeks and today, for the calendar: when it was due and what happened. Cancelled ones aren't shown."""
+    first = (today - timedelta(days=DOSE_DAYS)).isoformat()
+    with db.connect() as conn:
+        rows = conn.execute("SELECT tracker_id, local_day, local_time, status, resolved_at FROM doses WHERE user_id = ? AND local_day >= ? "
+                            "AND local_day <= ? AND status != 'cancelled' ORDER BY due_at, tracker_id", (uid, first, today.isoformat())).fetchall()
+    return [{"medicine_id": r["tracker_id"], "day": r["local_day"], "time": r["local_time"], "status": STATUS.get(r["status"], "later"),
+             "taken_at": r["resolved_at"] if r["status"] == "taken" else None} for r in rows]
 
 
 def _history(db: Database, uid: str, trackers: list[dict], today, tz: ZoneInfo) -> list[dict]:
