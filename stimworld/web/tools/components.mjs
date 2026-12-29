@@ -19,6 +19,7 @@ const ONLY_IN = { state: "app", pages: "app", world: "valley", land: "valley", p
 const NOT_COMPONENTS = ["gallery", "styles", "main.tsx", "landfall.tsx", "for-tests.ts"]; // the gallery page, the shared styles, the start of the app and of the valley, and what the browser tests call
 const SEEN_WHOLE = ["page", "tool"]; // seen in the app or the valley itself, so they need no gallery file
 const PALETTE = "valley/atoms/palette.ts"; // the one place for the valley's colours
+const SCHEME = "app/state/scheme.ts"; // the one place for the app's source colours, which theme.css and your own colours are built from
 
 const COLOUR_CODE = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i;
 const NAMES = `(?:${COLOUR_NAMES.join("|")})(?![\\w.-])`;
@@ -130,7 +131,7 @@ export function checkComponents(root) {
     }
     const size = Buffer.byteLength(file.text) / 1024;
     if (size > MAX_KB) problem(`is ${size.toFixed(1)} KB, over the ${MAX_KB} KB limit. Split it into smaller parts.`);
-    const colour = file.path !== PALETTE && findColour(file);
+    const colour = file.path !== PALETTE && file.path !== SCHEME && findColour(file);
     if (colour) problem(`has its own colour, ${colour}. Use one from the theme, such as var(--md-sys-color-primary)${file.area === "valley" ? `, or ${PALETTE}` : ""}.`);
     const own = findSize(file);
     if (own) problem(`has its ${own}, from styles/tokens.css.`);
