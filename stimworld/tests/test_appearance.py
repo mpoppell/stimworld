@@ -13,7 +13,7 @@ def test_an_account_saves_its_own_and_only_sees_its_own(house):
     r = house["pops"].put("/api/appearance", json={"text": 1.1, "space": 0.75, "colours": {"home": "#A8612A"}})
     assert r.status_code == 200
     mine = {"text": 1.1, "space": 0.75, "colours": {"home": "#a8612a", "work": None, "both": None}, "same": False}
-    assert r.json() == mine
+    assert r.json()["appearance"] == mine
     assert house["pops"].get("/api/state").json()["appearance"] == mine
     assert house["em"].get("/api/state").json()["appearance"] == DEFAULT
     assert house["em"].put("/api/appearance", json={"text": 1.25, "same": True}).status_code == 200  # Assigned: their own
@@ -24,7 +24,8 @@ def test_an_account_saves_its_own_and_only_sees_its_own(house):
 def test_a_partial_change_keeps_the_rest_and_null_clears_a_colour(house):
     house["pops"].put("/api/appearance", json={"colours": {"home": "#a8612a", "work": "#1d5b6e"}})
     r = house["pops"].put("/api/appearance", json={"colours": {"home": None}, "same": True})
-    assert r.json()["colours"] == {"home": None, "work": "#1d5b6e", "both": None} and r.json()["same"] is True
+    a = r.json()["appearance"]
+    assert a["colours"] == {"home": None, "work": "#1d5b6e", "both": None} and a["same"] is True
 
 
 def test_bad_values_are_refused_and_nothing_is_saved(house):

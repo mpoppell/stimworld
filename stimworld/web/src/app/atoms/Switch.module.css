@@ -1,4 +1,4 @@
-.line { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); min-height: 48px; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); min-height: var(--row-48); }
 .line > span:first-child { flex: 1; font: 400 var(--type-body-lg); letter-spacing: 0.5px; }
 .switch { position: relative; display: block; flex: none; width: 52px; height: 32px; }
 .switch > input { position: absolute; inset: 0; z-index: var(--layer-raised); margin: 0; opacity: 0; cursor: pointer; }

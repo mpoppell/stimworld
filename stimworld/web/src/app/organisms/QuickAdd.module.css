@@ -1,7 +1,7 @@
 .form { display: grid; grid-template-columns: auto minmax(0, 720px); justify-content: start; gap: var(--sp-4) var(--sp-12); align-items: center; }
 .context { grid-column: 1; display: flex; }
 .field {
-  grid-column: 2; position: relative; display: flex; align-items: center; min-height: 56px; background: var(--md-sys-color-surface-container-highest);
+  grid-column: 2; position: relative; display: flex; align-items: center; min-height: var(--row-56); background: var(--md-sys-color-surface-container-highest);
   border-radius: var(--md-shape-xs) var(--md-shape-xs) 0 0; box-shadow: inset 0 -1px 0 var(--md-sys-color-on-surface-variant);
 }
 .field:focus-within { box-shadow: inset 0 -3px 0 var(--md-sys-color-primary); }

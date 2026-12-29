@@ -88,6 +88,11 @@
   --sp-40: calc(40px * var(--sw-space));
   --sp-48: calc(48px * var(--sw-space));
   --sp-64: calc(64px * var(--sw-space));
+  /* the least height of a row in a list: follows the spacing, but never below a finger */
+  --row-44: max(var(--touch), calc(44px * var(--sw-space)));
+  --row-48: max(var(--touch), calc(48px * var(--sw-space)));
+  --row-56: max(var(--touch), calc(56px * var(--sw-space)));
+  --row-64: max(var(--touch), calc(64px * var(--sw-space)));
   /* icons follow the text size */
   --icon-14: calc(14px * var(--sw-text));
   --icon-16: calc(16px * var(--sw-text));

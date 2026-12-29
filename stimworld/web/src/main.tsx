@@ -6,6 +6,7 @@ import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/drag.css";
+import { applyKept } from "./app/state/appearance";
 import { App } from "./app/pages/App";
 import { Safety } from "./app/molecules/Safety";
 import { Toast } from "./app/molecules/Toast";
@@ -20,6 +21,7 @@ function CurrentToast() {
   return <Toast text={text} shown={shown} error={error} button={button} onButton={() => { hideToast(); run?.(); }} />;
 }
 
+applyKept();  // this account's sizes from last time, before the first paint of the app
 createRoot(document.getElementById("root")!).render(<Safety><App /></Safety>);
 createRoot(document.getElementById("toast")!).render(<CurrentToast />);
 start();
