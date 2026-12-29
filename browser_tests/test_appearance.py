@@ -4,7 +4,7 @@ from playwright.sync_api import expect
 from conftest import api, settle
 from test_settings import open_settings
 
-COVERS = {"AppearanceCard"}  # what this file checks, for affected.py
+COVERS = {"AppearanceCard", "Swatch", "Switch"}  # what this file checks, for affected.py
 EM = {"X-Remote-User-Id": "u-em", "X-Remote-User-Display-Name": "Em"}
 
 
@@ -81,3 +81,36 @@ def test_another_account_on_this_browser_gets_its_own(server, page_at):
     settle(page)
     assert root(page, "--sw-text") == "1"
     api(base, "PUT", "appearance", {"text": 1})
+
+
+def primary(page, context, theme="light"):
+    return page.evaluate("""([c, t]) => { const r = document.documentElement, was = [r.dataset.context, r.dataset.theme];
+      r.dataset.context = c; r.dataset.theme = t; const v = getComputedStyle(r).getPropertyValue('--md-sys-color-primary').trim();
+      [r.dataset.context, r.dataset.theme] = was; return v; }""", [context, theme])
+
+
+def test_your_own_colours(server, page_at):
+    base = server["base"]
+    api(base, "PUT", "appearance", {"colours": {"home": None, "work": None, "both": None}, "same": False})
+    page = page_at("desktop")
+    open_settings(page, server, "appearance")
+    stock = {(c, t): primary(page, c, t) for c in ("home", "work", "both", "break") for t in ("light", "dark")}
+    card = page.locator("#card-appearance")
+    card.get_by_label("Home colour").evaluate("(el) => { el.value = '#336699'; el.dispatchEvent(new Event('change')); }")
+    page.wait_for_function("() => document.getElementById('sw-colours')")
+    for theme in ("light", "dark"):
+        assert primary(page, "home", theme) != stock[("home", theme)]
+        assert primary(page, "work", theme) == stock[("work", theme)]
+        assert primary(page, "break", theme) == stock[("break", theme)]  # a break keeps its quiet look
+    assert api(base, "GET", "state")["appearance"]["colours"]["home"] == "#336699"
+    page.reload()
+    settle(page)
+    assert primary(page, "home") != stock[("home", "light")]  # kept, from the account
+    if not card.get_by_label("Same colour everywhere").is_visible():  # the card remembers being open
+        card.get_by_role("button").first.click()
+    card.get_by_label("Same colour everywhere").click()
+    page.wait_for_function("() => document.getElementById('sw-colours')?.textContent.includes('data-context=\"work\"')")
+    assert primary(page, "work") == primary(page, "both") == primary(page, "home")
+    card.get_by_role("button", name="Back to Stimworld's colours").click()
+    page.wait_for_function("() => !document.getElementById('sw-colours')")
+    assert {(c, t): primary(page, c, t) for c, t in stock} == stock

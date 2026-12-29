@@ -1,0 +1,2 @@
+.colours { display: flex; flex-wrap: wrap; gap: var(--sp-12) var(--sp-24); align-items: center; }
+.colour { display: inline-flex; align-items: center; gap: var(--sp-8); font: 400 var(--type-body-md); }
