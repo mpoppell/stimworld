@@ -68,7 +68,7 @@ export function canChange(h: Health | null | undefined): boolean {
 
 /** The request that saves one change from the medicine sheet. */
 export function medicineRequest(m: Medicine, change: MedicineChange): [method: string, path: string, body: unknown] {
-  const at = `/api/health/medicines/${m.id}`;
+  const at = `api/health/medicines/${m.id}`;
   if (change.part === "medicine") return ["PUT", at, change.changes];
   if (change.part === "supply") return ["PUT", `${at}/supply`, change.changes];
   const { enabled, ...settings } = change.changes;

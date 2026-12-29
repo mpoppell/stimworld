@@ -49,12 +49,12 @@ test("the side-by-side week reads newest first, each day matched or with what di
 
 test("each change in the medicine sheet goes to its own route", () => {
   const m = sampleHealth.medicines[0];
-  expect(medicineRequest(m, { part: "medicine", changes: { name: "New", dose: 2 } })).toEqual(["PUT", `/api/health/medicines/${m.id}`, { name: "New", dose: 2 }]);
-  expect(medicineRequest(m, { part: "supply", changes: { pack: 60 } })).toEqual(["PUT", `/api/health/medicines/${m.id}/supply`, { pack: 60 }]);
+  expect(medicineRequest(m, { part: "medicine", changes: { name: "New", dose: 2 } })).toEqual(["PUT", `api/health/medicines/${m.id}`, { name: "New", dose: 2 }]);
+  expect(medicineRequest(m, { part: "supply", changes: { pack: 60 } })).toEqual(["PUT", `api/health/medicines/${m.id}/supply`, { pack: 60 }]);
   expect(medicineRequest(m, { part: "schedule", changes: { times: ["07:00"] } }))
-    .toEqual(["PUT", `/api/health/medicines/${m.id}/schedule`, { enabled: m.details.schedule.enabled, settings: { times: ["07:00"] } }]);
+    .toEqual(["PUT", `api/health/medicines/${m.id}/schedule`, { enabled: m.details.schedule.enabled, settings: { times: ["07:00"] } }]);
   expect(medicineRequest(m, { part: "schedule", changes: { enabled: false } }))
-    .toEqual(["PUT", `/api/health/medicines/${m.id}/schedule`, { enabled: false, settings: {} }]);
+    .toEqual(["PUT", `api/health/medicines/${m.id}/schedule`, { enabled: false, settings: {} }]);
 });
 
 test("Health changes wait until Stimworld has the log", () => {

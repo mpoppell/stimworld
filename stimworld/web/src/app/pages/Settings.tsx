@@ -27,7 +27,7 @@ export function Settings() {
   const h = health();
   return (
     <div className={styles.page}>
-      <AccountsCard /><ConnectionsCard /><AppearanceCard /><HomeWorkCard /><CalendarsCard /><PomodoroCard /><NotificationsCard /><HealthCard />{h?.settings && canChange(h) && <HealthReminders settings={h.settings} onSave={(changes) => act("PUT", "/api/health/settings", changes)} />}<EmailCard /><AsanaCard /><StreamsCard />{full() && <TemplatesCard />}<MoreCard />
+      <AccountsCard /><ConnectionsCard /><AppearanceCard /><HomeWorkCard /><CalendarsCard /><PomodoroCard /><NotificationsCard /><HealthCard />{h?.settings && canChange(h) && <HealthReminders settings={h.settings} onSave={(changes) => act("PUT", "api/health/settings", changes)} />}<EmailCard /><AsanaCard /><StreamsCard />{full() && <TemplatesCard />}<MoreCard />
     </div>
   );
 }
