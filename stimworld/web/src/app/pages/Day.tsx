@@ -4,10 +4,11 @@
 import { Button } from "../atoms/Button";
 import { IconButton } from "../atoms/IconButton";
 import { Segments } from "../atoms/Segments";
+import { PlanningTools } from "../organisms/PlanningTools";
 import { Tag } from "../atoms/Tag";
 import { PageHead } from "../molecules/PageHead";
 import { dayName, longDay, todayIso } from "../state/dates";
-import { planningDay, startPlanning, stopPlanning } from "../state/planning";
+import { clearDay, fillDay, planningDay, startPlanning, stopPlanning, toFill } from "../state/planning";
 import { useStore } from "../state/store";
 import { dayBeside, openDay } from "../state/week";
 import styles from "./Day.module.css";
@@ -20,6 +21,7 @@ export function Day() {
   return (
     <div className={styles.page}>
       <PageHead title={longDay(day)} note={today ? <Tag>Today</Tag> : ["Tomorrow", "Yesterday"].includes(name) && name}>
+        {planningDay(day) && <PlanningTools toFill={toFill(day).length} picking={Boolean(ui.planning?.pick)} onFill={() => fillDay(day)} onClear={() => clearDay(day)} />}
         <Segments label="Show the day as" size="small" value={planningDay(day) ? "plan" : "day"}
           onPick={(v) => (v === "plan" ? startPlanning(day) : stopPlanning())}
           choices={[{ value: "day", text: "Day", icon: "today" }, { value: "plan", text: "Plan", icon: "schedule" }]} />

@@ -50,6 +50,10 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
   const [stretching, setStretching] = useState<{ id: number; minutes: number } | null>(null);
   const scale = useIsPhone() ? 1.1 : 1.3;  // pixels a minute
   const first = Math.floor((range?.[0] ?? p.from) / 60) * 60, last = Math.ceil((range?.[1] ?? p.to) / 60) * 60;
+  // which spans sit beside which: meetings on the left, your tasks and worked time on the right, each whole-width when alone
+  const theirs = p.meetings.map((e) => [e.start, e.end] as const);
+  const mine = [...p.tasks.map((t) => [t.start, t.start + t.est.m] as const), ...p.worked.map((w) => [w.start, w.end] as const)];
+  const beside = (a: number, z: number, others: (readonly [number, number])[]) => others.some(([b, y]) => b < z && y > a);
   const lanes = lanesFor(p.moments.map((m) => m.minute), Math.ceil(16 / scale));  // marks closer than about their own size step aside
   const place = (start: number, length: number, least = 0) => ({ top: `${(start - first) * scale}px`, height: `${Math.max(length * scale, least)}px` });
   const minuteAt = (y: number) => first + Math.round((y - box.current!.getBoundingClientRect().top) / scale / SNAP) * SNAP;
@@ -85,14 +89,13 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
       onClick={(e) => { if (!(e.target as Element).closest("button, [data-block]")) onTime(minuteAt(e.clientY)); }}>
       {hours.map((m) => <div key={m} className={styles.hour} style={{ top: place(m, 0).top }}><span>{compact ? timeLabel(m).replace(/:00| /g, "") : timeLabel(m)}</span></div>)}
       <div className={styles.hours} data-hours style={place(p.from, p.to - p.from)} />
-      {!compact && <div className={styles.lanes} aria-hidden="true"><span>Meetings</span><span>Your tasks</span></div>}
       {p.gaps.map(([from, to]) => (
         <button key={from} type="button" className={styles.gap} style={place(from, to - from)} aria-label={`${minutes(to - from)} free from ${timeLabel(from)}`} onClick={(e) => onTime(Math.max(from, minuteAt(e.clientY)))}>
           <span>{minutes(to - from)} free</span>
         </button>
       ))}
-      {p.meetings.map((e, n) => (
-        <div key={n} data-block className={`${styles.block} ${styles.meeting} ${styles[e.context] ?? ""} ${line(e.end - e.start)}`} style={place(e.start, e.end - e.start, 18)}
+      {p.meetings.map((e, n) => (  // a meeting takes the whole width unless a task sits beside it
+        <div key={n} data-block className={`${styles.block} ${styles.meeting} ${styles[e.context] ?? ""} ${line(e.end - e.start)} ${beside(e.start, e.end, mine) ? "" : styles.alone}`} style={place(e.start, e.end - e.start, 18)}
           title={`${e.title}, ${timeLabel(e.start)} to ${timeLabel(e.end)}`}>
           <b>{e.title}</b><small>{line(e.end - e.start) ? timeLabel(e.start) : `${timeLabel(e.start)} to ${timeLabel(e.end)}`}</small>
         </div>
@@ -100,8 +103,9 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
       {p.tasks.map(({ item, est: planned, start, end: plannedEnd }) => {
         const est = stretching?.id === item.id ? { ...planned, m: stretching.minutes, guess: false } : planned, end = start + est.m || plannedEnd;
         const done = item.status === "done", clash = !done && p.meetings.some((e) => e.start < end && e.end > start);
+        const alone = beside(start, end, theirs) ? "" : styles.alone;  // and a task does unless a meeting sits beside it
         if (done) return (  // finished: stays where it was, ticked, and can be opened but not moved
-          <div key={item.id} data-block data-id={item.id} data-done tabIndex={0} style={place(start, est.m, 22)} className={`${styles.block} ${styles.task} ${styles.done} ${line(est.m)}`}
+          <div key={item.id} data-block data-id={item.id} data-done tabIndex={0} style={place(start, est.m, 22)} className={`${styles.block} ${styles.task} ${styles.done} ${line(est.m)} ${alone}`}
             title={`${item.title}, done`}>
             <b>{item.title}</b>
             <small>{timeLabel(start)}, done</small>
@@ -109,7 +113,7 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
         );
         return (
           <div key={item.id} data-block data-id={item.id} tabIndex={0} style={place(start, est.m, 22)}
-            className={`${styles.block} ${styles.task} ${clash ? styles.clash : ""} ${line(est.m)} ${picked === item.id ? styles.picked : ""}`}
+            className={`${styles.block} ${styles.task} ${clash ? styles.clash : ""} ${line(est.m)} ${picked === item.id ? styles.picked : ""} ${alone}`}
             title={clash ? "Overlaps a meeting" : `${item.title}, ${minutes(est.m)}`} onPointerDown={onGrab && ((e) => onGrab(e, item))}
             onKeyDown={(e) => {
               if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); onPlace(item, Math.max(0, start + (e.key === "ArrowUp" ? -SNAP : SNAP))); }
@@ -124,7 +128,7 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
       })}
       {p.worked.map(({ item, start, end, running, worked }) => (  // worked time: fixed where it happened, opens the task
         <div key={`worked-${item.id}-${start}`} data-block data-worked data-id={item.id} tabIndex={0} role="button" style={place(start, end - start, 22)}
-          className={`${styles.block} ${styles.task} ${styles.done} ${styles.worked} ${line(end - start)}`} title={`${item.title}, worked ${minutes(worked)}`}
+          className={`${styles.block} ${styles.task} ${styles.done} ${styles.worked} ${line(end - start)} ${beside(start, end, theirs) ? "" : styles.alone}`} title={`${item.title}, worked ${minutes(worked)}`}
           onClick={() => openTask(item.id)} onKeyDown={(e) => { if (e.key === "Enter") openTask(item.id); }}>
           <b>{item.title}</b>
           <small>{timeLabel(start)}, {running ? `working now, ${minutes(worked)} so far` : `worked ${minutes(worked)}`}</small>

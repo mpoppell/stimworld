@@ -72,14 +72,14 @@ def test_fill_and_clear_from_the_header(server, page_at):
     settle(page)
     board = plan(page)
     expect(board.locator("section[data-zone='focus']")).to_have_count(0)  # Focus is today's only
-    fill = board.get_by_role("button", name=re.compile(r"^Fill the gaps \(\d+\)$"))
+    fill = page.get_by_role("button", name=re.compile(r"^Fill the gaps \(\d+\)$"))
     promised = int(re.search(r"\d+", fill.inner_text()).group())
     assert promised > 0
     timed = lambda: [i for i in api(server["base"], "GET", "state")["items"] if i["planned_day"] == day and i["planned_time"] and i["status"] == "open"]
     before = len(timed())
     fill.click()  # earlier checks' tasks are meant for this day too, so it fills in their order: count what it promised
     eventually(lambda: len(timed()) == before + promised, what=f"{promised} more tasks to get a time")
-    board.get_by_role("button", name="Clear the plan").click()
+    page.get_by_role("button", name="Clear the plan").click()
     eventually(lambda: timed() == [], what="the times to go")
     assert item_now(server, one["id"])["planned_day"] == day and item_now(server, two["id"])["planned_day"] == day
     assert page.errors == []
@@ -126,15 +126,17 @@ def test_at_a_time_today_picks_the_task(server, page_at):
     swipe_left(page, task_row(page, task))
     page.locator("dialog[open]").get_by_role("button", name="At a time today").click()
     board = page.get_by_role("region", name="Planning")
-    expect(board).to_contain_text("Now tap a time on the day.")
+    expect(page.locator("#view")).to_contain_text("Now tap a time on the day.")
     hours = grid(page, today(server))
     hours.evaluate("el => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 300)")  # clear of the bar that stays at the top
     box = hours.bounding_box()
     start, end = int(hours.get_attribute("data-from")), int(hours.get_attribute("data-to"))
-    y = box["y"] + 5 / (end - start) * box["height"]  # the grid's first quarter hour: before now, or the first free gap's start
-    page.mouse.click(box["x"] + box["width"] * 0.25, y)
-    want = f"{start // 60:02d}:{start % 60:02d}"
-    eventually(lambda: item_now(server, task["id"])["planned_time"] == want, what=f"the task at {want}")
+    at = (start + end) // 2  # the middle of the day's hours
+    page.mouse.click(box["x"] + box["width"] * 0.25, box["y"] + (at - start) / (end - start) * box["height"])
+    def near():
+        t = item_now(server, task["id"])["planned_time"]
+        return t is not None and abs(int(t[:2]) * 60 + int(t[3:]) - at) <= 20  # the time tapped, to the quarter hour
+    eventually(near, what="the task at the time tapped")
     api(server["base"], "PATCH", f"items/{task['id']}", {"planned_day": None})
     assert page.errors == []
 
@@ -158,5 +160,57 @@ def test_the_switch_stays_on_plan_going_to_the_next_day(server, page_at):
     plan(page)
     page.get_by_role("button", name="Next day").click()
     expect(switch(page).get_by_role("radio", name="Plan")).to_be_checked()
-    expect(page.get_by_role("region", name="Planning")).to_contain_text("Plan Tomorrow")
+    expect(page.get_by_role("region", name="Planning")).to_be_visible()
+    expect(page).to_have_url(re.compile((date.fromisoformat(today(server)) + timedelta(days=1)).isoformat()))  # on the next day
+    assert page.errors == []
+
+
+def test_the_lists_sit_right_beside_the_schedule_and_the_controls_with_the_switch(server, page_at):
+    add(server, "Beside it", planned_day=today(server))
+    page = page_at("desktop")
+    page.set_viewport_size({"width": 2560, "height": 1300})
+    open_today(server, page)
+    board = plan(page)
+    schedule, focus = page.get_by_role("region", name="Schedule"), board.locator("section[data-zone='focus']")
+    gap = focus.bounding_box()["x"] - (schedule.bounding_box()["x"] + schedule.bounding_box()["width"])
+    assert 0 <= gap <= 40, gap  # no empty middle
+    fill, flip = page.get_by_role("button", name=re.compile("^Fill the gaps")), switch(page)
+    assert abs(fill.bounding_box()["y"] - flip.bounding_box()["y"]) < 24  # one row with the switch
+    assert page.errors == []
+
+
+def test_a_lone_meeting_spans_the_hours_and_a_blocks_x_waits_for_a_hover(server, page_at):
+    day = (date.fromisoformat(today(server)) + timedelta(days=1)).isoformat()
+    task = add(server, "Hover me", planned_day=day, estimate=30)
+    api(server["base"], "PATCH", f"items/{task['id']}", {"planned_time": "15:00"})
+    page = page_at("desktop")
+    page.set_viewport_size({"width": 1400, "height": 1300})
+    page.goto(f"{server['base']}#/v/calendar/day/{day}")
+    settle(page)
+    page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours").click()
+    hours = grid(page, day)
+    block = hours.locator(f'[data-block][data-id="{task["id"]}"]')
+    lone = block.bounding_box()["width"] / hours.bounding_box()["width"]
+    assert lone > 0.7, lone  # nothing beside it, so it takes the width
+    remove = block.get_by_role("button", name=re.compile("^Take")).locator("xpath=..")  # the ✕'s holder fades in
+    expect(remove).to_have_css("opacity", "0")
+    block.hover()
+    expect(remove).to_have_css("opacity", "1")
+    assert page.errors == []
+
+
+def test_rows_keep_their_buttons_for_a_hover_while_planning(server, page_at):
+    task = add(server, "Quiet row", planned_day=today(server))
+    page = page_at("desktop")
+    wide(page)
+    open_today(server, page)
+    row = page.locator(f'#view section[data-zone="today"] li[data-id="{task["id"]}"]')
+    later = row.get_by_role("button", name="Move Quiet row to tomorrow", exact=True)
+    expect(later).to_be_visible()  # the Day view as ever
+    board = plan(page)
+    row = board.locator(f'li[data-id="{task["id"]}"]')
+    later = row.get_by_role("button", name="Move Quiet row to tomorrow", exact=True)
+    expect(later).to_be_hidden()
+    row.hover()
+    expect(later).to_be_visible()
     assert page.errors == []

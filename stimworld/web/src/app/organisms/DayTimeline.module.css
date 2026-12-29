@@ -3,9 +3,6 @@
 .hour > span { position: absolute; left: 0; top: -9px; width: 56px; padding-right: var(--sp-6); text-align: right; font: 400 var(--type-label-sm);
   color: var(--md-sys-color-on-surface-variant); background: var(--field-bg); }
 .hours { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--md-sys-color-primary) 4%, transparent); }
-.lanes { position: absolute; top: -26px; left: 0; right: 0; display: flex; font: 500 var(--type-label-sm); color: var(--md-sys-color-on-surface-variant); }
-.lanes > span { width: 50%; }
-.lanes > span + span { padding-left: var(--sp-4); }
 .gap { position: absolute; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: flex-end; padding: 2px var(--sp-8); cursor: pointer;
   border: 1px dashed color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent); border-radius: var(--md-shape-sm); background: transparent; }
 .gap > span { font: 500 var(--type-label-sm); color: var(--md-sys-color-primary); }
@@ -19,7 +16,9 @@
 .home { border-left-color: var(--sw-home); }
 .task { left: 50%; padding-right: var(--sp-40); cursor: grab; touch-action: none; box-shadow: var(--md-elev-0);
   background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
-.off { position: absolute; top: 0; right: 0; display: flex; align-items: center; }
+.off { position: absolute; top: 0; right: 0; display: flex; align-items: center; opacity: 0; transition: opacity var(--dur-short); }
+.task:hover .off, .task:focus-within .off, .picked .off { opacity: 1; }  /* the ✕ waits for a hover, so it isn't hit by chance */
+@media (hover: none) { .off { opacity: 1; } }
 .clash { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
 .picked, .task:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
 .preview { left: 50%; padding-right: var(--sp-40); pointer-events: none; border: 2px dashed var(--md-sys-color-primary);
@@ -65,3 +64,5 @@
   border-radius: var(--md-shape-full); background: var(--md-sys-color-tertiary); outline: var(--sp-2) solid var(--md-sys-color-surface); }
 .dose::before { background: var(--md-sys-color-secondary); }
 .extra { position: absolute; z-index: var(--layer-menu); left: var(--sp-8); }
+.meeting.alone { right: 0; }
+.task.alone { left: 0; }

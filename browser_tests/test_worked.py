@@ -55,9 +55,9 @@ def test_schedule_row_has_task_buttons(server, page_at):
     settle(page)
     schedule_as(page, "List")
     row = page.get_by_role("region", name="Schedule").locator("li", has_text="Ring the bank")
-    expect(row.get_by_role("link", name="Open the link: Ring the bank")).to_be_visible()
-    expect(row.get_by_role("button", name="Move Ring the bank to tomorrow")).to_be_visible()
-    row.get_by_role("button", name="Complete Ring the bank").click()
+    expect(row.get_by_role("link", name="Open the link: Ring the bank", exact=True)).to_be_visible()
+    expect(row.get_by_role("button", name="Move Ring the bank to tomorrow", exact=True)).to_be_visible()
+    row.get_by_role("button", name="Complete Ring the bank", exact=True).click()
     eventually(lambda: item_now(server, task["id"])["status"] == "done", what="the task done from the Schedule")
     assert page.errors == []
 

@@ -95,7 +95,7 @@ def tomorrow(server):
 
 
 def test_tapping_the_hours_adds_an_existing_task_at_that_time(server, page_at):
-    day = tomorrow(server)
+    day = (date.fromisoformat(today(server)) + timedelta(days=3)).isoformat()  # a day other checks leave empty
     task = add(server, "Call the plumber back", planned_day=None)
     page = page_at("desktop")
     page.set_viewport_size({"width": 1400, "height": 1300})
