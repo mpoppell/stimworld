@@ -87,7 +87,7 @@ def test_stretch_again_and_again(server, page_at):
     page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours").click()
     block = grid(page, day).locator(f'[data-block][data-id="{task["id"]}"]')
     block.scroll_into_view_if_needed()
-    for more, want, label in ((30, 60, "1 h"), (30, 90, "1h 30m"), (-45, 45, "45 min")):
+    for more, want, label in ((30, 60, "1 h"), (30, 90, "1 h 30 min"), (-45, 45, "45 min")):
         b = block.get_by_role("separator").bounding_box()
         page.mouse.move(b["x"] + b["width"] / 2, b["y"] + 3)
         page.mouse.down()

@@ -58,7 +58,7 @@ def test_names_open_and_drag_to_another_day(server, page_at):
     expect(page.locator("#view h2")).to_have_text(first.strftime("%B %Y"))
     expect(page.get_by_role("radiogroup", name="Calendar shows").get_by_role("radio", name="Month")).to_be_checked()
     expect(cell(page, on)).to_contain_text("Month mover")
-    expect(cell(page, on)).to_contain_text("1h 30m")
+    expect(cell(page, on)).to_contain_text("1 h 30 min")
     expect(cell(page, due).get_by_title("Due: Month mover")).to_be_visible()
     cell(page, on).get_by_text("Month mover").click()
     expect(page.locator("#panel")).to_be_visible()
