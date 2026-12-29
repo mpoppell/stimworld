@@ -322,3 +322,11 @@ def test_assigned_fill_in_fields_on_their_own_tasks(house):
     assert [f["key"] for f in em.get("/api/state").json()["task_fields"]] == ["x_cost"]  # they see which fields there are
     assert em.patch(f"/api/items/{mine}", json={"fields": {"x_cost": 12}}).status_code == 200
     assert em.patch(f"/api/items/{near}", json={"fields": {"x_cost": 12}}).status_code in (403, 404)
+
+
+def test_appearance_is_each_accounts_own(house):
+    """PUT /api/appearance: Everything and Assigned accounts save their own; Nothing accounts can't."""
+    assert house["pops"].put("/api/appearance", json={"text": 1.1}).status_code == 200
+    assert house["em"].put("/api/appearance", json={"space": 0.75}).status_code == 200
+    assert house["new"].put("/api/appearance", json={"text": 1.1}).status_code == 403
+    assert house["em"].get("/api/state").json()["appearance"]["text"] == 1
