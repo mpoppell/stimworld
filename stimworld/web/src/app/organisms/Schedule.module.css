@@ -1,21 +1,21 @@
 .schedule { max-width: 880px; }
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-12); }
 .head > h3 { margin-right: auto; }
-.summary { color: var(--md-sys-color-on-surface-variant); font: 400 14px/20px var(--md-ref-typeface); }
+.summary { color: var(--md-sys-color-on-surface-variant); font: 400 var(--type-body-md); }
 .plan { display: grid; }
-.allDay { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 8px 16px; color: var(--md-sys-color-on-surface-variant); }
+.allDay { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6) var(--sp-8); margin: 0 0 var(--sp-8) var(--sp-16); color: var(--md-sys-color-on-surface-variant); }
 .agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; border-radius: var(--md-shape-lg); overflow: hidden; }
-.earlier { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 8px 4px 12px; cursor: pointer;
-  color: var(--md-sys-color-on-surface-variant); font: 500 13px/20px var(--md-ref-typeface); border-radius: var(--md-shape-full); }
+.earlier { display: inline-flex; align-items: center; gap: var(--sp-4); border: 0; background: none; padding: var(--sp-4) var(--sp-8) var(--sp-4) var(--sp-12); cursor: pointer;
+  color: var(--md-sys-color-on-surface-variant); font: 500 var(--type-label-md); border-radius: var(--md-shape-full); }
 .earlier:hover { background: var(--md-sys-color-surface-container); }
 .now { position: relative; height: 18px; display: flex; align-items: center; }
-.now::after { content: ""; flex: 1; height: 2px; background: var(--md-sys-color-error); margin-right: 4px; }
-.now > span { font: 500 11px/16px var(--md-ref-typeface); color: var(--md-sys-color-on-error); background: var(--md-sys-color-error);
-  border-radius: var(--md-shape-full); padding: 0 8px; margin-left: 16px; font-variant-numeric: tabular-nums; }
+.now::after { content: ""; flex: 1; height: 2px; background: var(--md-sys-color-error); margin-right: var(--sp-4); }
+.now > span { font: 500 var(--type-label-sm); color: var(--md-sys-color-on-error); background: var(--md-sys-color-error);
+  border-radius: var(--md-shape-full); padding: 0 var(--sp-8); margin-left: var(--sp-16); font-variant-numeric: tabular-nums; }
 .join { display: grid; }
 @media (max-width: 599px) {
-  .head { padding-right: 4px; }
+  .head { padding-right: var(--sp-4); }
   .plan { display: none; }  /* the Plan tab does this on a phone */
-  .summary { font-size: 13px; }
-  .join { margin-top: 4px; }
+  .summary { font-size: var(--type-label-md-size); }
+  .join { margin-top: var(--sp-4); }
 }

@@ -1,17 +1,17 @@
 .button {
   composes: state from "../../styles/state.module.css";
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: 40px; padding: 0 24px; border-radius: var(--md-shape-full);
-  border: 0; cursor: pointer; font: 500 14px/20px var(--md-ref-typeface); letter-spacing: 0.1px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-8);
+  height: 40px; padding: 0 var(--sp-24); border-radius: var(--md-shape-full);
+  border: 0; cursor: pointer; font: 500 var(--type-body-md); letter-spacing: 0.1px;
   white-space: nowrap; text-decoration: none;
 }
-.button > svg { margin-left: -8px; }  /* only where the icon sits: its size is its own */
+.button > svg { margin-left: calc(-1 * var(--sp-8)); }  /* only where the icon sits: its size is its own */
 
 .filled { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
 .filled:hover { box-shadow: var(--md-elev-1); }
 .tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .outlined { background: transparent; color: var(--md-sys-color-primary); border: 1px solid var(--md-sys-color-outline); }
-.text, .danger, .inverse, .onError { background: transparent; color: var(--md-sys-color-primary); padding: 0 12px; }
+.text, .danger, .inverse, .onError { background: transparent; color: var(--md-sys-color-primary); padding: 0 var(--sp-12); }
 .danger { color: var(--md-sys-color-error); }
 .inverse { color: var(--md-sys-color-inverse-primary); }
 .onError { color: var(--md-sys-color-on-error-container); }
@@ -22,8 +22,11 @@
   box-shadow: none; cursor: default; border-color: transparent;
 }
 .text:disabled, .danger:disabled, .inverse:disabled, .onError:disabled { background: transparent; }
-.onColour { background: transparent; color: inherit; padding: 0 12px; font-weight: 700; }
+.onColour { background: transparent; color: inherit; padding: 0 var(--sp-12); font-weight: 700; }
 .onColour:disabled { background: transparent; }
 
-.small { height: 32px; padding: 0 12px; }
-.large { height: 56px; padding: 0 32px; font-size: 18px; }
+.small { height: 32px; padding: 0 var(--sp-12); }
+.large { height: 56px; padding: 0 var(--sp-32); font-size: var(--type-body-lg-size); }
+
+/* on a touch screen, a finger can always hit var(--touch), 40px, whatever its size; it doesn't move */
+@media (pointer: coarse) { .button { position: relative; } .button::after { content: ""; position: absolute; inset: min(0px, calc((100% - var(--touch)) / 2)); } }

@@ -1,12 +1,12 @@
-.side { position: fixed; top: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 10px; width: 340px; pointer-events: none; }
+.side { position: fixed; top: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: var(--sp-10); width: 340px; pointer-events: none; }
 .side > * { pointer-events: auto; }
-.list { flex: 0 1 auto; padding: 14px 10px 10px; overflow: auto; }
-.card { padding: 12px 16px 16px; }
-.back { margin: 0 0 6px -8px; }
-.shut { position: sticky; top: 0; z-index: 1; display: none; float: right; border-radius: 14px; background: var(--v-panel); }
+.list { flex: 0 1 auto; padding: var(--sp-14) var(--sp-10) var(--sp-10); overflow: auto; }
+.card { padding: var(--sp-12) var(--sp-16) var(--sp-16); }
+.back { margin: 0 0 var(--sp-6) calc(-1 * var(--sp-8)); }
+.shut { position: sticky; top: 0; z-index: var(--layer-raised); display: none; float: right; border-radius: var(--v-round-14); background: var(--v-panel); }
 .phone { position: fixed; left: 12px; bottom: 12px; display: none; align-items: center; }
-@media (max-width: 899px) {
-  .side { z-index: 5; top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 58dvh; }
+@media (max-width: 839px) {
+  .side { z-index: calc(var(--layer-raised) + 4); top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 58dvh; }
   .list { display: none; }
   .open { display: block; max-height: 46dvh; }
   .shut, .phone { display: flex; }

@@ -1,8 +1,8 @@
-.template { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--md-sys-color-outline-variant); }
-.rows { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.template { display: grid; gap: var(--sp-8); padding: var(--sp-12) 0; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.rows { display: grid; gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.rows li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); }
 .title { min-width: 0; }
-.days { display: flex; align-items: center; gap: 8px; width: 210px; flex: none; }
+.days { display: flex; align-items: center; gap: var(--sp-8); width: 210px; flex: none; }
 .days small { color: var(--md-sys-color-on-surface-variant); white-space: nowrap; }
-.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.buttons { display: flex; gap: var(--sp-8); flex-wrap: wrap; }
 @media (max-width: 599px) { .rows li { flex-wrap: wrap; } .days { width: 100%; } }

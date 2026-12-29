@@ -1,2 +1,2 @@
-.hours { margin-top: 4px; }
-.compact { margin: 0 0 8px; }
+.hours { margin-top: var(--sp-4); }
+.compact { margin: 0 0 var(--sp-8); }

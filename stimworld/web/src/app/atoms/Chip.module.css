@@ -1,11 +1,11 @@
 .chip {
   composes: state from "../../styles/state.module.css";
-  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px;
+  display: inline-flex; align-items: center; gap: var(--sp-8); height: 32px; padding: 0 var(--sp-16);
   border-radius: var(--md-shape-sm); border: 1px solid var(--md-sys-color-outline-variant);
   background: transparent; color: var(--md-sys-color-on-surface-variant);
-  font: 500 14px/20px var(--md-ref-typeface); letter-spacing: 0.1px; white-space: nowrap; cursor: pointer; flex: none;
+  font: 500 var(--type-body-md); letter-spacing: 0.1px; white-space: nowrap; cursor: pointer; flex: none;
 }
-.chip > svg { margin-left: -8px; }
+.chip > svg { margin-left: calc(-1 * var(--sp-8)); }
 .chip[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
 .chip:disabled { opacity: 0.38; cursor: default; }
 /* markers, coloured by meaning */

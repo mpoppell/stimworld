@@ -1,7 +1,7 @@
-.head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin: 0 0 4px; }
-.head > span { color: var(--md-sys-color-on-surface-variant); font: 400 16px/24px var(--md-ref-typeface); letter-spacing: 0.5px; }
-.unplanned { margin-top: 4px; }
+.head { display: flex; align-items: baseline; gap: var(--sp-16); flex-wrap: wrap; margin: 0 0 var(--sp-4); }
+.head > span { color: var(--md-sys-color-on-surface-variant); font: 400 var(--type-body-lg); letter-spacing: 0.5px; }
+.unplanned { margin-top: var(--sp-4); }
 @media (max-width: 599px) {
-  .head { gap: 0 10px; }
-  .head > span { font-size: 14px; line-height: 20px; }
+  .head { gap: 0 var(--sp-10); }
+  .head > span { font-size: var(--type-body-md-size); line-height: var(--line-20); }
 }

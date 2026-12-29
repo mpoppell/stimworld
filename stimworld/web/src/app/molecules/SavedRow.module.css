@@ -1,5 +1,5 @@
 .row { display: flex; align-items: center; gap: 2px; }
-.name { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit;
+.name { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-4) 0; border: 0; background: none; color: inherit; font: inherit;
   text-align: left; cursor: pointer; }
 .name > span { min-width: 0; overflow-wrap: anywhere; }
 .name:hover > span { text-decoration: underline; }

@@ -1,14 +1,14 @@
-.checklist { display: grid; gap: 4px; }
+.checklist { display: grid; gap: var(--sp-4); }
 .count { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
 .steps { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 40px; border-radius: var(--md-shape-sm, 8px); }
+.steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-4); min-height: 40px; border-radius: var(--md-shape-sm, var(--md-shape-sm)); }
 .steps li:hover { background: var(--md-sys-color-surface-container); }
 .steps input[type="checkbox"] { justify-self: center; width: 18px; height: 18px; margin: 0; accent-color: var(--md-sys-color-primary); cursor: pointer; }
 .text, .add {
-  min-width: 0; height: 36px; padding: 0 8px; border: 0; border-radius: var(--md-shape-sm, 8px); background: transparent;
-  color: var(--md-sys-color-on-surface); font: 400 15px/20px var(--md-ref-typeface);
+  min-width: 0; height: 36px; padding: 0 var(--sp-8); border: 0; border-radius: var(--md-shape-sm, var(--md-shape-sm)); background: transparent;
+  color: var(--md-sys-color-on-surface); font: 400 var(--type-title-sm);
 }
 .text:focus, .add:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; background: var(--md-sys-color-surface-container-lowest); }
 .done .text { color: var(--md-sys-color-on-surface-variant); text-decoration: line-through; }
-.add { margin-left: 36px; }
+.add { margin-left: calc(var(--sp-12) * 3); }
 .add::placeholder { color: var(--md-sys-color-on-surface-variant); }

@@ -3,4 +3,4 @@
 .column { border-radius: var(--md-shape-md); }
 .wall { max-width: none; }
 .day, .wideDay { border-radius: var(--md-shape-md); min-height: 8px; }
-.bare { margin-top: 4px; }
+.bare { margin-top: var(--sp-4); }

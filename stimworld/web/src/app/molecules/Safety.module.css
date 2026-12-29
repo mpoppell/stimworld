@@ -1,1 +1,1 @@
-.fault { display: grid; justify-items: center; gap: 12px; padding: 64px 24px; text-align: center; }
+.fault { display: grid; justify-items: center; gap: var(--sp-12); padding: var(--sp-64) var(--sp-24); text-align: center; }

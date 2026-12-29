@@ -1,1 +1,1 @@
-.panel { background: var(--v-panel); border-radius: 18px; box-shadow: 0 6px 24px var(--v-ink-18); }
+.panel { background: var(--v-panel); border-radius: var(--v-round-18); box-shadow: 0 6px 24px var(--v-ink-18); }

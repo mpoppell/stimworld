@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
+import "./styles/tokens.css";  // the shared sizes; the valley's own look below wins where it differs
 import "./styles/valley.css";
 import { renderer, scene } from "./valley/world/renderer";
 import { CameraTools } from "./valley/panels/CameraTools";

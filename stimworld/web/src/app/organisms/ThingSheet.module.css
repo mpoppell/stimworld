@@ -1,11 +1,11 @@
-.body { display: grid; gap: 24px; padding: 24px; }
-.buttons { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 24px 12px; }
-.title { display: grid; gap: 6px; }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
-.group { display: grid; gap: 8px; }
+.body { display: grid; gap: var(--sp-24); padding: var(--sp-24); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--sp-8); padding: var(--sp-4) var(--sp-24) var(--sp-12); }
+.title { display: grid; gap: var(--sp-6); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-16); }
+.group { display: grid; gap: var(--sp-8); }
 .foot { display: flex; justify-content: flex-end; }
 @media (max-width: 599px) {
-  .body { gap: 20px; padding: 8px 20px 32px; }
+  .body { gap: var(--sp-20); padding: var(--sp-8) var(--sp-20) var(--sp-32); }
   .buttons { padding: 0; }
 }
-.name { margin: 0; font: 400 28px/36px var(--md-ref-typeface); }
+.name { margin: 0; font: 400 var(--type-headline-md); }

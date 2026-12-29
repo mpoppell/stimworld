@@ -2,12 +2,12 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  font: 400 14px/20px var(--md-ref-typeface);
+  font: 400 var(--type-body-md);
   letter-spacing: 0.25px;
   color: var(--md-sys-color-on-surface);
   background: var(--md-sys-color-surface);
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.3s var(--md-ease), color 0.3s var(--md-ease);
+  transition: background-color var(--dur-medium) var(--md-ease), color var(--dur-medium) var(--md-ease);
 }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 a { color: var(--md-sys-color-primary); }

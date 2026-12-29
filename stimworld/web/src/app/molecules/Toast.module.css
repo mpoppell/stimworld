@@ -1,13 +1,13 @@
 .toast {
-  position: fixed; left: calc(var(--rail-w) + 24px); bottom: 24px; z-index: 30;
-  display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: min(560px, calc(100vw - 32px));
-  padding: 4px 8px 4px 16px; border-radius: var(--md-shape-xs);
+  position: fixed; left: calc(var(--rail-w) + 24px); bottom: 24px; z-index: var(--layer-sheet);
+  display: flex; align-items: center; gap: var(--sp-8); min-height: 48px; max-width: min(560px, calc(100vw - 32px));
+  padding: var(--sp-4) var(--sp-8) var(--sp-4) var(--sp-16); border-radius: var(--md-shape-xs);
   background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface);
   box-shadow: var(--md-elev-3);
-  opacity: 0; transform: translateY(8px); pointer-events: none; transition: all 0.2s var(--md-ease);
+  opacity: 0; transform: translateY(8px); pointer-events: none; transition: all var(--dur-medium) var(--md-ease);
 }
 .shown { opacity: 1; transform: none; pointer-events: auto; }
-.text { flex: 1; padding: 10px 0; }
+.text { flex: 1; padding: var(--sp-10) 0; }
 .error { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
 
 @media (max-width: 599px) { .toast { left: 16px; bottom: 96px; } }

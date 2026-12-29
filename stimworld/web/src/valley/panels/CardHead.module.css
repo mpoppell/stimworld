@@ -1,2 +1,2 @@
-.title { margin: 4px 0 6px; font-size: 22px; }
-.words { margin: 0; color: var(--v-soft); font-size: 15px; }
+.title { margin: var(--sp-4) 0 var(--sp-6); font-size: var(--v-text-22); }
+.words { margin: 0; color: var(--v-soft); font-size: var(--v-text-15); }

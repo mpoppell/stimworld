@@ -75,6 +75,45 @@ function findColour({ type, text }) {
   return strings.join(";").match(COLOUR_CODE)?.[0] ?? code.match(/\b0x[\da-f]{6}\b/i)?.[0] ?? code.match(COLOUR_SET)?.[1];
 }
 
+const WIDTHS = { max: [599, 839, 1179, 1499], min: [600, 840, 1180, 1500] }; // the only screen widths (styles/tokens.css)
+const SPACING = /^(?:padding|margin|gap|row-gap|column-gap|inset)(?:-[a-z]+)*$/;
+const INLINE = { padding: "spacing", margin: "spacing", gap: "spacing", fontSize: "text", lineHeight: "text", borderRadius: "corner", zIndex: "layer" };
+const USE = {
+  text: "a text style, such as var(--type-body-md)", spacing: "a space, such as var(--sp-8)", corner: "a corner, such as var(--md-shape-sm)",
+  layer: "a layer, such as var(--layer-menu)", speed: "a speed, such as var(--dur-short)", width: "max-width 599px, 839px, 1179px or 1499px (min-width 600px, 840px, 1180px or 1500px)",
+};
+const big = (px) => Math.abs(parseFloat(px)) > 3; // hairlines of 3px and less stay as they are
+
+/** A size a file writes for itself instead of taking it from styles/tokens.css: "own spacing, 6px. Use …", or null. */
+function findSize({ type, text }) {
+  if (type === "gallery") return null;
+  const say = (kind, value) => `own ${{ width: "screen width", text: "text size" }[kind] ?? kind}, ${value}. Use ${USE[kind]}`;
+  const live = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  if (type === "styles") {
+    for (const [, kind, px] of live.matchAll(/@media[^{]*?\((max|min)-width:\s*(\d+)px\)/g))
+      if (!WIDTHS[kind].includes(Number(px))) return say("width", `${px}px`);
+    for (const [, prop, value] of live.matchAll(/([a-z-]+)\s*:([^;{}]*)(?=[;}])/g)) {
+      const px = [...value.replace(/var\([^)]*\)/g, "").matchAll(/-?\d*\.?\d+px/g)].map(([v]) => v);
+      if ((prop === "font" || prop === "font-size" || prop === "line-height") && px.length) return say("text", px[0]);
+      if (SPACING.test(prop) && px.some(big)) return say("spacing", px.find(big));
+      if (/^border(?:-[a-z]+)*-radius$/.test(prop) && px.some(big)) return say("corner", px.find(big));
+      if (prop === "z-index" && /^\s*[1-9]\d*\s*$/.test(value)) return say("layer", value.trim());
+      if (/^transition(?:-duration|-delay)?$/.test(prop)) {
+        const time = value.replace(/var\([^)]*\)/g, "").match(/\b\d*\.?\d+m?s\b/);
+        if (time) return say("speed", time[0]);
+      }
+    }
+    return null;
+  }
+  for (const [, inside] of live.matchAll(/style=\{\{([\s\S]*?)\}\}/g)) {
+    for (const [, key, , value] of inside.matchAll(/\b([a-zA-Z]+)\s*:\s*(["'`]?)(-?[\d.]+)(?:px)?\2(?=\s*[,}]|\s*$)/g)) {
+      const kind = Object.entries(INLINE).find(([name]) => key.startsWith(name))?.[1];
+      if (kind && (kind === "layer" ? Number(value) > 0 : kind === "text" || big(value))) return say(kind, value);
+    }
+  }
+  return null;
+}
+
 /** What breaks the rules, one line each, starting with the file. Empty when all is well. */
 export function checkComponents(root) {
   const files = readFiles(root), paths = new Set(files.map((file) => file.path)), problems = [];
@@ -93,6 +132,8 @@ export function checkComponents(root) {
     if (size > MAX_KB) problem(`is ${size.toFixed(1)} KB, over the ${MAX_KB} KB limit. Split it into smaller parts.`);
     const colour = file.path !== PALETTE && findColour(file);
     if (colour) problem(`has its own colour, ${colour}. Use one from the theme, such as var(--md-sys-color-primary)${file.area === "valley" ? `, or ${PALETTE}` : ""}.`);
+    const own = findSize(file);
+    if (own) problem(`has its ${own}, from styles/tokens.css.`);
     if (file.type !== "code") continue;
 
     for (const used of file.imports) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.66.0
+
+- **Tidy-up, ready for text size, spacing and colour settings.** Text, spacing, corners, icons, layers, screen widths and animation speeds now come from one shared set of sizes instead of being written into each part. Nothing is meant to look different, apart from a few text sizes and corners moving by a pixel or two to the nearest shared size, and a handful of layouts switching at 599 or 839 px instead of 520, 699 or 899.
+- On a touch screen, small buttons can now be hit anywhere within 40 px of their centre.
+
 ## 0.65.0
 
 - **Starting a pomodoro on a task puts it in Focus and on today's schedule**, at the time you started (to the 5 minutes). A task planned for later today or another day moves to now. If Focus is already full, the task is still scheduled and a note says Focus was full.

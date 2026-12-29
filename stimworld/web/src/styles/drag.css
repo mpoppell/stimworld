@@ -1,7 +1,7 @@
 /* Dragging and swiping tasks (state/drag.ts and state/row-swipe.ts). It marks rows with data-drag, and the place a task will land with data-gap,
    so these styles are shared by every list instead of belonging to one component. */
 [data-drag="held"], [data-drag="connecting"] {
-  z-index: 40; pointer-events: none; cursor: grabbing; list-style: none;
+  z-index: var(--layer-menu); pointer-events: none; cursor: grabbing; list-style: none;
   background: var(--md-sys-color-surface-container-high) !important; box-shadow: var(--md-elev-3); border-radius: var(--md-shape-md);
   transform: rotate(-1deg);
 }
@@ -23,23 +23,23 @@ body.is-dragging, body.is-dragging * { user-select: none; cursor: grabbing !impo
 }
 [data-drag="connecting"] { transform: rotate(0) scale(0.96); }
 [data-drag="connecting"]::after {
-  content: "Let go to connect"; position: absolute; right: 12px; top: -12px; padding: 2px 10px; border-radius: var(--md-shape-full);
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font: 500 12px/20px var(--md-ref-typeface);
+  content: "Let go to connect"; position: absolute; right: 12px; top: -12px; padding: 2px var(--sp-10); border-radius: var(--md-shape-full);
+  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font: 500 var(--type-body-sm);
 }
 
 [data-drag="held"][data-count]::after {
-  content: attr(data-count); position: absolute; right: 12px; top: -12px; padding: 2px 10px; border-radius: var(--md-shape-full);
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font: 500 12px/20px var(--md-ref-typeface);
+  content: attr(data-count); position: absolute; right: 12px; top: -12px; padding: 2px var(--sp-10); border-radius: var(--md-shape-full);
+  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font: 500 var(--type-body-sm);
 }
 
 /* swiping: the row slides over a coloured strip that says what letting go will do */
-[data-drag="swiped"] { position: relative; z-index: 2; touch-action: pan-y; }
+[data-drag="swiped"] { position: relative; z-index: calc(var(--layer-raised) + 1); touch-action: pan-y; }
 [data-swipe] {
-  position: fixed; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; pointer-events: none;
+  position: fixed; z-index: var(--layer-raised); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--sp-24); pointer-events: none;
   border-radius: var(--md-shape-sm); background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface-variant); font: 500 14px/20px var(--md-ref-typeface);
+  color: var(--md-sys-color-on-surface-variant); font: 500 var(--type-body-md);
 }
-[data-swipe] > span { display: inline-flex; align-items: center; gap: 8px; opacity: 0; transition: opacity 0.12s; }
+[data-swipe] > span { display: inline-flex; align-items: center; gap: var(--sp-8); opacity: 0; transition: opacity var(--dur-short); }
 [data-swipe] svg { width: 24px; height: 24px; fill: currentColor; }
 [data-swipe="right"] > :first-child, [data-swipe="left"] > :last-child { opacity: 1; }
 [data-swipe="right"][data-armed] { background: var(--sw-done); color: var(--sw-on-done); }

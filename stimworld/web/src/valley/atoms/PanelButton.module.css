@@ -1,10 +1,10 @@
-.button { min-height: 44px; padding: 0 16px; border: 2px solid var(--v-ink); border-radius: 14px; background: transparent; font-weight: 800; cursor: pointer; }
+.button { min-height: 44px; padding: 0 var(--sp-16); border: 2px solid var(--v-ink); border-radius: var(--v-round-14); background: transparent; font-weight: 800; cursor: pointer; }
 .button:disabled { opacity: 0.45; cursor: default; }
 .outline { color: inherit; }
 .main { background: var(--v-accent); border-color: var(--v-accent); color: var(--v-on-accent); }
 .normal { font-size: inherit; }
-.narrow { padding: 0 12px; font-size: 14px; }
-.compact { min-height: 40px; padding: 0 11px; font-size: 13.5px; }
-.small { min-height: 38px; padding: 0 12px; font-size: 14px; }
-.tiny { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.narrow { padding: 0 var(--sp-12); font-size: var(--v-text-14); }
+.compact { min-height: 40px; padding: 0 calc(var(--sp-10) + 1px); font-size: var(--v-text-13-5); }
+.small { min-height: 38px; padding: 0 var(--sp-12); font-size: var(--v-text-14); }
+.tiny { min-height: 36px; padding: 0 var(--sp-12); font-size: var(--v-text-14); }
 .link { display: inline-flex; align-items: center; text-decoration: none; }
