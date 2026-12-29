@@ -46,7 +46,10 @@ function AllDay({ events }: { events: DayEvent[] }) {
   );
 }
 
-function Line({ entry: e, at }: { entry: Entry; at: Date }) {
+/** Minutes from a day's midnight, kept within the day. */
+const inDay = (when: Date, midnight: number) => Math.max(0, Math.min(24 * 60, Math.round((+when - midnight) / 60_000)));
+
+function Line({ entry: e, at, midnight }: { entry: Entry; at: Date; midnight: number }) {
   const { S } = useStore();
   const start = new Date(e.start), end = new Date(e.end);
   const due = Boolean(e.task && !e.planned);  // a moment, not a stretch of time
@@ -56,7 +59,7 @@ function Line({ entry: e, at }: { entry: Entry; at: Date }) {
   const note = [current && `Now, until ${timeOfDay(end)}`, place, e.continues && "continues tomorrow"].filter(Boolean).join(" · ");
   const inGoogle = e.link_app === "Google Calendar" ? "Open in Google Calendar, to change it" : `Open in ${e.link_app}`;
   return (
-    <ScheduleRow title={e.title} when={e.began ? "Before" : timeOfDay(start)} length={due ? "due" : length ? minutes(length) : ""} note={note}
+    <ScheduleRow title={e.title} when={e.began ? "Before" : timeOfDay(start)} span={[inDay(start, midnight), inDay(end, midnight)]} length={due ? "due" : length ? minutes(length) : ""} note={note}
       context={e.context} task={Boolean(e.task)} done={e.task?.status === "done"} past={past} current={current} onOpen={() => (e.task ? openTask(e.task.id) : openDialog("event", { event: e }))}>
       {e.join && !past && <span className={styles.join}><Button kind="tonal" size="small" icon="videocam" href={e.join} target="_blank">Join</Button></span>}
       {e.planned && current && e.task?.status !== "done" && S.timer.status === "idle" && (
@@ -84,11 +87,11 @@ function TaskButtons({ item }: { item: Item }) {
 }
 
 /** A stretch of worked time: fixed, opens the task. */
-function Worked({ item, start, end, running }: { item: Item; start: Date; end: Date; running: boolean }) {
+function Worked({ item, start, end, running, midnight }: { item: Item; start: Date; end: Date; running: boolean; midnight: number }) {
   const length = Math.round((+end - +start) / 60_000);
   return (
     <ScheduleRow title={item.title} when={timeOfDay(start)} length={running ? "now" : `worked ${minutes(length)}`} note={running ? "Working on it now" : ""}
-      context={item.contexts.length === 1 ? item.contexts[0] : undefined} task worked onOpen={() => openTask(item.id)} />
+      context={item.contexts.length === 1 ? item.contexts[0] : undefined} task worked onOpen={() => openTask(item.id)} span={[inDay(start, midnight), inDay(end, midnight)]} />
   );
 }
 
@@ -110,9 +113,10 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
   const next = shown.findIndex((e) => new Date(e.start) > at);
   const split = !isToday ? -1 : next < 0 ? shown.length : next;  // where the line at now goes
   const lines = (from: Row[]) => from.map((e) => ("worked" in e
-    ? <Worked key={`worked-${e.worked.item.id}-${e.start}`} item={e.worked.item} start={new Date(e.start)} end={new Date(e.end)} running={e.worked.running} />
-    : <Line key={e.task ? `task-${e.task.id}-${e.planned}` : e.id} entry={e} at={at} />));
+    ? <Worked key={`worked-${e.worked.item.id}-${e.start}`} item={e.worked.item} start={new Date(e.start)} end={new Date(e.end)} running={e.worked.running} midnight={midnight} />
+    : <Line key={e.task ? `task-${e.task.id}-${e.planned}` : e.id} entry={e} at={at} midnight={midnight} />));
   const when = isToday ? "today" : "this day";
+  const earliest = isToday ? Math.ceil(inDay(at, midnight) / 5) * 5 : 9 * 60;  // a task dropped in goes no earlier than now, or nine
   const anyCalendar = Object.values(S.settings.calendars || {}).some((v) => v !== "off");
   let empty = allDay.length ? `No meetings ${when}.` : `Nothing on your calendars ${when}.`;
   if (!calendarCovers(day) && anyCalendar) empty = "Calendars are read for this week and next only.";
@@ -127,7 +131,9 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
         <span className={styles.plan}><Button kind="text" icon="schedule" onClick={() => openPlanner(day)}>{isToday ? "Plan the day" : "Plan this day"}</Button></span>
       </div>
       {allDay.length > 0 && <AllDay events={allDay} />}
-      {hours ? <DayHours day={day} /> : list.length === 0 ? <Hint>{empty}</Hint> : (
+      {hours ? <DayHours day={day} /> : (
+        <div className={styles.slots} data-zone={`slot:${day}`} data-slots="" data-earliest={earliest}>
+        {list.length === 0 ? <Hint>{empty}</Hint> : (
         <ul className={styles.agenda}>
           {over.length > 1 && (
             <li>
@@ -140,6 +146,8 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
           {split >= 0 && <li className={styles.now} aria-label={`Now, ${timeOfDay(at)}`}><span>{timeOfDay(at)}</span></li>}
           {split >= 0 && lines(shown.slice(split))}
         </ul>
+        )}
+        </div>
       )}
     </section>
   );

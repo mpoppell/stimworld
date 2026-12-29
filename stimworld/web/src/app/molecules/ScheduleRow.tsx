@@ -21,14 +21,17 @@ export type ScheduleRowProps = {
   past?: boolean;
   current?: boolean;
   onOpen?: () => void;
+  /** Its start and end, in minutes from the day's midnight: where a task dropped between rows goes (state/slots). */
+  span?: [start: number, end: number];
   /** Its buttons. */
   children?: ReactNode;
 };
 
-export function ScheduleRow({ title, when, length = "", note = "", context, task, done, worked, past, current, onOpen, children }: ScheduleRowProps) {
+export function ScheduleRow({ title, when, length = "", note = "", context, task, done, worked, past, current, onOpen, span, children }: ScheduleRowProps) {
   const click = (e: MouseEvent) => { if (!(e.target as Element).closest("button, a")) onOpen?.(); };
   return (
     <li className={[styles.row, past && styles.past, current && styles.current, task && styles.task, done && styles.done, worked && styles.worked].filter(Boolean).join(" ")} tabIndex={0} onClick={click}
+      data-start={span?.[0]} data-end={span?.[1]}
       onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) onOpen?.(); }}>
       <span className={styles.when}><b>{when}</b><small>{length}</small></span>
       <span className={`${styles.bar} ${context === "home" || context === "work" ? styles[context] : ""}`} />

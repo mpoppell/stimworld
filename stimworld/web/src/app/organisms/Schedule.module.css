@@ -19,3 +19,8 @@
   .summary { font-size: var(--type-label-md-size); }
   .join { margin-top: var(--sp-4); }
 }
+/* a task held over the list: a line where it would go, with the time it would get */
+.slots { position: relative; min-height: var(--row-48); }
+.slots[data-dropping] { outline: 2px dashed color-mix(in srgb, var(--md-sys-color-primary) 50%, transparent); outline-offset: var(--sp-4); }
+.slots[data-dropping]::after { content: attr(data-at); position: absolute; z-index: calc(var(--layer-raised) + 1); left: 0; right: 0; top: var(--drop);
+  border-top: 3px solid var(--md-sys-color-primary); pointer-events: none; color: var(--md-sys-color-primary); font: 500 var(--type-label-md); }

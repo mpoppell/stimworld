@@ -8,9 +8,12 @@ import { dropInto, dropMany } from "./drop";
 import { isPicked, picked } from "./selection";
 import { beforeNextDraw, changed, S, ui } from "./store";
 import { toast } from "./toast";
+import { estimateOf, timeLabel } from "./estimates";
+import { slotUnder } from "./slots";
+import { minuteAt } from "./timegrid";
 import type { Item } from "./types";
 
-/** A zone is a list of tasks, or an hours grid (data-time) where the height of the drop is the time. */
+/** A zone is a list of tasks, or a day's schedule where the drop gives a time: an hours grid (data-time), or a list of rows (data-slots). */
 type Zone = { el: HTMLElement; name: string; list: HTMLElement | null; time: boolean };
 type Drag = { row: HTMLElement; item: Item; pointer: number; startX: number; startY: number; x: number; y: number; threshold: number; touch?: boolean; held?: Held };
 /** What there is to know once the task has lifted off. */
@@ -29,7 +32,7 @@ const idOf = (row: HTMLElement | undefined) => (row ? Number(row.dataset.id) : n
 
 function zoneOf(under: Element | null): Zone | null {
   const el = under?.closest<HTMLElement>("[data-zone]");
-  return el ? { el, name: el.dataset.zone!, list: el.querySelector<HTMLElement>("ul[data-tasks]"), time: el.hasAttribute("data-time") } : null;
+  return el ? { el, name: el.dataset.zone!, list: el.querySelector<HTMLElement>("ul[data-tasks]"), time: el.hasAttribute("data-time") || el.hasAttribute("data-slots") } : null;
 }
 
 function listen(on: boolean): void {
@@ -109,7 +112,7 @@ function layout(d: Drag, held: Held): void {
   if (overAnother(d, held)) return;
   const under = zoneOf(document.elementFromPoint(d.x, d.y));
   if (under?.list || under?.time) held.zone = under;
-  showTime(held.zone?.time ? held.zone.el : null, d.y);
+  showTime(held.zone?.time ? held.zone.el : null, d.y, d.item);
   const { gap, zone } = held, list = zone?.time ? null : zone?.list;
   if (!list || !zone) return;
   const putBefore = (next: Element | null) => { if (gap.parentElement !== list || gap.nextSibling !== next) list.insertBefore(gap, next); };
@@ -173,15 +176,28 @@ function scroll(): void {
 
 /** Stop dragging. With `keep` the task stays where it was dropped until the next draw, and otherwise it goes back. */
 /** Over an hours grid: a line where the task would start (the grid draws it from data-dropping and --drop). */
-function showTime(grid: HTMLElement | null, y: number): void {
-  for (const el of document.querySelectorAll<HTMLElement>("[data-time][data-dropping]")) if (el !== grid) delete el.dataset.dropping;
-  if (!grid) return;
-  grid.dataset.dropping = "";
-  grid.style.setProperty("--drop", `${y - grid.getBoundingClientRect().top}px`);
+/** Over a day's schedule: where the task would go and for how long. An hours grid draws a block of its length, a list a line between rows,
+    both from data-dropping, data-at (the time it would get) and --drop / --drop-height. */
+function showTime(zone: HTMLElement | null, y: number, item: Item | null): void {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-dropping]")) if (el !== zone) { delete el.dataset.dropping; delete el.dataset.at; }
+  if (!zone || !item) return;
+  const box = zone.getBoundingClientRect(), length = estimateOf(item).m;
+  if (zone.hasAttribute("data-slots")) {
+    const { minute, top } = slotUnder(zone, y, length);
+    zone.style.setProperty("--drop", `${top - box.top}px`);
+    zone.dataset.at = timeLabel(minute);
+  } else {
+    const from = Number(zone.dataset.from), to = Number(zone.dataset.to), scale = box.height / Math.max(1, to - from);
+    const minute = minuteAt(box.top, box.height, from, to, y);
+    zone.style.setProperty("--drop", `${(minute - from) * scale}px`);
+    zone.style.setProperty("--drop-height", `${length * scale}px`);
+    zone.dataset.at = timeLabel(minute);
+  }
+  zone.dataset.dropping = "";
 }
 
 function finish(d: Drag, keep: boolean): void {
-  showTime(null, 0);
+  showTime(null, 0, null);
   listen(false);
   drag = null;
   const { row, held } = d;
