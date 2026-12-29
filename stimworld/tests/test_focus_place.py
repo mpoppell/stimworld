@@ -50,3 +50,14 @@ def test_a_home_task_counts_as_busy_for_work(engine, clock):
     t = task(engine, "Report")
     focus(engine, t)
     assert when(engine, t)[1] == "09:30"
+
+
+def test_focus_again_on_a_stopped_task_doesnt_place_it(engine, clock, client):
+    setup(engine)
+    clock.set(2026, 12, 7, 9, 0)
+    t = task(engine, "Stopped")
+    assert client.post("/api/timer/start", json={"mode": "pomodoro", "item_id": t}).status_code == 200
+    clock.set(2026, 12, 7, 9, 20)
+    client.post("/api/timer/stop")
+    assert client.post("/api/items/bulk", json={"ids": [t], "change": {"focus": True}}).status_code == 200
+    assert when(engine, t)[1] is None

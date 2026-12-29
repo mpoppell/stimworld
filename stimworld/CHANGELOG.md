@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.72.0
+
+- **Plan the day in the Day view.** Plan the day no longer opens a pop-up. The Schedule switches to Hours and your task lists move in beside it: Focus, Carried over, Today and Coming up this week (on another day, that day's lists). Drag a task onto the day, or tap it and then tap a time. Fill the gaps, Clear the plan and Done sit at the top. Done puts the Day view back as it was, and going to another page ends planning too. On a phone the lists go under the Schedule.
+- **See where a task will land.** Holding a task over Hours shows a block as long as the task, with the time it would get. Over the List, a line shows where it would go between two rows, and the time. Letting go gives it that time.
+- **Focus tasks place themselves.** A task put in today's Focus with no time goes into the next free gap from now, counting meetings and both Home and Work tasks as busy. If nothing fits today it stays in Focus with no time. A time you set yourself is never moved.
+- **The time you work stays on the calendar.** Each stretch of a pomodoro or timer on a task shows on its day as a fixed block (Hours) or row (List), such as "UAT · worked 35 min", and in the Week's days. Tap one to open the task. Stopping or pausing a task you haven't finished takes its planned time off and keeps it in Focus. Resuming puts it back from now. A meeting pausing the timer leaves the time alone. Move the rest leaves alone anything you've worked on today.
+- **Schedule rows have the task's own buttons:** Open in Asana (or its other link), Move to tomorrow, start or pause, and complete.
+- Lengths are written one way everywhere: "45 min", "1 h", "1 h 30 min".
+
 ## 0.71.0
 
 - **Finished tasks stay on the calendar.** A task you complete stays where it was, ticked and greyed: at its time in the Schedule (List and Hours), on its day in the Week and the Month (after the open ones). A task that was never planned shows on the day you finished it. In Hours, its time counts as free again.

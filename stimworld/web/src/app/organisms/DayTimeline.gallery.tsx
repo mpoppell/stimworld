@@ -7,7 +7,7 @@ const plan: DayPlan = {
   day: "", isToday: true, from: 540, to: 780, nowM: 570, open: 570, free: 165, planned: 45,
   meetings: [{ title: "Tea with Sam", start: 600, end: 645, join: null, context: "home" }],
   tasks: [{ item: tasks[0], start: 660, end: 705, est: { m: 45, from: "set here" } }],
-  worked: [], gaps: [[570, 600], [705, 780]],
+  worked: [], timing: null, gaps: [[570, 600], [705, 780]],
 };
 const nothing = () => {};
 

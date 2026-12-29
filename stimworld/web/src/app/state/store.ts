@@ -21,7 +21,7 @@ export const ui: {
   medicine?: number | null;           // the medicine whose sheet Health shows, from #/health/medicine/3
   drafts: Dict<Dict<unknown>>;        // task id, then the fields typed but not saved yet
   dragging?: unknown; renderPending?: boolean;
-  planning?: { day: string; pick: number | null } | null;  // the day being planned in the Day view, and the task tapped to place (state/planning)
+  planning?: { day: string; pick: number | null; hours?: boolean } | null;  // the day being planned in the Day view, and the task tapped to place (state/planning)
 } & Dict<any> = {
   openRefs: new Set(),                // someone else's Asana tasks opened up in a task's connections
   view: "today",

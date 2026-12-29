@@ -57,3 +57,21 @@ def test_schedule_row_has_task_buttons(server, page_at):
     row.get_by_role("button", name="Complete Ring the bank").click()
     eventually(lambda: item_now(server, task["id"])["status"] == "done", what="the task done from the Schedule")
     assert page.errors == []
+
+
+def test_the_task_being_worked_on_keeps_its_buttons(server, page_at):
+    task = add(server, "Deep work", planned_day=today(server))
+    api(server["base"], "POST", "timer/start", {"mode": "pomodoro", "item_id": task["id"]})
+    try:
+        page = page_at("desktop")
+        page.goto(f"{server['base']}#/today")
+        settle(page)
+        schedule_as(page, "List")
+        rows = page.get_by_role("region", name="Schedule").locator("li", has_text="Deep work")
+        expect(rows).to_have_count(1)  # one row: the time being worked, not the plan as well
+        expect(rows.get_by_role("button", name="Pause the timer")).to_be_visible()
+        expect(rows.get_by_role("button", name="Complete Deep work")).to_be_visible()
+        expect(page.get_by_role("region", name="Schedule").get_by_role("button", name="Start", exact=True)).to_have_count(0)
+        assert page.errors == []
+    finally:
+        api(server["base"], "POST", "timer/stop", {})

@@ -76,3 +76,29 @@ def test_finishing_keeps_the_time(engine, clock, client):
     assert client.post(f"/api/items/{t}/complete").status_code == 200
     client.post("/api/timer/stop")
     assert engine.work.item(t)["planned_time"] == "10:00"
+
+
+def test_switching_to_another_task_takes_the_first_ones_time_off(engine, clock, client):
+    a = engine.work.create_item({"title": "A", "streams": ["chores"]})["id"]
+    b = engine.work.create_item({"title": "B", "streams": ["chores"]})["id"]
+    clock.set(2026, 12, 7, 10, 0)
+    start(client, a)
+    clock.set(2026, 12, 7, 10, 20)
+    start(client, b)
+    assert view(engine, a) == (True, "2026-12-07", None)
+    assert view(engine, b) == (True, "2026-12-07", "10:20")
+
+
+def test_the_tick_leaves_a_task_worked_today_alone(engine, clock, client):
+    from .conftest import run
+    a = engine.work.create_item({"title": "A", "streams": ["chores"]})["id"]
+    b = engine.work.create_item({"title": "B", "streams": ["chores"], "planned_day": "2026-12-07", "estimate": 30})["id"]
+    clock.set(2026, 12, 7, 9, 0)
+    start(client, b)
+    clock.set(2026, 12, 7, 9, 10)
+    client.post("/api/timer/stop")
+    engine.work.update_item(b, {"planned_time": "09:30"})  # put back on the day by hand
+    start(client, a)
+    clock.set(2026, 12, 7, 9, 40)
+    run(engine.tick())
+    assert view(engine, b)[2] == "09:30"

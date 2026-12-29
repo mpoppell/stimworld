@@ -77,11 +77,17 @@ def test_done_leaves_the_day_view_as_it_was(server, page_at):
     page = page_at("desktop")
     wide(page)
     open_today(server, page)
+    page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List").click()
     before = sections(page)
     board = plan(page)
+    expect(grid(page, today(server))).to_be_visible()  # planning shows the hours
     board.get_by_role("button", name="Done").click()
     expect(page.get_by_role("region", name="Planning")).to_have_count(0)
     assert sections(page) == before
+    expect(page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List")).to_be_checked()  # and puts List back
+    page.reload()
+    settle(page)
+    expect(page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List")).to_be_checked()
     assert page.errors == []
 
 

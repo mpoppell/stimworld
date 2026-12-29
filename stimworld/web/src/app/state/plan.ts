@@ -19,6 +19,8 @@ export type DayPlan = {
   tasks: (Block & { item: Item; est: Estimate })[];
   /** Each stretch of a timer on a task that started this day: fixed, drawn like a done task. One still running ends now. */
   worked: (Block & { item: Item; running: boolean })[];
+  /** The task the timer is on, through its breaks too: its worked time takes the place of its planned block. */
+  timing: number | null;
   free: number; planned: number; gaps: Span[];
 };
 
@@ -54,8 +56,9 @@ export function dayPlan(day = todayIso()): DayPlan {
     if (!item || !inContext(item) || start < 0 || start >= 24 * 60) return [];  // on the day it started
     return [{ item, start, end: Math.max(start, Math.min(24 * 60, minute(w.end ?? now()))), running: !w.end }];
   });
-  const timing = new Set(worked.filter((w) => w.running).map((w) => w.item.id));  // its record takes the place of its planned block
-  const tasks = S.items.filter((i) => (i.status === "open" || i.status === "done") && inContext(i) && i.planned_day === day && i.planned_time && !timing.has(i.id))
+  const onTimer = S.timer?.status && S.timer.status !== "idle" ? (S.timer.item_id as number | null) ?? null : null;
+  const timing = onTimer !== null && worked.some((w) => w.item.id === onTimer) ? onTimer : null;  // its records take the place of its planned block
+  const tasks = S.items.filter((i) => (i.status === "open" || i.status === "done") && inContext(i) && i.planned_day === day && i.planned_time && i.id !== timing)
     .map((item) => { const est = estimateOf(item), start = minuteOf(item.planned_time!); return { item, start, end: start + est.m, est }; })
     .sort((a, b) => a.start - b.start);
   const open = Math.max(from, isToday ? Math.ceil(nowM / 5) * 5 : from);
@@ -67,7 +70,7 @@ export function dayPlan(day = todayIso()): DayPlan {
   const busy = [...tasks.filter((t) => t.item.status === "open"), ...others];
   const planned = tasks.filter((t) => t.item.status === "open").reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
   const gaps = without(spans, [...busy, ...worked]).filter(([a, z]) => z - a >= SNAP);
-  return { day, isToday, from, to, nowM, open, meetings, tasks, worked, free, planned, gaps };
+  return { day, isToday, from, to, nowM, open, meetings, tasks, worked, timing, free, planned, gaps };
 }
 
 export function planSummary(p: DayPlan): string {

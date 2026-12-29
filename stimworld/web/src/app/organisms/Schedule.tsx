@@ -51,7 +51,6 @@ function AllDay({ events }: { events: DayEvent[] }) {
 const inDay = (when: Date, midnight: number) => Math.max(0, Math.min(24 * 60, Math.round((+when - midnight) / 60_000)));
 
 function Line({ entry: e, at, midnight }: { entry: Entry; at: Date; midnight: number }) {
-  const { S } = useStore();
   const start = new Date(e.start), end = new Date(e.end);
   const due = Boolean(e.task && !e.planned);  // a moment, not a stretch of time
   const past = !due && end <= at, current = !due && start <= at && end > at;
@@ -63,9 +62,6 @@ function Line({ entry: e, at, midnight }: { entry: Entry; at: Date; midnight: nu
     <ScheduleRow title={e.title} when={e.began ? "Before" : timeOfDay(start)} span={[inDay(start, midnight), inDay(end, midnight)]} length={due ? "due" : length ? minutes(length) : ""} note={note}
       context={e.context} task={Boolean(e.task)} done={e.task?.status === "done"} past={past} current={current} onOpen={() => (e.task ? openTask(e.task.id) : openDialog("event", { event: e }))}>
       {e.join && !past && <span className={styles.join}><Button kind="tonal" size="small" icon="videocam" href={e.join} target="_blank">Join</Button></span>}
-      {e.planned && current && e.task?.status !== "done" && S.timer.status === "idle" && (
-        <span className={styles.join}><Button kind="tonal" size="small" icon="play_arrow" onClick={() => startTimer("pomodoro", e.task.id)}>Start</Button></span>
-      )}
       {e.task && <TaskButtons item={e.task} />}
       {e.link && <IconButton icon="open_in_new" label={inGoogle} aria-label={`${inGoogle}: ${e.title}`} href={e.link} target={windowFor(e.link)} />}
     </ScheduleRow>
@@ -88,11 +84,13 @@ function TaskButtons({ item }: { item: Item }) {
 }
 
 /** A stretch of worked time: fixed, opens the task. */
-function Worked({ item, start, end, running, midnight }: { item: Item; start: Date; end: Date; running: boolean; midnight: number }) {
+function Worked({ item, start, end, running, midnight, latest }: { item: Item; start: Date; end: Date; running: boolean; midnight: number; latest?: boolean }) {
   const length = Math.round((+end - +start) / 60_000);
   return (
     <ScheduleRow title={item.title} when={timeOfDay(start)} length={running ? "now" : `worked ${minutes(length)}`} note={running ? "Working on it now" : ""}
-      context={item.contexts.length === 1 ? item.contexts[0] : undefined} task worked onOpen={() => openTask(item.id)} span={[inDay(start, midnight), inDay(end, midnight)]} />
+      context={item.contexts.length === 1 ? item.contexts[0] : undefined} task worked onOpen={() => openTask(item.id)} span={[inDay(start, midnight), inDay(end, midnight)]}>
+      {latest && <TaskButtons item={item} />}
+    </ScheduleRow>
   );
 }
 
@@ -102,7 +100,7 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
   useEvery(30_000);
   const { allDay, list: agenda } = dayAgenda(day);
   const isToday = day === todayIso(), plan = dayPlan(day), at = now();
-  const timed = new Set(plan.worked.filter((w) => w.running).map((w) => w.item.id));  // a running record takes the place of its planned row
+  const timed = new Set(plan.timing === null ? [] : [plan.timing]);  // the timer's task: its worked rows take the place of its planned row
   const midnight = +new Date(`${day}T00:00:00`), at_ = (m: number) => new Date(midnight + m * 60_000);
   const worked: Row[] = plan.worked.map((w) => ({ worked: w, start: at_(w.start).toISOString(), end: at_(w.end).toISOString() }));
   const list: Row[] = [...agenda.filter((e) => !(e.task && e.planned && timed.has(e.task.id))), ...worked]
@@ -113,8 +111,10 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
   const shown = folded ? list.filter((e) => !over.includes(e)) : list;
   const next = shown.findIndex((e) => new Date(e.start) > at);
   const split = !isToday ? -1 : next < 0 ? shown.length : next;  // where the line at now goes
+  const last = new Map(worked.map((w) => ["worked" in w ? w.worked.item.id : 0, w]));  // each task's latest worked row: the timer's task keeps its buttons there
   const lines = (from: Row[]) => from.map((e) => ("worked" in e
-    ? <Worked key={`worked-${e.worked.item.id}-${e.start}`} item={e.worked.item} start={new Date(e.start)} end={new Date(e.end)} running={e.worked.running} midnight={midnight} />
+    ? <Worked key={`worked-${e.worked.item.id}-${e.start}`} item={e.worked.item} start={new Date(e.start)} end={new Date(e.end)} running={e.worked.running} midnight={midnight}
+      latest={e.worked.item.id === plan.timing && e === last.get(e.worked.item.id)} />
     : <Line key={e.task ? `task-${e.task.id}-${e.planned}` : e.id} entry={e} at={at} midnight={midnight} />));
   const when = isToday ? "today" : "this day";
   const earliest = isToday ? Math.ceil(inDay(at, midnight) / 5) * 5 : 9 * 60;  // a task dropped in goes no earlier than now, or nine

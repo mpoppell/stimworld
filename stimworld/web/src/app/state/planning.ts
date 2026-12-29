@@ -5,20 +5,27 @@ import { todayIso } from "./dates";
 import { dayPlan } from "./plan";
 import { fillGaps, placeTask, savePlan, toFitIn } from "./planner";
 import { changed, S, ui } from "./store";
-import { showHours } from "./timegrid";
+import { hoursShown, showHours } from "./timegrid";
 import { openDay } from "./week";
 
 /** Plan a day: its page, with Hours on. `pick` is a task to give a time with a tap. */
 export function startPlanning(day = todayIso(), pick: number | null = null): void {
-  ui.planning = { day, pick };
+  if (!ui.planning) ui.planning = { day, pick, hours: hoursShown() };  // how the Schedule was shown, to put back after
+  else Object.assign(ui.planning, { day, pick });
   showHours(true);
   const here = ui.view === "today" && (ui.day ?? todayIso()) === day;
   if (!here) openDay(day);
   changed();
 }
 
-export function stopPlanning(): void {
+/** Planning ends: the Schedule goes back to List if that's how it was. */
+function end(): void {
+  if (ui.planning && !ui.planning.hours) showHours(false);
   ui.planning = null;
+}
+
+export function stopPlanning(): void {
+  end();
   changed();
 }
 
@@ -54,5 +61,5 @@ export function clearDay(day: string): Promise<any> {
 
 /** After the address changes: planning ends unless it's still that day's page. */
 export function endPlanningAway(): void {
-  if (ui.planning && !(ui.view === "today" && (ui.day ?? todayIso()) === ui.planning.day)) ui.planning = null;
+  if (ui.planning && !(ui.view === "today" && (ui.day ?? todayIso()) === ui.planning.day)) end();
 }

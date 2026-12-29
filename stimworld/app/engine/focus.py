@@ -71,6 +71,9 @@ class FocusPart:
             if item_id is not None:
                 self.work.item(int(item_id))  # must exist
             ctx = self.context_info()["context"]
+            before = (self.timer.state or {}).get("item_id")
+            if before is not None and item_id is not None and int(before) != int(item_id):
+                self._off_schedule(int(before))  # switching tasks: the first one's time comes off, what was worked on it stays
             events = self.timer.start(data.get("mode") or "pomodoro", int(item_id) if item_id is not None else None,
                                       data.get("intent"), ctx)
             self._skip_meeting_now()
