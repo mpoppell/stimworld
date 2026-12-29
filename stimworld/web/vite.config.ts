@@ -15,6 +15,7 @@ export default defineConfig({
     rollupOptions: { input: { index: "index.html", gallery: "gallery.html", landfall: "landfall.html" } },
   },
   // the code at the end keeps two files with the same name apart
-  test: { include: ["src/**/*.test.{ts,tsx}"] },
+  // the colour library imports its own files without ".js", which only a bundler follows, so the tests bundle it too
+  test: { include: ["src/**/*.test.{ts,tsx}"], server: { deps: { inline: ["@material/material-color-utilities"] } } },
   css: { modules: { generateScopedName: "[name]_[local]_[hash:base64:5]" } },
 });
