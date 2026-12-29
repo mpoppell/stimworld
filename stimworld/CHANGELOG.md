@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.74.0
+
+- Doses and reminders at the same time no longer sit on top of each other in Hours: marks close together step aside, side by side.
+- A reminder done more than six days later says the date it was done ("done 16 Dec"), not a weekday that could be any week.
+- Around the daylight-saving change, each task's first reminder and the joining of a session's rounds go by real time, not by how the clock time is written.
+
 ## 0.73.1
 
 - **Buttons that did nothing inside Home Assistant now work:** Start and Skip on a time block, Ready on a meeting question, and on Health: Taken on a dose, logging a dose, a refill, the check-in, adding or removing a night's sleep, saving a record, and saving Health's reminder settings. They sent their answer to Home Assistant instead of Stimworld. A check now stops any screen doing that again.

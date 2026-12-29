@@ -10,7 +10,7 @@ import { estimateOf, timeLabel } from "../state/estimates";
 import { type DayPlan, SNAP } from "../state/plan";
 import { useIsPhone } from "../state/screen";
 import { openTask } from "../state/sheet";
-import { stretchTo } from "../state/timegrid";
+import { lanesFor, stretchTo } from "../state/timegrid";
 import type { Item } from "../state/types";
 import styles from "./DayTimeline.module.css";
 
@@ -48,6 +48,7 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
   const [stretching, setStretching] = useState<{ id: number; minutes: number } | null>(null);
   const scale = useIsPhone() ? 1.1 : 1.3;  // pixels a minute
   const first = Math.floor((range?.[0] ?? p.from) / 60) * 60, last = Math.ceil((range?.[1] ?? p.to) / 60) * 60;
+  const lanes = lanesFor(p.moments.map((m) => m.minute), Math.ceil(16 / scale));  // marks closer than about their own size step aside
   const place = (start: number, length: number, least = 0) => ({ top: `${(start - first) * scale}px`, height: `${Math.max(length * scale, least)}px` });
   const minuteAt = (y: number) => first + Math.round((y - box.current!.getBoundingClientRect().top) / scale / SNAP) * SNAP;
   useImperativeHandle(ref, () => ({
@@ -127,9 +128,10 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
           <small>{timeLabel(start)}, {running ? `working now, ${minutes(worked)} so far` : `worked ${minutes(worked)}`}</small>
         </div>
       ))}
-      {p.moments.map((m) => (  // a dose or a reminder: a mark at its time, with a thin line to when a reminder was done
-        <button key={`${m.kind}-${m.id}-${m.minute}`} type="button" data-moment={m.kind} className={`${styles.moment} ${styles[m.kind] ?? ""}`}
-          style={{ top: place(m.minute, 0).top, height: `calc(${Math.max(0, ((m.until ?? m.minute) - m.minute) * scale)}px + var(--sp-12))` }} title={`${m.title}, ${m.note}`}
+      {p.moments.map((m, n) => (  // a dose or a reminder: a mark at its time, with a thin line to when a reminder was done; close ones step aside
+        <button key={`${m.kind}-${m.id}-${m.minute}`} type="button" data-moment={m.kind} data-lane={lanes[n]} className={`${styles.moment} ${styles[m.kind] ?? ""}`}
+          style={{ top: place(m.minute, 0).top, right: `calc(var(--sp-4) + ${lanes[n]} * var(--sp-16))`,
+            height: `calc(${Math.max(0, ((m.until ?? m.minute) - m.minute) * scale)}px + var(--sp-12))` }} title={`${m.title}, ${m.note}`}
           aria-label={`${m.title}, ${m.note}`} onClick={() => (m.kind === "dose" ? (location.hash = `#/health/medicine/${m.id}`) : openTask(m.id))} />
       ))}
       {preview && (

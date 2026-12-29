@@ -100,3 +100,14 @@ def test_reading_reminders_uses_an_index(engine):
     plan = engine.db.all("EXPLAIN QUERY PLAN SELECT item_id, MIN(at) FROM activity WHERE kind = 'reminded' AND at >= '2026' GROUP BY item_id")
     details = [r["detail"] for r in plan]
     assert any("activity_reminded" in d for d in details) and not any("TEMP B-TREE" in d for d in details), details
+
+
+def test_first_reminder_by_real_time_across_the_daylight_saving_change(engine, clock, client):
+    t = engine.work.create_item({"title": "Across the change", "streams": ["chores"]})["id"]
+    # 2:30 am in summer time (+11:00) is 15:30 UTC; 2:10 am after the clocks go back (+10:00) is 16:10 UTC, later,
+    # though its text sorts first
+    for at in ("2027-04-04T02:10:00+10:00", "2027-04-04T02:30:00+11:00"):
+        engine.db.run("INSERT INTO activity (at, kind, item_id) VALUES (?, 'reminded', ?)", (at, t))
+    clock.set(2027, 4, 4, 9, 0)
+    (r,) = reminders(client)
+    assert r["at"] == "2027-04-04T02:30:00+11:00"

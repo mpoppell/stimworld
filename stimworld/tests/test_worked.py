@@ -95,3 +95,13 @@ def test_a_running_round_joins_and_counts_to_now(engine, clock, client):
     clock.set(2026, 12, 7, 9, 40)
     (w,) = worked(client)
     assert w["end"] is None and w["seconds"] == 35 * 60
+
+
+def test_rounds_join_by_real_time_across_the_daylight_saving_change(engine, clock, client):
+    t = engine.work.create_item({"title": "Night shift", "streams": ["chores"]})["id"]
+    # 2:30-2:55 am in summer time (+11:00), then 2:00-2:20 am after the clocks go back (+10:00): 5 minutes apart in real time
+    for start, end in (("2027-04-04T02:30:00+11:00", "2027-04-04T02:55:00+11:00"), ("2027-04-04T02:00:00+10:00", "2027-04-04T02:20:00+10:00")):
+        engine.db.run("INSERT INTO time_entries (item_id, kind, started_at, ended_at) VALUES (?, 'pomodoro', ?, ?)", (t, start, end))
+    clock.set(2027, 4, 4, 9, 0)
+    (w,) = worked(client)
+    assert w["start"] == "2027-04-04T02:30:00+11:00" and w["seconds"] == 45 * 60

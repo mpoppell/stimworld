@@ -20,7 +20,7 @@ class WorkedPart:
         now = self.clock()
         gap = timedelta(minutes=self.timer.pomodoro_settings()["long_break"] + 1)
         out: list[dict] = []
-        for r in rows:
+        for r in sorted(rows, key=lambda r: datetime.fromisoformat(r["started_at"])):  # by real time, across the daylight-saving change too
             start = datetime.fromisoformat(r["started_at"])
             end = datetime.fromisoformat(r["ended_at"]) if r["ended_at"] else None
             seconds = int(((end or now) - start).total_seconds())
