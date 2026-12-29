@@ -7,6 +7,7 @@ from __future__ import annotations
 from datetime import timedelta
 from ..timer import PHASE_NAMES
 from ..timer import TimerError
+from ..work.basics import ValidationError
 from .basics import ACTION_PREFIX, TIMER_EVENT, _iso
 
 
@@ -73,6 +74,7 @@ class FocusPart:
             events = self.timer.start(data.get("mode") or "pomodoro", int(item_id) if item_id is not None else None,
                                       data.get("intent"), ctx)
             self._skip_meeting_now()
+            note = self._focus_on_start(int(item_id)) if item_id is not None else None
         elif action == "pause":
             events = self.timer.pause()
         elif action == "resume":
@@ -98,7 +100,18 @@ class FocusPart:
             raise TimerError("Unknown timer action")
         await self._timer_events(events)
         await self.changed("timer")
-        return self.timer.view()
+        return {**self.timer.view(), **({"note": note} if action == "start" and note else {})}
+
+    def _focus_on_start(self, item_id: int) -> str | None:
+        """Timing a task puts it in today's Focus and on today's schedule from now (to the 5 minutes). A full Focus only says so."""
+        now = self.clock().astimezone(self.tz)
+        at = now.replace(minute=now.minute - now.minute % 5)
+        self.work.update_item(item_id, {"planned_day": now.date().isoformat(), "planned_time": at.strftime("%H:%M")})
+        try:
+            self.work.set_markers(item_id, {"focus": True})
+        except ValidationError:
+            return f"Focus is full, so {self.work.item(item_id)['title']} is on today's schedule but not in Focus."
+        return None
 
     async def tick(self) -> None:
         events = self.timer.tick()

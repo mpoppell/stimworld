@@ -32,8 +32,8 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
 
     @r.post("/timer/{action}")
     async def timer(action: str, payload: dict | None = Body(None)) -> dict:
-        await engine.timer_action(action, payload or {})
-        return fresh()
+        done = await engine.timer_action(action, payload or {})
+        return {**fresh(), **({"note": done["note"]} if done.get("note") else {})}
 
     # ----- streams and settings -----
 

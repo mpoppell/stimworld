@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.65.0
+
+- **Starting a pomodoro on a task puts it in Focus and on today's schedule**, at the time you started (to the 5 minutes). A task planned for later today or another day moves to now. If Focus is already full, the task is still scheduled and a note says Focus was full.
+- A task you've just placed by hand on a time that has already passed now also stays put while a timer is running, instead of jumping to now.
+
 ## 0.64.0
 
 - **Talk to Stimworld through Assist.** "What's next?", "Complete the bins", "Plan the gutters for Saturday at 10", "Start timing the gutters" and "Move the rest" work as fixed sentences, so they're quick and work without AI. An AI assistant gets the same five as tools, plus a read-only list of a day's tasks, for anything said another way.

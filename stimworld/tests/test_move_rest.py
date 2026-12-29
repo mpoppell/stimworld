@@ -69,3 +69,12 @@ def test_a_task_just_placed_by_hand_on_a_past_time_stays_for_an_hour(engine, clo
     assert when(engine, a) == ("2026-12-07", "09:30")
     at(engine, clock, "12:00")
     assert when(engine, a)[1] >= "12:00"
+
+
+def test_a_task_placed_by_hand_on_a_past_time_stays_while_a_timer_runs(engine, clock, client):
+    setup(engine)
+    clock.set(2026, 12, 7, 11, 0)
+    client.post("/api/timer/start", json={"mode": "pomodoro"})  # timing, but no task
+    a = block(engine, "Logged after the fact", "09:30")
+    at(engine, clock, "11:05")
+    assert when(engine, a) == ("2026-12-07", "09:30")

@@ -147,7 +147,7 @@ def test_the_buttons_and_keys_on_a_row(server, page_at):
     row.get_by_role("button", name="Complete Row one").click()
     task = page.locator(f'#view [data-zone="done"] li[data-id="{first["id"]}"]')
     task.get_by_role("button", name="Restore Row one").click()
-    eventually(lambda: first["id"] in ids_in(page, "today"), what="it to come back")
+    eventually(lambda: first["id"] in ids_in(page, "focus"), what="it to come back, in Focus since its pomodoro started")
     assert page.errors == []
 
 
