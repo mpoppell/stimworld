@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.67.0
+
+- **Text size and spacing.** Settings → Appearance has Text size (Smaller, Default, Larger, Largest) and Spacing (Compact, Comfortable, Roomy). Compact fits more on screen; rows get shorter but never too small to tap. Both go with your Home Assistant account, so your phone and computer match. Light or dark still follows each browser.
+- On a phone, the top bar and the Day / Week controls wrap onto a second line at the larger sizes instead of running off the screen, and small switches like Day / Week / Hours are 40 px tall so they're easy to tap.
+
 ## 0.66.0
 
 - **Tidy-up, ready for text size, spacing and colour settings.** Text, spacing, corners, icons, layers, screen widths and animation speeds now come from one shared set of sizes instead of being written into each part. Nothing is meant to look different, apart from a few text sizes and corners moving by a pixel or two to the nearest shared size, and a handful of layouts switching at 599 or 839 px instead of 520, 699 or 899.
