@@ -14,6 +14,8 @@ Step-by-step instructions for every connection, and fixes for common problems, a
 
 Stimworld follows Home Assistant's light or dark theme. To choose one yourself, use the sun or moon button at the top right, press D, or go to **Settings → Appearance**. The choice is saved for each browser, so your phone and your desktop can differ.
 
+**Settings → Appearance** also has **Text size** (Smaller, Default, Larger, Largest) and **Spacing** (Compact, Comfortable, Roomy). These go with your Home Assistant account, so every device you use matches. Each person in the house has their own.
+
 ## Home, Work and Both
 
 The switch at the top decides what every view shows. A task belongs to Home or Work through its streams; a task in a Home stream and a Work stream shows on both sides.
