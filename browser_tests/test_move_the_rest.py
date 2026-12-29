@@ -33,4 +33,5 @@ def test_move_to_tomorrow_and_move_the_rest(server, page_at):
         check_page(page, "move-the-rest", width=True)
         button.click()
         expect(button).to_have_count(0)
-        assert item(base, missed["id"])["planned_time"] >= now.strftime("%H:%M")
+        moved = item(base, missed["id"])  # into free time from now: later today, or another day when today is full
+        assert (moved["planned_day"], moved["planned_time"]) >= (now.date().isoformat(), now.strftime("%H:%M"))

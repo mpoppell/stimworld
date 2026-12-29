@@ -149,3 +149,14 @@ test("a task finished weeks ago still draws from its record, and Work hides Home
   state("work");
   expect(dayPlan("2026-12-07").moments.map((m) => m.title)).toEqual(["Tablet"]);
 });
+
+test("a reminder's time drops its seconds, so it never reads after the time it was done", () => {
+  setState({
+    now: new Date("2026-12-07T23:00:00").toISOString(), today: "2026-12-07", context: { context: "both" },
+    items: [item(1, { title: "Unload the laundry", status: "done" })],
+    settings: { work_start: "09:00", work_end: "17:00", working_days: [0, 1, 2, 3, 4] },
+    agenda: { first: "2026-12-07", last: "2026-12-20", events: [] },
+    reminders: [{ item_id: 1, at: new Date("2026-12-07T22:42:50").toISOString(), done: new Date("2026-12-07T22:42:58").toISOString(), later: false }],
+  } as unknown as State);
+  expect(dayPlan("2026-12-07").moments.map((m) => [m.minute, m.until])).toEqual([[1362, 1362]]);
+});

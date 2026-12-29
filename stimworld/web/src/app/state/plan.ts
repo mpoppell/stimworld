@@ -38,6 +38,7 @@ export type Moment = { kind: "dose" | "reminder"; id: number; minute: number; un
 const DOSE_NOTE: Dict<string> = { skipped: "skipped", missed: "missed", due: "due", later: "later" };
 
 /** The day's doses (Everything accounts only get Health) and the tasks first reminded that day, in time order. */
+/** `minute` drops the seconds: a moment reads as the clock showed it. */
 function momentsOn(day: string, minute: (when: string | Date) => number, nowM: number): Moment[] {
   const names = new Map((S.health?.medicines ?? []).map((m) => [m.id, m.name]));
   const doses = (S.health?.dose_days ?? []).filter((d) => d.day === day).map((d): Moment => ({
@@ -101,7 +102,7 @@ export function dayPlan(day = todayIso()): DayPlan {
   const busy = [...tasks.filter((t) => t.item.status === "open"), ...others];
   const planned = tasks.filter((t) => t.item.status === "open").reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
   const gaps = without(spans, [...busy, ...worked]).filter(([a, z]) => z - a >= SNAP);
-  return { day, isToday, from, to, nowM, open, meetings, tasks, worked, timing, moments: momentsOn(day, minute, nowM), free, planned, gaps };
+  return { day, isToday, from, to, nowM, open, meetings, tasks, worked, timing, moments: momentsOn(day, (when) => Math.floor((+new Date(when) - midnight) / 60_000), nowM), free, planned, gaps };
 }
 
 export function planSummary(p: DayPlan): string {
