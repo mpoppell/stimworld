@@ -75,8 +75,8 @@ export function Today() {
       {water && <WaterMeter {...water} onAdd={addWater} />}
       {everything && <SetupCard />}
       {!ui.search && block && <BlockAsk kind={S.block_ask!.kind} title={block.title} at={block.planned_time}
-        onAnswer={(answer) => act("POST", `/api/blocks/${block.id}/${answer}`, undefined, answer === "start" || answer === "now" ? "Started" : answer === "skip" ? "Moved to the end of the day" : "")} />}
-      {!ui.search && <MeetingAsks asks={S.meeting_asks ?? []} onAnswer={(id, ready) => act("POST", `/api/connections/${id}/met`, { ready }, ready ? "Ready to start" : "Still waiting")} />}
+        onAnswer={(answer) => act("POST", `api/blocks/${block.id}/${answer}`, undefined, answer === "start" || answer === "now" ? "Started" : answer === "skip" ? "Moved to the end of the day" : "")} />}
+      {!ui.search && <MeetingAsks asks={S.meeting_asks ?? []} onAnswer={(id, ready) => act("POST", `api/connections/${id}/met`, { ready }, ready ? "Ready to start" : "Still waiting")} />}
       {planning ? (
         <PlanningBoard title="Plan today" toFill={toFill(day).length} picking={Boolean(ui.planning?.pick)} schedule={<Schedule />}
           onFill={() => fillDay(day)} onClear={() => clearDay(day)}>

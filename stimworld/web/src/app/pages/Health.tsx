@@ -44,7 +44,7 @@ export function Health() {
   const can = canChange(h), close = () => setEditing(null);
   // every change waits until Stimworld has the log; before that they say why
   const when = <A extends unknown[]>(fn: (...a: A) => unknown) => (can ? fn : WAIT) as (...a: A) => void;
-  const logDose = (m: Medicine) => act("POST", `/api/health/medicines/${m.id}/log`, {}, `Logged ${m.name}`);
+  const logDose = (m: Medicine) => act("POST", `api/health/medicines/${m.id}/log`, {}, `Logged ${m.name}`);
   const sheet = medicine && (
     <MedicineSheet medicine={medicine} others={h.medicines.filter((m) => m !== medicine)} onClose={() => setMedicineId(null)}
       onChange={when((change) => { const [method, path, body] = medicineRequest(medicine, change); return act(method, path, body); })}
@@ -52,16 +52,16 @@ export function Health() {
   );
   const dialog = editing?.night ? (
     <NightDialog night={editing.night} onClose={close}
-      onSave={(start, end) => { close(); act("PUT", `/api/health/nights/${editing.night!.night}`, { start, end }, "Night saved"); }}
-      onRemove={() => { close(); act("DELETE", `/api/health/nights/${editing.night!.night}`, undefined, "Night removed"); }} />
+      onSave={(start, end) => { close(); act("PUT", `api/health/nights/${editing.night!.night}`, { start, end }, "Night saved"); }}
+      onRemove={() => { close(); act("DELETE", `api/health/nights/${editing.night!.night}`, undefined, "Night removed"); }} />
   ) : editing?.record ? (
     <RecordDialog record={editing.record === "new" ? undefined : editing.record} onClose={close}
       onSave={(fields) => { close(); const r = editing.record;
-        act(r === "new" ? "POST" : "PUT", r === "new" ? "/api/health/records" : `/api/health/records/${r!.id}`, fields, "Saved"); }}
-      onDelete={editing.record === "new" ? undefined : () => { close(); act("DELETE", `/api/health/records/${(editing.record as MedicalRecord).id}`, undefined, "Deleted"); }} />
+        act(r === "new" ? "POST" : "PUT", r === "new" ? "api/health/records" : `api/health/records/${r!.id}`, fields, "Saved"); }}
+      onDelete={editing.record === "new" ? undefined : () => { close(); act("DELETE", `api/health/records/${(editing.record as MedicalRecord).id}`, undefined, "Deleted"); }} />
   ) : editing?.refill ? (
     <RefillDialog medicine={editing.refill} onClose={close}
-      onSave={(refill) => { close(); act("POST", `/api/health/medicines/${editing.refill!.id}/refill`, refill, `Refilled ${editing.refill!.name}`); }} />
+      onSave={(refill) => { close(); act("POST", `api/health/medicines/${editing.refill!.id}/refill`, refill, `Refilled ${editing.refill!.name}`); }} />
   ) : null;
   return (
     <div className={styles.page}>
@@ -69,8 +69,8 @@ export function Health() {
       {tab === "today" && (
         <div className={styles.columns}>
           <div className={styles.column}>
-            <DoseList doses={h.doses} medicines={h.medicines} onTaken={when((d) => act("POST", `/api/health/doses/${d.id}`, { verb: "taken" }))} />
-            <CheckinCard checkin={h.checkin} onAnswer={when((key, chosen) => act("POST", "/api/health/checkin", { key, chosen }))} />
+            <DoseList doses={h.doses} medicines={h.medicines} onTaken={when((d) => act("POST", `api/health/doses/${d.id}`, { verb: "taken" }))} />
+            <CheckinCard checkin={h.checkin} onAnswer={when((key, chosen) => act("POST", "api/health/checkin", { key, chosen }))} />
           </div>
           <div className={styles.column}>
             <SleepCard night={last} goal={h.sleep.goal_min} look="compact" onOpen={open("sleep")} />

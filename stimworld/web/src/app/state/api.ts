@@ -1,6 +1,7 @@
 /* api (state)
    For: asking the server for something (api, or ask to also say if it failed), or changing something and showing the result (act).
-   Remember: act already says why a change failed, so callers never need to. */
+   Remember: act already says why a change failed, so callers never need to. Addresses are relative, such as api/items:
+   inside Home Assistant, a leading slash would reach Home Assistant, not Stimworld. */
 import { setState } from "./store";
 import { toast } from "./toast";
 
@@ -8,7 +9,8 @@ import { toast } from "./toast";
 export type Failure = Error & { status?: number; shown?: boolean };
 
 export async function api(method: string, path: string, body?: unknown): Promise<any> {
-  const res = await fetch(path, {
+  // always relative: inside Home Assistant the page lives under its ingress path, and "/api" would be Home Assistant's own
+  const res = await fetch(path.replace(/^\/+(?=api\b)/, ""), {
     method,
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
