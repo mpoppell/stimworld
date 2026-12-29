@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.75.0
+
+- **No more "starts now" banner on Today.** When a planned task's time comes, Stimworld still asks by notification (Start · Skip). On screen, the task's own Schedule row has Start.
+- **The question settles itself** once the task is started, finished or moved some other way: it comes off the phone too, instead of staying up until it's answered.
+
 ## 0.74.0
 
 - Doses and reminders at the same time no longer sit on top of each other in Hours: marks close together step aside, side by side.
