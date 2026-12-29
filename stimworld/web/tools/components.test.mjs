@@ -113,3 +113,33 @@ test("an old map is a problem, a current one isn't", (t) => {
   writeFileSync(join(root, "app/atoms/Dot.tsx"), dot.replace("a dot.", "a big dot."));
   assert.match(checkMap(root, file)[0], /npm run map/);
 });
+
+// Sizes come from styles/tokens.css (rule 5b).
+const style = (rule) => ({ "app/atoms/Dot.module.css": `.dot { color: var(--md-sys-color-primary); ${rule} }\n` });
+broken("no text size of its own, in the font shorthand", style("font: 400 13px/20px var(--md-ref-typeface);"),
+  "app/atoms/Dot.module.css", /own text size, 13px.*--type-/);
+broken("nor as a font-size", style("font-size: 12px;"), "app/atoms/Dot.module.css", /own text size, 12px/);
+broken("no spacing of its own", style("padding: 6px 8px;"), "app/atoms/Dot.module.css", /own spacing, 6px.*--sp-/);
+broken("not in a gap either", style("gap: 12px;"), "app/atoms/Dot.module.css", /own spacing, 12px/);
+broken("no corner of its own", style("border-radius: 10px;"), "app/atoms/Dot.module.css", /own corner, 10px.*--md-shape-/);
+broken("no layer number of its own", style("z-index: 5;"), "app/atoms/Dot.module.css", /own layer, 5.*--layer-/);
+broken("no screen width of its own", { "app/atoms/Dot.module.css": ".dot { color: var(--md-sys-color-primary); }\n@media (max-width: 700px) { .dot { opacity: 0.5; } }\n" },
+  "app/atoms/Dot.module.css", /own screen width, 700px.*599px/);
+broken("no speed of its own", style("transition: opacity 0.2s;"), "app/atoms/Dot.module.css", /own speed, 0\.2s.*--dur-/);
+broken("nor in an inline style", { "app/atoms/Dot.tsx": dot + "export const Gap = () => <i style={{ padding: 6 }} />;\n" },
+  "app/atoms/Dot.tsx", /own spacing, 6/);
+
+test("hairlines, allowed widths, touch screens, no movement and the shared names are fine", (t) => {
+  const root = project(t, {
+    "app/atoms/Dot.module.css": [
+      ".dot { color: var(--md-sys-color-primary); padding: 1px var(--sp-8); margin: -2px 0 0; border: 1px solid var(--md-sys-color-outline);",
+      "  font: 500 var(--type-body-md); gap: calc(var(--sp-8) + 1px); border-radius: var(--md-shape-sm); z-index: var(--layer-menu);",
+      "  transition: opacity var(--dur-short) var(--md-ease); width: 240px; top: 12px; }",
+      ".still { transition: none; padding: 0; }",
+      "@media (max-width: 599px) { .dot { gap: var(--sp-4); } }",
+      "@media (min-width: 840px) { .dot { gap: var(--sp-12); } }",
+      "@media (pointer: coarse) { .dot { min-height: 40px; } }",
+    ].join("\n"),
+  });
+  assert.deepEqual(checkComponents(root), []);
+});
