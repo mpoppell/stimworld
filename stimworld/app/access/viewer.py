@@ -122,6 +122,8 @@ class Viewer:
         # its lists hold only its own tasks; one connection away shows only in the connections (title and status)
         own = tasks - near if self.level == "assigned" else tasks
         s["items"] = [task(i) for i in state["items"] if i["id"] in own]
+        shown = {i["id"] for i in s["items"]}
+        s["worked"] = [w for w in state.get("worked", []) if w["item_id"] in shown]  # a task's worked time goes where the task goes
         reg = state["register"]
         s["register"] = {**reg, "things": [{**t, "assigned": [u for u in assigned.get(("thing", t["id"]), []) if u == mine]}
                                            for t in reg["things"] if t["id"] in things],
