@@ -105,7 +105,8 @@ class BlocksPart:
         today, minute = now.date(), now.hour * 60 + now.minute
         day = today.isoformat()
         st = self._blocks_memory(day)
-        timing, changed = self._timing(), False
+        timing = self._timing()
+        changed = await self._settle_ask(st, day, minute, timing)
         w_start, w_end = self._work_hours()
         if timing and timing > 0 and self._is_work(timing) and self._workday(today) and minute >= w_end:
             title = next((b["title"] for b in self._blocks(day) if b["id"] == timing), None) or self.work.item(timing)["title"]
@@ -159,6 +160,21 @@ class BlocksPart:
                 changed = True
         self.db.kv_set("blocks", st)
         return changed
+
+    async def _settle_ask(self, st: dict, day: str, minute: int, timing) -> bool:
+        """The question is settled once its task is started, finished or moved some other way: it comes off the phone too."""
+        ask = st.get("ask")
+        if not ask:
+            return False
+        row = self.db.one("SELECT status, planned_day, planned_time FROM items WHERE id = ?", (ask["id"],))
+        moved = not row or row["planned_day"] != day or not row["planned_time"] \
+            or (ask["kind"] == "ask" and _minute(row["planned_time"]) > minute)
+        if not (not row or row["status"] != "open" or timing == ask["id"] or moved):
+            return False
+        st["ask"] = None
+        self.db.kv_set("blocks", st)
+        await self.clear_notification("stimworld_block")
+        return True
 
     async def move_rest_now(self) -> int:
         st = self._blocks_memory(self.clock().astimezone(self.tz).date().isoformat())

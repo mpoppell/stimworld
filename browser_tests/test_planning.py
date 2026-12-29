@@ -56,6 +56,8 @@ def test_drag_from_the_lists_while_planning(server, page_at):
     open_today(server, page)
     board = plan(page)
     hours = grid(page, today(server))
+    tall = page.evaluate("document.documentElement.scrollHeight")  # early in the morning the hours start at midnight, taller than the window
+    page.set_viewport_size({"width": 1400, "height": max(1300, tall + 100)})
     drop_at(page, board.locator(f'li[data-id="{task["id"]}"]').first, hours, 11 * 60)
     eventually(lambda: item_now(server, task["id"])["planned_time"] == "11:00", what="the task at 11")
     assert page.errors == []

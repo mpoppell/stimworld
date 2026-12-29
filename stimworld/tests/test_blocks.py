@@ -148,3 +148,45 @@ def test_an_assigned_account_never_sees_the_ask(house, app, clock):
     at(engine, clock, "10:00")
     assert house["pops"].get("/api/state").json()["block_ask"] is not None
     assert house["em"].get("/api/state").json()["block_ask"] is None
+
+
+def cleared(engine):
+    return sum(1 for c in engine.ha.calls if c[0] == "notify" and c[2].get("message") == "clear_notification"
+               and c[2].get("data", {}).get("tag") == "stimworld_block")
+
+
+def test_starting_the_task_another_way_settles_the_question(engine, clock, client):
+    setup(engine)
+    a = block(engine, "Write the spec", "10:00")
+    at(engine, clock, "10:00")
+    assert engine.block_ask() == {"kind": "ask", "id": a}
+    assert client.post("/api/timer/start", json={"mode": "pomodoro", "item_id": a}).status_code == 200  # from its Schedule row
+    at(engine, clock, "10:01")
+    assert engine.block_ask() is None and cleared(engine) == 1
+
+
+def test_finishing_the_task_settles_the_question(engine, clock):
+    setup(engine)
+    a = block(engine, "Write the spec", "10:00")
+    at(engine, clock, "10:00")
+    run(engine.item_action(a, "complete"))
+    at(engine, clock, "10:01")
+    assert engine.block_ask() is None and cleared(engine) >= 1
+
+
+def test_moving_the_task_settles_the_question(engine, clock, client):
+    setup(engine)
+    a = block(engine, "Write the spec", "10:00")
+    at(engine, clock, "10:00")
+    assert client.post("/api/plan", json={"day": "2026-12-07", "slots": [{"item": a, "time": "15:00"}]}).status_code == 200
+    at(engine, clock, "10:01")
+    assert engine.block_ask() is None and cleared(engine) == 1
+    assert when(engine, a) == ("2026-12-07", "15:00")
+
+
+def test_the_question_stays_while_it_waits_for_an_answer(engine, clock):
+    setup(engine)
+    a = block(engine, "Write the spec", "10:00")
+    at(engine, clock, "10:00")
+    at(engine, clock, "10:05")
+    assert engine.block_ask() == {"kind": "ask", "id": a} and cleared(engine) == 0
