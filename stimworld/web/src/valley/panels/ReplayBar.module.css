@@ -3,13 +3,13 @@
 .week { font-weight: 800; white-space: nowrap; }
 .now { flex: 1; color: var(--v-soft); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .supplies { font-weight: 700; white-space: nowrap; }
-.supplies b { font-family: var(--v-name); font-size: var(--type-body-lg-size); color: var(--v-ink); }
+.supplies b { font-family: var(--v-name); font-size: var(--v-text-18); color: var(--v-ink); }
 .speeds { display: flex; gap: var(--sp-4); }
-.speeds button { min-width: 44px; min-height: 36px; border: 0; border-radius: var(--md-shape-md); background: var(--v-ink-7); color: var(--v-ink); font: inherit; font-weight: 800; cursor: pointer; }
+.speeds button { min-width: 44px; min-height: 36px; border: 0; border-radius: var(--v-round-10); background: var(--v-ink-7); color: var(--v-ink); font: inherit; font-weight: 800; cursor: pointer; }
 .speeds button[aria-pressed="true"] { background: var(--v-ink); color: var(--v-on-ink); }
 .line { flex: 1; min-width: 0; }
 .line input { display: block; accent-color: var(--v-accent); min-height: 28px; }
-.days { display: grid; grid-template-columns: repeat(7, 1fr); color: var(--v-soft); font-size: var(--type-body-sm-size); font-weight: 700; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); color: var(--v-soft); font-size: var(--v-text-12); font-weight: 700; }
 @media (max-width: 599px) {
   .top { flex-wrap: wrap; }
   .now { flex-basis: 100%; order: 5; }

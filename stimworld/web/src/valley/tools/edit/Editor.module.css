@@ -1,19 +1,19 @@
 .editor { position: fixed; top: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; width: 340px; overflow: hidden; }
 .head { display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-12) var(--sp-12) var(--sp-8) var(--sp-16); }
-.head h2 { flex: 1; font-size: var(--type-title-lg-size); }
+.head h2 { flex: 1; font-size: var(--v-text-19); }
 .tools { margin: 0 var(--sp-12) var(--sp-4); }
-.hint { margin: 2px var(--sp-16) var(--sp-8); color: var(--v-soft); font-size: var(--type-label-md-size); line-height: 1.35; }
+.hint { margin: 2px var(--sp-16) var(--sp-8); color: var(--v-soft); font-size: var(--v-text-13); line-height: 1.35; }
 .bar { display: flex; flex-wrap: wrap; gap: var(--sp-6); padding: 0 var(--sp-12) var(--sp-8); }
 .show { margin: var(--sp-10) var(--sp-8) 2px; }
-.spin { min-height: 40px; padding: 0 var(--sp-12); border: 0; border-radius: var(--md-shape-md); background: var(--v-ink-7); font-size: var(--type-body-md-size); font-weight: 800; cursor: pointer; }
+.spin { min-height: 40px; padding: 0 var(--sp-12); border: 0; border-radius: var(--v-round-11); background: var(--v-ink-7); font-size: var(--v-text-14); font-weight: 800; cursor: pointer; }
 .spin[aria-pressed="true"] { background: var(--v-accent); color: var(--v-on-accent); }
-.time { display: flex; align-items: center; gap: var(--sp-10); padding: 0 var(--sp-16) var(--sp-8); font-size: var(--type-body-md-size); font-weight: 700; }
+.time { display: flex; align-items: center; gap: var(--sp-10); padding: 0 var(--sp-16) var(--sp-8); font-size: var(--v-text-14); font-weight: 700; }
 .time input { flex: 1; min-height: 32px; accent-color: var(--v-accent); }
 .time output { min-width: 108px; color: var(--v-soft); text-align: right; }
-.search { flex: none; min-height: 40px; margin: var(--sp-8) var(--sp-12) var(--sp-6); padding: 0 var(--sp-12); border: 1px solid var(--v-line); border-radius: var(--md-shape-md); background: var(--v-field); font: inherit; }
+.search { flex: none; min-height: 40px; margin: var(--sp-8) var(--sp-12) var(--sp-6); padding: 0 var(--sp-12); border: 1px solid var(--v-line); border-radius: var(--v-round-12); background: var(--v-field); font: inherit; }
 .foot { display: flex; align-items: center; gap: var(--sp-10); padding: var(--sp-10) var(--sp-12) var(--sp-12); border-top: 1px solid var(--v-line); }
 .foot button { flex: none; white-space: nowrap; }
-.foot small { color: var(--v-soft); font-size: var(--type-label-md-size); line-height: 1.3; }
+.foot small { color: var(--v-soft); font-size: var(--v-text-12-5); line-height: 1.3; }
 @media (max-width: 839px) {
   .editor { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 62dvh; overflow: auto; }
   .head { position: sticky; top: 0; z-index: var(--layer-raised); background: var(--v-panel); }

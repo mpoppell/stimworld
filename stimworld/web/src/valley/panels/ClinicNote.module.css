@@ -1,7 +1,7 @@
-.note { position: fixed; left: 0; top: 0; z-index: calc(var(--layer-raised) + 3); width: max-content; max-width: 300px; padding: var(--sp-10) var(--sp-12) var(--sp-12); border-radius: var(--md-shape-lg); transform: translate(-50%, calc(-100% - 14px)); animation: ping 1.6s ease-out 2; }
-.note::after { content: ""; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -8px; width: 16px; height: 16px; border-radius: 0 0 var(--md-shape-xs) 0; background: inherit; transform: translateX(-50%) rotate(45deg); }
-.note b { display: block; font-size: var(--type-title-sm-size); }
-.note small { display: block; margin-bottom: var(--sp-8); color: var(--v-soft); font-size: var(--type-label-md-size); }
+.note { position: fixed; left: 0; top: 0; z-index: calc(var(--layer-raised) + 3); width: max-content; max-width: 300px; padding: var(--sp-10) var(--sp-12) var(--sp-12); border-radius: var(--v-round-16); transform: translate(-50%, calc(-100% - 14px)); animation: ping 1.6s ease-out 2; }
+.note::after { content: ""; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -8px; width: 16px; height: 16px; border-radius: 0 0 var(--v-round-4) 0; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.note b { display: block; font-size: var(--v-text-15); }
+.note small { display: block; margin-bottom: var(--sp-8); color: var(--v-soft); font-size: var(--v-text-13); }
 @keyframes ping {
   0% { box-shadow: 0 0 0 0 var(--v-dose-70); }
   100% { box-shadow: 0 0 0 18px var(--v-dose-0); }

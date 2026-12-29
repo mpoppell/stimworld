@@ -1,6 +1,6 @@
-.note { position: fixed; left: 50%; bottom: 14px; padding: 3px var(--sp-10); border-radius: var(--md-shape-full); background: var(--v-ink-78); color: var(--v-on-ink); font-size: var(--type-body-sm-size); white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+.note { position: fixed; left: 50%; bottom: 14px; padding: 3px var(--sp-10); border-radius: var(--v-round-99); background: var(--v-ink-78); color: var(--v-on-ink); font-size: var(--v-text-12); white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
 @media (max-width: 839px) {
-  .note { right: 200px; bottom: 18px; left: auto; font-size: var(--type-label-sm-size); transform: none; }
+  .note { right: 200px; bottom: 18px; left: auto; font-size: var(--v-text-11); transform: none; }
   .behind { display: none; }
 }
 @media (max-width: 599px) {

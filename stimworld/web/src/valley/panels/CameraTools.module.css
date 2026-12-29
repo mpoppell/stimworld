@@ -1,5 +1,5 @@
 .tools { position: fixed; left: 12px; bottom: 12px; display: flex; gap: var(--sp-6); padding: var(--sp-4); }
-.tools button { min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--md-shape-lg); background: transparent; font-family: var(--v-name); font-size: var(--type-title-lg-size); font-weight: 700; cursor: pointer; }
+.tools button { min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--v-round-14); background: transparent; font-family: var(--v-name); font-size: var(--v-text-20); font-weight: 700; cursor: pointer; }
 .tools button:hover { background: var(--v-ink-8); }
 .building { top: 12px; right: 12px; bottom: auto; left: auto; }
 @media (max-width: 839px) {

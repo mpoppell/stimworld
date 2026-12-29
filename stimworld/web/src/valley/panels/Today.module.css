@@ -1,4 +1,4 @@
 .head { padding: 0 var(--sp-8) var(--sp-4); }
-.head h2 { font-size: var(--type-body-lg-size); }
-.head p { margin: 2px 0 var(--sp-10); color: var(--v-soft); font-size: var(--type-body-md-size); }
+.head h2 { font-size: var(--v-text-18); }
+.head p { margin: 2px 0 var(--sp-10); color: var(--v-soft); font-size: var(--v-text-14); }
 .whose { margin: var(--sp-10) var(--sp-8) 2px; }

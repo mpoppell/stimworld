@@ -1,14 +1,14 @@
 .hud { position: fixed; top: 12px; left: 12px; right: 364px; display: flex; flex-wrap: wrap; gap: var(--sp-10); align-items: flex-start; pointer-events: none; }
 .hud > * { pointer-events: auto; }
 .day { padding: var(--sp-12) var(--sp-16); }
-.day h1 { font-size: var(--type-headline-md-size); }
-.day p { margin: 2px 0 0; color: var(--v-soft); font-size: var(--type-body-md-size); }
+.day h1 { font-size: var(--v-text-26); }
+.day p { margin: 2px 0 0; color: var(--v-soft); font-size: var(--v-text-14); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-6); margin-top: var(--sp-8); }
 .water { margin-top: var(--sp-10); }
 @media (max-width: 839px) {
   .hud { right: 12px; }
   .day { padding: var(--sp-10) var(--sp-12); }
-  .day h1 { font-size: var(--type-title-lg-size); }
+  .day h1 { font-size: var(--v-text-20); }
 }
 @media (max-width: 599px) {
   .chips > :nth-child(n + 3) { display: none; }

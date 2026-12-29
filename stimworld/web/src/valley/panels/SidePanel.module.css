@@ -3,7 +3,7 @@
 .list { flex: 0 1 auto; padding: var(--sp-14) var(--sp-10) var(--sp-10); overflow: auto; }
 .card { padding: var(--sp-12) var(--sp-16) var(--sp-16); }
 .back { margin: 0 0 var(--sp-6) calc(-1 * var(--sp-8)); }
-.shut { position: sticky; top: 0; z-index: var(--layer-raised); display: none; float: right; border-radius: var(--md-shape-lg); background: var(--v-panel); }
+.shut { position: sticky; top: 0; z-index: var(--layer-raised); display: none; float: right; border-radius: var(--v-round-14); background: var(--v-panel); }
 .phone { position: fixed; left: 12px; bottom: 12px; display: none; align-items: center; }
 @media (max-width: 839px) {
   .side { z-index: calc(var(--layer-raised) + 4); top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 58dvh; }

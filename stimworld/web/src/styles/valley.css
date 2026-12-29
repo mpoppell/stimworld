@@ -3,6 +3,34 @@
    Nothing about one component belongs here. The colours of the 3D models are in valley/atoms/palette.ts. */
 .valley {
   color-scheme: light;
+  /* the valley's own text sizes, line heights and corners: its look, like its colours. Text follows the text size. */
+  --v-line-22: calc(22px * var(--sw-text));
+  --v-round-4: 4px;
+  --v-round-6: 6px;
+  --v-round-8: 8px;
+  --v-round-10: 10px;
+  --v-round-11: 11px;
+  --v-round-12: 12px;
+  --v-round-14: 14px;
+  --v-round-16: 16px;
+  --v-round-18: 18px;
+  --v-round-99: 99px;
+  --v-round-999: 999px;
+  --v-text-11: calc(11px * var(--sw-text));
+  --v-text-12: calc(12px * var(--sw-text));
+  --v-text-12-5: calc(12.5px * var(--sw-text));
+  --v-text-13: calc(13px * var(--sw-text));
+  --v-text-13-5: calc(13.5px * var(--sw-text));
+  --v-text-14: calc(14px * var(--sw-text));
+  --v-text-14-5: calc(14.5px * var(--sw-text));
+  --v-text-15: calc(15px * var(--sw-text));
+  --v-text-16: calc(16px * var(--sw-text));
+  --v-text-17: calc(17px * var(--sw-text));
+  --v-text-18: calc(18px * var(--sw-text));
+  --v-text-19: calc(19px * var(--sw-text));
+  --v-text-20: calc(20px * var(--sw-text));
+  --v-text-22: calc(22px * var(--sw-text));
+  --v-text-26: calc(26px * var(--sw-text));
   --v-panel: rgba(255, 250, 242, 0.94);
   --v-paper: #fffaf2;
   --v-field: #fff;

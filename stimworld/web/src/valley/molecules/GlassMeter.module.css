@@ -1,6 +1,6 @@
 .water { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-10); }
-.words { display: flex; align-items: center; gap: var(--sp-6); font-size: var(--type-body-md-size); font-weight: 700; }
+.words { display: flex; align-items: center; gap: var(--sp-6); font-size: var(--v-text-14); font-weight: 700; }
 .words i { font-style: normal; }
 .glasses { display: flex; gap: 3px; }
-.glasses span { width: 12px; height: 16px; border-radius: var(--md-shape-xs) var(--md-shape-xs) var(--md-shape-sm) var(--md-shape-sm); background: var(--v-water-empty); }
+.glasses span { width: 12px; height: 16px; border-radius: var(--v-round-4) var(--v-round-4) var(--v-round-6) var(--v-round-6); background: var(--v-water-empty); }
 .glasses .full { background: var(--v-water); }

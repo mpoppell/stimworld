@@ -1,4 +1,4 @@
-.chip { display: inline-flex; align-items: center; gap: var(--sp-6); padding: calc(var(--sp-4) + 1px) var(--sp-10); border-radius: var(--md-shape-full); background: var(--v-ink-7); font-size: var(--type-label-md-size); font-weight: 700; white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: var(--sp-6); padding: calc(var(--sp-4) + 1px) var(--sp-10); border-radius: var(--v-round-999); background: var(--v-ink-7); font-size: var(--v-text-13); font-weight: 700; white-space: nowrap; }
 .chip i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 .chip .supplies { background: var(--v-supplies); }
 .chip .dose { background: var(--v-dose); }

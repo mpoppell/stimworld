@@ -3,4 +3,4 @@
 .tick::before { content: ""; position: absolute; inset: calc(var(--sp-10) + 1px); border: 2.5px solid var(--v-soft); border-radius: 50%; }
 .tick:hover::before { border-color: var(--v-accent); background: var(--v-accent-12); }
 .on::before, .on:hover::before { border-color: var(--v-done); background: var(--v-done); }
-.tick span { position: relative; color: var(--v-on-accent); font-weight: 900; font-size: var(--type-label-md-size); }
+.tick span { position: relative; color: var(--v-on-accent); font-weight: 900; font-size: var(--v-text-13); }

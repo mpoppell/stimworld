@@ -1,4 +1,4 @@
-.label { display: block; margin: var(--sp-12) 0 0; font-weight: 700; font-size: var(--type-body-md-size); }
-.words { margin: 0 0 var(--sp-8); color: var(--v-soft); font-size: var(--type-title-sm-size); }
-.title { margin: 2px 0 var(--sp-4); font-size: var(--type-title-lg-size); }
+.label { display: block; margin: var(--sp-12) 0 0; font-weight: 700; font-size: var(--v-text-14); }
+.words { margin: 0 0 var(--sp-8); color: var(--v-soft); font-size: var(--v-text-14-5); }
+.title { margin: 2px 0 var(--sp-4); font-size: var(--v-text-20); }
 .back { margin: calc(-1 * var(--sp-4)) 0 var(--sp-6) calc(-1 * var(--sp-8)); }

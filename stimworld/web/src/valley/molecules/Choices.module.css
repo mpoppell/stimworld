@@ -1,7 +1,7 @@
-.choices { display: flex; border-radius: var(--md-shape-lg); background: var(--v-ink-7); }
-.choices button { min-height: 40px; padding: 0 var(--sp-12); border: 0; border-radius: var(--md-shape-md); background: transparent; font-weight: 800; font-size: var(--type-body-md-size); cursor: pointer; }
+.choices { display: flex; border-radius: var(--v-round-14); background: var(--v-ink-7); }
+.choices button { min-height: 40px; padding: 0 var(--sp-12); border: 0; border-radius: var(--v-round-11); background: transparent; font-weight: 800; font-size: var(--v-text-14); cursor: pointer; }
 .choices button:hover { background: var(--v-ink-8); }
 .choices button[aria-pressed="true"] { background: var(--v-ink); color: var(--v-on-ink); }
 .normal { gap: 2px; padding: 3px; }
 .wide { gap: var(--sp-4); padding: var(--sp-4); }
-.wide button { flex: 1; min-height: 42px; font-size: var(--type-title-sm-size); }
+.wide button { flex: 1; min-height: 42px; font-size: var(--v-text-15); }
