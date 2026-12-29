@@ -4,9 +4,11 @@ Remember: settings are checked by Work.update_settings; a wrong value answers 42
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import Body, HTTPException
 from fastapi import APIRouter
-from .. import task_layout
+from .. import appearance, task_layout
 from ..access.current import user_id, viewer
 from ..engine import Engine
 
@@ -59,6 +61,12 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
         return fresh()
 
     # ----- the open task's layout: your own, or everyone's (Everything accounts only) -----
+
+    @r.put("/appearance")
+    def appearance_set(payload: Any = Body(...)) -> dict:
+        """The account's own text size, spacing and colours: a partial change, checked whole. Answers with the fresh state."""
+        appearance.save(engine.db, user_id(), payload)
+        return fresh()
 
     @r.put("/task-layout")
     def task_layout_set(payload: dict = Body(...)) -> dict:

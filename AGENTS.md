@@ -50,7 +50,7 @@ Folders go from small to large. A file may use its own size or smaller, never la
       Remember: use "filled" for the one main action on screen, and quieter kinds for the rest. */
    ```
 
-5. No colours of its own. Use the theme, such as `var(--md-sys-color-primary)`, or `valley/atoms/palette.ts` for 3D models.
+5. No colours of its own. Use the theme, such as `var(--md-sys-color-primary)`, or `valley/atoms/palette.ts` for 3D models. The theme's source colours are in `app/state/scheme.ts`.
    No sizes of its own either: text, spacing, corners, icons, layers, speeds and screen widths come from `styles/tokens.css` (`var(--type-body-md)`, `var(--sp-8)`, `var(--md-shape-sm)`, `var(--layer-menu)`, `var(--dur-short)`; screen widths 599, 839, 1179 or 1499 px). They follow Settings → Appearance. Spacing that isn't a step is a sum of steps, such as `calc(var(--sp-40) + var(--sp-4))`. The valley's panels keep their own text sizes and corners in `styles/valley.css`.
 6. A different look is an option, such as `<Button kind="tonal">`. A bigger component only decides where a smaller one goes, and never restyles it.
 7. Shared data changes in one place only: the `state` or `world` file that owns it.

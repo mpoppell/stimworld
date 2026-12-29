@@ -1,5 +1,5 @@
 .pill {
-  display: grid; justify-items: center; gap: 2px; padding: var(--sp-8) 0 var(--sp-6); min-height: 64px; cursor: pointer;
+  display: grid; justify-items: center; gap: 2px; padding: var(--sp-8) 0 var(--sp-6); min-height: var(--row-64); cursor: pointer;
   border-radius: var(--md-shape-lg); background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface);
 }
 .letter { font: 500 var(--type-label-sm); color: var(--md-sys-color-on-surface-variant); }

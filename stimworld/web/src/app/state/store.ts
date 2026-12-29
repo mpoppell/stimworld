@@ -2,6 +2,7 @@
    For: the one copy of the data from the server (S) and of what's chosen on screen (ui), and telling the screen when they change.
    Remember: after changing ui, call changed(). Only setState replaces S. In a component, read both with useStore().
    A change shown before it's saved is held with holdItem, so fresh data doesn't undo it on screen. */
+import { applyAppearance } from "./appearance";
 import { useSyncExternalStore } from "react";
 import { saved } from "./saved";
 import { toast } from "./toast";
@@ -82,6 +83,7 @@ export function releaseItem(h: object): void {
 export function setState(data: State & { message?: string; item?: unknown }): void {
   const { item: _item, message, ...fresh } = data;
   S = fresh;
+  applyAppearance(S.appearance, S.viewer?.user_id ?? null);
   layHeld();
   skew = new Date(S.now).getTime() - Date.now();
   if (message) toast(message);

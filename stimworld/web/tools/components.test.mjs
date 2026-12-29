@@ -143,3 +143,8 @@ test("hairlines, allowed widths, touch screens, no movement and the shared names
   });
   assert.deepEqual(checkComponents(root), []);
 });
+
+test("the colour recipe is the one place for the app's source colours", (t) => {
+  const root = project(t, { "app/state/scheme.ts": note("scheme", "state") + 'export const SEEDS = { home: "#a8612a" };\n' });
+  assert.deepEqual(checkComponents(root), []);
+});

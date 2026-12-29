@@ -1,4 +1,4 @@
-.row { display: grid; grid-template-columns: 76px 4px minmax(0, 1fr) auto; align-items: center; gap: 0 var(--sp-12); min-height: 56px;
+.row { display: grid; grid-template-columns: 76px 4px minmax(0, 1fr) auto; align-items: center; gap: 0 var(--sp-12); min-height: var(--row-56);
   padding: var(--sp-6) var(--sp-12) var(--sp-6) var(--sp-16); background: var(--md-sys-color-surface-container-low); }
 .task { cursor: pointer; }
 .past { opacity: 0.55; }

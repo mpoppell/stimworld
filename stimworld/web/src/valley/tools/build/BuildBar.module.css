@@ -4,7 +4,7 @@
 .supplies b { font-family: var(--v-name); font-size: var(--v-text-20); color: var(--v-ink); }
 .tools { display: flex; flex: 1; gap: var(--sp-6); overflow-x: auto; }
 .offers { display: flex; gap: var(--sp-6); overflow-x: auto; }
-.tools button, .offers button { flex: none; min-height: 44px; padding: 0 var(--sp-14); border: 0; border-radius: var(--v-round-12); background: var(--v-ink-7); color: var(--v-ink); font-size: var(--v-text-14-5); font-weight: 800; cursor: pointer; }
+.tools button, .offers button { flex: none; min-height: var(--row-44); padding: 0 var(--sp-14); border: 0; border-radius: var(--v-round-12); background: var(--v-ink-7); color: var(--v-ink); font-size: var(--v-text-14-5); font-weight: 800; cursor: pointer; }
 .offers button { display: flex; flex-direction: column; justify-content: center; padding: var(--sp-4) var(--sp-12); line-height: 1.15; }
 .offers button:disabled { opacity: 0.45; cursor: not-allowed; }
 .offers small { font-size: var(--v-text-12); font-weight: 700; opacity: 0.8; }
