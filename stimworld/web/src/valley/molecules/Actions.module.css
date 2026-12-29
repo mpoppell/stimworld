@@ -1,6 +1,6 @@
 .actions { display: flex; flex-wrap: wrap; }
-.normal { gap: 8px; margin-top: 10px; }
-.close { gap: 6px; margin-top: 6px; }
-.joined { gap: 6px; }
+.normal { gap: var(--sp-8); margin-top: var(--sp-10); }
+.close { gap: var(--sp-6); margin-top: var(--sp-6); }
+.joined { gap: var(--sp-6); }
 .oneLine { flex-wrap: nowrap; }
 .centred { align-items: center; }

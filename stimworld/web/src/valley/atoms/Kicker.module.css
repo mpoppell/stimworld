@@ -1,1 +1,1 @@
-.kicker { font-size: 13px; font-weight: 700; color: var(--v-soft); }
+.kicker { font-size: var(--type-label-md-size); font-weight: 700; color: var(--v-soft); }

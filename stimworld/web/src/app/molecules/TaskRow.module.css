@@ -16,7 +16,7 @@
 .month { grid-template-columns: 3px minmax(0, 1fr); gap: 0 var(--sp-6); min-height: 0; padding: 1px var(--sp-4) 1px 0; border-radius: var(--md-shape-xs); background: var(--md-sys-color-surface-container-high); }
 .month .edge { margin: 2px 0; }
 .month .body { display: flex; align-items: center; gap: var(--sp-4); padding: 0; }
-.month .title { flex: 1 1 auto; min-width: 0; font-size: var(--type-body-sm-size); line-height: var(--line-20); letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.month .title { flex: 1 1 auto; min-width: 0; font-size: var(--type-body-sm-size); line-height: var(--line-18); letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .month .facts { flex: none; font-size: var(--type-label-sm-size); }
 .row.selected { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 

@@ -1,4 +1,4 @@
-.tab { min-height: 52px; padding: 0 18px; border: 0; border-radius: 18px; background: var(--v-panel); box-shadow: 0 6px 24px var(--v-ink-18); font-weight: 800; cursor: pointer; }
-.normal { display: flex; align-items: center; gap: 8px; }
-.low { min-height: 44px; padding: 0 16px; }
+.tab { min-height: 52px; padding: 0 var(--sp-20); border: 0; border-radius: var(--md-shape-lg); background: var(--v-panel); box-shadow: 0 6px 24px var(--v-ink-18); font-weight: 800; cursor: pointer; }
+.normal { display: flex; align-items: center; gap: var(--sp-8); }
+.low { min-height: 44px; padding: 0 var(--sp-16); }
 .normal[aria-expanded="true"] { background: var(--v-ink); color: var(--v-on-ink); }

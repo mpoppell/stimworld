@@ -6,7 +6,7 @@ import { test } from "node:test";
 const css = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
 const value = (name) => css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1];
 
-const TYPE = { "label-sm": [11, 16], "body-sm": [12, 16], "body-md": [14, 20], "body-lg": [16, 24], "title-lg": [22, 28],
+const TYPE = { "label-sm": [11, 16], "body-sm": [12, 16], "label-md": [13, 18], "title-sm": [15, 20], "body-md": [14, 20], "body-lg": [16, 24], "title-lg": [22, 28],
   "headline-sm": [24, 32], "headline-md": [28, 36], "headline-lg": [32, 40], "display-sm": [36, 44], "display-md": [57, 64], "display-lg": [72, 80] };
 const SPACE = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48, 64];
 const ICONS = { sm: 16, md: 20, lg: 24, xl: 32 };
@@ -27,7 +27,7 @@ test("each text style is its size and line, times the text size", () => {
 });
 
 test("line heights on their own follow the text size", () => {
-  for (const n of [16, 20, 24, 28, 32, 36, 40, 44, 64, 80]) assert.equal(value(`--line-${n}`), `calc(${n}px * var(--sw-text))`);
+  for (const n of [16, 18, 20, 24, 28, 32, 36, 40, 44, 64, 80]) assert.equal(value(`--line-${n}`), `calc(${n}px * var(--sw-text))`);
 });
 
 test("each space is its pixels, times the spacing", () => {

@@ -1,8 +1,8 @@
-.note { position: fixed; left: 50%; bottom: 14px; padding: 3px 10px; border-radius: 99px; background: var(--v-ink-78); color: var(--v-on-ink); font-size: 12px; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
-@media (max-width: 899px) {
-  .note { right: 200px; bottom: 18px; left: auto; font-size: 11px; transform: none; }
+.note { position: fixed; left: 50%; bottom: 14px; padding: 3px var(--sp-10); border-radius: var(--md-shape-full); background: var(--v-ink-78); color: var(--v-on-ink); font-size: var(--type-body-sm-size); white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+@media (max-width: 839px) {
+  .note { right: 200px; bottom: 18px; left: auto; font-size: var(--type-label-sm-size); transform: none; }
   .behind { display: none; }
 }
-@media (max-width: 520px) {
+@media (max-width: 599px) {
   .note { display: none; }
 }

@@ -6,7 +6,7 @@
 .steps input[type="checkbox"] { justify-self: center; width: 18px; height: 18px; margin: 0; accent-color: var(--md-sys-color-primary); cursor: pointer; }
 .text, .add {
   min-width: 0; height: 36px; padding: 0 var(--sp-8); border: 0; border-radius: var(--md-shape-sm, var(--md-shape-sm)); background: transparent;
-  color: var(--md-sys-color-on-surface); font: 400 var(--type-body-lg);
+  color: var(--md-sys-color-on-surface); font: 400 var(--type-title-sm);
 }
 .text:focus, .add:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; background: var(--md-sys-color-surface-container-lowest); }
 .done .text { color: var(--md-sys-color-on-surface-variant); text-decoration: line-through; }

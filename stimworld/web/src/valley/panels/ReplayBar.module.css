@@ -1,16 +1,16 @@
-.bar { position: fixed; left: 50%; bottom: 12px; display: flex; flex-direction: column; gap: 8px; width: min(820px, calc(100vw - 24px)); padding: 10px 12px; transform: translateX(-50%); }
-.top, .controls { display: flex; align-items: center; gap: 8px; }
+.bar { position: fixed; left: 50%; bottom: 12px; display: flex; flex-direction: column; gap: var(--sp-8); width: min(820px, calc(100vw - 24px)); padding: var(--sp-10) var(--sp-12); transform: translateX(-50%); }
+.top, .controls { display: flex; align-items: center; gap: var(--sp-8); }
 .week { font-weight: 800; white-space: nowrap; }
 .now { flex: 1; color: var(--v-soft); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .supplies { font-weight: 700; white-space: nowrap; }
-.supplies b { font-family: var(--v-name); font-size: 18px; color: var(--v-ink); }
-.speeds { display: flex; gap: 4px; }
-.speeds button { min-width: 44px; min-height: 36px; border: 0; border-radius: 10px; background: var(--v-ink-7); color: var(--v-ink); font: inherit; font-weight: 800; cursor: pointer; }
+.supplies b { font-family: var(--v-name); font-size: var(--type-body-lg-size); color: var(--v-ink); }
+.speeds { display: flex; gap: var(--sp-4); }
+.speeds button { min-width: 44px; min-height: 36px; border: 0; border-radius: var(--md-shape-md); background: var(--v-ink-7); color: var(--v-ink); font: inherit; font-weight: 800; cursor: pointer; }
 .speeds button[aria-pressed="true"] { background: var(--v-ink); color: var(--v-on-ink); }
 .line { flex: 1; min-width: 0; }
 .line input { display: block; accent-color: var(--v-accent); min-height: 28px; }
-.days { display: grid; grid-template-columns: repeat(7, 1fr); color: var(--v-soft); font-size: 12px; font-weight: 700; }
-@media (max-width: 699px) {
+.days { display: grid; grid-template-columns: repeat(7, 1fr); color: var(--v-soft); font-size: var(--type-body-sm-size); font-weight: 700; }
+@media (max-width: 599px) {
   .top { flex-wrap: wrap; }
   .now { flex-basis: 100%; order: 5; }
   .controls { flex-wrap: wrap; }

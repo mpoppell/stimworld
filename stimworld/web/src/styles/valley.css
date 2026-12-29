@@ -79,4 +79,4 @@
 .valley #stage canvas.drag { cursor: grabbing; }
 .valley #stage canvas.hot { cursor: pointer; }
 .valley #stage canvas.moving { cursor: move; }
-.valley #loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--v-name); font-size: 22px; color: var(--v-sky-text); background: linear-gradient(var(--v-sky), var(--v-haze)); }
+.valley #loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--v-name); font-size: var(--type-title-lg-size); color: var(--v-sky-text); background: linear-gradient(var(--v-sky), var(--v-haze)); }

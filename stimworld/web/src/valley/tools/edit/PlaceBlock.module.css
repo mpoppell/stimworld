@@ -1,2 +1,2 @@
-.height { min-width: 120px; color: var(--v-soft); font-size: 13.5px; font-weight: 700; text-align: center; }
-.hint { margin-top: 6px; }
+.height { min-width: 120px; color: var(--v-soft); font-size: var(--type-body-md-size); font-weight: 700; text-align: center; }
+.hint { margin-top: var(--sp-6); }

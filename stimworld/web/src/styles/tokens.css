@@ -42,6 +42,10 @@
   --type-label-sm-size: calc(11px * var(--sw-text));
   --type-body-sm: calc(12px * var(--sw-text))/calc(16px * var(--sw-text)) var(--md-ref-typeface);
   --type-body-sm-size: calc(12px * var(--sw-text));
+  --type-label-md: calc(13px * var(--sw-text))/calc(18px * var(--sw-text)) var(--md-ref-typeface);
+  --type-label-md-size: calc(13px * var(--sw-text));
+  --type-title-sm: calc(15px * var(--sw-text))/calc(20px * var(--sw-text)) var(--md-ref-typeface);
+  --type-title-sm-size: calc(15px * var(--sw-text));
   --type-body-md: calc(14px * var(--sw-text))/calc(20px * var(--sw-text)) var(--md-ref-typeface);
   --type-body-md-size: calc(14px * var(--sw-text));
   --type-body-lg: calc(16px * var(--sw-text))/calc(24px * var(--sw-text)) var(--md-ref-typeface);
@@ -62,6 +66,7 @@
   --type-display-lg-size: calc(72px * var(--sw-text));
   /* a line height on its own, with var(--type-…-size) */
   --line-16: calc(16px * var(--sw-text));
+  --line-18: calc(18px * var(--sw-text));
   --line-20: calc(20px * var(--sw-text));
   --line-24: calc(24px * var(--sw-text));
   --line-28: calc(28px * var(--sw-text));
