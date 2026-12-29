@@ -7,7 +7,7 @@ const plan: DayPlan = {
   day: "", isToday: true, from: 540, to: 780, nowM: 570, open: 570, free: 165, planned: 45,
   meetings: [{ title: "Tea with Sam", start: 600, end: 645, join: null, context: "home" }],
   tasks: [{ item: tasks[0], start: 660, end: 705, est: { m: 45, from: "set here" } }],
-  gaps: [[570, 600], [705, 780]],
+  worked: [], gaps: [[570, 600], [705, 780]],
 };
 const nothing = () => {};
 
@@ -15,5 +15,9 @@ export default {
   Normal: <DayTimeline plan={plan} onTime={nothing} onPlace={nothing} />,
   "A task over a meeting, and another on its way": (
     <DayTimeline plan={{ ...plan, tasks: [{ ...plan.tasks[0], start: 630, end: 675 }] }} preview={{ item: tasks[1], minute: 720 }} onTime={nothing} onPlace={nothing} />
+  ),
+  "Time worked this morning, and a task being worked on now": (
+    <DayTimeline plan={{ ...plan, worked: [{ item: tasks[1], start: 545, end: 580, running: false }, { item: tasks[2], start: 590, end: 600, running: true }] }}
+      onTime={nothing} onPlace={nothing} />
   ),
 } satisfies Examples;

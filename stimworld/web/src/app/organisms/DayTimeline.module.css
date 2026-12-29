@@ -52,3 +52,5 @@
 /* a finished task: where it was, greyed and struck through */
 .done { cursor: default; opacity: 0.6; box-shadow: none; }
 .done > b { text-decoration: line-through; }
+.worked { cursor: pointer; opacity: 0.75; border-inline-start: var(--sp-4) solid var(--md-sys-color-outline); }
+.worked > b { text-decoration: none; }

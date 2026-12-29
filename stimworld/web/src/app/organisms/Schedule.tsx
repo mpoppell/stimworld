@@ -7,6 +7,7 @@ import { Button } from "../atoms/Button";
 import { Hint } from "../atoms/Hint";
 import { Icon } from "../atoms/Icon";
 import { IconButton } from "../atoms/IconButton";
+import { Tick } from "../atoms/Tick";
 import { Segments } from "../atoms/Segments";
 import { SectionTitle } from "../atoms/SectionTitle";
 import { Tag } from "../atoms/Tag";
@@ -16,13 +17,18 @@ import { minutes, now, shortDate, timeOfDay, todayIso } from "../state/dates";
 import { openDialog, openPlanner } from "../state/dialogs";
 import { windowFor } from "../state/links";
 import { label } from "../state/names";
-import { dayPlan, planSummary } from "../state/plan";
+import { type DayPlan, dayPlan, planSummary } from "../state/plan";
 import { hoursShown, showHours } from "../state/timegrid";
 import { changed, useStore } from "../state/store";
 import { useEvery } from "../state/ticks";
 import { startTimer } from "../state/timer";
+import { act } from "../state/api";
+import { completeTask, moveToTomorrow, originalLink, restoreTask } from "../state/tasks";
+import type { Item } from "../state/types";
 import { DayHours } from "./DayHours";
 import styles from "./Schedule.module.css";
+
+type Row = Entry | { worked: DayPlan["worked"][number]; start: string; end: string };
 
 function AllDay({ events }: { events: DayEvent[] }) {
   return (
@@ -56,8 +62,33 @@ function Line({ entry: e, at }: { entry: Entry; at: Date }) {
       {e.planned && current && e.task?.status !== "done" && S.timer.status === "idle" && (
         <span className={styles.join}><Button kind="tonal" size="small" icon="play_arrow" onClick={() => startTimer("pomodoro", e.task.id)}>Start</Button></span>
       )}
+      {e.task && <TaskButtons item={e.task} />}
       {e.link && <IconButton icon="open_in_new" label={inGoogle} aria-label={`${inGoogle}: ${e.title}`} href={e.link} target={windowFor(e.link)} />}
     </ScheduleRow>
+  );
+}
+
+/** A task's own buttons, as in its list: its original, Move to tomorrow, the timer and the tick. */
+function TaskButtons({ item }: { item: Item }) {
+  const { S } = useStore();
+  const open = item.status === "open", timing = S.timer.item_id === item.id && S.timer.status === "running", original = originalLink(item);
+  return (
+    <>
+      {original && <IconButton icon="open_in_new" label={original.label} aria-label={`${original.label}: ${item.title}`} href={original.href} target={original.target} />}
+      {open && <IconButton icon="event_upcoming" label={`Move ${item.title} to tomorrow`} onClick={() => moveToTomorrow(item)} />}
+      {open && <IconButton icon={timing ? "pause" : "play_arrow"} label={timing ? "Pause the timer" : `Start a pomodoro on ${item.title}`}
+        onClick={() => (timing ? act("POST", "api/timer/pause") : startTimer("pomodoro", item.id))} />}
+      <Tick done={!open} size="small" label={open ? `Complete ${item.title}` : `Restore ${item.title}`} onClick={() => (open ? completeTask(item) : restoreTask(item))} />
+    </>
+  );
+}
+
+/** A stretch of worked time: fixed, opens the task. */
+function Worked({ item, start, end, running }: { item: Item; start: Date; end: Date; running: boolean }) {
+  const length = Math.round((+end - +start) / 60_000);
+  return (
+    <ScheduleRow title={item.title} when={timeOfDay(start)} length={running ? "now" : `worked ${minutes(length)}`} note={running ? "Working on it now" : ""}
+      context={item.contexts.length === 1 ? item.contexts[0] : undefined} task worked onOpen={() => openTask(item.id)} />
   );
 }
 
@@ -65,15 +96,22 @@ export function Schedule({ day = todayIso() }: { day?: string }) {
   const { S, ui } = useStore();
   const hours = hoursShown();
   useEvery(30_000);
-  const { allDay, list } = dayAgenda(day);
+  const { allDay, list: agenda } = dayAgenda(day);
   const isToday = day === todayIso(), plan = dayPlan(day), at = now();
+  const timed = new Set(plan.worked.filter((w) => w.running).map((w) => w.item.id));  // a running record takes the place of its planned row
+  const midnight = +new Date(`${day}T00:00:00`), at_ = (m: number) => new Date(midnight + m * 60_000);
+  const worked: Row[] = plan.worked.map((w) => ({ worked: w, start: at_(w.start).toISOString(), end: at_(w.end).toISOString() }));
+  const list: Row[] = [...agenda.filter((e) => !(e.task && e.planned && timed.has(e.task.id))), ...worked]
+    .sort((a, b) => +new Date(a.start) - +new Date(b.start));
   // meetings already over fold into one line, until you ask for them
-  const over = isToday ? list.filter((e) => !e.task && new Date(e.end) <= at) : [];
+  const over = isToday ? list.filter((e) => !("worked" in e) && !e.task && new Date(e.end) <= at) : [];
   const folded = over.length > 1 && !ui.showAll.earlier;
   const shown = folded ? list.filter((e) => !over.includes(e)) : list;
   const next = shown.findIndex((e) => new Date(e.start) > at);
   const split = !isToday ? -1 : next < 0 ? shown.length : next;  // where the line at now goes
-  const lines = (from: Entry[]) => from.map((e) => <Line key={e.task ? `task-${e.task.id}-${e.planned}` : e.id} entry={e} at={at} />);
+  const lines = (from: Row[]) => from.map((e) => ("worked" in e
+    ? <Worked key={`worked-${e.worked.item.id}-${e.start}`} item={e.worked.item} start={new Date(e.start)} end={new Date(e.end)} running={e.worked.running} />
+    : <Line key={e.task ? `task-${e.task.id}-${e.planned}` : e.id} entry={e} at={at} />));
   const when = isToday ? "today" : "this day";
   const anyCalendar = Object.values(S.settings.calendars || {}).some((v) => v !== "off");
   let empty = allDay.length ? `No meetings ${when}.` : `Nothing on your calendars ${when}.`;

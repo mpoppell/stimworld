@@ -16,6 +16,8 @@ export type ScheduleRowProps = {
   task?: boolean;
   /** A finished task: stays in its place, struck through. */
   done?: boolean;
+  /** Time worked on a task: fixed, quieter. */
+  worked?: boolean;
   past?: boolean;
   current?: boolean;
   onOpen?: () => void;
@@ -23,15 +25,15 @@ export type ScheduleRowProps = {
   children?: ReactNode;
 };
 
-export function ScheduleRow({ title, when, length = "", note = "", context, task, done, past, current, onOpen, children }: ScheduleRowProps) {
+export function ScheduleRow({ title, when, length = "", note = "", context, task, done, worked, past, current, onOpen, children }: ScheduleRowProps) {
   const click = (e: MouseEvent) => { if (!(e.target as Element).closest("button, a")) onOpen?.(); };
   return (
-    <li className={[styles.row, past && styles.past, current && styles.current, task && styles.task, done && styles.done].filter(Boolean).join(" ")} tabIndex={0} onClick={click}
+    <li className={[styles.row, past && styles.past, current && styles.current, task && styles.task, done && styles.done, worked && styles.worked].filter(Boolean).join(" ")} tabIndex={0} onClick={click}
       onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) onOpen?.(); }}>
       <span className={styles.when}><b>{when}</b><small>{length}</small></span>
       <span className={`${styles.bar} ${context === "home" || context === "work" ? styles[context] : ""}`} />
       <span className={styles.what}>
-        <span className={styles.title}>{task && <Icon name="task_alt" size={18} />}{title}</span>
+        <span className={styles.title}>{task && <Icon name={worked ? "timer" : "task_alt"} size={18} />}{title}</span>
         <small>{note}</small>
       </span>
       <span className={styles.buttons}>{children}</span>

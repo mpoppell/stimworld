@@ -8,4 +8,5 @@ export default {
   Over: <ScheduleRow title="School run" when="8:15 am" length="30 min" context="home" past />,
   "A task": <ScheduleRow title="Paint the fence" when="1:00 pm" length="45 min" context="home" task />,
   Finished: <ScheduleRow title="Oil the hinges" when="2:00 pm" length="30 min" context="home" task done />,
+  "Time worked": <ScheduleRow title="UAT" when="10:05 am" length="worked 35 min" context="work" task worked />,
 } satisfies Examples;
