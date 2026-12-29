@@ -66,7 +66,10 @@ class TasksPart:
         return await self.after_item(self.work.update_item(item_id, data))
 
     async def item_markers(self, item_id: int, data: dict) -> dict:
-        return await self.after_item(self.work.set_markers(item_id, data))
+        item = self.work.set_markers(item_id, data)
+        if data.get("focus") and self.place_in_focus(item_id):  # a Focus task finds its own time today
+            item = self.work.item(item_id)
+        return await self.after_item(item)
 
     async def item_action(self, item_id: int, action: str) -> dict:
         fn = {"complete": self.work.complete, "reopen": self.work.reopen, "archive": self.work.archive,

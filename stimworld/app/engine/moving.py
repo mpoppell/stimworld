@@ -52,6 +52,21 @@ class MovingPart:
             day, earliest = day + timedelta(days=1), 0
         return day, earliest
 
+    def place_in_focus(self, item_id: int) -> bool:
+        """A Focus task with no time goes into today's next free gap from now, if one fits. Meetings and every placed task count as busy."""
+        row = self.db.one("SELECT status, planned_time, estimate FROM items WHERE id = ?", (item_id,))
+        if not row or row["status"] != "open" or row["planned_time"]:
+            return False
+        now = self.clock().astimezone(self.tz)
+        today, minute = now.date(), now.hour * 60 + now.minute
+        busy = list(self._meetings(today.isoformat())) + [(b["start"], b["start"] + b["length"]) for b in self._blocks(today.isoformat())]
+        b = {"id": item_id, "length": int(row["estimate"] or 30)}
+        day, start = self._fit(b, _up5(minute), today, busy, today)
+        if day != today:
+            return False
+        self.work.update_item(item_id, {"planned_day": today.isoformat(), "planned_time": f"{start // 60:02d}:{start % 60:02d}"})
+        return True
+
     def _worked_today(self) -> set[int]:
         """Tasks timed today: Move the rest leaves them where they are."""
         start = datetime.combine(self.clock().astimezone(self.tz).date(), datetime.min.time(), self.tz)

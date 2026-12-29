@@ -76,3 +76,10 @@ test("a finished task stays where it was on the calendar, not just while it's op
   expect(monthTasks("2026-12-01", "2026-12-31")("2026-12-04").map((i) => i.id)).toEqual([2]);
   expect(week.unplanned.map((i) => i.id)).toEqual([]);
 });
+
+test("dayPlan counts other contexts' tasks as busy, without drawing them", () => {
+  show([], [item(1, { contexts: ["home"], planned_day: "2026-12-07", planned_time: "10:00", estimate: 30 })]);
+  const p = dayPlan("2026-12-07");
+  expect(p.tasks).toEqual([]);
+  expect(p.gaps[0]).toEqual([630, 1020]);
+});

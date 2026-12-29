@@ -52,8 +52,11 @@ export function dayPlan(day = todayIso()): DayPlan {
   const open = Math.max(from, isToday ? Math.ceil(nowM / 5) * 5 : from);
   const spans = without(open < to ? [[open, to]] : [], meetings);
   const free = spans.reduce((sum, [a, z]) => sum + z - a, 0);
-  const busy = tasks.filter((t) => t.item.status === "open");  // a finished task stays drawn, but its time is free again
-  const planned = busy.reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
+  const others = S.items.filter((i) => i.status === "open" && !inContext(i) && i.planned_day === day && i.planned_time)
+    .map((item) => { const est = estimateOf(item), start = minuteOf(item.planned_time!); return { item, start, end: start + est.m, est }; });
+  // a finished task stays drawn, but its time is free again; the other context's tasks aren't drawn, but their time is taken
+  const busy = [...tasks.filter((t) => t.item.status === "open"), ...others];
+  const planned = tasks.filter((t) => t.item.status === "open").reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
   const gaps = without(spans, busy).filter(([a, z]) => z - a >= SNAP);
   return { day, isToday, from, to, nowM, open, meetings, tasks, free, planned, gaps };
 }
