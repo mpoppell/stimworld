@@ -1,0 +1,3 @@
+/* where the buildings would be: noticeSpot puts things there in the valley */
+.spot { position: absolute; left: 50%; top: 85%; transform: translateZ(0); }
+.spot > * { left: 0 !important; top: 0 !important; visibility: visible !important; }

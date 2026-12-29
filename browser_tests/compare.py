@@ -332,7 +332,7 @@ class Copy:
         valley.open(address)
         page.wait_for_timeout(300)
         # the ground and the note that follows the clinic move with the clock, and are looked at elsewhere
-        page.add_style_tag(content="canvas, #clinicNote { visibility: hidden !important }")
+        page.add_style_tag(content="canvas, [data-notices] { visibility: hidden !important }")
         if before:
             before(page)
         page.mouse.move(2, 2)

@@ -6,7 +6,7 @@ import "./styles/tokens.css";  // the shared sizes; the valley's own look below 
 import "./styles/valley.css";
 import { renderer, scene } from "./valley/world/renderer";
 import { CameraTools } from "./valley/panels/CameraTools";
-import { ClinicNote } from "./valley/panels/ClinicNote";
+import { Notices } from "./valley/panels/Notices";
 import { Hud } from "./valley/panels/Hud";
 import { SampleNote } from "./valley/panels/SampleNote";
 import { SidePanel } from "./valley/panels/SidePanel";
@@ -29,7 +29,7 @@ const panels = (
     <SampleNote />
     <SidePanel />
     <ValleyToast />
-    <ClinicNote />
+    <Notices />
     <BuildBar />
     <ReplayBar onPlay={playPause} onSeek={seekReplay} onSpeed={setSpeed} onWeek={stepWeek} onClose={closeReplay} />
     <Editor />

@@ -183,23 +183,50 @@ def test_water_and_doses(valley):
     expect(page.locator("#water [data-full]")).to_have_count(4)
     expect(page.locator("#toast")).to_contain_text("Water logged: 4 of 8 glasses")
 
-    note = page.locator("#clinicNote")
-    expect(note).to_contain_text("Vitamin D 1 tablet is due")
-    page.evaluate("document.querySelector('#clinicNote [data-see]').click()")  # it follows the clinic about the screen
-    expect(page.locator("#list h2")).to_have_text("Wellbeing")
-    page.locator("#list").get_by_role("button", name="Vitamin D taken").click()
+    badge = page.locator('[data-notices="clinic"]')  # a small icon over the clinic, not the note itself
+    expect(badge).to_have_attribute("aria-label", "Clinic: 2 notifications")
+    expect(page.locator("#notices")).to_be_hidden()
+    page.evaluate("document.querySelector('[data-notices=clinic]').click()")  # it follows the clinic about the screen
+    box = page.locator("#notices")
+    expect(box).to_contain_text("Vitamin D 1 tablet is due")
+    expect(box).to_contain_text("Fish oil is running low")
+    box.get_by_role("button", name="Taken").click()
     expect(page.locator("#toast")).to_contain_text("Vitamin D logged as taken")
-    expect(note).to_be_hidden()
+    expect(badge).to_have_attribute("aria-label", "Clinic: 1 notification")
     expect(page.locator("#chips")).to_contain_text("Iron due 6:00pm")
     assert posts(v) == [("wellbeing/water", {"amount": 1}), ("game/dose", {"tracker": 18})]
+
+
+def test_notifications_are_cleared_from_their_building(valley):
+    v = valley()
+    page = v.open()
+    expect(page.locator("#clinicNote")).to_have_count(0)  # no note over the clinic any more
+    plaza = page.locator('[data-notices="plaza"]')
+    expect(plaza).to_have_attribute("aria-label", "Gazebo: 1 notification")
+    page.evaluate("document.querySelector('[data-notices=clinic]').click()")
+    box = page.locator("#notices")
+    box.locator("li", has_text="Fish oil").get_by_role("button", name="Clear").click()
+    expect(box).not_to_contain_text("Fish oil")
+    box.get_by_role("button", name="Clear all").click()
+    expect(box).to_be_hidden()
+    expect(page.locator('[data-notices="clinic"]')).to_have_count(0)
+    assert posts(v) == []  # clearing only tidies the valley: nothing is logged
+    v.open()
+    expect(page.locator('[data-notices="clinic"]')).to_have_count(0)  # still cleared when you come back
+    expect(page.locator('[data-notices="plaza"]')).to_have_count(1)
+    page.evaluate("document.querySelector('[data-notices=plaza]').click()")
+    expect(page.locator("#notices")).to_contain_text("Sprint review is on now")
+    page.keyboard.press("Escape")
+    expect(page.locator("#notices")).to_be_hidden()
 
 
 def test_snoozing_a_dose(valley):
     v = valley()
     page = v.open()
-    page.evaluate("document.querySelector('#clinicNote [data-snooze]').click()")
+    page.evaluate("document.querySelector('[data-notices=clinic]').click()")
+    page.locator("#notices").get_by_role("button", name="Snooze").click()
     expect(page.locator("#toast")).to_contain_text("Vitamin D: reminder snoozed for 15 minutes")
-    expect(page.locator("#clinicNote")).to_be_hidden()
+    expect(page.locator("#notices")).not_to_contain_text("Vitamin D")
     assert posts(v) == [("game/dose", {"reminder": 7, "answer": "snooze"})]
 
 
@@ -289,9 +316,10 @@ def test_closing_the_list_on_a_phone(valley):
     expect(opens).to_be_visible()
 
 
-def test_the_dose_note_fits_on_a_phone(valley):
+def test_the_notifications_fit_on_a_phone(valley):
     page = valley("phone").open()
-    note = page.locator("#clinicNote")
+    page.evaluate("document.querySelector('[data-notices=clinic]').click()")
+    note = page.locator("#notices")
     expect(note).to_be_visible()
     box = note.bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= page.viewport_size["width"]
