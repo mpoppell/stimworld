@@ -74,7 +74,7 @@ def test_moving_between_weeks(server, page_at):
     expect(title).to_have_text("This week")
     page.get_by_role("button", name="Previous week").click()
     expect(title).to_have_text("Last week")
-    expect(page.locator("#view").get_by_role("button", name="Add", exact=True)).to_have_count(0)  # days gone by
+    expect(page.locator("#view").get_by_role("button", name=re.compile("^Add on "))).to_have_count(0)  # days gone by
     assert page.errors == []
 
 
@@ -99,7 +99,7 @@ def test_adding_a_few_tasks_on_a_day(server, page_at):
     open_week(page, server)
     page.get_by_role("button", name="Next week").click()
     column = page.locator(f'#view [data-zone="day:{day}"]')
-    column.get_by_role("button", name="Add", exact=True).click()
+    column.get_by_role("button", name=re.compile("^Add on ")).click()
     box = column.locator("input")
     expect(box).to_be_focused()
     for title in ("First of two", "Second of two"):
@@ -110,7 +110,7 @@ def test_adding_a_few_tasks_on_a_day(server, page_at):
         expect(box).to_have_value("")
     page.keyboard.press("Escape")
     expect(box).to_have_count(0)
-    column.get_by_role("button", name="Add", exact=True).click()
+    column.get_by_role("button", name=re.compile("^Add on ")).click()
     expect(box).to_be_focused()
     page.locator("#view h2").click()  # leaving the box puts it away
     expect(box).to_have_count(0)

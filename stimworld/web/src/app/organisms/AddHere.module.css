@@ -1,0 +1,11 @@
+.add { display: inline-grid; justify-self: start; }
+.open { position: relative; display: inline-flex; gap: var(--sp-4); align-items: center; justify-self: start; }
+.box, .time { height: calc(var(--sp-32) + var(--sp-4)); border: 1px solid var(--md-sys-color-primary); border-radius: var(--md-shape-xs);
+  background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font: inherit; padding: 0 var(--sp-8); }
+.box { width: calc(var(--sp-64) * 4); max-width: 100%; }
+.found { position: absolute; z-index: var(--layer-menu); top: calc(100% + var(--sp-4)); left: 0; min-width: 100%; max-width: calc(var(--sp-64) * 6);
+  margin: 0; padding: var(--sp-4) 0; list-style: none; border-radius: var(--md-shape-xs); background: var(--md-sys-color-surface-container-high);
+  box-shadow: var(--md-elev-2); }
+.found li { padding: var(--sp-6) var(--sp-12); cursor: pointer; font: 400 var(--type-body-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.found li:hover, .found .lit { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.found .fresh { color: var(--md-sys-color-primary); }

@@ -46,6 +46,8 @@ function Unplanned({ tasks }: { tasks: Item[] }) {
   );
 }
 
+const FOCUS_ADD = { zone: "focus", label: "Add to Focus" }, TODAY_ADD = { zone: "today", label: "Add for today" };
+
 export function Today() {
   const { S, ui } = useStore();
   const water = useWater();
@@ -76,19 +78,19 @@ export function Today() {
       {planning ? (
         <PlanningBoard title="Plan today" toFill={toFill(day).length} picking={Boolean(ui.planning?.pick)} schedule={<Schedule />}
           onFill={() => fillDay(day)} onClear={() => clearDay(day)}>
-          <TaskSection title="Focus" zone="focus" tomorrow tasks={focus} empty="Drag a task here to make it one of today's focus tasks." />
-          {carried.length > 0 && <TaskSection title="Carried over" zone="carried" tomorrow tasks={carried} />}
-          <TaskSection title={focus.length ? "Also today" : "Today"} zone="today" tomorrow tasks={rest} empty="Nothing else planned for today.">
+          <TaskSection title="Focus" zone="focus" tomorrow tasks={focus} empty="Drag a task here to make it one of today's focus tasks." add={FOCUS_ADD} calm />
+          {carried.length > 0 && <TaskSection title="Carried over" zone="carried" tomorrow tasks={carried} calm />}
+          <TaskSection title={focus.length ? "Also today" : "Today"} zone="today" tomorrow tasks={rest} empty="Nothing else planned for today." add={TODAY_ADD} calm>
             {unplanned.length > 0 && <Unplanned tasks={unplanned} />}
           </TaskSection>
-          <TaskSection title="Coming up this week" zone="upcoming" tasks={upcoming} empty="Nothing else this week." />
+          <TaskSection title="Coming up this week" zone="upcoming" tasks={upcoming} empty="Nothing else this week." calm />
         </PlanningBoard>
       ) : ui.filter === "done" ? <TaskSection title="Completed in the last week" tasks={done} empty="Nothing completed in the last week yet." /> : (
         <>
-          <TaskSection title="Focus" zone="focus" tomorrow tasks={focus} empty="Drag a task here to make it one of today's focus tasks." />
+          <TaskSection title="Focus" zone="focus" tomorrow tasks={focus} empty="Drag a task here to make it one of today's focus tasks." add={FOCUS_ADD} />
           {(everything || (ui.filter === "today" && !ui.search)) && <Schedule />}
           {carried.length > 0 && <TaskSection title="Carried over" zone="carried" tomorrow tasks={carried} />}
-          <TaskSection title={focus.length ? "Also today" : "Today"} zone="today" tomorrow tasks={rest}
+          <TaskSection title={focus.length ? "Also today" : "Today"} zone="today" tomorrow tasks={rest} add={TODAY_ADD}
             empty={today.length ? "Drag a task here to plan it for today." : "Nothing else planned for today. Add a task above, or pick one below."}>
             {unplanned.length > 0 && !ui.search && <Unplanned tasks={unplanned} />}
           </TaskSection>

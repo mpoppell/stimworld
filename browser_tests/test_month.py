@@ -91,7 +91,7 @@ def test_add_on_a_day(server, page_at):
     page = page_at("desktop", ALL_DAYS)
     open_month(page, server, first)
     cell(page, day).dblclick(position={"x": 60, "y": 60})
-    box = cell(page, day).get_by_role("textbox")
+    box = cell(page, day).get_by_role("combobox")
     box.fill("Born in the month")
     box.press("Enter")
     eventually(lambda: any(i["title"] == "Born in the month" and i["planned_day"] == day for i in api(server["base"], "GET", "state")["items"]),

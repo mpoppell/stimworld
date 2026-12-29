@@ -1,7 +1,6 @@
 /* WeekDay (page)
    For: a day other than today on the Calendar's Day: its whole schedule beside its tasks, with the week's other tasks to drag in.
    Remember: its address is #/v/calendar/day/ and the day, such as #/v/calendar/day/2026-12-24. The page Day draws it, under its head. */
-import { AddOnDay } from "../organisms/AddOnDay";
 import { AnyDay } from "../organisms/AnyDay";
 import { Schedule } from "../organisms/Schedule";
 import { TaskSection } from "../organisms/TaskSection";
@@ -19,9 +18,8 @@ export function WeekDay({ day }: { day: string }) {
   const { onDay, anyDay, unplanned } = weekTasks(monday);
   const lists = (
     <>
-      <TaskSection key={day} title="Planned" zone={`day:${day}`} tasks={onDay(day)} counted hide={{ day: true }} empty="Nothing planned. Drag a task here, or add one.">
-        {day >= todayIso() && <AddOnDay day={day} />}
-      </TaskSection>
+      <TaskSection key={day} title="Planned" zone={`day:${day}`} tasks={onDay(day)} counted hide={{ day: true }} empty="Nothing planned. Drag a task here, or add one."
+        add={day >= todayIso() ? { zone: `day:${day}`, label: `Add on ${dayName(day)}` } : undefined} calm={planningDay(day)} />
       <AnyDay monday={monday} tasks={anyDay} wide />
       <Unplanned tasks={unplanned} />
     </>

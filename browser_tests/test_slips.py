@@ -1,4 +1,5 @@
 """When things go wrong or go quickly: nothing typed is lost when a save fails, and two quick drags don't upset the page."""
+import re
 from datetime import date, timedelta
 
 import pytest
@@ -131,7 +132,7 @@ def test_switching_to_another_window_keeps_a_half_typed_task(server, page_at):
     page.goto(f"{server['base']}#/week")
     settle(page)
     column = page.locator(f'#view [data-zone="day:{today(server)}"]')
-    column.get_by_role("button", name="Add", exact=True).click()
+    column.get_by_role("button", name=re.compile("^Add on ")).click()
     box = column.locator("input")
     box.fill("Half typed")
     box.evaluate("el => el.dispatchEvent(new FocusEvent('focusout', {bubbles: true}))")  # the window loses focus, but the box is still the active one

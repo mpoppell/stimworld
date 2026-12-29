@@ -6,12 +6,12 @@ import { Button } from "../atoms/Button";
 import { Dot } from "../atoms/Dot";
 import { Hint } from "../atoms/Hint";
 import { Icon } from "../atoms/Icon";
-import { IconButton } from "../atoms/IconButton";
 import { STREAM_LIMIT } from "../state/names";
 import { addInStream } from "../state/quick";
 import { useIsPhone } from "../state/screen";
 import { changed, useStore } from "../state/store";
 import type { Item, Stream } from "../state/types";
+import { AddHere } from "./AddHere";
 import styles from "./StreamColumn.module.css";
 import { TaskList } from "./TaskList";
 
@@ -34,7 +34,7 @@ export function StreamColumn({ stream, tasks }: { stream: Stream; tasks: Item[] 
         <Dot colour={stream.color} size={12} />
         <h3>{stream.name}</h3>
         <span className={styles.count}>{open.length ? `${open.length} open` : ""}</span>
-        <IconButton icon="add" label={`Add a task to ${stream.name}`} onClick={() => addInStream(stream)} />
+        <span onClick={(e) => e.stopPropagation()}><AddHere zone={`stream:${stream.id}`} label={`Add to ${stream.name}`} /></span>
         {phone && <Icon name={folded ? "expand_more" : "expand_less"} />}
       </header>
       {!folded && stream.todo_entity && (
