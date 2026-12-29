@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.68.0
+
+- **Your own colours.** Settings → Appearance has a colour for each of Home, Work and Both. Stimworld builds a whole light and dark palette from each, easy to read either way, with the markers (focus, in progress and the rest) blended in. **Same colour everywhere** gives every mode the Both colour, so the page stops changing colour as you switch. **Back to Stimworld's colours** undoes it. Colours go with your account; a pomodoro break keeps its quiet look.
+
 ## 0.67.0
 
 - **Text size and spacing.** Settings → Appearance has Text size (Smaller, Default, Larger, Largest) and Spacing (Compact, Comfortable, Roomy). Compact fits more on screen; rows get shorter but never too small to tap. Both go with your Home Assistant account, so your phone and computer match. Light or dark still follows each browser.

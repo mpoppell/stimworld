@@ -14,7 +14,7 @@ Step-by-step instructions for every connection, and fixes for common problems, a
 
 Stimworld follows Home Assistant's light or dark theme. To choose one yourself, use the sun or moon button at the top right, press D, or go to **Settings → Appearance**. The choice is saved for each browser, so your phone and your desktop can differ.
 
-**Settings → Appearance** also has **Text size** (Smaller, Default, Larger, Largest) and **Spacing** (Compact, Comfortable, Roomy). These go with your Home Assistant account, so every device you use matches. Each person in the house has their own.
+**Settings → Appearance** also has **Text size** (Smaller, Default, Larger, Largest) and **Spacing** (Compact, Comfortable, Roomy). It also has a **colour** for each of Home, Work and Both: Stimworld makes a whole light and dark palette from each. **Same colour everywhere** gives every mode the Both colour. These go with your Home Assistant account, so every device you use matches. Each person in the house has their own.
 
 ## Home, Work and Both
 
