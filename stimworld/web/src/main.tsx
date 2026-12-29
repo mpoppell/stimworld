@@ -2,6 +2,7 @@
 import { createRoot } from "react-dom/client";
 import "@static/icons.js";
 import "@static/theme.css";
+import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/drag.css";

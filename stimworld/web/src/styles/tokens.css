@@ -1,8 +1,5 @@
 /* Shared values: lettering, spacing, corner sizes, icons, layers, shadows, movement and fixed widths. Colours are in theme.css.
    Screen widths for @media: max-width 599px (phone), 839px (narrow), 1179px and 1499px (wide); min-width one more. */
-@font-face { font-family: "Roboto"; src: url("@static/fonts/roboto-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Roboto"; src: url("@static/fonts/roboto-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Roboto"; src: url("@static/fonts/roboto-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 :root {
   --md-ref-typeface: "Roboto", system-ui, sans-serif;
