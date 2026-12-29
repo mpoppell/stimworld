@@ -191,7 +191,10 @@ def _dose_days(db: Database, uid: str, today) -> list[dict]:
     with db.connect() as conn:
         rows = conn.execute("SELECT tracker_id, local_day, local_time, status, resolved_at FROM doses WHERE user_id = ? AND local_day >= ? "
                             "AND local_day <= ? AND status != 'cancelled' ORDER BY due_at, tracker_id", (uid, first, today.isoformat())).fetchall()
-    return [{"medicine_id": r["tracker_id"], "day": r["local_day"], "time": r["local_time"], "status": STATUS.get(r["status"], "later"),
+    def status(r) -> str:  # one never answered on an earlier day says so, not "later"
+        s = STATUS.get(r["status"], "later")
+        return "not answered" if s in ("due", "later") and r["local_day"] < today.isoformat() else s
+    return [{"medicine_id": r["tracker_id"], "day": r["local_day"], "time": r["local_time"], "status": status(r),
              "taken_at": r["resolved_at"] if r["status"] == "taken" else None} for r in rows]
 
 

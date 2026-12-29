@@ -131,3 +131,21 @@ test("no Health copy and no reminders: no moments", () => {
   show([]);
   expect(dayPlan("2026-12-07").moments).toEqual([]);
 });
+
+test("a task finished weeks ago still draws from its record, and Work hides Home reminders", () => {
+  const at = (hm: string) => new Date(`2026-12-07T${hm}:00`).toISOString();
+  const state = (context: string) => setState({
+    now: at("16:00"), today: "2026-12-07", context: { context }, items: [],
+    settings: { work_start: "09:00", work_end: "17:00", working_days: [0, 1, 2, 3, 4] },
+    agenda: { first: "2026-12-07", last: "2026-12-20", events: [] },
+    reminders: [{ item_id: 5, at: at("14:14"), done: at("15:02"), later: false, title: "Old laundry", contexts: ["home"] }],
+    worked: [{ item_id: 5, start: at("10:00"), end: at("10:25"), seconds: 1500, title: "Old laundry", contexts: ["home"] }],
+    health: { medicines: [{ id: 9, name: "Tablet" }], dose_days: [{ medicine_id: 9, day: "2026-12-07", time: "08:00", status: "not answered", taken_at: null }] },
+  } as unknown as State);
+  state("home");
+  const p = dayPlan("2026-12-07");
+  expect(p.moments.map((m) => [m.title, m.note])).toEqual([["Tablet", "not answered"], ["Old laundry", "done 3:02 PM"]]);
+  expect(p.worked.map((w) => w.item.title)).toEqual(["Old laundry"]);
+  state("work");
+  expect(dayPlan("2026-12-07").moments.map((m) => m.title)).toEqual(["Tablet"]);
+});

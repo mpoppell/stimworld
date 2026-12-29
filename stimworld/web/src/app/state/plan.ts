@@ -26,6 +26,13 @@ export type DayPlan = {
   free: number; planned: number; gaps: Span[];
 };
 
+/** A record's task: from the lists, or, for one finished too long ago to be in them, from what the record carries. */
+function taskOf(r: { item_id: number; title?: string; contexts?: string[] }): Item | null {
+  const item = S.items.find((i) => i.id === r.item_id);
+  if (item || r.title === undefined) return item ?? null;
+  return { id: r.item_id, title: r.title, contexts: r.contexts ?? [], status: "done" } as unknown as Item;
+}
+
 export type Moment = { kind: "dose" | "reminder"; id: number; minute: number; until: number | null; title: string; note: string };
 
 const DOSE_NOTE: Dict<string> = { skipped: "skipped", missed: "missed", due: "due", later: "later" };
@@ -36,10 +43,9 @@ function momentsOn(day: string, minute: (when: string | Date) => number, nowM: n
   const doses = (S.health?.dose_days ?? []).filter((d) => d.day === day).map((d): Moment => ({
     kind: "dose", id: d.medicine_id, minute: minuteOf(d.time), until: null, title: names.get(d.medicine_id) ?? "A medicine",
     note: d.status === "taken" ? `taken ${d.taken_at ? timeOfDay(new Date(d.taken_at)) : ""}`.trim() : DOSE_NOTE[d.status] ?? d.status }));
-  const byId = new Map(S.items.map((i) => [i.id, i]));
   const reminders = (S.reminders ?? []).flatMap((r): Moment[] => {
-    const item = byId.get(r.item_id), at = minute(r.at);
-    if (!item || at < 0 || at >= 24 * 60) return [];
+    const item = taskOf(r), at = minute(r.at);
+    if (!item || !inContext(item) || at < 0 || at >= 24 * 60) return [];
     const done = r.done ? minute(r.done) : null, doneToday = done !== null && done < 24 * 60;
     const note = r.later ? "later" : r.done ? `done ${doneToday ? timeOfDay(new Date(r.done)) : new Date(r.done).toLocaleDateString(undefined, { weekday: "short" })}` : "not done yet";
     const until = r.later ? null : r.done ? (doneToday ? done : 24 * 60) : nowM >= 0 ? nowM : 24 * 60;
@@ -74,9 +80,8 @@ export function dayPlan(day = todayIso()): DayPlan {
   for (const e of meetings) { from = Math.min(from, e.start); to = Math.max(to, e.end); }
   const isToday = day === todayIso();
   const nowM = isToday ? minute(now()) : -1;
-  const byId = new Map(S.items.map((i) => [i.id, i]));
   const worked = (S.worked ?? []).flatMap((w) => {
-    const item = byId.get(w.item_id), start = minute(w.start);
+    const item = taskOf(w), start = minute(w.start);
     if (!item || !inContext(item) || start < 0 || start >= 24 * 60) return [];  // on the day it started
     const end = Math.max(start, Math.min(24 * 60, minute(w.end ?? now())));
     const since = w.end ? 0 : Math.max(0, (+now() - +new Date(S.now)) / 1000);  // a running one keeps counting between updates

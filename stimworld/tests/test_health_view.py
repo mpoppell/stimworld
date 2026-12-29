@@ -109,3 +109,10 @@ def test_a_cancelled_dose_is_left_out(tmp_path):
     db, med = wellbeing(tmp_path)
     _dose_row(db, med, "2026-12-24", "08:00", "cancelled", "2026-12-24T07:00:00+11:00")
     assert all(d["day"] != "2026-12-24" for d in health_view(tmp_path / "health.db", TZ, NOW)["dose_days"])
+
+
+def test_an_unanswered_dose_from_an_earlier_day_says_so(tmp_path):
+    db, med = wellbeing(tmp_path)
+    _dose_row(db, med, "2026-12-24", "08:00", "due")
+    days = health_view(tmp_path / "health.db", TZ, NOW)["dose_days"]
+    assert next(d for d in days if d["day"] == "2026-12-24")["status"] == "not answered"

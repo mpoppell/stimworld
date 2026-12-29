@@ -59,3 +59,44 @@ def test_a_deleted_task_shows_nothing(engine, clock, client):
     run(engine.tick())
     assert client.post(f"/api/items/{t}/delete").status_code == 200
     assert reminders(client) == []
+
+
+def test_a_reused_task_reminded_again_after_weeks_still_shows(engine, clock, client):
+    t = engine.work.create_item({"title": "Unload the dishwasher", "streams": ["chores"]})["id"]
+    engine.db.run("INSERT INTO activity (at, kind, item_id) VALUES ('2026-10-20T18:00:00+11:00', 'reminded', ?)", (t,))
+    clock.set(2026, 12, 7, 18, 40)
+    remind(engine, t, "2026-12-07T18:40:00+11:00")
+    run(engine.tick())
+    (r,) = reminders(client)
+    assert r["at"].startswith("2026-12-07T18:40")  # the first reminder in the weeks the calendar shows
+
+
+def test_records_carry_their_task_title_and_contexts(engine, clock, client):
+    t = engine.work.create_item({"title": "Unload the laundry", "streams": ["chores"]})["id"]
+    clock.set(2026, 12, 7, 14, 0)
+    remind(engine, t, "2026-12-07T14:00:00+11:00")
+    run(engine.tick())
+    assert client.post("/api/timer/start", json={"mode": "pomodoro", "item_id": t}).status_code == 200
+    clock.set(2026, 12, 7, 14, 20)
+    client.post("/api/timer/stop")
+    s = client.get("/api/state").json()
+    assert (s["reminders"][0]["title"], s["reminders"][0]["contexts"]) == ("Unload the laundry", ["home"])
+    assert (s["worked"][0]["title"], s["worked"][0]["contexts"]) == ("Unload the laundry", ["home"])
+
+
+def test_finished_weeks_ago_still_shows(engine, clock, client):
+    t = engine.work.create_item({"title": "Old laundry", "streams": ["chores"]})["id"]
+    clock.set(2026, 12, 1, 14, 0)
+    remind(engine, t, "2026-12-01T14:00:00+11:00")
+    run(engine.tick())
+    run(engine.item_action(t, "complete"))
+    clock.set(2026, 12, 20, 9, 0)
+    s = client.get("/api/state").json()
+    assert t not in {i["id"] for i in s["items"]}  # too old for the lists
+    assert [r["item_id"] for r in s["reminders"]] == [t]  # still on its day in the calendar
+
+
+def test_reading_reminders_uses_an_index(engine):
+    plan = engine.db.all("EXPLAIN QUERY PLAN SELECT item_id, MIN(at) FROM activity WHERE kind = 'reminded' AND at >= '2026' GROUP BY item_id")
+    details = [r["detail"] for r in plan]
+    assert any("activity_reminded" in d for d in details) and not any("TEMP B-TREE" in d for d in details), details

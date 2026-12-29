@@ -62,5 +62,5 @@
   background: linear-gradient(color-mix(in srgb, var(--md-sys-color-tertiary) 45%, transparent), color-mix(in srgb, var(--md-sys-color-tertiary) 45%, transparent))
     center / var(--sp-4) 100% no-repeat; }
 .moment::before { content: ""; position: absolute; left: 50%; top: var(--sp-6); width: var(--sp-12); height: var(--sp-12); transform: translate(-50%, -50%);
-  border-radius: var(--md-shape-full); background: var(--md-sys-color-tertiary); box-shadow: 0 0 0 2px var(--md-sys-color-surface); }
+  border-radius: var(--md-shape-full); background: var(--md-sys-color-tertiary); outline: var(--sp-2) solid var(--md-sys-color-surface); }
 .dose::before { background: var(--md-sys-color-secondary); }
