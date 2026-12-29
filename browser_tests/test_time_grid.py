@@ -74,3 +74,25 @@ def test_on_the_week_a_task_moves_to_another_days_hours(server, page_at):
     eventually(lambda: item_now(server, task["id"])["planned_day"] == b and item_now(server, task["id"])["planned_time"] is not None,
                what="the task to move to Wednesday at a time")
     assert page.errors == []
+
+
+def test_stretch_again_and_again(server, page_at):
+    """A block's edge can be dragged longer, longer again, then shorter, each saved."""
+    day = today(server)
+    task = add(server, "Stretch me", planned_day=day, planned_time="10:00", estimate=30)
+    page = page_at("desktop")
+    page.set_viewport_size({"width": 1400, "height": 1300})
+    page.goto(f"{server['base']}#/v/calendar/day/{day}")
+    settle(page)
+    page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours").click()
+    block = grid(page, day).locator(f'[data-block][data-id="{task["id"]}"]')
+    block.scroll_into_view_if_needed()
+    for more, want, label in ((30, 60, "1 h"), (30, 90, "1h 30m"), (-45, 45, "45 min")):
+        b = block.get_by_role("separator").bounding_box()
+        page.mouse.move(b["x"] + b["width"] / 2, b["y"] + 3)
+        page.mouse.down()
+        page.mouse.move(b["x"] + b["width"] / 2, b["y"] + 3 + more * 1.3, steps=8)  # 1.3 px a minute
+        page.mouse.up()
+        eventually(lambda: item_now(server, task["id"])["estimate"] == want, what=f"the block at {want} min")
+        expect(block).to_have_attribute("title", f"Stretch me, {label}")
+    assert page.errors == []
