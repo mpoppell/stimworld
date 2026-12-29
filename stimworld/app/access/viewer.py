@@ -8,7 +8,7 @@ import copy
 from dataclasses import dataclass
 
 from ..views_list import ViewsList
-from .. import task_layout
+from .. import appearance, task_layout
 from ..work import DEFAULT_SETTINGS
 from .accounts import Accounts
 
@@ -94,6 +94,7 @@ class Viewer:
         accounts = Accounts(engine.db, engine.clock)
         s["viewer"] = {"level": self.level, "user_id": self.user_id, "name": self.name}
         s["task_layout"] = task_layout.layouts(engine.db, self.user_id)
+        s["appearance"] = appearance.appearance_of(engine.db, self.user_id)  # each account's own, whatever its level
         assigned = accounts.all_assigned()
         if self.everything:
             s["items"] = [{**i, "assigned": assigned.get(("task", i["id"]), [])} for i in state["items"]]
