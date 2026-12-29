@@ -80,6 +80,8 @@ export type State = {
   to_move?: number;
   /** Each stretch of a timer on a task, for the calendar: none while running has an end. Only tasks you can see. */
   worked?: { item_id: number; start: string; end: string | null; seconds?: number }[];  // seconds: worked, breaks left out
+  /** Each reminded task once, at its first reminder, with when it was done; or one waiting later today. Only tasks you can see. */
+  reminders?: { item_id: number; at: string; done: string | null; later: boolean }[];
   views?: { id: string; name: string; type: string; source: "tasks" | "things"; setup: Dict<unknown>; built_in: boolean }[];  // the tab row (an Assigned account gets Calendar and Blueprint)  // tasks waiting on a meeting that has ended (Everything accounts only)
   viewer?: Viewer; accounts?: Account[];
   appearance?: Appearance;  // this account's own  // who's looking, and (for Everything accounts) every account

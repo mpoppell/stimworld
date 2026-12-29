@@ -124,6 +124,7 @@ class Viewer:
         s["items"] = [task(i) for i in state["items"] if i["id"] in own]
         shown = {i["id"] for i in s["items"]}
         s["worked"] = [w for w in state.get("worked", []) if w["item_id"] in shown]  # a task's worked time goes where the task goes
+        s["reminders"] = [r for r in state.get("reminders", []) if r["item_id"] in shown]  # so do its reminders
         reg = state["register"]
         s["register"] = {**reg, "things": [{**t, "assigned": [u for u in assigned.get(("thing", t["id"]), []) if u == mine]}
                                            for t in reg["things"] if t["id"] in things],

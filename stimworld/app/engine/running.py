@@ -79,7 +79,7 @@ class RunningPart:
             "setup": self.setup_state(), "connected": self.ha.configured,
             "register": {**self.register.view(), "files": self.files.view(), "files_ready": self.files.ready},
             "rules": self.rules.all(), "meeting_asks": self.work.connections.open_asks(), "block_ask": self.block_ask(), "to_move": self.to_move(),
-            "worked": self.worked(),
+            "worked": self.worked(), "reminders": self.reminders(),
             "views": ViewsList(self.db).all(),
         }
 
