@@ -19,3 +19,4 @@
 /* a finished task, in its place */
 .done .title { text-decoration: line-through; }
 .done { opacity: 0.6; }
+.worked { opacity: 0.75; }

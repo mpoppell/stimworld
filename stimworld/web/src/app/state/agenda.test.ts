@@ -76,3 +76,24 @@ test("a finished task stays where it was on the calendar, not just while it's op
   expect(monthTasks("2026-12-01", "2026-12-31")("2026-12-04").map((i) => i.id)).toEqual([2]);
   expect(week.unplanned.map((i) => i.id)).toEqual([]);
 });
+
+test("dayPlan counts other contexts' tasks as busy, without drawing them", () => {
+  show([], [item(1, { contexts: ["home"], planned_day: "2026-12-07", planned_time: "10:00", estimate: 30 })]);
+  const p = dayPlan("2026-12-07");
+  expect(p.tasks).toEqual([]);
+  expect(p.gaps[0]).toEqual([630, 1020]);
+});
+
+test("while a task's pomodoro is on a break its planned block stays hidden behind what was worked", () => {
+  setState({
+    now: new Date("2026-12-07T10:30:00").toISOString(), today: "2026-12-07", context: { context: "work" },
+    items: [item(1, { planned_day: "2026-12-07", planned_time: "10:00", estimate: 30 })],
+    settings: { work_start: "09:00", work_end: "17:00", working_days: [0, 1, 2, 3, 4] },
+    agenda: { first: "2026-12-07", last: "2026-12-20", events: [] },
+    timer: { status: "running", phase: "break", mode: "pomodoro", item_id: 1 },
+    worked: [{ item_id: 1, start: new Date("2026-12-07T10:00:00").toISOString(), end: new Date("2026-12-07T10:25:00").toISOString() }],
+  } as unknown as State);
+  const p = dayPlan("2026-12-07");
+  expect(p.tasks).toEqual([]);
+  expect(p.timing).toBe(1);
+});

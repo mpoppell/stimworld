@@ -1,16 +1,14 @@
 """The windows over a page: search (Ctrl+K), when to do a task, planning the day, and connecting two tasks."""
-import re
-from datetime import date, datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import date, timedelta
 
 import pytest
 from playwright.sync_api import expect
 
-from conftest import APP_DIR, HA_TZ, api, eventually, seed, settle, start_server
+from conftest import APP_DIR, api, eventually, seed, settle, start_server
 from test_actions import add, item_now, today
 from test_lists import task_row
 
-COVERS = {"Dialogs", "Finder", "Palette", "When", "Planner", "Connect"}  # what this file checks, for affected.py
+COVERS = {"Dialogs", "Finder", "Palette", "When", "Connect"}  # what this file checks, for affected.py
 
 
 @pytest.fixture(scope="module")
@@ -96,48 +94,6 @@ def test_when_to_do_a_task(server, page_at):
     pick(lambda: dlg.get_by_role("button", name="Next week").click(), lambda i: i["planned_week"] == str(monday) and not i["planned_day"], "next week")
     pick(lambda: dlg.locator('input[type="date"]').fill(str(here + timedelta(days=9))), lambda i: i["planned_day"] == str(here + timedelta(days=9)), "that day")
     pick(lambda: dlg.get_by_role("button", name="No day").click(), lambda i: not i["planned_day"] and not i["planned_week"], "no day")
-    assert page.errors == []
-
-
-def test_at_a_time_today_opens_the_planner_with_the_task_picked(server, page_at):
-    task = add(server, "At a time", planned_day=today(server), estimate=15)
-    page = page_at("phone")
-    dlg = at(page, server)
-    swipe_left(page, task_row(page, task))
-    dlg.get_by_role("button", name="At a time today").click()
-    expect(dlg).to_contain_text("Plan today")
-    expect(dlg).to_contain_text("Now tap a time on the day.")
-    late = datetime.now(ZoneInfo(HA_TZ)).hour >= 20  # the screens use the server's real clock, so late at night today is full
-    if late and dlg.get_by_text(re.compile("No free time in your hours|Your hours are over for today")).count():
-        pytest.skip("late in the evening there's no free time left today to tap")
-    dlg.get_by_role("button", name="free from").last.click()
-    eventually(lambda: item_now(server, task["id"])["planned_time"], what="a time for it")
-    api(server["base"], "PATCH", f"items/{task['id']}", {"planned_day": None})
-    assert page.errors == []
-
-
-def test_planning_tomorrow_without_dragging(server, page_at):
-    day = str(date.fromisoformat(today(server)) + timedelta(days=1))
-    one, two = (add(server, t, planned_day=day, estimate=30) for t in ("Plan one", "Plan two"))
-    page = page_at("desktop")
-    dlg = at(page, server, f"week/{day}")
-    page.get_by_role("button", name="Plan this day").click()
-    expect(dlg.locator("h2")).to_have_text("Plan Tomorrow")
-    dlg.get_by_role("button", name="Fill the gaps").click()
-    eventually(lambda: item_now(server, one["id"])["planned_time"] and item_now(server, two["id"])["planned_time"], what="both to get a time")
-    block = dlg.locator(f'[data-id="{one["id"]}"]')
-    before = item_now(server, one["id"])["planned_time"]
-    block.focus()
-    page.keyboard.press("ArrowDown")
-    eventually(lambda: item_now(server, one["id"])["planned_time"] > before, what="it to move a quarter of an hour later")
-    dlg.get_by_role("button", name="Clear the plan").click()
-    eventually(lambda: not item_now(server, one["id"])["planned_time"] and not item_now(server, two["id"])["planned_time"], what="the times to go")
-    dlg.get_by_label("How long Plan one takes").select_option("90")
-    eventually(lambda: item_now(server, one["id"])["estimate"] == 90, what="the estimate to change")
-    dlg.get_by_role("button", name="Other tasks").click()
-    expect(dlg).to_contain_text("Paint the fence")
-    dlg.get_by_role("button", name="Close").click()
-    expect(dlg).to_have_count(0)
     assert page.errors == []
 
 

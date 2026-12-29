@@ -1,6 +1,7 @@
 /* route (state)
    For: turning the address into what's on screen: a tab of the tab row, such as #/v/table?group=col%3Aplanned, or Health, Settings or the wall.
    Remember: go somewhere by setting location.hash, never ui.view. The old addresses (#/today, #/week, #/streams, #/blueprint) move on to their tabs, as this device last showed them. #/health/medicine/3 opens a medicine's sheet. */
+import { endPlanningAway } from "./planning";
 import { fromQuery, tabAddress } from "./address";
 import { isDay, mondayOf, todayIso } from "./dates";
 import { isMonth } from "./month";
@@ -28,6 +29,7 @@ export function route(): void {
     ui.view = TITLES[first] ? first : "today";
     ui.medicine = ui.view === "health" && rest[0] === "medicine" && /^\d+$/.test(rest[1] || "") ? Number(rest[1]) : null;
   }
+  endPlanningAway();
   window.scrollTo({ top: 0 });
   ui.picked = [];  // picks belong to the page they were made on
   changed();

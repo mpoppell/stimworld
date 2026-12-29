@@ -121,9 +121,9 @@ class BlocksPart:
         blocks, meetings = self._blocks(day), self._meetings(day)
         if timing:
             st["timing"] = timing if timing > 0 else st.get("timing")
-            cursor = -(-minute // 5) * 5
+            cursor, worked = -(-minute // 5) * 5, self._worked_today()
             for b in blocks:
-                if b["id"] == timing or self._placed_late(b, now):  # one you just put on a past time stays, as you put it
+                if b["id"] == timing or b["id"] in worked or self._placed_late(b, now):  # one you just put on a past time, or worked on today, stays
                     continue
                 if b["start"] < cursor:
                     d, at = self._place(b, cursor, today, meetings)

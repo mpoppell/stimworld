@@ -6,26 +6,37 @@ import { AnyDay } from "../organisms/AnyDay";
 import { Schedule } from "../organisms/Schedule";
 import { TaskSection } from "../organisms/TaskSection";
 import { Unplanned } from "../organisms/Unplanned";
-import { mondayOf, todayIso } from "../state/dates";
+import { PlanningBoard } from "../organisms/PlanningBoard";
+import { dayName, mondayOf, todayIso } from "../state/dates";
+import { clearDay, fillDay, planningDay, toFill } from "../state/planning";
 import { useStore } from "../state/store";
 import { weekTasks } from "../state/week";
 import styles from "./WeekDay.module.css";
 
 export function WeekDay({ day }: { day: string }) {
-  useStore();
+  const { ui } = useStore();
   const monday = mondayOf(day);
   const { onDay, anyDay, unplanned } = weekTasks(monday);
+  const lists = (
+    <>
+      <TaskSection key={day} title="Planned" zone={`day:${day}`} tasks={onDay(day)} counted hide={{ day: true }} empty="Nothing planned. Drag a task here, or add one.">
+        {day >= todayIso() && <AddOnDay day={day} />}
+      </TaskSection>
+      <AnyDay monday={monday} tasks={anyDay} wide />
+      <Unplanned tasks={unplanned} />
+    </>
+  );
+  if (planningDay(day)) return (
+    <div className={styles.page}>
+      <PlanningBoard title={`Plan ${dayName(day)}`} toFill={toFill(day).length} picking={Boolean(ui.planning?.pick)} schedule={<Schedule day={day} />}
+        onFill={() => fillDay(day)} onClear={() => clearDay(day)}>{lists}</PlanningBoard>
+    </div>
+  );
   return (
     <div className={styles.page}>
       <div className={styles.halves}>
         <Schedule day={day} />
-        <div className={styles.tasks}>
-          <TaskSection key={day} title="Planned" zone={`day:${day}`} tasks={onDay(day)} counted hide={{ day: true }} empty="Nothing planned. Drag a task here, or add one.">
-            {day >= todayIso() && <AddOnDay day={day} />}
-          </TaskSection>
-          <AnyDay monday={monday} tasks={anyDay} wide />
-          <Unplanned tasks={unplanned} />
-        </div>
+        <div className={styles.tasks}>{lists}</div>
       </div>
     </div>
   );

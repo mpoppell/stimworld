@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.72.0
+
+- **Plan the day in the Day view.** A **Day | Plan** switch sits in the day's heading, beside the arrows. Plan switches the Schedule to Hours and moves your task lists in beside it: Focus, Carried over, Today and Coming up this week (on another day, that day's lists). Drag a task onto the day, or tap it and then tap a time. Fill the gaps and Clear the plan sit at the top. The arrows keep you on Plan for the next day. Day puts everything back as it was, including List if that's what you use, and going to another page does too. On a phone the lists go under the Schedule, and the Plan tab opens Plan. The old pop-up is gone.
+- **See where a task will land.** Holding a task over Hours shows a block as long as the task, with the time it would get. Over the List, a line shows where it would go between two rows, and the time. Letting go gives it that time.
+- **Focus tasks stay in the next free gap until you finish or move them.** A task put in today's Focus with no time goes into the next free gap from now, counting meetings and both Home and Work tasks as busy. If its time passes before you start it, it moves on to the next free gap, every minute. One you've placed yourself stays where you put it. If nothing fits today it stays in Focus with no time, until something does.
+- **The time you work stays on the calendar.** Each session of a pomodoro or timer on a task shows on its day as a fixed block (Hours) or row (List), such as "UAT · 9:00 to 10:15 · worked 65 min", and in the Week's days. A session's rounds join into one block and the breaks aren't counted. A meeting pause or a stop starts a new block. Tap one to open the task. Stopping a Focus task you haven't finished keeps what you worked and puts it back into the next free gap. Switching the timer to another task does the same for the first one. Pausing takes its planned time off and resuming puts it back from now. A meeting pausing the timer leaves the time alone. Move the rest leaves alone anything you've worked on today.
+- **Schedule rows have the task's own buttons:** Open in Asana (or its other link), Move to tomorrow, start or pause, and complete.
+- Lengths are written one way everywhere: "45 min", "1 h", "1 h 30 min".
+
 ## 0.71.0
 
 - **Finished tasks stay on the calendar.** A task you complete stays where it was, ticked and greyed: at its time in the Schedule (List and Hours), on its day in the Week and the Month (after the open ones). A task that was never planned shows on the day you finished it. In Hours, its time counts as free again.

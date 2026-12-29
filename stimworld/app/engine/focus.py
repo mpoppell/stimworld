@@ -71,16 +71,22 @@ class FocusPart:
             if item_id is not None:
                 self.work.item(int(item_id))  # must exist
             ctx = self.context_info()["context"]
+            before = (self.timer.state or {}).get("item_id")
+            switching = before is not None and item_id is not None and int(before) != int(item_id)
+            if switching:
+                self._off_schedule(int(before))  # switching tasks: the first one's time comes off, what was worked on it stays
             events = self.timer.start(data.get("mode") or "pomodoro", int(item_id) if item_id is not None else None,
                                       data.get("intent"), ctx)
             self._skip_meeting_now()
             note = self._focus_on_start(int(item_id)) if item_id is not None else None
+            if switching:
+                self.refocus(int(before))  # then back into the next free gap, after the new one
         elif action == "pause":
-            events = self.timer.pause()
+            events = self._and_off(self.timer.pause)
         elif action == "resume":
-            events = self.timer.resume()
+            events = self._and_back(self.timer.resume)
         elif action == "stop":
-            events = self.timer.stop()
+            events = self._and_off(self.timer.stop, again=True)
         elif action == "skip":
             events = self.timer.skip()
         elif action == "next":
@@ -91,9 +97,9 @@ class FocusPart:
                 events = self.timer.start("pomodoro", None, None, self.context_info()["context"])
                 self._skip_meeting_now()
             elif state["status"] == "running":
-                events = self.timer.pause()
+                events = self._and_off(self.timer.pause)
             elif state["status"] == "paused":
-                events = self.timer.resume()
+                events = self._and_back(self.timer.resume)
             else:
                 events = self.timer.start_next()
         else:
@@ -113,6 +119,29 @@ class FocusPart:
             return f"Focus is full, so {self.work.item(item_id)['title']} is on today's schedule but not in Focus."
         return None
 
+    def _off_schedule(self, item_id: int) -> None:
+        """Stopped or paused before it's done: its time comes off (what was worked stays, from the timer's entries), and it stays in Focus."""
+        row = self.db.one("SELECT status, planned_time FROM items WHERE id = ?", (item_id,))
+        if row and row["status"] == "open" and row["planned_time"]:
+            self.work.update_item(item_id, {"planned_time": None})
+
+    def _and_off(self, action, again: bool = False) -> list[dict]:
+        """Pause or stop: the task's time comes off. Stopped (`again`), a Focus task goes back into the next free gap."""
+        item_id = (self.timer.state or {}).get("item_id")
+        events = action()
+        if item_id is not None:
+            self._off_schedule(int(item_id))
+            if again:
+                self.refocus(int(item_id))
+        return events
+
+    def _and_back(self, action) -> list[dict]:
+        events = action()
+        item_id = (self.timer.state or {}).get("item_id")
+        if item_id is not None and self.db.one("SELECT 1 FROM items WHERE id = ? AND status = 'open'", (item_id,)):
+            self._focus_on_start(int(item_id))
+        return events
+
     async def tick(self) -> None:
         events = self.timer.tick()
         changed = bool(events)
@@ -121,6 +150,7 @@ class FocusPart:
         changed = await self.check_reminders() or changed
         changed = await self.check_meeting_asks() or changed
         changed = await self.check_meeting_pause() or changed
+        changed = self.roll_focus() or changed
         changed = await self.check_blocks() or changed
         if changed:
             await self.changed("tick")

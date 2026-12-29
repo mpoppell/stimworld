@@ -14,7 +14,6 @@ import { Outline } from "./Outline";
 import { OutlookOptions } from "./OutlookOptions";
 import { Pair } from "./Pair";
 import { Palette } from "./Palette";
-import { Planner } from "./Planner";
 import { Rules } from "./Rules";
 import { TableFields } from "./TableFields";
 import { UseTemplate } from "./UseTemplate";
@@ -24,7 +23,7 @@ import { ThingConnect } from "./ThingConnect";
 import { When } from "./When";
 
 const WINDOWS: { [Name in DialogName]: ComponentType<DialogProps[Name]> } = {
-  palette: Palette, connect: Connect, pair: Pair, when: When, planner: Planner, meeting: Meeting, event: Event, outline: Outline,
+  palette: Palette, connect: Connect, pair: Pair, when: When, meeting: Meeting, event: Event, outline: Outline,
   "thing-connect": ThingConnect, "add-thing": AddThing, "gmail-setup": GmailSetup, "asana-setup": AsanaSetup, "outlook-options": OutlookOptions,
   "table-fields": TableFields, rules: Rules, "cell-card": CellCard, "task-card": TaskCellCard,
   "use-template": UseTemplate,

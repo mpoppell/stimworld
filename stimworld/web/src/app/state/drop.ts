@@ -10,6 +10,8 @@ import { IMPORTANCE } from "./names";
 import { changed, S, ui } from "./store";
 import { placeTask } from "./planner";
 import { minuteAt } from "./timegrid";
+import { slotUnder } from "./slots";
+import { estimateOf } from "./estimates";
 import { toast } from "./toast";
 import type { Dict, Item } from "./types";
 
@@ -40,6 +42,13 @@ const ZONES: Dict<(item: Item, rest: string, drop: Drop) => Promise<string>> = {
     const minute = minuteAt(r.top, r.height, Number(grid.dataset.from), Number(grid.dataset.to), drop.point.y);
     await placeTask(day, item, minute);
     return "";  // placeTask says where it went
+  },
+  /** A day's schedule as a list (organisms/Schedule): the drop goes between two rows, straight after the one above (state/slots). */
+  async slot(item, day, drop) {
+    const zone = document.querySelector<HTMLElement>(`[data-zone="slot:${day}"]`);
+    if (!zone || !drop.point) return "";
+    await placeTask(day, item, slotUnder(zone, drop.point.y, estimateOf(item).m).minute);
+    return "";
   },
   async focus(item) {
     await setFocus(item, true);

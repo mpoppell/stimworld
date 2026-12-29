@@ -6,19 +6,20 @@ import { Dialog } from "../molecules/Dialog";
 import { type Pick, PickList } from "../molecules/PickList";
 import { act } from "../state/api";
 import { addDays, dayName, mondayOf, shortDate, todayIso } from "../state/dates";
-import { closeDialog, type DialogProps, openPlanner } from "../state/dialogs";
+import { closeDialog, type DialogProps } from "../state/dialogs";
+import { startPlanning } from "../state/planning";
 import { useStore } from "../state/store";
 
 export function When({ item }: DialogProps["when"]) {
-  const { ui } = useStore();
+  useStore();
   const today = todayIso(), nextMonday = addDays(mondayOf(today), 7);
   const set = (day: string | null, week: string | null | undefined, said: string) => {
     closeDialog();
     act("PATCH", `api/items/${item.id}`, { planned_day: day, ...(week !== undefined && { planned_week: week }) }, `${item.title}: ${said}`);
   };
   const atATime = () => {
-    if (ui.view !== "today") location.hash = "#/today";
-    openPlanner(today, item.id);
+    closeDialog();
+    startPlanning(today, item.id);
   };
   const pick = (icon: string, text: string, onPick: () => void, note?: string): Pick => ({ key: text, icon, text, note, onPick });
   return (

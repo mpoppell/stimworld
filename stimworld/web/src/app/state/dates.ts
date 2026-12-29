@@ -85,10 +85,10 @@ export function timeOfDay(d: Date): string { return d.toLocaleTimeString([], { h
 export function shortDate(iso: string): string {
   return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
-/** A number of minutes as "45 min", "2 h" or "1h 30m". */
+/** A number of minutes as "45 min", "2 h" or "1 h 30 min". */
 export function minutes(n: number): string {
   if (n < 60) return `${n} min`;
-  return n % 60 ? `${Math.floor(n / 60)}h ${n % 60}m` : `${n / 60} h`;
+  return n % 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : `${n / 60} h`;
 }
 /** The Monday of the week a day is in. */
 export function mondayOf(iso: string): string { return addDays(iso, -((new Date(`${iso}T12:00:00`).getDay() + 6) % 7)); }

@@ -4,7 +4,6 @@
 import type { DayEvent } from "./agenda";
 import { revealThing } from "./blueprint";
 import type { End } from "./connect";
-import { todayIso } from "./dates";
 import { changed, ui } from "./store";
 import { closeSheet, openTask } from "./sheet";
 import type { Item, Thing } from "./types";
@@ -17,7 +16,6 @@ export type DialogProps = {
   pair: { item: Item; other: Item };
   when: { item: Item };
   /** `pick` is a task waiting for a time. */
-  planner: { day: string; pick?: number };
   meeting: { id: number };
   event: { event: DayEvent };
   "thing-connect": { thing: Thing };
@@ -54,7 +52,6 @@ export async function closeAfter<T>(work: Promise<T>): Promise<T | null> {
   closeDialog();
   return answer;
 }
-export const openPlanner = (day = todayIso(), pick?: number) => openDialog("planner", { day, pick });
 
 /** Leave the window for a task, thing, meeting or medicine named in it. */
 export function openEnd(end: Pick<End, "kind" | "id">): void {

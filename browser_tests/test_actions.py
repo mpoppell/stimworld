@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 
 from conftest import api, eventually, open_panel, settle
 
-COVERS = {"Today", "Week", "Planner", "ColumnMenu", "BlueprintTable", "TaskList"}  # what this file checks, for affected.py
+COVERS = {"Today", "Week", "ColumnMenu", "BlueprintTable", "TaskList"}  # what this file checks, for affected.py
 
 
 def add(server, title: str, **details) -> dict:
@@ -58,33 +58,6 @@ def test_drag_to_another_day_in_week(server, page_at):
     start = page.locator(f'#view [data-zone="day:{here}"] li[data-id="{task["id"]}"]')
     drag(page, start, page.locator(f'#view [data-zone="day:{there}"]'), at=0.6)
     eventually(lambda: item_now(server, task["id"])["planned_day"] == there.isoformat(), what="the task to move day")
-    assert page.errors == []
-
-
-def test_planner_gives_and_takes_a_time(server, page_at):
-    task = add(server, "Time me", planned_day=today(server), estimate=30)
-    page = page_at("desktop")
-    page.goto(f"{server['base']}#/today")
-    settle(page)
-    page.evaluate("document.querySelector('[data-plan]').click()")
-    dlg = page.locator("dialog[open]")
-    card = dlg.locator(f'li[data-id="{task["id"]}"]')
-    expect(card).to_be_visible()
-    hours = dlg.locator("[data-hours]")
-    hours.scroll_into_view_if_needed()
-    card.scroll_into_view_if_needed()
-    a, body = card.locator("span").first.bounding_box(), dlg.get_by_label("Your day").bounding_box()
-    page.mouse.move(a["x"] + 10, a["y"] + a["height"] / 2)
-    page.mouse.down()
-    page.mouse.move(body["x"] + body["width"] * 0.8, body["y"] + min(body["height"], 400) / 2, steps=12)
-    expect(dlg.locator("[data-preview]")).to_be_visible()
-    promised = dlg.locator("[data-preview]").inner_text().split(",")[0]
-    page.mouse.up()
-    placed = dlg.locator(f'[data-block][data-id="{task["id"]}"]')
-    expect(placed).to_contain_text(promised)
-    assert item_now(server, task["id"])["planned_time"]
-    placed.get_by_role("button", name="Take the time off Time me").click(force=True)
-    eventually(lambda: not item_now(server, task["id"])["planned_time"], what="the time to come off")
     assert page.errors == []
 
 

@@ -78,6 +78,8 @@ export type State = {
   block_ask?: { kind: "ask" | "offer"; id: number } | null;
   /** How many timed tasks Move the rest would move now. */
   to_move?: number;
+  /** Each stretch of a timer on a task, for the calendar: none while running has an end. Only tasks you can see. */
+  worked?: { item_id: number; start: string; end: string | null; seconds?: number }[];  // seconds: worked, breaks left out
   views?: { id: string; name: string; type: string; source: "tasks" | "things"; setup: Dict<unknown>; built_in: boolean }[];  // the tab row (an Assigned account gets Calendar and Blueprint)  // tasks waiting on a meeting that has ended (Everything accounts only)
   viewer?: Viewer; accounts?: Account[];
   appearance?: Appearance;  // this account's own  // who's looking, and (for Everything accounts) every account

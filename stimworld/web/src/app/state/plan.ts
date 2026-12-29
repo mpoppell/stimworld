@@ -17,6 +17,10 @@ export type DayPlan = {
   day: string; isToday: boolean; from: number; to: number; nowM: number; open: number;
   meetings: (Block & { title: string; join: string | null; context: Context })[];
   tasks: (Block & { item: Item; est: Estimate })[];
+  /** Each stretch of a timer on a task that started this day: fixed, drawn like a done task. One still running ends now. */
+  worked: (Block & { item: Item; running: boolean; worked: number })[];  // worked: minutes actually worked, without breaks
+  /** The task the timer is on, through its breaks too: its worked time takes the place of its planned block. */
+  timing: number | null;
   free: number; planned: number; gaps: Span[];
 };
 
@@ -46,16 +50,29 @@ export function dayPlan(day = todayIso()): DayPlan {
   for (const e of meetings) { from = Math.min(from, e.start); to = Math.max(to, e.end); }
   const isToday = day === todayIso();
   const nowM = isToday ? minute(now()) : -1;
-  const tasks = S.items.filter((i) => (i.status === "open" || i.status === "done") && inContext(i) && i.planned_day === day && i.planned_time)
+  const byId = new Map(S.items.map((i) => [i.id, i]));
+  const worked = (S.worked ?? []).flatMap((w) => {
+    const item = byId.get(w.item_id), start = minute(w.start);
+    if (!item || !inContext(item) || start < 0 || start >= 24 * 60) return [];  // on the day it started
+    const end = Math.max(start, Math.min(24 * 60, minute(w.end ?? now())));
+    const since = w.end ? 0 : Math.max(0, (+now() - +new Date(S.now)) / 1000);  // a running one keeps counting between updates
+    return [{ item, start, end, running: !w.end, worked: w.seconds === undefined ? end - start : Math.round((w.seconds + since) / 60) }];
+  });
+  const onTimer = S.timer?.status && S.timer.status !== "idle" ? (S.timer.item_id as number | null) ?? null : null;
+  const timing = onTimer !== null && worked.some((w) => w.item.id === onTimer) ? onTimer : null;  // its records take the place of its planned block
+  const tasks = S.items.filter((i) => (i.status === "open" || i.status === "done") && inContext(i) && i.planned_day === day && i.planned_time && i.id !== timing)
     .map((item) => { const est = estimateOf(item), start = minuteOf(item.planned_time!); return { item, start, end: start + est.m, est }; })
     .sort((a, b) => a.start - b.start);
   const open = Math.max(from, isToday ? Math.ceil(nowM / 5) * 5 : from);
   const spans = without(open < to ? [[open, to]] : [], meetings);
   const free = spans.reduce((sum, [a, z]) => sum + z - a, 0);
-  const busy = tasks.filter((t) => t.item.status === "open");  // a finished task stays drawn, but its time is free again
-  const planned = busy.reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
-  const gaps = without(spans, busy).filter(([a, z]) => z - a >= SNAP);
-  return { day, isToday, from, to, nowM, open, meetings, tasks, free, planned, gaps };
+  const others = S.items.filter((i) => i.status === "open" && !inContext(i) && i.planned_day === day && i.planned_time)
+    .map((item) => { const est = estimateOf(item), start = minuteOf(item.planned_time!); return { item, start, end: start + est.m, est }; });
+  // a finished task stays drawn, but its time is free again; the other context's tasks aren't drawn, but their time is taken
+  const busy = [...tasks.filter((t) => t.item.status === "open"), ...others];
+  const planned = tasks.filter((t) => t.item.status === "open").reduce((sum, t) => sum + Math.max(0, Math.min(t.end, to) - Math.max(t.start, open)), 0);
+  const gaps = without(spans, [...busy, ...worked]).filter(([a, z]) => z - a >= SNAP);
+  return { day, isToday, from, to, nowM, open, meetings, tasks, worked, timing, free, planned, gaps };
 }
 
 export function planSummary(p: DayPlan): string {

@@ -9,6 +9,7 @@ import { minutes } from "../state/dates";
 import { estimateOf, timeLabel } from "../state/estimates";
 import { type DayPlan, SNAP } from "../state/plan";
 import { useIsPhone } from "../state/screen";
+import { openTask } from "../state/sheet";
 import { stretchTo } from "../state/timegrid";
 import type { Item } from "../state/types";
 import styles from "./DayTimeline.module.css";
@@ -118,6 +119,14 @@ export function DayTimeline({ plan: p, preview, picked, onTime, onPlace, onGrab,
           </div>
         );
       })}
+      {p.worked.map(({ item, start, end, running, worked }) => (  // worked time: fixed where it happened, opens the task
+        <div key={`worked-${item.id}-${start}`} data-block data-worked data-id={item.id} tabIndex={0} role="button" style={place(start, end - start, 22)}
+          className={`${styles.block} ${styles.task} ${styles.done} ${styles.worked} ${line(end - start)}`} title={`${item.title}, worked ${minutes(worked)}`}
+          onClick={() => openTask(item.id)} onKeyDown={(e) => { if (e.key === "Enter") openTask(item.id); }}>
+          <b>{item.title}</b>
+          <small>{timeLabel(start)}, {running ? `working now, ${minutes(worked)} so far` : `worked ${minutes(worked)}`}</small>
+        </div>
+      ))}
       {preview && (
         <div data-preview className={`${styles.block} ${styles.preview}`} style={place(preview.minute, estimateOf(preview.item).m)}>
           {timeLabel(preview.minute)}, {minutes(estimateOf(preview.item).m)}

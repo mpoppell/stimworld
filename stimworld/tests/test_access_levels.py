@@ -330,3 +330,13 @@ def test_appearance_is_each_accounts_own(house):
     assert house["em"].put("/api/appearance", json={"space": 0.75}).status_code == 200
     assert house["new"].put("/api/appearance", json={"text": 1.1}).status_code == 403
     assert house["em"].get("/api/state").json()["appearance"]["text"] == 1
+
+
+def test_assigned_sees_only_its_tasks_worked_records(house):
+    pops, em = house["pops"], house["em"]
+    for task in (house["mine"], house["secret"]):
+        pops.post("/api/timer/start", json={"mode": "pomodoro", "item_id": task["id"]})
+        pops.post("/api/timer/stop")
+    assert {w["item_id"] for w in pops.get("/api/state").json()["worked"]} == {house["mine"]["id"], house["secret"]["id"]}
+    assert [w["item_id"] for w in em.get("/api/state").json()["worked"]] == [house["mine"]["id"]]
+    assert house["new"].get("/api/state").json().get("worked", []) == []

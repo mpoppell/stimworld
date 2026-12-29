@@ -51,6 +51,7 @@ test("something due shows its day, with a time only when it has one", () => {
 });
 
 test("lengths in minutes, and the Monday of a week", () => {
-  expect([45, 60, 90].map(minutes)).toEqual(["45 min", "1 h", "1h 30m"]);
+  expect([45, 60, 90].map(minutes)).toEqual(["45 min", "1 h", "1 h 30 min"]);
+  expect(minutes(150)).toBe("2 h 30 min");
   expect(["2026-12-07", "2026-12-13", "2026-12-14"].map(mondayOf)).toEqual(["2026-12-07", "2026-12-07", "2026-12-14"]);
 });
