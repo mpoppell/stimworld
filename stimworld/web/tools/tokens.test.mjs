@@ -9,7 +9,7 @@ const value = (name) => css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1];
 const TYPE = { "label-sm": [11, 16], "body-sm": [12, 16], "label-md": [13, 18], "title-sm": [15, 20], "body-md": [14, 20], "body-lg": [16, 24], "title-lg": [22, 28],
   "headline-sm": [24, 32], "headline-md": [28, 36], "headline-lg": [32, 40], "display-sm": [36, 44], "display-md": [57, 64], "display-lg": [72, 80] };
 const SPACE = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48, 64];
-const ICONS = { sm: 16, md: 20, lg: 24, xl: 32 };
+const ICONS = [14, 16, 18, 20, 24, 32, 36];
 const LAYERS = { raised: 1, sticky: 10, rail: 20, sheet: 30, menu: 40, dialog: 50, toast: 60 };
 
 test("text size and spacing start at 1", () => {
@@ -35,7 +35,7 @@ test("each space is its pixels, times the spacing", () => {
 });
 
 test("icons follow the text size; layers and speeds are named", () => {
-  for (const [name, px] of Object.entries(ICONS)) assert.equal(value(`--icon-${name}`), `calc(${px}px * var(--sw-text))`);
+  for (const px of ICONS) assert.equal(value(`--icon-${px}`), `calc(${px}px * var(--sw-text))`);
   for (const [name, z] of Object.entries(LAYERS)) assert.equal(value(`--layer-${name}`), String(z));
   assert.equal(value("--touch"), "40px");
   assert.equal(value("--dur-short"), "120ms");

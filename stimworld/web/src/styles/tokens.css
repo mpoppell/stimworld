@@ -92,10 +92,13 @@
   --sp-48: calc(48px * var(--sw-space));
   --sp-64: calc(64px * var(--sw-space));
   /* icons follow the text size */
-  --icon-sm: calc(16px * var(--sw-text));
-  --icon-md: calc(20px * var(--sw-text));
-  --icon-lg: calc(24px * var(--sw-text));
-  --icon-xl: calc(32px * var(--sw-text));
+  --icon-14: calc(14px * var(--sw-text));
+  --icon-16: calc(16px * var(--sw-text));
+  --icon-18: calc(18px * var(--sw-text));
+  --icon-20: calc(20px * var(--sw-text));
+  --icon-24: calc(24px * var(--sw-text));
+  --icon-32: calc(32px * var(--sw-text));
+  --icon-36: calc(36px * var(--sw-text));
   /* what sits on top of what, lowest first */
   --layer-raised: 1;
   --layer-sticky: 10;
