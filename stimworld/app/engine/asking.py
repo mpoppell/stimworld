@@ -17,7 +17,7 @@ class AskingPart:
                 await self.notify("Meeting ended", f"{r['meeting_title']} has ended. Can {r['task_title']} go ahead?",
                                   [{"action": f"{ACTION_PREFIX}{READY}{r['id']}", "title": "Ready"},
                                    {"action": f"{ACTION_PREFIX}{WAIT}{r['id']}", "title": "Still waiting"}],
-                                  f"stimworld_met_{r['id']}", "reminders")
+                                  f"stimworld_met_{r['id']}", "reminders", r["a_id"])
             except Exception as err:  # noqa: BLE001
                 log.info("Couldn't ask about %s: %s", r["meeting_title"], err)
         return bool(due)

@@ -88,6 +88,11 @@ class ItemsPart:
         if "fields" in data:
             self.set_field_values(item_id, data.pop("fields"))  # in extra (work/task_fields)
             row = self._raw(item_id)
+        if "phone" in data:  # "Send to my phone": in extra, read by the notification router (engine/routing)
+            extra = json.loads(row["extra"] or "{}")
+            extra["phone"] = bool(data.pop("phone"))
+            self.db.run("UPDATE items SET extra = ? WHERE id = ?", (json.dumps(extra), item_id))
+            row = self._raw(item_id)
         changes: dict[str, Any] = {}
         for field in ITEM_EDITABLE:
             if field not in data:

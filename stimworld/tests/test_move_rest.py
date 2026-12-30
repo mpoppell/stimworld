@@ -21,7 +21,7 @@ def test_it_is_asked_again_at_its_new_time_and_goes_to_tomorrow_after_two_misses
     at(engine, clock, "10:15")
     new = when(engine, a)[1]
     at(engine, clock, new)
-    assert asks(engine)[-1][0] == "A starts now"
+    assert asks(engine)[-1][0] == "Stimworld · A starts now"
     h, m = (int(x) for x in new.split(":"))
     at(engine, clock, f"{h + (m + 15) // 60:02d}:{(m + 15) % 60:02d}")
     assert when(engine, a) == ("2026-12-08", "09:00")

@@ -44,7 +44,7 @@ class FocusPart:
                                [{"action": f"{ACTION_PREFIX}START_FOCUS", "title": "Start focus"},
                                 {"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}])
                 if not ev.get("skipped"):
-                    await self.notify(title, message, actions, "stimworld_timer", "pomodoro")
+                    await self.notify(title, message, actions, "stimworld_timer", "pomodoro", item["id"] if item else None)
             elif ev["type"] == "long_running":
                 await self.notify("Timer still running",
                                   f"It's been going {ev['hours']:g} hours. Still on it?",
@@ -61,7 +61,7 @@ class FocusPart:
             await self.notify("Reminder", row["title"],
                               [{"action": f"{ACTION_PREFIX}DONE_{row['id']}", "title": "Done"},
                                {"action": f"{ACTION_PREFIX}SNOOZE_{row['id']}", "title": "In an hour"}],
-                              f"stimworld_item_{row['id']}", "reminders")
+                              f"stimworld_item_{row['id']}", "reminders", row["id"])
         return bool(due)
 
     async def timer_action(self, action: str, data: dict | None = None) -> dict:

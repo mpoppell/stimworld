@@ -64,7 +64,7 @@ def test_meeting_pauses_focus_and_offers_to_resume(engine, clock, ha):
     assert v["meeting"] == {"id": "wrk:1", "title": "Stand-up", "status": "on", "held": False}
     assert engine.timer.seconds_for([item["id"]])[item["id"]] == 10 * 60  # the meeting isn't logged as focus
     note = ha.notifications()[-1]
-    assert note["title"] == "Paused for Stand-up"
+    assert note["title"] == "Stimworld · Paused for Stand-up"
     assert [a["action"] for a in note["data"]["actions"]] == ["STIMWORLD_RESUME", "STIMWORLD_STOP"]
 
     clock.now = at("10:10")
@@ -76,7 +76,7 @@ def test_meeting_pauses_focus_and_offers_to_resume(engine, clock, ha):
     v = engine.timer.view()
     assert v["status"] == "paused" and v["meeting"]["status"] == "over"  # it doesn't start again by itself
     note = ha.notifications()[-1]
-    assert note["title"] == "Stand-up is over" and note["message"] == "Back to Write spec?"
+    assert note["title"] == "Stimworld · Stand-up is over" and note["message"] == "Back to Write spec?"
     count = len(ha.notifications())
     clock.now = at("10:16")
     run(engine.tick())
@@ -96,7 +96,7 @@ def test_back_to_back_stays_paused_until_the_last(engine, clock, ha):
     clock.now = at("11:30")
     run(engine.tick())
     assert engine.timer.view()["meeting"]["status"] == "over"
-    assert ha.notifications()[-1]["title"] == "CRO is over"
+    assert ha.notifications()[-1]["title"] == "Stimworld · CRO is over"
 
 
 def test_resuming_in_a_meeting_keeps_going(engine, clock):
@@ -154,7 +154,7 @@ def test_meeting_holds_the_next_focus_round(engine, clock, ha):
     assert ha.notifications()[-1]["message"] == "The next focus round waits until Stand-up ends."
     clock.now = at("10:37")
     run(engine.tick())
-    assert ha.notifications()[-1]["title"] == "Stand-up is over"
+    assert ha.notifications()[-1]["title"] == "Stimworld · Stand-up is over"
     assert ha.notifications()[-1]["data"]["actions"][0]["action"] == "STIMWORLD_RESUME"
     run(engine.notification_action("STIMWORLD_RESUME"))
     assert engine.timer.view()["phase"] == "focus" and engine.timer.view()["status"] == "running"

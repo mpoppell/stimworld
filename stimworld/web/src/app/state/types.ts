@@ -32,7 +32,7 @@ export type Item = {
   streams: number[]; primary_stream_id: number; contexts: Context[]; importance: "critical" | "high" | "normal" | "low";
   planned_day: string | null; planned_week: string | null; planned_time: string | null; due: string | null; remind_at: string | null;
   estimate: number | null; source_estimate: number | null; source_estimate_from: string | null; weight: number | null;
-  today: boolean; overdue: boolean; carried: number; seconds: number; seconds_today: number;
+  phone?: boolean; today: boolean; overdue: boolean; carried: number; seconds: number; seconds_today: number;
   focus: boolean; in_progress: boolean; waiting: boolean; watching: boolean; ongoing: boolean;
   email_from: string | null; email_received: string | null;
   source_status: string | null; source_score: number | null; source_score_field: string | null; source_rank: number | null;

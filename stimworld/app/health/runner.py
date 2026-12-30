@@ -34,7 +34,24 @@ class HaForHealth:
 
 
 class HealthEngine(Engine):
-    """Wellbeing's engine, without its Home Assistant to-do lists."""
+    """Wellbeing's engine, without its Home Assistant to-do lists, and sending to browsers too."""
+
+    browsers: set[str] = set()  # the browsers' notify entities, told by Stimworld (engine/health) on each check
+
+    async def _send_to(self, target: str, payload: dict, clearing: bool):
+        """A browser gets the dose with its buttons, like a phone, in Stimworld's look; clearing takes it off."""
+        if target not in self.browsers:
+            return await super()._send_to(target, payload, clearing)
+        data = payload.get("data") or {}
+        tag = data.get("tag")
+        if clearing:
+            return await self.ha.call_service("html5", "dismiss_message", {"entity_id": target, "tag": tag}) if tag else None
+        return await self.ha.call_service("html5", "send_message", {
+            "entity_id": target, "title": payload.get("title"), "message": payload.get("message", ""),
+            **({"tag": tag} if tag else {}), "actions": data.get("actions") or [], "urgency": "high",
+            **({"require_interaction": True} if data.get("actions") else {}),
+            "icon": "/local/stimworld/icon.png", "badge": "/local/stimworld/badge.png",
+            **({"data": {"url": self.panel_path}} if self.panel_path else {})})
 
     def _supply_todos(self, conn, now, out, seen=None) -> None:
         pass

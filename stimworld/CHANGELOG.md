@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.77.0
+
+- **Notifications in your browser.** Every Stimworld notification now goes to each browser you've joined, with its buttons (Start · Skip, Done, Go on), and the first answer, from a browser or the phone, takes it off everywhere. Medicine reminders reach browsers too: a browser is added once to Health's "Where they go", and can be taken off there.
+- **Your phone only where you want it.** Once a browser has joined, the phone gets a notification only for what you choose in Settings → Notifications: Home, Work or particular streams, or a task with "Send to my phone" switched on in its More details. Until a browser joins, the phone gets everything, as before.
+- **Stimworld's own look.** Notifications say "Stimworld · …" with Stimworld's icon, and on Android its own icon, colour (Home, Work or Both) and group. Health tasks are "A task" in every notification.
+- **Setting it up in Home Assistant** (two steps, once):
+  1. Settings → Devices & services → Add integration → **HTML5 Push Notifications**. Home Assistant needs to be reached over HTTPS (Nabu Casa or your own certificate).
+  2. In each browser you want notified, open your Home Assistant **profile** and switch on push notifications. The browser then shows in Stimworld's Settings → Notifications, switched on.
+- The task's reminder field now says "Remind me at", since reminders reach browsers too. "Send a test" goes to every browser and phone.
+
 ## 0.76.0
 
 - **A + to add a task right where you want it,** new or one you already have. Tap it, start typing: it lists your open tasks that match and aren't there yet, and "New task" last. It's beside Focus and Today on Today, in each day of the Week and Month, on a Week day's Planned list and on each stream on the Board. In the Schedule's Hours, tap any free time for the same box at that time; at the end of the Schedule's List there's a + that asks for a time.

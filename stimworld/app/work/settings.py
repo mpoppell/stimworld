@@ -71,6 +71,12 @@ class SettingsPart:
                 clean[key] = pomo
             elif key == "notify_targets":
                 clean[key] = [str(t) for t in value if str(t).startswith("notify.")]
+            elif key == "notify_browsers_off":
+                clean[key] = [t for t in value if isinstance(t, str) and t.startswith("notify.")]
+            elif key == "phone_for":
+                real = {s["id"] for s in self.streams(include_archived=True)}
+                clean[key] = {"home": bool(value.get("home")), "work": bool(value.get("work")),
+                              "streams": [int(i) for i in value.get("streams") or [] if str(i).isdigit() and int(i) in real]}
             elif key == "asana":
                 from ..asana_sync import clean_config
                 clean[key] = clean_config(current.get("asana") or {}, value or {})

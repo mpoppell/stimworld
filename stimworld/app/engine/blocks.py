@@ -112,7 +112,7 @@ class BlocksPart:
             title = next((b["title"] for b in self._blocks(day) if b["id"] == timing), None) or self.work.item(timing)["title"]
             await self.timer_action("stop")
             self._move(timing, self._next_workday(today).isoformat(), _hhmm(w_start))
-            await self.notify(f"Stopped {title}", "Work's over for today. It's first up next work day.", [], "stimworld_block", "pomodoro")
+            await self.notify(f"Stopped {title}", "Work's over for today. It's first up next work day.", [], "stimworld_block", "pomodoro", timing)
             st["timing"] = None
             self.db.kv_set("blocks", st)
             return True
@@ -147,7 +147,7 @@ class BlocksPart:
             st["ask"] = {"kind": "ask", "id": due["id"]}
             await self.notify(f"{due['title']} starts now", "Start timing it, or skip it to the end of the day.",
                               [{"action": f"{ACTION_PREFIX}BLOCK_START_{due['id']}", "title": "Start"},
-                               {"action": f"{ACTION_PREFIX}BLOCK_SKIP_{due['id']}", "title": "Skip"}], "stimworld_block", "pomodoro")
+                               {"action": f"{ACTION_PREFIX}BLOCK_SKIP_{due['id']}", "title": "Skip"}], "stimworld_block", "pomodoro", due["id"])
             changed = True
         elif finished and self.db.one("SELECT status FROM items WHERE id = ?", (finished,))["status"] == "done":
             nxt = next((b for b in blocks if b["start"] > minute and b["id"] not in st["offered"]), None)
@@ -156,7 +156,7 @@ class BlocksPart:
                 st["ask"] = {"kind": "offer", "id": nxt["id"]}
                 await self.notify(f"Next: {nxt['title']} at {_clock(nxt['start'])}", "Start it now, or wait for its time.",
                                   [{"action": f"{ACTION_PREFIX}BLOCK_NOW_{nxt['id']}", "title": "Start now"},
-                                   {"action": f"{ACTION_PREFIX}BLOCK_WAIT_{nxt['id']}", "title": "Wait"}], "stimworld_block", "pomodoro")
+                                   {"action": f"{ACTION_PREFIX}BLOCK_WAIT_{nxt['id']}", "title": "Wait"}], "stimworld_block", "pomodoro", nxt["id"])
                 changed = True
         self.db.kv_set("blocks", st)
         return changed

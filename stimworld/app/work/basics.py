@@ -39,6 +39,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "pomodoro": dict(DEFAULT_POMODORO),
     "timer_limit_hours": 4,
     "notify_targets": [],
+    "notify_browsers_off": [],  # browsers (HTML5 notify entities) switched off; new ones are on
+    "phone_for": {"home": False, "work": False, "streams": []},  # once a browser has joined, the phone only gets these
     "notify_pomodoro": True,
     "notify_reminders": True,
     "undo_minutes": 10,

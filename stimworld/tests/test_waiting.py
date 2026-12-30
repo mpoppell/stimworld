@@ -155,3 +155,16 @@ def test_assigned_accounts_dont_get_the_question(engine, clock, house):
     run(engine.tick())
     assert house["em"].get("/api/state").json().get("meeting_asks") in (None, [])
     assert house["em"].post("/api/connections/1/met", json={"ready": True}).status_code == 403
+
+
+def test_a_health_task_waiting_on_a_meeting_is_a_task_in_the_question(engine, clock):
+    engine.work.update_settings({"notify_targets": ["notify.mobile_app_phone"]})
+    engine.ha.add_browser("work_laptop")
+    hang, plan = task(engine, "See the specialist"), booked(engine, "Planning", "2026-12-07T11:00:00+11:00", "2026-12-07T11:30:00+11:00")
+    engine.db.run("UPDATE items SET health = 1 WHERE id = ?", (hang[1],))
+    wait_on(engine, hang, plan)
+    clock.set(2026, 12, 7, 11, 31)
+    run(engine.tick())
+    sent = [c[2] for c in engine.ha.calls if c[0] in ("notify", "html5") and "message" in c[2]]
+    assert sent and all("specialist" not in str(s) for s in sent)
+    assert any("Can A task go ahead?" in s["message"] for s in sent)

@@ -107,6 +107,8 @@ def create_app(settings: Settings, background: bool = False, clock=None, ha: Hom
             if tz:
                 engine.tz = tz
             log.info("Using time zone %s", engine.tz.key)
+            if settings.supervisor_token:
+                await engine.put_icons(settings.ha_config_dir)  # Stimworld's own icon on browser notifications
             if settings.hostname and settings.supervisor_token:
                 state = companion.install(settings.ha_config_dir, f"http://{settings.hostname}:{settings.port}", token)
                 if state in ("installed", "updated"):
