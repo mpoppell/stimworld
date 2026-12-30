@@ -199,3 +199,22 @@ def test_swiping_past_the_end_of_the_week(server, page_at):
     }""")
     expect(page.locator("#view h2")).to_have_text("Next week")
     assert page.errors == []
+
+
+def test_rows_stay_inside_their_day_with_all_seven_days(server, page_at):
+    day = today(server)
+    for title in ("Evening dose with a longer name", "Light bulbs"):
+        add(server, title, planned_day=day, link="https://example.com/x")
+    page = page_at("desktop", {"sw.weekdays.both": "all"})
+    page.set_viewport_size({"width": 1280, "height": 1200})
+    page.goto(f"{server['base']}#/week")
+    settle(page)
+    column = page.locator(f'#view [data-zone="day:{day}"]')
+    edge = column.bounding_box()
+    for row in column.locator("li[data-id]").all():
+        box = row.bounding_box()
+        assert box["x"] + box["width"] <= edge["x"] + edge["width"] + 1, (row.inner_text(), box, edge)
+    row = column.locator("li[data-id]").first
+    row.hover()
+    expect(row.get_by_role("button").filter(has=page.locator("svg")).first).to_be_visible()  # its buttons come with a hover
+    assert page.errors == []

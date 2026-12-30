@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.76.1
+
+- The Week with all seven days no longer lets today's tasks spill over the next day: each task fits its day, its title wraps, and its buttons come when you point at it (on touch screens they stay). "3 tasks" sits under the date instead of poking out.
+
 ## 0.76.0
 
 - **A + to add a task right where you want it,** new or one you already have. Tap it, start typing: it lists your open tasks that match and aren't there yet, and "New task" last. It's beside Focus and Today on Today, in each day of the Week and Month, on a Week day's Planned list and on each stream on the Board. In the Schedule's Hours, tap any free time for the same box at that time; at the end of the Schedule's List there's a + that asks for a time.

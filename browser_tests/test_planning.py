@@ -182,7 +182,10 @@ def test_the_lists_sit_right_beside_the_schedule_and_the_controls_with_the_switc
 def test_a_lone_meeting_spans_the_hours_and_a_blocks_x_waits_for_a_hover(server, page_at):
     day = (date.fromisoformat(today(server)) + timedelta(days=1)).isoformat()
     task = add(server, "Hover me", planned_day=day, estimate=30)
-    api(server["base"], "PATCH", f"items/{task['id']}", {"planned_time": "15:00"})
+    events = [e for e in api(server["base"], "GET", "state")["agenda"]["events"] if e.get("start", "").startswith(day)]
+    busy = {int(e["start"][11:13]) for e in events if len(e.get("start", "")) > 13}  # the sample meetings move with the clock
+    hour = next(h for h in range(10, 17) if not {h - 1, h, h + 1} & busy)
+    api(server["base"], "PATCH", f"items/{task['id']}", {"planned_time": f"{hour:02d}:00"})
     page = page_at("desktop")
     page.set_viewport_size({"width": 1400, "height": 1300})
     page.goto(f"{server['base']}#/v/calendar/day/{day}")

@@ -1,8 +1,8 @@
-.day { min-width: 0; min-height: 220px; display: grid; gap: var(--sp-6); align-content: start; padding: var(--sp-8);
+.day { min-width: 0; min-height: 220px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); align-content: start; padding: var(--sp-8);
   background: var(--md-sys-color-surface-container-low); border-radius: var(--md-shape-lg); }
 .off { background: var(--md-sys-color-surface-container-lowest, var(--md-sys-color-surface)); }
 .today { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
-.head { position: relative; display: flex; align-items: baseline; gap: var(--sp-6); padding: var(--sp-4); border: 0; border-radius: var(--md-shape-sm);
+.head { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-6); padding: var(--sp-4); border: 0; border-radius: var(--md-shape-sm);
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .head:hover { background: var(--md-sys-color-surface-container-high); }
 .head:focus-visible { outline: 2px solid var(--md-sys-color-primary); }

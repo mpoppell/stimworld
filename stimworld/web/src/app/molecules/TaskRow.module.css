@@ -68,3 +68,7 @@
 /* calm: the buttons wait for a hover or focus, as while planning; a touch screen has no hover, so they show */
 .calm .buttons { visibility: var(--shy, hidden); }
 @media (hover: none) { .calm .buttons { visibility: visible; } }
+/* a Week day is narrow: its buttons come with a hover, over the end of the row, so the title keeps the width */
+.day { position: relative; }
+.day .buttons { position: absolute; top: var(--sp-2); right: var(--sp-24); border-radius: var(--md-shape-sm); background: inherit; visibility: var(--shy, hidden); }
+@media (hover: none) { .day .buttons { position: static; visibility: visible; } }
