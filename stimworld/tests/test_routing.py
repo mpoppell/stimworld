@@ -166,3 +166,89 @@ def test_the_icon_is_put_where_home_assistant_serves_it(engine, tmp_path):
     run(engine.put_icons(tmp_path))
     assert (tmp_path / "www" / "stimworld" / "icon.png").stat().st_size > 0
     assert (tmp_path / "www" / "stimworld" / "badge.png").stat().st_size > 0
+
+
+# Task 3: answers from a browser
+
+def click(engine, action=None, kind="clicked", tag="stimworld_block", entity="event.work_laptop"):
+    attrs = {"event_type": kind, "tag": tag, **({"action": action} if action else {})}
+    run(engine.handle_event("state_changed", {"entity_id": entity, "new_state": {"state": "2026-12-07T10:00:00+11:00",
+                                                                                 "attributes": attrs}}))
+
+
+def a_block_asks(engine, clock):
+    from .test_blocks import at, block
+    engine.agenda.events = []
+    item_id = block(engine, "Write the spec", "10:00")
+    at(engine, clock, "10:00")
+    return item_id
+
+
+def test_a_browser_button_answers_like_the_phone(engine, clock):
+    engine.ha.add_browser("work_laptop")
+    item_id = a_block_asks(engine, clock)
+    click(engine, f"STIMWORLD_BLOCK_START_{item_id}")
+    assert engine.timer.state and engine.timer.state.get("item_id") == item_id
+
+
+def test_the_first_answer_clears_it_everywhere(engine, clock):
+    engine.ha.add_browser("work_laptop")
+    with_phone(engine)
+    engine.work.update_settings({"phone_for": {"home": True, "work": True, "streams": []}})
+    item_id = a_block_asks(engine, clock)
+    engine.ha.calls.clear()
+    click(engine, f"STIMWORLD_BLOCK_SKIP_{item_id}")
+    calls = engine.ha.calls
+    assert ("html5", "dismiss_message", {"entity_id": "notify.work_laptop", "tag": "stimworld_block"}) in calls
+    assert any(d == "notify" and c.get("message") == "clear_notification" and c["data"]["tag"] == "stimworld_block"
+               for d, _s, c in calls)
+
+
+def test_a_phone_answer_clears_the_browsers_too(engine, clock):
+    engine.ha.add_browser("work_laptop")
+    item_id = a_block_asks(engine, clock)
+    engine.ha.calls.clear()
+    run(engine.handle_event("mobile_app_notification_action", {"action": f"STIMWORLD_BLOCK_SKIP_{item_id}"}))
+    assert ("html5", "dismiss_message", {"entity_id": "notify.work_laptop", "tag": "stimworld_block"}) in engine.ha.calls
+
+
+def test_a_click_without_a_button_does_nothing(engine, clock):
+    engine.ha.add_browser("work_laptop")
+    a_block_asks(engine, clock)
+    engine.ha.calls.clear()
+    click(engine)
+    assert not engine.timer.state or engine.timer.state.get("status") in (None, "idle")
+    assert engine.ha.calls == []
+
+
+def test_received_and_closed_are_ignored(engine, clock):
+    engine.ha.add_browser("work_laptop")
+    item_id = a_block_asks(engine, clock)
+    engine.ha.calls.clear()
+    for kind in ("received", "closed"):
+        click(engine, f"STIMWORLD_BLOCK_START_{item_id}", kind=kind)
+    assert not engine.timer.state or engine.timer.state.get("item_id") != item_id
+    assert engine.ha.calls == []
+
+
+def test_an_unknown_event_entity_is_not_an_answer(engine, clock):
+    engine.ha.add_browser("work_laptop")
+    item_id = a_block_asks(engine, clock)
+    click(engine, f"STIMWORLD_BLOCK_START_{item_id}", entity="event.doorbell")
+    assert not engine.timer.state or engine.timer.state.get("item_id") != item_id
+
+
+def test_a_browser_answer_reaches_health(tmp_path, engine, clock):
+    from .test_health_runner import EVENING, own
+    own(tmp_path, engine)
+    engine.ha.add_browser("work_laptop")
+    clock.now = EVENING
+    run(engine.health_tick())
+    seen = []
+
+    async def heard(event_type, data):
+        if event_type == "mobile_app_notification_action":
+            seen.append(data["action"])
+    engine.health_runner.handle_event = heard
+    click(engine, "WBT_TAKEN_1", tag="wbt_dose_1")
+    assert seen == ["WBT_TAKEN_1"]

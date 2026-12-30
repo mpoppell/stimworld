@@ -40,10 +40,12 @@ class EventsPart:
     async def handle_event(self, event_type: str, data: dict) -> None:
         await self.health_event(event_type, data)
         if event_type == "mobile_app_notification_action":
-            await self.notification_action(str(data.get("action") or ""))
+            await self.notification_action(str(data.get("action") or ""), data.get("tag"))
         elif event_type == "state_changed":
             entity = data.get("entity_id")
             settings = self.work.settings()
+            if entity and entity.startswith("event.") and await self._browser_answer(entity, data.get("new_state") or {}):
+                return
             if entity and entity == settings.get("presence_entity"):
                 new = data.get("new_state") or {}
                 self.presence = new.get("state")
@@ -52,9 +54,23 @@ class EventsPart:
                 if any(s["todo_entity"] == entity for s in self.todo.linked_streams()):
                     self.sync_soon(entity)
 
-    async def notification_action(self, action: str) -> None:
+    async def _browser_answer(self, entity: str, new: dict) -> bool:
+        """A browser's event entity changed: a button pressed there is the same answer as on the phone (Health's too).
+        A click on the notification itself, or it arriving or closing, isn't an answer."""
+        if not any(b.get("event") == entity for b in await self.browsers()):
+            return False
+        attrs = new.get("attributes") or {}
+        if attrs.get("event_type") == "clicked" and attrs.get("action"):
+            await self.handle_event("mobile_app_notification_action", {"action": str(attrs["action"]), "tag": attrs.get("tag")})
+        return True
+
+    async def notification_action(self, action: str, tag: str | None = None) -> None:
+        """A button on a Stimworld notification, from a phone or a browser. The first answer takes it back everywhere."""
         if not action.startswith(ACTION_PREFIX):
             return
+        tag = tag or self.__dict__.get("_sent_tags", {}).get(action)
+        if tag:
+            await self.clear_notification(tag)
         verb = action[len(ACTION_PREFIX):]
         try:
             if verb in ("START_NEXT", "START_FOCUS", "START_BREAK"):
