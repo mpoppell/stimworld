@@ -55,6 +55,7 @@ def test_drag_to_another_day_in_week(server, page_at):
     page = page_at("desktop", {"sw.weekdays.both": "all"})
     page.goto(f"{server['base']}#/week")
     settle(page)
+    page.set_viewport_size({"width": 1280, "height": max(900, page.evaluate("document.documentElement.scrollHeight") + 100)})  # rows and days in view
     start = page.locator(f'#view [data-zone="day:{here}"] li[data-id="{task["id"]}"]')
     drag(page, start, page.locator(f'#view [data-zone="day:{there}"]'), at=0.6)
     eventually(lambda: item_now(server, task["id"])["planned_day"] == there.isoformat(), what="the task to move day")
