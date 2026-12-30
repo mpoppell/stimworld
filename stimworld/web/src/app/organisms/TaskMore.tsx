@@ -23,7 +23,7 @@ export function TaskMore({ item }: { item: Item }) {
   ].filter(Boolean).join(", ");
   return (
     <Fold title="More details" hint={hint} open={Boolean(ui.moreOpen)} onToggle={(open) => { ui.moreOpen = open; changed(); }}>
-      <TextField label="Remind me on my phone at" type="datetime-local" value={remind?.slice(0, 16) ?? ""} onText={(at) => edit(item, { remind_at: at || null })} />
+      <TextField label="Remind me at" type="datetime-local" value={remind?.slice(0, 16) ?? ""} onText={(at) => edit(item, { remind_at: at || null })} />
       <Switch label="Send to my phone" on={Boolean(valueOf(item, "phone"))} onChange={(phone) => { edit(item, { phone }); saveNow(item.id); }} />
       <TextField label="Link" type="url" placeholder="https://" value={link ?? ""} onText={(to) => edit(item, { link: to || null })} onBlur={() => saveNow(item.id)} />
       {fields.length > 0 && (

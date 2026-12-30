@@ -63,7 +63,7 @@ def test_a_task_saves_as_you_edit(server, page_at):
     sheet.get_by_role("button", name="Waiting", exact=True).click()
     eventually(lambda: now()["waiting"], what="the marker")
     sheet.get_by_text("More details").click()
-    sheet.get_by_label("Remind me on my phone at").fill(f"{tomorrow}T09:30")
+    sheet.get_by_label("Remind me at").fill(f"{tomorrow}T09:30")
     eventually(lambda: (now()["remind_at"] or "").startswith(f"{tomorrow}T09:30"), what="the reminder")
     sheet.get_by_role("button", name="Close (Esc)").click()
     expect(sheet).to_be_hidden()
