@@ -9,6 +9,9 @@ from test_actions import add, drag, item_now, today
 COVERS = {"DayHours", "DayTimeline", "Schedule", "DayColumn", "Week", "drag", "drop", "timegrid"}
 
 
+TALL = 2700  # a whole day of hours fits: early in the morning the grid starts at midnight, and a drag must stay on screen
+
+
 def grid(page, day):
     return page.locator(f'[data-zone="time:{day}"]')
 
@@ -65,7 +68,7 @@ def test_on_the_week_a_task_moves_to_another_days_hours(server, page_at):
     a, b = str(monday + timedelta(days=1)), str(monday + timedelta(days=2))
     task = add(server, "Prep the board pack", planned_day=a)
     page = page_at("desktop")
-    page.set_viewport_size({"width": 1700, "height": 1300})
+    page.set_viewport_size({"width": 1700, "height": TALL})
     page.goto(f"{server['base']}#/v/calendar/week/{monday}")
     settle(page)
     page.get_by_role("radiogroup", name="Show each day as").get_by_role("radio", name="Hours").click()
@@ -81,7 +84,7 @@ def test_stretch_again_and_again(server, page_at):
     day = today(server)
     task = add(server, "Stretch me", planned_day=day, planned_time="10:00", estimate=30)
     page = page_at("desktop")
-    page.set_viewport_size({"width": 1400, "height": 1300})
+    page.set_viewport_size({"width": 1400, "height": TALL})
     page.goto(f"{server['base']}#/v/calendar/day/{day}")
     settle(page)
     page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="Hours").click()
@@ -123,7 +126,7 @@ def test_drop_between_rows_in_list(server, page_at):
         api(server["base"], "PATCH", f"items/{t['id']}", {"planned_time": at})
     loose = add(server, "Fit me in", planned_day=day, estimate=30)
     page = page_at("desktop")
-    page.set_viewport_size({"width": 1400, "height": 1300})
+    page.set_viewport_size({"width": 1400, "height": TALL})
     page.goto(f"{server['base']}#/v/calendar/day/{day}")
     settle(page)
     page.get_by_role("radiogroup", name="Show the schedule as").get_by_role("radio", name="List").click()
