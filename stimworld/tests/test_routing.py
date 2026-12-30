@@ -170,10 +170,12 @@ def test_the_icon_is_put_where_home_assistant_serves_it(engine, tmp_path):
 
 # Task 3: answers from a browser
 
-def click(engine, action=None, kind="clicked", tag="stimworld_block", entity="event.work_laptop"):
+def click(engine, action=None, kind="clicked", tag="stimworld_block", entity="event.work_laptop", old="2026-12-07T09:00:00+11:00",
+          at="2026-12-07T10:00:00+11:00"):
+    """A browser's event entity firing: its state is the time it fired, and the old state the time before."""
     attrs = {"event_type": kind, "tag": tag, **({"action": action} if action else {})}
-    run(engine.handle_event("state_changed", {"entity_id": entity, "new_state": {"state": "2026-12-07T10:00:00+11:00",
-                                                                                 "attributes": attrs}}))
+    run(engine.handle_event("state_changed", {"entity_id": entity, "new_state": {"state": at, "attributes": attrs},
+                                              "old_state": None if old is None else {"state": old, "attributes": {}}}))
 
 
 def a_block_asks(engine, clock):
@@ -278,3 +280,40 @@ def test_with_only_a_browser_the_test_still_goes(client, engine):
     engine.ha.add_browser("work_laptop")
     assert client.post("/api/notify-test").status_code == 200
     assert any(d == "html5" for d, _s, _c in engine.ha.calls)
+
+
+# From the whole-branch review
+
+def test_a_click_coming_back_after_a_restart_is_not_an_answer(engine, clock):
+    engine.ha.add_browser("work_laptop")
+    item_id = a_block_asks(engine, clock)
+    for old in (None, "unavailable", "unknown", "2026-12-07T10:00:00+11:00"):  # restored, back from unavailable, or not new
+        click(engine, f"STIMWORLD_BLOCK_START_{item_id}", old=old)
+    assert not engine.timer.state or engine.timer.state.get("item_id") != item_id
+
+
+def test_if_no_browser_takes_it_the_phone_does(engine):
+    engine.ha.add_browser("work_laptop")
+    with_phone(engine)  # the phone switched on for nothing
+    engine.ha.fail_services.add("html5.send_message")
+    assert PHONE in ping(engine)
+
+
+def test_both_mode_sends_to_the_phone_if_home_or_work_is_on(engine):
+    engine.ha.add_browser("work_laptop")
+    with_phone(engine, home=False, work=True, streams=[])
+    run(engine.set_context("both"))
+    assert PHONE in ping(engine, None)
+    with_phone(engine, home=False, work=False, streams=[])
+    assert PHONE not in ping(engine, None)
+
+
+def test_a_newer_question_the_phone_doesnt_get_takes_the_old_one_off_it(engine):
+    engine.ha.add_browser("work_laptop")
+    with_phone(engine, home=True, work=False, streams=[])
+    run(engine.set_context("home"))
+    assert PHONE in ping(engine, None)  # the first question reaches the phone
+    run(engine.set_context("work"))
+    ping(engine, None)  # the next one, same tag, doesn't
+    assert any(d == "notify" and c.get("message") == "clear_notification" and c["data"]["tag"] == "stimworld_block"
+               for d, _s, c in engine.ha.calls)

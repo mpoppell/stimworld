@@ -44,7 +44,7 @@ class EventsPart:
         elif event_type == "state_changed":
             entity = data.get("entity_id")
             settings = self.work.settings()
-            if entity and entity.startswith("event.") and await self._browser_answer(entity, data.get("new_state") or {}):
+            if entity and entity.startswith("event.") and await self._browser_answer(entity, data.get("new_state") or {}, data.get("old_state")):
                 return
             if entity and entity == settings.get("presence_entity"):
                 new = data.get("new_state") or {}
@@ -54,13 +54,15 @@ class EventsPart:
                 if any(s["todo_entity"] == entity for s in self.todo.linked_streams()):
                     self.sync_soon(entity)
 
-    async def _browser_answer(self, entity: str, new: dict) -> bool:
+    async def _browser_answer(self, entity: str, new: dict, old: dict | None) -> bool:
         """A browser's event entity changed: a button pressed there is the same answer as on the phone (Health's too).
-        A click on the notification itself, or it arriving or closing, isn't an answer."""
+        A click on the notification itself, or it arriving or closing, isn't an answer. Nor is the last click coming back
+        when Home Assistant restores the entity (no old state, back from unavailable, or the same firing time)."""
         if not any(b.get("event") == entity for b in await self.browsers()):
             return False
         attrs = new.get("attributes") or {}
-        if attrs.get("event_type") == "clicked" and attrs.get("action"):
+        fresh = bool(old) and old.get("state") not in ("unavailable", "unknown", None) and old.get("state") != new.get("state")
+        if fresh and attrs.get("event_type") == "clicked" and attrs.get("action"):
             await self.handle_event("mobile_app_notification_action", {"action": str(attrs["action"]), "tag": attrs.get("tag")})
         return True
 

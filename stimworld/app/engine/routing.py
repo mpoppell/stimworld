@@ -41,27 +41,32 @@ class RouterPart:
         its side (Home or Work), or, for no task or one on both sides, the current mode."""
         on = self.work.settings().get("phone_for") or {}
         mode = self.context_info()["context"]
+        by_mode = bool(on.get("home") or on.get("work")) if mode == "both" else bool(on.get(mode))  # Both: either side
         if item_id is None:
-            return bool(on.get(mode))
+            return by_mode
         try:
             item = self.work.item(item_id)
         except LookupError:
-            return bool(on.get(mode))
+            return by_mode
         if item.get("phone") or (item.get("primary_stream_id") in (on.get("streams") or [])):
             return True
         sides = item.get("contexts") or []
-        side = sides[0] if len(sides) == 1 else mode
-        return bool(on.get(side))
+        return bool(on.get(sides[0])) if len(sides) == 1 else by_mode
 
     async def recipients(self, item_id: int | None, everywhere: bool = False) -> tuple[list[str], list[str]]:
         """The browsers that are on, and the phones that should get it (all of them for a test)."""
+        browsers, phones, _left_out = await self._split(item_id, everywhere)
+        return browsers, phones
+
+    async def _split(self, item_id: int | None, everywhere: bool = False) -> tuple[list[str], list[str], list[str]]:
+        """Browsers that are on, phones that get it, and phones left out by the phone rule."""
         settings = self.work.settings()
         off = set(settings.get("notify_browsers_off") or [])
         browsers = [b["entity_id"] for b in await self.browsers() if b["entity_id"] not in off]
         phones = list(settings.get("notify_targets") or [])
         if browsers and not everywhere and not self._wants_phone(item_id):
-            phones = []
-        return browsers, phones
+            return browsers, [], phones
+        return browsers, phones, []
 
     def _look(self, item_id: int | None, title: str, message: str) -> tuple[str, str, str]:
         """Stimworld's title, the words (a Health task is "A task" everywhere), and the colour of the task's side."""
@@ -80,15 +85,24 @@ class RouterPart:
 
     async def route(self, title: str, message: str, actions: list[dict], tag: str, item_id: int | None = None,
                     everywhere: bool = False) -> None:
-        browsers, phones = await self.recipients(item_id, everywhere)
+        browsers, phones, left_out = await self._split(item_id, everywhere)
         title, message, colour = self._look(item_id, title, message)
         local = (self.public_url or "").rstrip("/") + "/local/stimworld"
+        reached = False
         for entity in browsers:
             data = {"entity_id": entity, "title": title, "message": message, "tag": tag, "actions": actions, "urgency": "high",
                     "icon": f"{local}/icon.png", "badge": f"{local}/badge.png", **({"require_interaction": True} if actions else {}),
                     **({"data": {"url": self.panel_path}} if self.panel_path else {})}
-            if not await _quietly(self.ha.call_service("html5", "send_message", data)):
+            if await _quietly(self.ha.call_service("html5", "send_message", data)):
+                reached = True
+            else:
                 log.info("Home Assistant didn't send to %s", entity)
+        if left_out and not reached:  # no browser took it: never let a notification reach nobody
+            log.warning("No browser took '%s', so it goes to the phone", title)
+            phones, left_out = left_out, []
+        for target in left_out:  # an older question with this tag may still be on the phone: it no longer stands
+            service = target.split(".", 1)[1] if target.startswith("notify.") else target
+            await _quietly(self.ha.call_service("notify", service, {"message": "clear_notification", "data": {"tag": tag}}))
         for target in phones:
             service = target.split(".", 1)[1] if target.startswith("notify.") else target
             data = {"tag": tag, "channel": "Stimworld", "group": "stimworld", "importance": "high", "actions": actions,
