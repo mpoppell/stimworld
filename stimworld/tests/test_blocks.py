@@ -49,7 +49,7 @@ def test_it_asks_once_when_a_block_starts(engine, clock):
     at(engine, clock, "09:59")
     assert asks(engine) == []
     at(engine, clock, "10:00")
-    assert asks(engine) == [("Write the spec starts now", [f"STIMWORLD_BLOCK_START_{a}", f"STIMWORLD_BLOCK_SKIP_{a}"])]
+    assert asks(engine) == [("Stimworld · Write the spec starts now", [f"STIMWORLD_BLOCK_START_{a}", f"STIMWORLD_BLOCK_SKIP_{a}"])]
     at(engine, clock, "10:01")
     assert len(asks(engine)) == 1
     assert engine.timer.state is None or engine.timer.state.get("status") in (None, "idle")  # nothing timed without Start
@@ -102,11 +102,11 @@ def test_finishing_asks_the_next_block_now_or_offers_it_early(engine, clock):
     at(engine, clock, "10:40")  # B moved to 10:40
     run(engine.item_action(a, "complete"))
     at(engine, clock, "10:41")
-    assert asks(engine)[-1] == ("B starts now", [f"STIMWORLD_BLOCK_START_{b}", f"STIMWORLD_BLOCK_SKIP_{b}"])
+    assert asks(engine)[-1] == ("Stimworld · B starts now", [f"STIMWORLD_BLOCK_START_{b}", f"STIMWORLD_BLOCK_SKIP_{b}"])
     run(engine.notification_action(f"STIMWORLD_BLOCK_START_{b}"))
     run(engine.item_action(b, "complete"))
     at(engine, clock, "11:00")
-    assert asks(engine)[-1] == ("Next: C at 1:00 PM", [f"STIMWORLD_BLOCK_NOW_{c}", f"STIMWORLD_BLOCK_WAIT_{c}"])
+    assert asks(engine)[-1] == ("Stimworld · Next: C at 1:00 PM", [f"STIMWORLD_BLOCK_NOW_{c}", f"STIMWORLD_BLOCK_WAIT_{c}"])
     run(engine.notification_action(f"STIMWORLD_BLOCK_NOW_{c}"))
     assert engine.timer.state["item_id"] == c and when(engine, c) == ("2026-12-07", "11:00")
 
@@ -126,7 +126,7 @@ def test_a_health_task_is_not_named_off_stimworld(engine, clock):
     a = block(engine, "Book the psych", "10:00", stream="chores")
     engine.db.run("UPDATE items SET health = 1 WHERE id = ?", (a,))
     at(engine, clock, "10:00")
-    assert asks(engine)[0][0] == "A task starts now"
+    assert asks(engine)[0][0] == "Stimworld · A task starts now"
 
 
 def test_the_screen_shows_the_ask_and_can_answer_it(engine, clock, client):

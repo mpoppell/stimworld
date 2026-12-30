@@ -78,27 +78,15 @@ class EventsPart:
         except (TimerError, ValueError, LookupError) as err:
             log.info("Notification action %s: %s", action, err)
 
-    async def notify(self, title: str, message: str, actions: list[dict], tag: str, kind: str) -> None:
-        settings = self.work.settings()
-        if not settings.get(f"notify_{kind}", True):
+    async def notify(self, title: str, message: str, actions: list[dict], tag: str, kind: str, item_id: int | None = None) -> None:
+        """Every notification: to the browsers, and the phone where it's switched on (engine/routing). `item_id`: its task."""
+        if not self.work.settings().get(f"notify_{kind}", True):
             return
-        for target in settings.get("notify_targets") or []:
-            service = target.split(".", 1)[1] if target.startswith("notify.") else target
-            data: dict[str, Any] = {"tag": tag, "channel": "Stimworld", "importance": "high", "actions": actions,
-                                    "push": {"interruption-level": "time-sensitive"}}
-            if self.panel_path:
-                data["clickAction"] = self.panel_path
-                data["url"] = self.panel_path
-            await self.ha.call_service("notify", service, {"title": title, "message": message, "data": data})
+        await self.route(title, message, actions, tag, item_id)
 
     async def clear_notification(self, tag: str) -> None:
-        """Take a notification off the phone (a reminder for a task that's now done)."""
-        for target in self.work.settings().get("notify_targets") or []:
-            service = target.split(".", 1)[1] if target.startswith("notify.") else target
-            try:
-                await self.ha.call_service("notify", service, {"message": "clear_notification", "data": {"tag": tag}})
-            except Exception:  # noqa: BLE001
-                log.debug("Couldn't clear %s on %s", tag, target)
+        """Take a notification off every browser and phone (a reminder for a task that's now done, an answered question)."""
+        await self.take_back(tag)
 
     async def notify_ready(self) -> None:
         """Tasks whose dependencies are now all done: tell the phone they can start."""
@@ -111,4 +99,4 @@ class EventsPart:
                 continue
             await self.notify("Ready to start", item["title"],
                               [{"action": f"{ACTION_PREFIX}DONE_{item_id}", "title": "Done"}],
-                              f"stimworld_item_{item_id}", "reminders")
+                              f"stimworld_item_{item_id}", "reminders", item_id)

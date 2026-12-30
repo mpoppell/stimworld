@@ -28,7 +28,7 @@ def test_pomodoro_cycle_with_long_break(engine, clock, ha):
             run(engine.timer_action("next"))
     assert engine.timer.seconds_for([item["id"]]) == {item["id"]: 4 * 25 * 60}
     notes = ha.notifications()
-    assert notes[0]["title"] == "Focus round done" and "short break: 5 minutes" in notes[0]["message"]
+    assert notes[0]["title"] == "Stimworld · Focus round done" and "short break: 5 minutes" in notes[0]["message"]
     assert any("long break: 20 minutes" in n["message"] for n in notes)
     assert notes[1]["data"]["actions"][0]["action"] == "STIMWORLD_START_FOCUS"
     assert any(e[0] == "stimworld_timer" for e in ha.events)
@@ -90,4 +90,4 @@ def test_long_running_timer_warns_once(engine, clock, ha):
     clock.advance(hours=2, minutes=1)
     run(engine.tick())
     run(engine.tick())
-    assert [n["title"] for n in ha.notifications()] == ["Timer still running"]
+    assert [n["title"] for n in ha.notifications()] == ["Stimworld · Timer still running"]

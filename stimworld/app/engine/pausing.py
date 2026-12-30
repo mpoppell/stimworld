@@ -44,7 +44,7 @@ class PausingPart:
             await self.ha.fire_event("stimworld_timer", {**events[0], "item_title": item["title"] if item else None})
             await self.notify(f"{mark['title']} is over", ask,
                               [{"action": f"{ACTION_PREFIX}RESUME", "title": "Go on"},
-                               {"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}], "stimworld_timer", "pomodoro")
+                               {"action": f"{ACTION_PREFIX}STOP", "title": "Stop"}], "stimworld_timer", "pomodoro", item["id"] if item else None)
             return True
         if state.get("status") != "running" or state.get("phase") != "focus":
             return False
