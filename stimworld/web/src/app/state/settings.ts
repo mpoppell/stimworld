@@ -7,11 +7,11 @@ import { changed, S, ui } from "./store";
 import type { Dict } from "./types";
 
 type Entity = { entity_id: string; name: string };
-export type HaOptions = { todo: Entity[]; notify: string[]; person: Entity[]; calendar: Entity[]; zones: string[]; speaker: Entity[]; tts: Entity[] };
+export type HaOptions = { todo: Entity[]; notify: string[]; browsers: Entity[]; person: Entity[]; calendar: Entity[]; zones: string[]; speaker: Entity[]; tts: Entity[] };
 
 export const saveSettings = (changes: Dict<unknown>, message = "Saved"): Promise<any> => act("PATCH", "api/settings", changes, message);
 
-const NONE: HaOptions = { todo: [], notify: [], person: [], calendar: [], zones: [], speaker: [], tts: [] };
+const NONE: HaOptions = { todo: [], notify: [], browsers: [], person: [], calendar: [], zones: [], speaker: [], tts: [] };
 let options: HaOptions | null = null, asking = false;
 /** What Home Assistant has to choose from, and whether it has said yet. It's asked once. */
 export function haOptions(): HaOptions & { ready: boolean } {
@@ -20,6 +20,14 @@ export function haOptions(): HaOptions & { ready: boolean } {
     api("GET", "api/ha/options").catch(() => NONE).then((found) => { options = { ...NONE, ...found }; changed(); });
   }
   return { ...(options ?? NONE), ready: options !== null };
+}
+
+/** Where Health reminders can go, split into phones (named by their notify service, "mobile_app_s26u", as Wellbeing names them,
+    with any chosen one Home Assistant no longer lists) and browsers (named by their notify entity, "notify.work_laptop"). */
+export function whereRemindersGo(ha: Pick<HaOptions, "notify" | "browsers">, devices: string[]): { phones: string[]; browsers: Entity[] } {
+  const browserIds = new Set(ha.browsers.map((b) => b.entity_id));
+  const phones = [...new Set([...ha.notify.filter((n) => !browserIds.has(n)).map((n) => n.replace(/^notify\./, "")), ...devices])];
+  return { phones: phones.filter((d) => !browserIds.has(d)), browsers: ha.browsers };
 }
 
 /** "notify.mobile_app_my_phone" as people say it: "My Phone". */
