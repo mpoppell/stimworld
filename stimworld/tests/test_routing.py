@@ -252,3 +252,29 @@ def test_a_browser_answer_reaches_health(tmp_path, engine, clock):
     engine.health_runner.handle_event = heard
     click(engine, "WBT_TAKEN_1", tag="wbt_dose_1")
     assert seen == ["WBT_TAKEN_1"]
+
+
+# Task 5: the task's own switch
+
+def test_a_tasks_phone_switch_is_kept(client, engine):
+    item = task(engine)
+    client.patch(f"/api/items/{item}", json={"phone": True})
+    assert next(i for i in client.get("/api/state").json()["items"] if i["id"] == item)["phone"] is True
+    client.patch(f"/api/items/{item}", json={"title": "Renamed"})  # other changes keep it
+    assert engine.work.item(item)["phone"] is True
+    client.patch(f"/api/items/{item}", json={"phone": False})
+    assert engine.work.item(item)["phone"] is False
+
+
+def test_the_test_goes_everywhere(client, engine):
+    engine.ha.add_browser("work_laptop")
+    with_phone(engine)  # with the phone switched on for nothing
+    client.post("/api/notify-test")
+    assert any(d == "html5" and c["entity_id"] == "notify.work_laptop" for d, _s, c in engine.ha.calls)
+    assert engine.ha.notifications()
+
+
+def test_with_only_a_browser_the_test_still_goes(client, engine):
+    engine.ha.add_browser("work_laptop")
+    assert client.post("/api/notify-test").status_code == 200
+    assert any(d == "html5" for d, _s, _c in engine.ha.calls)

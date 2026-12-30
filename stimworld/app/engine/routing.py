@@ -53,13 +53,13 @@ class RouterPart:
         side = sides[0] if len(sides) == 1 else mode
         return bool(on.get(side))
 
-    async def recipients(self, item_id: int | None) -> tuple[list[str], list[str]]:
-        """The browsers that are on, and the phones that should get it."""
+    async def recipients(self, item_id: int | None, everywhere: bool = False) -> tuple[list[str], list[str]]:
+        """The browsers that are on, and the phones that should get it (all of them for a test)."""
         settings = self.work.settings()
         off = set(settings.get("notify_browsers_off") or [])
         browsers = [b["entity_id"] for b in await self.browsers() if b["entity_id"] not in off]
         phones = list(settings.get("notify_targets") or [])
-        if browsers and not self._wants_phone(item_id):
+        if browsers and not everywhere and not self._wants_phone(item_id):
             phones = []
         return browsers, phones
 
@@ -78,8 +78,9 @@ class RouterPart:
                 colour = COLOURS.get(sides[0] if len(sides) == 1 else "both", colour)
         return f"Stimworld · {title}", message, colour
 
-    async def route(self, title: str, message: str, actions: list[dict], tag: str, item_id: int | None = None) -> None:
-        browsers, phones = await self.recipients(item_id)
+    async def route(self, title: str, message: str, actions: list[dict], tag: str, item_id: int | None = None,
+                    everywhere: bool = False) -> None:
+        browsers, phones = await self.recipients(item_id, everywhere)
         title, message, colour = self._look(item_id, title, message)
         local = (self.public_url or "").rstrip("/") + "/local/stimworld"
         for entity in browsers:

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { capacityLine, dayRange, phoneName, toggled, whereRemindersGo, withCapacity } from "./settings";
+import { capacityLine, dayRange, phoneName, toggled, whereRemindersGo, whoGetsNotifications, withCapacity } from "./settings";
 
 test("work days are said the way people say them", () => {
   expect(dayRange([4, 0, 1, 2, 3])).toBe("Mon to Fri");
@@ -23,4 +23,11 @@ test("whereRemindersGo keeps browsers out of the phones, and shows chosen phones
   const ha = { notify: ["notify.mobile_app_s26u", "notify.work_laptop"], browsers: [{ entity_id: "notify.work_laptop", name: "Work laptop" }] };
   expect(whereRemindersGo(ha, ["notify.work_laptop", "mobile_app_old"])).toEqual({
     phones: ["mobile_app_s26u", "mobile_app_old"], browsers: [{ entity_id: "notify.work_laptop", name: "Work laptop" }] });
+});
+
+test("whoGetsNotifications counts browsers that are on and phones that are chosen", () => {
+  const browsers = [{ entity_id: "notify.work_laptop", name: "Work laptop" }];
+  expect(whoGetsNotifications(browsers, { notify_browsers_off: [], notify_targets: [] })).toEqual({ browsers: ["notify.work_laptop"], phones: [] });
+  expect(whoGetsNotifications(browsers, { notify_browsers_off: ["notify.work_laptop"], notify_targets: [] })).toEqual({ browsers: [], phones: [] });
+  expect(whoGetsNotifications([], { notify_targets: ["notify.mobile_app_pixel"] })).toEqual({ browsers: [], phones: ["notify.mobile_app_pixel"] });
 });

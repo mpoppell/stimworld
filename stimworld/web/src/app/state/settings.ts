@@ -30,6 +30,12 @@ export function whereRemindersGo(ha: Pick<HaOptions, "notify" | "browsers">, dev
   return { phones: phones.filter((d) => !browserIds.has(d)), browsers: ha.browsers };
 }
 
+/** Who Stimworld's own notifications reach: the browsers not switched off, and the phones chosen. */
+export function whoGetsNotifications(browsers: Entity[], settings: Dict<any>): { browsers: string[]; phones: string[] } {
+  const off: string[] = settings.notify_browsers_off ?? [];
+  return { browsers: browsers.map((b) => b.entity_id).filter((b) => !off.includes(b)), phones: [...(settings.notify_targets ?? [])] };
+}
+
 /** "notify.mobile_app_my_phone" as people say it: "My Phone". */
 export const phoneName = (service: string) => service.replace("notify.mobile_app_", "").replace("notify.", "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 

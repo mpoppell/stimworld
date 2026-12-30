@@ -101,11 +101,12 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
 
     @r.post("/notify-test")
     async def notify_test() -> dict:
-        if not engine.work.settings().get("notify_targets"):
+        browsers, _phones = await engine.recipients(None)
+        if not browsers and not engine.work.settings().get("notify_targets"):
             from ..work import ValidationError
-            raise ValidationError("Choose a phone to send to first")
-        await engine.notify("Stimworld", "Notifications are working. Pomodoro and reminder alerts will look like this.",
-                            [], "stimworld_test", "test")
+            raise ValidationError("Switch on a browser or choose a phone first")
+        await engine.route("Notifications are working", "Pomodoro and reminder alerts will look like this.",
+                           [], "stimworld_test", everywhere=True)
         return fresh()
 
     @r.get("/email/bridge-script")
