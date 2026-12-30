@@ -87,6 +87,8 @@ def add(r: APIRouter, engine: Engine, fresh) -> None:
                             "name": (s.get("attributes") or {}).get("friendly_name") or s["entity_id"]}
                            for s in states if s["entity_id"].startswith(prefix)), key=lambda x: x["name"].lower())
         zones = pick("zone.")
-        return {"todo": pick("todo."), "notify": notify, "person": pick("person.") + pick("device_tracker."),
+        browsers = [{"entity_id": b["entity_id"], "name": b["name"]} for b in await engine.browsers(fresh=True)]
+        notify = [n for n in notify if n not in {b["entity_id"] for b in browsers}]  # a browser isn't a phone
+        return {"todo": pick("todo."), "notify": notify, "browsers": browsers, "person": pick("person.") + pick("device_tracker."),
                 "calendar": pick("calendar."), "zones": [z["name"] for z in zones],
                 "speaker": pick("media_player."), "tts": pick("tts.")}

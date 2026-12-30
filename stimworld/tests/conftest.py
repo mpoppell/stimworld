@@ -49,6 +49,8 @@ class FakeHA:
         self.answers: dict = {}
         self.events: list[tuple[str, dict]] = []
         self.fail_services: set[str] = set()
+        self.registry: list[dict] = []  # entity registry entries, for things only the websocket has
+        self.ws_calls = 0
         self.next_uid = 100
         self.configured = True
         self.connected = True
@@ -70,6 +72,21 @@ class FakeHA:
 
     async def get_states(self):
         return list(self.states.values())
+
+    async def ws_call(self, message):
+        self.ws_calls += 1
+        if message.get("type") == "config/entity_registry/list":
+            return list(self.registry)
+        if message.get("type") == "config/entity_registry/get":
+            return next((e for e in self.registry if e["entity_id"] == message.get("entity_id")), None)
+        return None
+
+    def add_browser(self, name: str, device: str | None = None) -> str:
+        """A browser that turned on push in Home Assistant's HTML5 integration: a notify and an event entity on one device."""
+        device = device or f"dev-{name}"
+        self.registry += [{"entity_id": f"notify.{name}", "platform": "html5", "device_id": device, "original_name": name.replace("_", " ").title()},
+                          {"entity_id": f"event.{name}", "platform": "html5", "device_id": device}]
+        return f"notify.{name}"
 
     async def get_services(self):
         return [{"domain": "notify", "services": {"mobile_app_matthew_s_s26_ultra": {}, "send_message": {}}}]
