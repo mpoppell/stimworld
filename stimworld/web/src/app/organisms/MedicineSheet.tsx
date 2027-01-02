@@ -8,7 +8,8 @@ import { FactList } from "../molecules/FactList";
 import { Fold } from "../molecules/Fold";
 import { FormGrid } from "../molecules/FormGrid";
 import { SideSheet } from "../molecules/SideSheet";
-import { dateText } from "../state/health";
+import { dateText, pickupText } from "../state/health";
+import { todayIso } from "../state/dates";
 import type { Medicine, MedicineChange } from "../state/types";
 import { MedicineReminders } from "./MedicineReminders";
 import { MedicineSupply } from "./MedicineSupply";
@@ -37,6 +38,7 @@ export function MedicineSheet({ medicine: m, others, onChange, onClose, onLog, o
         </div>
         <FactList facts={[
           { name: "Left", value: d.supply.enabled ? `${m.left} ${m.counted_as}s${m.runs_out ? `, runs out around ${dateText(m.runs_out)}` : ""}` : "Not tracked" },
+          ...(m.pickup_from ? [{ name: "Next from the pharmacy", value: pickupText(m.pickup_from, todayIso()) }] : []),
           ...(m.script_by ? [{ name: "New script by", value: dateText(m.script_by) }] : []),
           ...(m.doctor_by ? [{ name: "See your doctor by", value: dateText(m.doctor_by) }] : []),
         ]} />

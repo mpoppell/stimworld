@@ -101,7 +101,7 @@ export type Night = { night: string; start: string; end: string; asleep_min: num
 export type DoseToday = { id: number; medicine_id: number; time: string; amount: string; status: "taken" | "due" | "later" | "skipped" | "missed"; taken_at: string | null };
 export type Medicine = {
   id: number; name: string; strength: string; schedule: string; left: number | null; counted_as: string;
-  runs_out: string | null; script_by: string | null; doctor_by: string | null; days_left: number | null;
+  runs_out: string | null; script_by: string | null; doctor_by: string | null; pickup_from: string | null; days_left: number | null;
   details: MedicineDetails;
 };
 /** Everything Wellbeing keeps about a medicine: what it is, when you take it, how it reminds you, and its supply and script. */
