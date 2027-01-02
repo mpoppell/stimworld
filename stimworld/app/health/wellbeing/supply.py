@@ -177,11 +177,13 @@ def status(s: dict, used_since: float, per_day_guess: tuple[float | None, str | 
     if per_day:
         days_left = int(stock // per_day)
         runs_out = today + timedelta(days=days_left)
-    refill_from = None
+    # The pharmacy's wait: the next supply can be collected from the last supply date plus these days.
+    # pickup_from stays once it's passed (you can collect now); refill_from only while you still wait.
+    pickup_from = refill_from = None
     if s["last_refill"] and s["refill_gap"]:
-        allowed = date.fromisoformat(s["last_refill"]) + timedelta(days=s["refill_gap"])
-        if allowed > today:
-            refill_from = allowed
+        pickup_from = date.fromisoformat(s["last_refill"]) + timedelta(days=s["refill_gap"])
+        if pickup_from > today:
+            refill_from = pickup_from
     expires = date.fromisoformat(s["expires"]) if s["expires"] else None
 
     # When you'll need a new script: when the script ends, or when this supply plus the
@@ -227,6 +229,8 @@ def status(s: dict, used_since: float, per_day_guess: tuple[float | None, str | 
         "days_left": days_left,
         "runs_out": runs_out.isoformat() if runs_out else None,
         "runs_out_text": nice_date(runs_out, today) if runs_out else None,
+        "pickup_from": pickup_from.isoformat() if pickup_from else None,
+        "pickup_from_text": nice_date(pickup_from, today) if pickup_from else None,
         "refill_from": refill_from.isoformat() if refill_from else None,
         "refill_from_text": nice_date(refill_from, today) if refill_from else None,
         "repeats": s["repeats"],

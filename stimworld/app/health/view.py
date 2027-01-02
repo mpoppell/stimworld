@@ -106,6 +106,7 @@ def _medicine(e: Engine, uid: str, t: dict) -> dict:
         "left": status.get("stock") if supply["settings"]["enabled"] else None,
         "counted_as": cfg.get("counted_as") or "dose",
         "runs_out": status.get("runs_out"), "script_by": status.get("script_by"), "doctor_by": status.get("plan_by"),
+        "pickup_from": status.get("pickup_from"),
         "days_left": status.get("days_left"),
         "details": {"dose": cfg.get("dose"), "unit": cfg.get("unit") or "", "counted_as": cfg.get("counted_as") or "dose",
                     "quantity": cfg.get("quantity") or 1, "group": t.get("group_name") or "", "notes": cfg.get("notes") or "",

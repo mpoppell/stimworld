@@ -48,6 +48,13 @@ export function dateText(day: string | null): string {
   return day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" }) : "";
 }
 
+/** When the pharmacy can give you the next supply: "From 10 Jan", or "Now" once that day has come. */
+export function pickupText(day: string | null, today: string): string {
+  if (!day) return "";
+  if (day > today) return `From ${dateText(day)}`;
+  return day === today ? "Now" : `Now, since ${dateText(day)}`;
+}
+
 /** One day's side-by-side check: Stimworld's planned doses against Wellbeing's. */
 export type CompareDay = { compared: number; differences: string[]; skipped: string[]; runs?: number; at?: string };
 

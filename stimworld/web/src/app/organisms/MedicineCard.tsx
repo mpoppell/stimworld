@@ -1,11 +1,12 @@
 /* MedicineCard (organism)
-   For: one medicine, all in one place: its dose and when, today's doses, how much is left, when it runs out, when you'll need a new script and when to see your doctor.
+   For: one medicine, all in one place: its dose and when, today's doses, how much is left, when it runs out, when the pharmacy can give you more, when you'll need a new script and when to see your doctor.
    Remember: the dates come from Wellbeing's supply and script records. The buttons are given as options, so the page decides what they do. */
 import { Button } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
 import { Tag } from "../atoms/Tag";
 import { FactList } from "../molecules/FactList";
-import { dateText, supplyTone, timeText } from "../state/health";
+import { dateText, pickupText, supplyTone, timeText } from "../state/health";
+import { todayIso } from "../state/dates";
 import type { DoseToday, Medicine } from "../state/types";
 import styles from "./MedicineCard.module.css";
 
@@ -17,6 +18,7 @@ export function MedicineCard({ medicine: m, doses, onLog, onRefill, onOpen }: Me
   const tone = supplyTone(m.days_left);
   const facts = [
     { name: "Left", value: m.left == null ? "Not tracked" : `${m.left} ${plural(m.counted_as, m.left)}${m.runs_out ? `, runs out around ${dateText(m.runs_out)}` : ""}` },
+    ...(m.pickup_from ? [{ name: "Next from the pharmacy", value: pickupText(m.pickup_from, todayIso()) }] : []),
     ...(m.script_by ? [{ name: "New script by", value: dateText(m.script_by) }] : []),
     ...(m.doctor_by ? [{ name: "See your doctor by", value: dateText(m.doctor_by) }] : []),
   ];

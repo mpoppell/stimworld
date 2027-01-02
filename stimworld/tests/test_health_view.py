@@ -116,3 +116,18 @@ def test_an_unanswered_dose_from_an_earlier_day_says_so(tmp_path):
     _dose_row(db, med, "2026-12-24", "08:00", "due")
     days = health_view(tmp_path / "health.db", TZ, NOW)["dose_days"]
     assert next(d for d in days if d["day"] == "2026-12-24")["status"] == "not answered"
+
+
+def test_a_medicine_says_when_the_pharmacy_can_give_the_next_supply(tmp_path):
+    """The last supply date plus the days the pharmacy makes you wait. Still shown once it's passed,
+    so you can see you're able to collect now; none without both."""
+    db, med = wellbeing(tmp_path)
+    e = Engine(db, None, TZ, clock=lambda: NOW)
+    pick = lambda: health_view(tmp_path / "health.db", TZ, NOW)["medicines"][0]["pickup_from"]
+    assert pick() is None
+    e.save_supply("u-pops", med["id"], {"last_refill": "2026-12-10", "refill_gap": 20})
+    assert pick() == "2026-12-30"
+    e.save_supply("u-pops", med["id"], {"last_refill": "2026-11-30"})
+    assert pick() == "2026-12-20"
+    e.save_supply("u-pops", med["id"], {"refill_gap": None})
+    assert pick() is None

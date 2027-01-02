@@ -33,7 +33,7 @@ export function MedicineSupply({ supply: s, countedAs, onChange }: { supply: Sup
           <TextField label="Prescribed date" type="date" value={s.prescribed ?? ""} onDone={(v) => onChange({ prescribed: v || null })} />
           <TextField label="Repeats on the script" type="number" min="0" value={String(s.script_repeats ?? "")} onDone={(v) => onChange({ script_repeats: num(v) })} />
           <TextField label="Script ends" type="date" value={s.expires ?? ""} onDone={(v) => onChange({ expires: v || null })} />
-          <TextField label="Can't refill again for (days)" type="number" min="0" value={String(s.refill_gap ?? "")} onDone={(v) => onChange({ refill_gap: num(v) })} />
+          <TextField label="Days until the next pickup" type="number" min="0" value={String(s.refill_gap ?? "")} onDone={(v) => onChange({ refill_gap: num(v) })} />
         </FormGrid>
         <FormGrid title="Warn me">
           <TextField label="Days before I run out" type="number" min="0" value={String(s.warn_low)} onDone={(v) => onChange({ warn_low: Number(v) })} />

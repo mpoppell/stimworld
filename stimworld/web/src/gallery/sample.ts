@@ -102,11 +102,11 @@ export const health: Health = {
     hydration: { enabled: false, every: 120, start: "09:00", end: "21:00" }, wake: { earliest: "04:00", fallback: "10:00" } },
   sleep: { goal_min: 480, nights: SLEEP.map(([bed, asleep, wake], i) => nightOf(i, bed, asleep, wake)), usual_bed: "10:55pm", usual_up: "6:40am" },
   medicines: [
-    { id: 1, name: "Morning tablet", strength: "50 mg", schedule: "8am every day", left: 8, counted_as: "tablet", runs_out: addDays(today, 8), script_by: addDays(today, 20), doctor_by: addDays(today, 55), days_left: 8,
+    { id: 1, name: "Morning tablet", strength: "50 mg", schedule: "8am every day", left: 8, counted_as: "tablet", runs_out: addDays(today, 8), script_by: addDays(today, 20), doctor_by: addDays(today, 55), pickup_from: addDays(today, -2), days_left: 8,
       details: details(50, "mg", "tablet", schedule(["08:00"], { latest_time: "12:00", hard_to_miss: true }), supply()) },
-    { id: 2, name: "Allergy pill", strength: "180 mg", schedule: "When you need it", left: 26, counted_as: "pill", runs_out: null, script_by: null, doctor_by: null, days_left: null,
+    { id: 2, name: "Allergy pill", strength: "180 mg", schedule: "When you need it", left: 26, counted_as: "pill", runs_out: null, script_by: null, doctor_by: null, pickup_from: null, days_left: null,
       details: details(180, "mg", "pill", schedule([], { only_when: { entity_id: "sensor.pollen", at_least: 3 } }), supply({ enabled: false, count: 26, history: [], repeats: null, prescribed: null, script_repeats: null, expires: null })) },
-    { id: 3, name: "Evening tablet", strength: "100 mcg", schedule: "9pm every day", left: 3, counted_as: "tablet", runs_out: addDays(today, 3), script_by: addDays(today, 3), doctor_by: addDays(today, 30), days_left: 3,
+    { id: 3, name: "Evening tablet", strength: "100 mcg", schedule: "9pm every day", left: 3, counted_as: "tablet", runs_out: addDays(today, 3), script_by: addDays(today, 3), doctor_by: addDays(today, 30), pickup_from: addDays(today, 4), days_left: 3,
       details: details(100, "mcg", "tablet", schedule(["21:00"], { nag: "gently" }), supply({ repeats: 0, count: 26, script_repeats: 2 })) },
   ],
   doses: [

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { health as sampleHealth } from "../../gallery/sample";
-import { average, canChange, dayLetter, duration, lastNight, medicineRequest, pauseUntil, sideBySide, supplyTone, takeoverText, timesFrom, weekShort } from "./health";
+import { average, canChange, dayLetter, duration, lastNight, medicineRequest, pauseUntil, pickupText, sideBySide, supplyTone, takeoverText, timesFrom, weekShort } from "./health";
 import type { Night } from "./types";
 
 const night = (n: string, asleep: number): Night => ({ night: n, start: `${n}T00:00:00`, end: `${n}T07:00:00`, asleep_min: asleep, in_bed_min: asleep + 10, source: "you" });
@@ -92,4 +92,11 @@ test("pausing reminders: for a while, or until 8am, with this device's offset", 
     expect(morning.getTime() > from.getTime() && morning.getTime() - from.getTime() <= 24 * hour).toBe(true);
   }
   expect(pauseUntil("hour", now)).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/);
+});
+
+test("the next pharmacy pickup says from when, or now once that day has come", () => {
+  expect(pickupText(null, "2027-01-02")).toBe("");
+  expect(pickupText("2027-01-10", "2027-01-02")).toBe("From 10 Jan");
+  expect(pickupText("2027-01-02", "2027-01-02")).toBe("Now");
+  expect(pickupText("2026-12-20", "2027-01-02")).toBe("Now, since 20 Dec");
 });
